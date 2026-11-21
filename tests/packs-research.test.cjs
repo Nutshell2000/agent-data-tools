@@ -52,6 +52,37 @@ test('url safety: a high-risk link is never verdict "clear" (21 Nov 2026)', asyn
   assert.equal(out.verdict, 'caution');
 });
 
+test('url safety judges trick links instead of refusing them, and never opens a local or script address (21 Nov 2026)', async () => {
+  const { PACKS_RESEARCH } = await load();
+  const safety = PACKS_RESEARCH.find((e) => e.endpoint.path === '/pack/url-safety');
+  const ask = (url) => safety.run({}, (n) => (n === 'url' ? url : undefined));
+  const keys = ['pack', 'url', 'finalUrl', 'risk', 'verdict', 'coverage', 'signals', 'blocklist', 'redirects', 'domain', 'security', 'failed'];
+  // A script or data URL is a block, judged from the address alone.
+  const js = await ask('javascript:alert(document.cookie)');
+  assert.equal(js.verdict, 'block'); assert.equal(js.risk, 'high');
+  assert.equal(js.signals[0].code, 'script_or_data_url');
+  for (const k of keys) assert.ok(k in js, `field ${k} kept`);
+  assert.equal((await ask('data:text/html;base64,PGgxPmhpPC9oMT4=')).verdict, 'block');
+  // A private or loopback host is a caution and is never fetched (no bindings here, so a fetch would fail loudly).
+  for (const url of ['http://127.0.0.1/admin', 'http://localhost:80/', 'http://192.168.1.1/login', 'http://[::1]/']) {
+    const out = await ask(url);
+    assert.equal(out.verdict, 'caution', url); assert.equal(out.risk, 'high', url);
+    assert.equal(out.signals[0].code, 'private_host', url);
+    assert.deepEqual(out.coverage, { blocklist: false, redirects: false, domain: false, headers: false }, url);
+  }
+  // A user@host link is checked as the host it really opens, with the trick named and rated high.
+  const tricked = await ask('https://paypal.com@no-such-host-12345.invalid/login');
+  assert.equal(tricked.risk, 'high');
+  assert.equal(tricked.signals[0].code, 'userinfo');
+  assert.notEqual(tricked.verdict, 'clear');
+  assert.ok(!tricked.url.includes('@'), 'the credentials are not carried into the checks');
+  // A non-standard port is a caution, judged from the address.
+  const port = await ask('https://example.com:8443/');
+  assert.equal(port.verdict, 'caution'); assert.equal(port.signals[0].code, 'nonstandard_port');
+  // Missing or malformed input is still refused, uncharged.
+  for (const bad of [undefined, 'not a url', 'ftp://example.com/x']) await assert.rejects(Promise.resolve().then(() => safety.run({}, (n) => (n === 'url' ? bad : undefined))), (err) => err.status === 400, String(bad));
+});
+
 test('research packs: names within 32 characters, descriptions within 450, one cent, inputs checked before any request', async () => {
   const { PACKS_RESEARCH } = await load();
   assert.deepEqual(PACKS_RESEARCH.map((e) => e.endpoint.path), ['/pack/web-research', '/ai/answer', '/ai/fact-check', '/pack/news-sentiment', '/phishing/check', '/pack/url-safety']);

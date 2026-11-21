@@ -79,6 +79,65 @@ export function urlSignals(input: URL, final: URL | null, redirectHosts: string[
   return { risk: high ? "high" : medium ? "medium" : "low", signals };
 }
 
+type UrlSignal = ReturnType<typeof urlSignals>["signals"][number];
+const USERINFO_SIGNAL: UrlSignal = { level: "high", code: "userinfo", message: "The link hides its real host behind a user@host prefix: it opens the host after the @, not the name before it." };
+/** Schemes that run code or carry their own content instead of opening a website. */
+const SCRIPT_SCHEMES = new Set(["javascript:", "data:", "vbscript:", "file:", "blob:"]);
+
+/** An http(s) link with the user@host part removed, or null when it has none (or is not an http(s) URL). */
+export function withoutUserinfo(raw: string): string | null {
+  let u: URL;
+  try { u = new URL(raw); } catch { return null; }
+  if ((u.protocol !== "http:" && u.protocol !== "https:") || (!u.username && !u.password)) return null;
+  u.username = ""; u.password = "";
+  return u.href;
+}
+
+/**
+ * A /pack/url-safety answer judged from the address alone, for links the network checks must not or cannot open: a
+ * script or data URL, a private or local-network host, a non-standard port. Null for every other link (checked in
+ * full) and for input that is not a URL at all (refused as before). `host` is set when the phishing lists still apply.
+ */
+export function addressOnlyVerdict(raw: string): { answer: Record<string, unknown>; host?: string } | null {
+  let u: URL;
+  try { u = new URL(raw); } catch { return null; }
+  const build = (risk: "high" | "medium", verdict: "block" | "caution", signals: UrlSignal[], why: string) => ({
+    pack: "url-safety", url: u.href, finalUrl: null, risk, verdict,
+    coverage: { blocklist: false, redirects: false, domain: false, headers: false },
+    note: `Judged from the address alone: ${why}. It was not opened.`, signals,
+    blocklist: null, redirects: null, domain: null,
+    security: { https: u.protocol === "https:", score: null, grade: null },
+    failed: { redirects: why },
+  });
+  if (SCRIPT_SCHEMES.has(u.protocol)) {
+    return { answer: build("high", "block", [{ level: "high", code: "script_or_data_url", message: `A ${u.protocol} link runs code or carries its own content instead of opening a website, a common phishing and cross-site-scripting vehicle.` }], `a ${u.protocol} link is not a web address`) };
+  }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+  const clean = withoutUserinfo(raw);
+  try { parseTarget(clean ?? raw); return null; } catch (e) {
+    const message = String((e as Error)?.message ?? "");
+    const signals: UrlSignal[] = clean ? [USERINFO_SIGNAL] : [];
+    if (/private, loopback/.test(message)) {
+      signals.unshift({ level: "high", code: "private_host", message: "The link points at a private, loopback or local-network address, not a public website; in an untrusted message it targets the reader's own network." });
+      return { answer: build("high", "caution", signals, "a private or local-network address is not a public website") };
+    }
+    if (/standard HTTP and HTTPS ports/.test(message)) {
+      signals.unshift({ level: "medium", code: "nonstandard_port", message: `The link uses port ${u.port}, which public websites rarely do.` });
+      return { answer: build(signals.some((s) => s.level === "high") ? "high" : "medium", "caution", signals, `the tools do not open non-standard ports (port ${u.port})`), host: u.hostname.replace(/^www\./, "") };
+    }
+    return null;
+  }
+}
+
+/** The phishing-list part of an address-only answer; a hit turns it into a block. */
+async function withBlocklist(env: Env, answer: Record<string, unknown>, host: string) {
+  const v = await blocklist(env, host).catch(() => null);
+  if (!v) return answer;
+  const out = { ...answer, coverage: { ...(answer.coverage as object), blocklist: true }, blocklist: { listed: v.listed, hosts: [{ host, listed: v.listed, matchedOn: v.matchedOn, sources: v.sources, lookalikeOf: v.lookalikeOf }], listDate: v.listDate } };
+  if (!v.listed) return out;
+  return { ...out, risk: "high", verdict: "block", signals: [{ level: "high", code: "phishing_blocklist", message: `${v.matchedOn} is on ${v.sources.join(" and ")}.` }, ...(answer.signals as UrlSignal[])] };
+}
+
 export const PACKS_RESEARCH: Entry[] = [
   entry("/pack/web-research", "Web research: search and read the top pages",
     "One call to research a question on the web: a Brave web search, then the text of the top 1-5 result pages, read in parallel and clipped to your length, with titles and URLs. A page that cannot be read is listed with its reason. Results are for the caller's immediate use only: no storing, resale or model training (Brave API terms). Use when an agent needs current, sourced information in one step instead of a search plus several page reads.",
@@ -198,10 +257,23 @@ export const PACKS_RESEARCH: Entry[] = [
     },
     { pack: "url-safety", url: "http://github.com/", finalUrl: "https://github.com/", risk: "low", signals: [], blocklist: { listed: false, hosts: [{ host: "github.com", listed: false, matchedOn: null, sources: [], lookalikeOf: null }], listDate: "2026-11-18" }, redirects: { count: 1, hosts: ["github.com"], hops: [{ url: "http://github.com/", status: 301 }] }, domain: { domain: "github.com", trust: "high", ageDays: 6600, registrar: "MarkMonitor Inc." }, security: { https: true, score: 80, grade: "B" }, failed: {} },
     async (env, q) => {
-      const input = parseTarget(need(q, "url", 2000));
+      const raw = need(q, "url", 2000);
+      // 21 Nov 2026: links built with a phishing trick were refused with a 400 instead of judged (7 days: 18 private or
+      // local hosts, 6 non-web schemes, 2 user@host links, 2 odd ports), so the buyer got no verdict and we no sale.
+      // Those links are answered now: a script or data URL is blocked, a local-network or odd-port link is a caution
+      // judged from the address alone (it is never fetched), and a user@host link is checked as the host it really
+      // opens, with the trick named. Missing or malformed URLs are still refused.
+      const special = addressOnlyVerdict(raw);
+      if (special) return special.host ? withBlocklist(env, special.answer, special.host) : special.answer;
+      const tricked = withoutUserinfo(raw);
+      const input = parseTarget(tricked ?? raw);
       // 19 Nov 2026: the starting host's blocklist lookup does not depend on the redirects, so it runs while they are followed.
       const startHost = input.hostname.replace(/^www\./, "");
       const early = new Map<string, Promise<{ host: string; v: PhishingVerdict } | null>>([[startHost, blocklist(env, startHost).then((v) => ({ host: startHost, v }), () => null)]]);
+      // 21 Nov 2026: most links end on the host they start on, so the domain lookup (registry age, trust) starts now too,
+      // in parallel with the redirect walk, instead of after it; it is reused when the final host is the same.
+      const earlyDomain = domainReport(env, startHost);
+      earlyDomain.catch(() => {});
       const redirects = await call(env, "/url/redirects", { url: input.href }).catch(() => null) as { finalUrl: string; redirects: number; hops: { url: string; status: number }[] } | null;
       const final = redirects?.finalUrl ? new URL(redirects.finalUrl) : null;
       const host = (final ?? input).hostname.replace(/^www\./, "");
@@ -209,9 +281,10 @@ export const PACKS_RESEARCH: Entry[] = [
       // A pure, local section always resolves: if every upstream lookup times out we still return a
       // charged-worthy answer with the address-level verdict and a list of what failed, never a 502.
       const local = urlSignals(input, final, hosts, null);
+      if (tricked) { local.signals.unshift(USERINFO_SIGNAL); local.risk = "high"; }
       const { data, failed } = await runSections({
         local: Promise.resolve(local),
-        domain: domainReport(env, host),
+        domain: host === startHost ? earlyDomain : domainReport(env, host),
         headers: final && final.protocol === "https:" ? call(env, "/http/security-headers", { url: final.href }) : Promise.reject(new Error("the final page is not served over HTTPS")),
       });
       const d = data.domain as Awaited<ReturnType<typeof domainReport>> | undefined;

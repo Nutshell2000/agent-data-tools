@@ -86,3 +86,14 @@ test('a malformed URL is refused before any fetch', async () => {
   await assert.rejects(loadPdf('not a url'), (e) => e.status === 400);
   assert.equal(calls.length, 0);
 });
+
+test('a host that drops the connection mid-file is retried once at the origin before the archive (21 Nov 2026)', async () => {
+  const { loadPdf } = await load();
+  let n = 0;
+  const broken = () => new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array([0x25, 0x50])); c.error(new Error('connection reset')); } }), { status: 200, headers: { 'content-type': 'application/pdf' } });
+  route((url) => (url.startsWith('https://site.example/') ? (++n === 1 ? broken() : PDF()) : new Response('no', { status: 404 })));
+  const f = await loadPdf('https://site.example/a.pdf');
+  assert.equal(f.source, 'origin');
+  assert.equal(calls.filter((u) => u.startsWith('https://site.example/')).length, 2);
+  assert.ok(!calls.some((u) => u.includes('archive.org')), 'the archive is not asked when the retry works');
+});
