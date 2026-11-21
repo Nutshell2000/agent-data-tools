@@ -43,10 +43,14 @@ const kv = (initial = {}) => {
 /** The METRICS binding over the real counting code. */
 async function metricsBinding(storage = doStorage()) {
   const { takeCapacity, giveBackCapacity } = await load('src/lib/capacity-count.ts');
-  const calls = { take: 0, giveBack: 0 };
+  const { takeFreeBudgetIn, giveBackFreeBudgetIn } = await load('src/lib/free-budget.ts');
+  const calls = { take: 0, giveBack: 0, budget: 0, budgetBack: 0 };
   const stub = {
     capacityTake: (kind, day, cap, unpaidCap) => { calls.take++; return takeCapacity(storage, kind, day, cap, unpaidCap); },
     capacityGiveBack: (kind, day, unpaid) => { calls.giveBack++; return giveBackCapacity(storage, kind, day, unpaid); },
+    // The day's budget for all free work (lib/free-budget.ts), on the same storage.
+    freeBudgetTake: (day, kind, units) => { calls.budget++; return takeFreeBudgetIn(storage, day, kind, units); },
+    freeBudgetGiveBack: (day, kind, units) => { calls.budgetBack++; return giveBackFreeBudgetIn(storage, day, kind, units); },
   };
   return { storage, calls, METRICS: { idFromName: (n) => n, get: () => stub } };
 }

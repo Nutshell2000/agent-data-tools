@@ -5,6 +5,7 @@ import { saveFunnel, funnelSummary, assertFunnelEvent, funnelLabel, COUNTED_ONLY
 import { issueCredits, issueFreeKey, grantPlanInvoices, spendCredits, refundCredits, rebateCredits, creditBalance, creditSummary, rotateKey } from "./lib/credits";
 import { takeFreeCall, refundFreeCall, takeDailyCall, refundDailyCall } from "./lib/free-calls";
 import { freeSessionSecret, takeSessionFreeCall } from "./lib/free-calls";
+import { giveBackFreeBudgetIn, takeFreeBudgetIn, type FreeCharge } from "./lib/free-budget";
 import { claimReplay, swapReplay } from "./lib/mpp-store";
 import type { MetricsBatch } from "./lib/metrics-batch";
 import { FAILURE_PREFIX, REFUSED_PAYMENT } from "./lib/failure-reason";
@@ -291,8 +292,13 @@ export class Metrics extends DurableObject {
   async mppDelete(key: string) { await this.ctx.storage.delete(`mpp:${key}`); }
   async mppClaim(key: string, expires: number) { return claimReplay(this.ctx.storage, key, expires); }
   async mppSwap(key: string, expected: string, next: { value: unknown } | null) { return swapReplay(this.ctx.storage, key, expected, next); }
-  async takeFreeCall(caller: string, day: string, limit?: number) { return takeFreeCall(this.ctx.storage, caller, day, limit); }
-  async refundFreeCall(caller: string, day: string) { return refundFreeCall(this.ctx.storage, caller, day); }
+  // `charge` (lib/free-budget.ts): the call's worst case for the day's budget of all free work; omitted, a free tool
+  // call; null charges nothing (the issue gate). Called on "credits".
+  async takeFreeCall(caller: string, day: string, limit?: number, charge?: FreeCharge | null) { return takeFreeCall(this.ctx.storage, caller, day, limit, charge); }
+  async refundFreeCall(caller: string, day: string, charge?: FreeCharge | null) { return refundFreeCall(this.ctx.storage, caller, day, charge); }
+  // The day's budget for all free work, for free paths that have no counter of their own here. Called on "credits".
+  async freeBudgetTake(day: string, kind: string, units: number) { return takeFreeBudgetIn(this.ctx.storage, day, kind, units); }
+  async freeBudgetGiveBack(day: string, kind: string, units: number) { return giveBackFreeBudgetIn(this.ctx.storage, day, kind, units); }
   // Free MCP calls counted per connection (lib/free-sessions.ts). Called on "credits".
   async freeSessionSecret() { return freeSessionSecret(this.ctx.storage); }
   async takeSessionFreeCall(session: string, address: string, day: string, limit?: number) { return takeSessionFreeCall(this.ctx.storage, session, address, day, limit); }

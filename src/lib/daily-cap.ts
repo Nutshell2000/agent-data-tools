@@ -1,6 +1,7 @@
 import { HttpError, type Env } from "./env";
 import { switchedOff } from "./switches";
 import { isUnpaidCall, markUnpaidCall } from "./unpaid-call";
+import { freeBudgetCovered, giveBackFreeBudget, takeFreeBudget, type FreeKind } from "./free-budget";
 
 /**
  * Of a metered resource's daily cap, the part that UNPAID use may take (21 Nov 2026): free calls, free keys, voice test
@@ -14,6 +15,17 @@ export const unpaidCapOf = (cap: number) => Math.max(1, Math.floor(cap * UNPAID_
 
 /** Budgets that only free offers draw from: a call that takes one of these is unpaid by definition. */
 const UNPAID_ONLY_KINDS: ReadonlySet<string> = new Set(["lexglyph", "pdftry", "pdftry-upload"]);
+
+/**
+ * The free offers whose daily budget is taken here, and the kind each charges to the day's budget of all free work
+ * (lib/free-budget.ts) before it runs. Read with Object.hasOwn.
+ */
+const FREE_BUDGET_KIND: Readonly<Record<string, FreeKind>> = { lexglyph: "lexglyph-search", pdftry: "pdf-try", "pdftry-upload": "pdf-try-upload", "payee-claim": "payee-claim" };
+const freeKindOf = (kind: string): FreeKind | null => (Object.hasOwn(FREE_BUDGET_KIND, kind) ? FREE_BUDGET_KIND[kind] : null);
+/** The kind an UNPAID call of an exactly counted metered upstream charges to the budget of all free work. */
+const unpaidKindOf = (kind: string): FreeKind => (kind === "browser" ? "browser-unpaid" : kind === "search" ? "search-unpaid" : "ai-unpaid");
+/** The refusal when the day's budget for all free work is used up: like a used-up allowance, never a 5xx. */
+export const freeBudgetFull = () => new HttpError(429, "today's budget for free use is used up; paid calls still run, and free ones again after 00:00 UTC", "FREE_BUDGET");
 
 /** How long the exact counter may take before the call goes on without it (it normally answers in a few milliseconds). */
 const COUNTER_WAIT_MS = 2_000;
@@ -52,6 +64,18 @@ export interface ExactBudget {
  * call is worth more than an exact count on a bad day.
  */
 export async function takeExactBudget(env: Env, budget: ExactBudget): Promise<BudgetSlot> {
+  // An UNPAID call (a free path marked it) first charges its worst case to the day's budget of all free work, unless
+  // the free path already charged a worst case that covers this use (a voice key). A capacity refusal gives it back.
+  const free = isUnpaidCall() && !freeBudgetCovered() ? unpaidKindOf(budget.kind) : null;
+  if (free && !await takeFreeBudget(env, free)) throw freeBudgetFull();
+  let slot: BudgetSlot;
+  try { slot = await takeCapacitySlot(env, budget); }
+  catch (e) { if (free) await giveBackFreeBudget(env, free); throw e; }
+  if (!free) return slot;
+  return { giveBack: async () => { await slot.giveBack(); await giveBackFreeBudget(env, free); } };
+}
+
+async function takeCapacitySlot(env: Env, budget: ExactBudget): Promise<BudgetSlot> {
   const { kind, cap, kvKey } = budget;
   const day = utcDay();
   const unpaid = isUnpaidCall();
@@ -123,6 +147,14 @@ export async function takeDailyBudget(env: Env, kind: string, capSetting: string
   const used = Number(await kv.get(key)) || 0;
   if (used >= cap) throw new HttpError(503, `today's ${what} capacity is used up; try again after 00:00 UTC`, "DAILY_CAPACITY");
   await kv.put(key, String(used + 1), { expirationTtl: 172_800 });
+  // A free offer charges its worst case to the day's budget of all free work; over it, the slot is given back and the
+  // offer is refused like a used-up allowance (refundDailyBudget gives the charge back with the slot).
+  const free = freeKindOf(kind);
+  if (free && !await takeFreeBudget(env, free)) {
+    const now = Number(await kv.get(key)) || 0;
+    if (now > 0) await kv.put(key, String(now - 1), { expirationTtl: 172_800 });
+    throw freeBudgetFull();
+  }
   return { giveBack: () => refundDailyBudget(env, kind).catch((e: unknown) => { console.error(`daily cap ${kind}: giving a slot back failed`, e); }) };
 }
 
@@ -132,4 +164,6 @@ export async function refundDailyBudget(env: Env, kind: string): Promise<void> {
   const key = `cap:${kind}:${new Date().toISOString().slice(0, 10)}`;
   const used = Number(await env.TRIALS.get(key)) || 0;
   if (used > 0) await env.TRIALS.put(key, String(used - 1), { expirationTtl: 172_800 });
+  const free = freeKindOf(kind);
+  if (free) await giveBackFreeBudget(env, free);
 }

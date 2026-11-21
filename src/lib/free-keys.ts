@@ -21,6 +21,7 @@ import { FREE_KEY_CALLS_PER_MONTH as FREE_KEY_CALLS, FREE_NOT_FOR, FREE_TOOLS_KI
 import { prefersHtml } from "./negotiate";
 import { markStage } from "./funnel";
 import { switchedOff } from "./switches";
+import { giveBackFreeBudget, takeFreeBudget } from "./free-budget";
 
 type C = Context<{ Bindings: Env }>;
 
@@ -136,6 +137,8 @@ freeKeys.post("/keys/free", async (c) => {
   if (!normal) return answer(400, "That is not an e-mail address", "Send one address, such as you@example.com.");
   const kv = c.env.TRIALS!;
   if (!await withinLimits(c.env, kv, c.req.header("cf-connecting-ip")).catch(() => false)) return answer(429, "Too many sign-ups from here today", "Try again tomorrow (UTC), or buy credits at /credits.");
+  // The message is the cost of a sign-up: its worst case is charged to the day's budget of all free work first.
+  if (!await takeFreeBudget(c.env, "free-key-email")) return answer(429, "Too many sign-ups today", "Try again tomorrow (UTC), or buy credits at /credits.");
   const token = newToken();
   await kv.put(pendingKey(await sha256Hex(token)), JSON.stringify({ emailHash: await emailHash(normal), at: new Date().toISOString(), ...(wantsNews ? { optIn: await sealAddress(token, String(sent).trim()) } : {}) }), { expirationTtl: FREE_KEY_LINK_HOURS * 3600 });
   const origin = new URL(c.req.url).origin;
@@ -148,6 +151,7 @@ freeKeys.post("/keys/free", async (c) => {
     });
   } catch (e) {
     console.error(`free key: mail not sent (${(e as { code?: string })?.code ?? "error"})`);
+    await giveBackFreeBudget(c.env, "free-key-email");
     return answer(503, "The message could not be sent", "Nothing was created. Try again in a few minutes.");
   }
   return answer(200, "Check your inbox", `We sent a link to that address. Open it within ${FREE_KEY_LINK_HOURS} hours to see your key.`);

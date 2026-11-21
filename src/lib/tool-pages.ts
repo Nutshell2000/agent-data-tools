@@ -35,8 +35,16 @@ const PEOPLE_PAGE: Record<string, readonly [path: string, label: string]> = {
   "/vat/validate": ["/vat-number-check", "Check a VAT number by hand: free VIES checker"],
 };
 
-/** `brand` is the public brand (lib/public-brand.ts) on the people's pages; the service name elsewhere. */
-export function toolDocPage(e: Endpoint, origin: string, freeCalls: boolean, live?: { result: unknown; at: string }, cappedTry?: string, brand: string = SERVICE_NAME): string {
+/** The paid way in, one line right under the heading of every tool page while card payments can issue keys. */
+export const TOOL_PAGE_PAID_LINE = "No account. Pay by card from $1 and your key appears right after payment.";
+
+/**
+ * `brand` is the public brand (lib/public-brand.ts) on the people's pages; the service name elsewhere. `cardReady`: card
+ * packs can be bought and their keys issued (STRIPE_READ_KEY is set, as for the homepage and /credits); only then does
+ * the page show the paid line above the fold. Every /tools/<slug> page is a paid API tool: the free tools that run in
+ * the browser have their own pages and never come through here.
+ */
+export function toolDocPage(e: Endpoint, origin: string, freeCalls: boolean, live?: { result: unknown; at: string }, cappedTry?: string, brand: string = SERVICE_NAME, cardReady = false): string {
   const slug = toolSlug(e.path);
   const url = `${origin}/tools/${slug}`;
   // An entry path is a second name for a tool: its page tells search engines the tool's own page is the original.
@@ -92,6 +100,7 @@ ${faq.length ? `<script type="application/ld+json">${jsonLd({ "@context": "https
 main{max-width:760px;margin:0 auto;padding:32px 16px 48px}h1{font-size:1.6rem;line-height:1.25;margin:0 0 8px}
 nav.crumbs{color:var(--muted);font-size:.9rem;margin-bottom:12px}
 p.people{font-size:1.05rem;margin:4px 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+p.paid{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 14px;font-weight:600}
 .meta{color:var(--muted);margin:0 0 20px}.price{font-weight:600;color:var(--fg)}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 28px}
 .btn{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);color:var(--fg);text-decoration:none;font-weight:600}
@@ -105,7 +114,8 @@ ${freeCalls ? TRY_FORM_CSS : ""}
 <nav class="crumbs"><a href="/">${esc(brand)}</a> › <a href="/tools">${esc(category)}</a></nav>${cloneOf ? `
 <p class="meta">The same method on other networks: <a href="/tools/${esc(toolSlug(cloneOf))}">${esc(cloneOf)}</a> and its related tools.</p>` : ""}
 <h1>${esc(heading)}</h1>${Object.hasOwn(PEOPLE_PAGE, e.path) ? `
-<p class="people"><strong><a href="${esc(PEOPLE_PAGE[e.path][0])}">${esc(PEOPLE_PAGE[e.path][1])}</a></strong></p>` : ""}
+<p class="people"><strong><a href="${esc(PEOPLE_PAGE[e.path][0])}">${esc(PEOPLE_PAGE[e.path][1])}</a></strong></p>` : ""}${cardReady ? `
+<p class="paid"><span>${esc(TOOL_PAGE_PAID_LINE)}</span> <a class="btn primary" href="/credits" data-ev="toolpage_buy">Get a key by card</a></p>` : ""}
 <p class="meta"><span class="price">${keyOffer ? `${esc(keyOffer.price)} per call with a key` : `${esc(e.price)} per call`}</span>${keyOffer ? ` (${esc(e.price)} paid per call from a wallet)` : ""} · failed calls are never charged · no account needed: a card key or USDC</p>${PRODUCT_FOR_TOOL.has(e.path) ? `\n<p><strong><a href="/${esc(PRODUCT_FOR_TOOL.get(e.path)!.slug)}">${esc(PRODUCT_FOR_TOOL.get(e.path)!.name)}</a>:</strong> code samples in curl, Python and Node, and monthly plans.</p>` : ""}
 <p>${esc(e.description)}</p>
 ${seo ? `<h2>When to use it</h2><ul>${seo.uses.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : ""}

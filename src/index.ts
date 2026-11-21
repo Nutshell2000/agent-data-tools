@@ -1025,7 +1025,7 @@ app.get("/tools/:slug", async (c) => {
   const live = await liveAnswer(tool, c.env, (p) => c.executionCtx.waitUntil(p));
   // Capacity-limited tools (AI media, rendering, transcription, search) are outside the free calls, so no free button.
   const capped = trialsEnabled(c.env) && pdfTryOn(c.env, tool.path);
-  return c.html(toolDocPage(tool, origin(c.req.url), trialsEnabled(c.env) && (httpFree(tool.path) || capped), live, capped ? `Try it free on your PDF (first ${PDF_TRY_PAGES} pages)` : undefined, publicBrand(c.env, SERVICE_NAME)));
+  return c.html(toolDocPage(tool, origin(c.req.url), trialsEnabled(c.env) && (httpFree(tool.path) || capped), live, capped ? `Try it free on your PDF (first ${PDF_TRY_PAGES} pages)` : undefined, publicBrand(c.env, SERVICE_NAME), Boolean(c.env.STRIPE_READ_KEY)));
 });
 // IndexNow: INDEXNOW_KEY is defined with the lex host's paths above.
 app.get(`/${INDEXNOW_KEY}.txt`, (c) => c.text(INDEXNOW_KEY));
