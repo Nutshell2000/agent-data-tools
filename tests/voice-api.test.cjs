@@ -569,7 +569,7 @@ test('GET /keys/voice-test is a human page for a browser; POST answers with the 
   });
   assert.ok([200, 429].includes(issued.status));
   const body = await issued.text();
-  assert.match(body, /<title>Your free test key<\/title>/);
+  assert.match(body, /<title>(Your free test key|Voice test key)<\/title>/); // a refusal page is not titled as a key (21 Nov 2026)
   assert.match(body, /<h1>(Your free test key|No key this time)<\/h1>/);
   assert.match(body, /href="\/credits"/);
 });
