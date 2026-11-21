@@ -38,6 +38,9 @@ import { SPEECH_INPUT_LIMIT } from "./openai-speech";
 import { SPEECH_CREDITS_PER_100 } from "./voice-billing";
 import { VOICE_TEST_SPEECH_CHARS } from "./voice-keys";
 import { offerCompare, offerLadder, tryLink, voicePrices, voiceProHours } from "./voice-pro";
+// The free monthly allowance per device (owner, 21 Nov 2026), counted in the browser by voice.glyphcall.com/free-allowance.js.
+const FREE_MONTH_CHARS = 10_000;
+const FREE_MONTH_MINUTES = 30;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const jsonLd = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
@@ -92,7 +95,7 @@ function productCard(p: Product, cardReady: boolean): string {
 /** The FAQ: plain questions first, the developer ones last. Every answer restates what the docs, the privacy page or the tool descriptions already say. */
 function faqItems(brand: string, languages: string, browserVoices: number, apiVoices: number): [q: string, a: string][] {
   return [
-    ["Is it really free?", `Yes. Making speech and transcripts on this page, on voice.glyphcall.com and in the ${brand} app is free, with no account and no daily limit. You only pay if you want a long recording transcribed on our servers with Transcribe Pro, or if you build ${brand} into your own app or website.`],
+    ["Is it really free?", `Yes. Making speech and transcripts on this page, on voice.glyphcall.com and in the ${brand} app is free every month with no account: ${FREE_MONTH_CHARS.toLocaleString("en-US")} characters of speech and ${FREE_MONTH_MINUTES} minutes of transcription on each device. You only pay if you want a long recording transcribed on our servers with Transcribe Pro, or if you build ${brand} into your own app or website.`],
     ["Do I need to sign up?", `No. Type your text or drop your file and press the button. There is nothing to fill in.`],
     ["Are my files private?", `The free tools run on your own device, so your text and recordings are never uploaded. The first time you press Play, your browser downloads the voice once; after that it is ready on that device.`],
     ["Which languages does it understand?", `${languages} Subtitles come as files for YouTube and most video apps (.srt) or for websites (.vtt).`],
@@ -363,7 +366,7 @@ ${webApplicationScript({ name: brand, url: `${origin}/`, description, brand, off
 <section class="sec center" id="pricing"><div class="wrap">
 <h2>Free stays free. <span class="gt">Pro does the heavy lifting.</span></h2>
 <p class="sub">Everything you make on this page and in the app is free, on your own device. Pay only when you want the work done for you.</p>
-${cardReady ? offerLadder(voicePrices(), { brand, browserVoices: voices, freeHref: "#try", trial: opts.creditsTrial }) : `<div class="freebox"><div><h3>${esc(brand)} Free</h3><div class="p">$0<small> forever</small></div><ul><li>Text to speech</li><li>Transcripts and subtitles</li><li>All ${voices} browser voices</li><li>Every download</li><li>No account, no limits</li></ul></div><a class="btn white" href="#try">Start for free</a></div>`}
+${cardReady ? offerLadder(voicePrices(), { brand, browserVoices: voices, freeHref: "#try", trial: opts.creditsTrial }) : `<div class="freebox"><div><h3>${esc(brand)} Free</h3><div class="p">$0<small> forever</small></div><ul><li>Text to speech</li><li>Transcripts and subtitles</li><li>All ${voices} browser voices</li><li>Every download</li><li>${FREE_MONTH_CHARS.toLocaleString("en-US")} characters free every month</li><li>No account needed</li></ul></div><a class="btn white" href="#try">Start for free</a></div>`}
 ${cardReady ? voicePlans() : ""}
 ${cardReady ? `<details class="cmpbox"><summary>Compare Free and Transcribe Pro</summary><div>${offerCompare(voicePrices(), CONSOLE_LANGUAGES.length)}</div></details>` : ""}
 </div></section>
