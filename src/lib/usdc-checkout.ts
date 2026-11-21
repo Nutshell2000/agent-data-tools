@@ -28,11 +28,13 @@ label{display:block;margin-top:10px;font-size:14px}input{font:inherit;width:100%
 @media (prefers-color-scheme:dark){body{background:#151515;color:#eee}button{background:#151515;border-color:#eee}button.pack[aria-pressed="true"]{background:#eee;color:#151515}.box{border-color:#444}pre{background:#262626}.muted{color:#aaa}input{background:#151515;color:#eee;border-color:#444}}</style></head>
 <body><main>
 <h1>Pay with USDC</h1>
+<p class="muted">Paying by card is quickest: <a href="${esc(origin)}/credits">buy by card</a>. This page is for paying from your own USDC wallet instead.</p>
 <p>Buy a prepaid key with USDC on Base from your own wallet (MetaMask, Coinbase Wallet, Rabby or any browser wallet). No account. The key works for every Glyphcall tool and for transcription; it is shown on this page right after payment.</p>
 <div id="packs">${buttons}</div>
 <label for="topup">Already have a key? Paste it to add the credits to it (optional)</label>
 <input id="topup" autocomplete="off" spellcheck="false" placeholder="adt_...">
 <div class="box" id="terms" hidden></div>
+<p class="muted" id="consent">Your key and credits are delivered at once. By paying you ask for immediate delivery and give up the 14-day right of withdrawal.</p>
 <button id="go" type="button" disabled>Pay with USDC</button>
 <p id="status" class="muted" role="status" aria-live="polite"></p>
 <div id="done" hidden><h2>Your key</h2><pre id="key"></pre><button id="copy" type="button">Copy</button>
