@@ -200,6 +200,31 @@ export function nativeChatInput(q: Input): NativeInput | null {
   if (rawFormat) out.response_format = parseJson(rawFormat, "response_format");
   return out;
 }
+/**
+ * Tool calls a model wrote as JSON text instead of returning them natively: one object or an array, optionally in a
+ * ```json fence or after <|python_tag|>, shaped {name, parameters|arguments}, {type:"function", name, parameters} or
+ * {function:{name, arguments}}. Only calls to a function the caller offered count; otherwise the result is empty.
+ */
+export function textToolCalls(text: string, tools: unknown[]): { id: string; type: "function"; function: { name: string; arguments: string } }[] {
+  const offered = new Set(tools.map((t) => String((t as { function?: { name?: unknown }; name?: unknown })?.function?.name ?? (t as { name?: unknown })?.name ?? "")).filter(Boolean));
+  if (!offered.size) return [];
+  const body = text.trim().replace(/^<\|python_tag\|>/, "").replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1").trim();
+  if (!/^[[{]/.test(body)) return [];
+  let value: unknown;
+  try { value = JSON.parse(body); } catch { return []; }
+  const items = Array.isArray(value) ? value : [value];
+  const calls: { id: string; type: "function"; function: { name: string; arguments: string } }[] = [];
+  for (const [i, item] of items.entries()) {
+    if (!item || typeof item !== "object") return [];
+    const o = item as { name?: unknown; parameters?: unknown; arguments?: unknown; function?: { name?: unknown; arguments?: unknown; parameters?: unknown } };
+    const name = String(o.function?.name ?? o.name ?? "");
+    if (!offered.has(name)) return [];
+    const args = o.function?.arguments ?? o.function?.parameters ?? o.arguments ?? o.parameters ?? {};
+    calls.push({ id: `call_${i}`, type: "function", function: { name, arguments: typeof args === "string" ? args : JSON.stringify(args) } });
+  }
+  return calls;
+}
+
 export async function nativeChat(env: Env, input: NativeInput, maxTokens: number, temperature: number) {
   const out = await runAi<{ choices?: { finish_reason?: string; message?: { content?: unknown; tool_calls?: unknown[] } }[]; response?: unknown; tool_calls?: unknown[]; usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } }>(
     env, CHAT_MODEL, { ...input, max_tokens: maxTokens, temperature });
@@ -210,7 +235,15 @@ export async function nativeChat(env: Env, input: NativeInput, maxTokens: number
     const args = call.function?.arguments ?? call.arguments ?? {};
     return { id: call.id ?? `call_${i}`, type: "function", function: { name: String(call.function?.name ?? call.name ?? ""), arguments: typeof args === "string" ? args : JSON.stringify(args) } };
   }).filter((t) => t.function.name);
-  const response = typeof content === "string" ? content.replace(/<think>[\s\S]*?<\/think>/gi, "").trim() : content == null ? "" : JSON.stringify(content);
+  let response = typeof content === "string" ? content.replace(/<think>[\s\S]*?<\/think>/gi, "").trim() : content == null ? "" : JSON.stringify(content);
+  // 21 Nov 2026: with tools and JSON mode, Llama 4 Scout sometimes writes its call as JSON text in the answer
+  // ({"type":"function","name":"get_weather","parameters":{...}}) and leaves tool_calls empty, so an agent loop saw no
+  // call to run (found by a paid run of /ai/chat's own published example). Such text becomes a proper tool call when
+  // it names one of the caller's functions; anything else stays the answer.
+  if (!toolCalls.length && input.tools?.length) {
+    const parsed = textToolCalls(response, input.tools);
+    if (parsed.length) { toolCalls.push(...parsed); response = ""; }
+  }
   if (!response && !toolCalls.length) throw new HttpError(502, "the AI model returned an empty answer");
   const u = out?.usage;
   const counted = typeof u?.prompt_tokens === "number" || typeof u?.completion_tokens === "number";
