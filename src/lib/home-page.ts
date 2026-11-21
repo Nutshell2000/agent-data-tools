@@ -311,7 +311,7 @@ ${offers.map((o, i) => `<tr><td><a href="${esc(o.url)}">${esc(o.label)}</a></td>
     ["exit", "Cancel in one click", "Stop a plan any time from the plan portal with the e-mail you paid with. Hours you don't use carry over."],
   ];
 
-  const navLinks = `<a href="#try">Text to speech</a><a href="${VOICE_SITE}/transcribe">Transcribe</a><a href="${STUDIO_SITE}/audiobook">Audiobooks</a><a href="/transcribe-pro">Pro</a><a href="#pricing">Pricing</a><a href="/guides">Guides</a><a href="#developers">Developers</a>`;
+  const navLinks = `<a href="${VOICE_SITE}/studio" data-ev="nav_studio">Studio</a><a href="#try">Text to speech</a><a href="${VOICE_SITE}/transcribe">Transcribe</a><a href="${STUDIO_SITE}/audiobook">Audiobooks</a><a href="/transcribe-pro">Pro</a><a href="#pricing">Pricing</a><a href="/guides">Guides</a><a href="#developers">Developers</a>`;
 
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
