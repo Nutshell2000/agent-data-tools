@@ -32,6 +32,7 @@ const start = async (frontBindings = {}) => {
   await mf?.dispose();
   mf = new Miniflare(convertV4MiniflareOptions({ workers: [
     { name: "front", modules: true, script: frontScript, compatibilityDate: "2026-09-01", compatibilityFlags: ["nodejs_compat"], kvNamespaces: ["QUOTES"],
+      durableObjects: { METRICS: { className: "Metrics", scriptName: "core", useSQLite: true } },
       serviceBindings: { CORE: "core" }, bindings: { MPP_SECRET_KEY: SECRET, REVENUE_TOKEN: "front-held-revenue-token", PAY_TO: "0x000000000000000000000000000000000000dead", ...frontBindings } },
     coreOptions(coreScript),
   ] }));
@@ -264,4 +265,23 @@ test("the core gets the secrets the front holds, and its own settings win", asyn
   const quote = await ask(O + "/weather?city=Paris", JSON_CLIENT); await quote.text();
   const pr = JSON.parse(Buffer.from(quote.headers.get("payment-required"), "base64").toString());
   assert.equal(pr.accepts[0].payTo.toLowerCase(), recipient, "the core's own PAY_TO is never replaced by a front value");
+});
+test("quotes the front answers itself are counted in the core's /metrics, per path and caller family (21 Nov 2026)", async () => {
+  // Until 1.328.0 a front hit was invisible: /metrics and /metrics/callers counted only quotes that reached the core.
+  const p = "/weather/forecast";
+  const day = new Date().toISOString().slice(0, 10);
+  const read = async () => {
+    const m = await (await ask(O + "/metrics")).json();
+    const c = await (await ask(O + "/metrics/callers")).json();
+    return { path: m[day]?.[p]?.challenged ?? 0, caller: c.http?.[day]?.["front-count-probe"]?.challenged ?? 0 };
+  };
+  const before = await read();
+  const probe = { accept: "application/json", "user-agent": "front-count-probe/1.0" };
+  let sent = 0, hits = 0;
+  for (let i = 0; i < 12; i++) { const r = await ask(O + p, probe); await r.text(); sent++; if (r.headers.get("x-quote-front") === "hit") hits++; }
+  assert.ok(hits >= 5, `the front answered most repeats itself (${hits} of ${sent})`);
+  let now = before;
+  for (let i = 0; i < 30 && now.caller - before.caller < sent; i++) { await new Promise((s) => setTimeout(s, 1000)); now = await read(); }
+  assert.equal(now.caller - before.caller, sent, "every quote counted once for the caller family, front hits included");
+  assert.equal(now.path - before.path, sent, "and once for the path");
 });

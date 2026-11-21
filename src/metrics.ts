@@ -46,10 +46,19 @@ const today = () => new Date().toISOString().slice(0, 10);
  */
 const FLUSH_MS = 30_000;
 type Counts = { [name: string]: number | Counts };
+/**
+ * Outcomes that mean a caller paid, spent credits or tried to pay. A software family that brings one keeps its own name
+ * past the callers cap (up to HARD_CALLERS): on 21 Nov 2026 the cap of 60 families a day, filled by directory monitors
+ * by mid-morning, had folded 1,411 of the week's 2,000 paid calls into "other", so nobody could tell who was buying.
+ */
+const MONEY_OUTCOMES = ["paid", "unsettled", "credits", "marketplace", "v1_payment", "v2_payment", "mpp_payment"];
+const HARD_CALLERS = 250;
+const bringsMoney = (value: number | Counts) => typeof value === "object" && MONEY_OUTCOMES.some((o) => typeof value[o] === "number" && (value[o] as number) > 0);
 /** Adds the numbers in b into a at any depth; a top-level name beyond `cap` distinct names counts as "other". */
-function addCounts(a: Counts, b: Counts, cap?: number) {
+function addCounts(a: Counts, b: Counts, cap?: number, keepPayers = false) {
   for (const [name, value] of Object.entries(b)) {
-    const key = name in a || cap === undefined || Object.keys(a).length < cap ? name : "other";
+    const size = Object.keys(a).length;
+    const key = Object.hasOwn(a, name) || cap === undefined || size < cap || (keepPayers && size < HARD_CALLERS && bringsMoney(value)) ? name : "other";
     if (typeof value === "number") a[key] = ((a[key] as number | undefined) ?? 0) + value;
     else addCounts((a[key] ??= {}) as Counts, value);
   }
@@ -172,7 +181,7 @@ export class Metrics extends DurableObject {
       await this.ctx.storage.transaction(async (txn) => {
         for (const [key, counts] of batch) {
           const stored = (await txn.get<Counts>(key)) ?? {};
-          addCounts(stored, bounded(key, stored, counts), capFor(key));
+          addCounts(stored, bounded(key, stored, counts), capFor(key), key.startsWith("callers:"));
           await txn.put(key, stored);
         }
         for (const [path, at] of last) await txn.put(`last:${path}`, at);
@@ -204,7 +213,7 @@ export class Metrics extends DurableObject {
     return new Map(sorted.slice(0, options.limit ?? sorted.length).map((key) => {
       const row = structuredClone(stored.get(key) ?? {});
       const extra = this.pending.get(key);
-      if (extra) addCounts(row, bounded(key, row, extra), capFor(key));
+      if (extra) addCounts(row, bounded(key, row, extra), capFor(key), key.startsWith("callers:"));
       return [key, row as T];
     }));
   }

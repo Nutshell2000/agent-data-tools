@@ -334,6 +334,21 @@ test("caller counts are per day and family, capped at 60 families with the rest 
   assert.equal(day.bot64, undefined);
 });
 
+test("a caller family that pays keeps its own name past the 60-family cap; one that only asks does not (21 Nov 2026)", async () => {
+  const { metrics } = createMetrics();
+  for (let i = 0; i < 70; i++) await metrics.bump("/extract", "challenged", undefined, `probe${i}`);
+  await metrics.bump("/extract", "challenged", undefined, "late-buyer");
+  await metrics.bump("/extract", "paid", 10000, "late-buyer");
+  await metrics.bump("/extract", "v2_payment", undefined, "refused-buyer");
+  await metrics.bump("/extract", "credits", undefined, "card-buyer");
+  const day = (await metrics.callers())[today];
+  assert.equal(day["late-buyer"].paid, 1, "its paid call is its own");
+  assert.equal(day["refused-buyer"].v2_payment, 1, "a refused payment attempt is kept too: that buyer is the one to win back");
+  assert.equal(day["card-buyer"].credits, 1);
+  assert.equal(day.probe69, undefined);
+  assert.ok(day.other.challenged >= 10, "asking-only families past the cap still fold into other");
+});
+
 test("MCP client name comes from initialize only, sanitized", async () => {
   const { mcpClientName } = await loadTypeScript(require.resolve("../src/lib/caller.ts"));
   const init = (name) => JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", clientInfo: { name, version: "1" } } });
