@@ -25,7 +25,7 @@ before(async () => {
 
 test("the front page leads with the products and their plans, under the brand", () => {
   const html = landingPage("Glyphcall", "https://x.test", true);
-  assert.match(html, /<title>Glyphcall: /);
+  assert.match(html, /<title>[^<]{10,48} \| Glyphcall<\/title>/, "the title leads with the search words, ends with the brand, and fits 60 characters");
   assert.match(html, /<a class="brand" href="\/">Glyphcall<\/a>/);
   for (const p of PRODUCTS) {
     assert.ok(html.includes(`href="/${p.slug}"`), p.slug);
@@ -41,11 +41,18 @@ test("the front page leads with the products and their plans, under the brand", 
   // 21 Nov 2026: the one sentence near the tiles and the "Free for everyone" block became a Transcribe Pro band and a
   // three-plan ladder, so a visitor meets the paid product, its price and a free trial without reading the small print.
   const band = html.slice(html.indexOf('id="pro"'), html.indexOf('id="how"'));
-  assert.match(band, /When your device is not enough/, "a band right after the free tiles sells the paid product");
-  assert.match(band, /buy\.stripe\.com\/[A-Za-z0-9]+">Get Transcribe Pro: \$\d+ a month/, "the band's first button is the checkout");
-  assert.match(band, /transcribe#fast" data-ev="trial_click">Try Pro free on one file/, "and a free trial is one click away");
+  assert.match(band, /Your long recording as text/, "a band right after the free tiles sells the paid product");
+  assert.match(band, /buy\.stripe\.com\/[A-Za-z0-9]+">Start Pro: \$\d+ a month/, "the band's first button is the checkout");
+  // 21 Nov 2026 (owner: free things must cost nothing): the free server trial runs Workers AI, so the band offers the $1
+  // one-off pack in its place, and no page links the trial.
+  assert.match(band, /data-ev="pack_click">\d+ hours for \$1, once</, "the band's second button is the $1 one-off pack");
+  assert.doesNotMatch(html, /data-ev="trial_click"/, "no link to the free server trial");
   const prices = html.slice(html.indexOf('id="pricing"'), html.indexOf('id="developers"'));
-  for (const plan of ["Glyphcall Free", "Transcribe Pro", "Transcribe Pro Plus"]) assert.ok(prices.includes(`<h3>${plan}</h3>`), `${plan} is a plan card`);
+  // 21 Nov 2026 offer ladder: Free, one job paid once, the monthly plan; the larger plan is a line under the cards.
+  for (const plan of ["Glyphcall Free", "One job", "Transcribe Pro"]) assert.ok(prices.includes(`<h3>${plan}</h3>`), `${plan} is a plan card`);
+  assert.ok(!prices.includes("<h3>Transcribe Pro Plus</h3>"), "the larger plan is no longer a card of its own");
+  assert.match(prices, /data-ev="pack_click">Get \d+ hours: \$1 once</, "the one-job button buys the $1 pack");
+  assert.match(prices, /Building an app\?[\s\S]*?\$19 a month for developers/, "the developer plan is offered as a small link under the cards");
   assert.match(prices, /About \d+ hours<\/b> of transcription a month/, "the plan says what it buys in hours");
   assert.match(prices, /Compare Free and Transcribe Pro/, "Free and Pro side by side");
   assert.ok(!prices.includes("7,500 PDFs"), "developer credit tables are not in the consumer pricing");
@@ -55,6 +62,24 @@ test("the front page leads with the products and their plans, under the brand", 
   const above = html.slice(0, html.indexOf("<h2>For AI agents</h2>"));
   assert.doesNotMatch(above, /x402|MPP|USDC|Tempo|wallet/i, "no payment protocol before the agents section");
   assert.doesNotMatch(html, /Agent Data Tools/, "the brand is the only name on the page");
+});
+
+test("the front page sells the voice tools first and folds the developer catalogue", () => {
+  // 21 Nov 2026 layout pass: consumer sections (free tools, Pro, plans, questions) come before the developer block,
+  // and the long API catalogue, credit plans and agent notes sit in one closed panel inside it.
+  const html = landingPage("Glyphcall", "https://x.test", true);
+  const at = (id) => html.indexOf(`id="${id}"`);
+  const order = ["try", "make", "pro", "pricing", "how", "faq", "developers"].map(at);
+  assert.ok(order.every((v) => v > 0), "every section is on the page");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "sections run: try, make, pro, pricing, how, faq, developers");
+  const dev = html.slice(at("developers"));
+  const fold = dev.slice(dev.indexOf('<details class="devmore"'));
+  assert.ok(dev.includes('<details class="devmore" id="apis">'), "the catalogue is folded");
+  for (const id of ["api-pricing", "products"]) assert.ok(fold.includes(`id="${id}"`), `${id} is inside the folded panel`);
+  const agents = fold.indexOf("<h2>For AI agents</h2>");
+  assert.ok(agents > 0 && agents < fold.indexOf('<section class="final"'), "the agent notes are inside the folded panel, not in the questions");
+  assert.match(html, /closest\("details\.devmore"\)/, "a link to an anchor inside the panel opens it");
+  for (const ev of ["sticky_try", "sticky_pro", "pack_click"]) assert.ok(html.includes(`data-ev="${ev}"`), `${ev} is still counted`);
 });
 
 test("without card payments the front page links the pricing page instead of plans", () => {
@@ -87,5 +112,6 @@ test("the new pages are counted and listed", () => {
   assert.ok(sm.includes("<loc>https://x.test/guides</loc>"), "the guide hub is in the sitemap");
   // 20 Nov 2026: the two indexable acquisition pages (card credits + free key) were absent from the sitemap.
   assert.ok(sm.includes("<loc>https://x.test/credits</loc>"), "the pricing page is in the sitemap");
-  assert.ok(sm.includes("<loc>https://x.test/keys/free</loc>"), "the free-key page is in the sitemap");
+  // 21 Nov 2026: free keys by e-mail are off, so their page is not listed (an unpaid probe must not meet a 404 on a listed path).
+  assert.ok(!sm.includes("<loc>https://x.test/keys/free</loc>"), "the switched-off free-key page is not in the sitemap");
 });

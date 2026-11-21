@@ -511,7 +511,8 @@ test('both free key routes are off unless their switch is on, and neither writes
         const res = await vk.voiceKeys.request(`https://api.test${path}`, { method }, env);
         assert.equal(res.status, 404, `${method} ${path}`);
         const body = await res.json();
-        assert.match(body.error, /not offered right now\. For /);
+        assert.match(body.error, /^(Free voice test keys are|A free transcription trial is) not offered\. /);
+        assert.match(body.error, /\/credits/);
         assert.equal(body.apiKey, undefined);
       }
     }
@@ -568,7 +569,7 @@ test('GET /keys/voice-test is a human page for a browser; POST answers with the 
   });
   assert.ok([200, 429].includes(issued.status));
   const body = await issued.text();
-  assert.match(body, /<title>Your free test key<\/title>/);
+  assert.match(body, /<title>(Your free test key|Voice test key)<\/title>/); // a refusal page is not titled as a key (21 Nov 2026)
   assert.match(body, /<h1>(Your free test key|No key this time)<\/h1>/);
   assert.match(body, /href="\/credits"/);
 });

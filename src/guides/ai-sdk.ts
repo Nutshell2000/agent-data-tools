@@ -1,6 +1,8 @@
 // /guides/ai-sdk: how the npm package gives these tools to the Vercel AI SDK, and how an MCP client pays from a wallet.
 // Written 14 Nov 2026 with npm package agent-data-tools 1.3.0; the code below was run against ai 7.0.173.
 
+import { FREE_NOT_FOR, FREE_TOOLS_KIND } from "../lib/free-calls";
+
 export function aiSdkMarkdown(origin: string) {
   return `# Use Agent Data Tools with the Vercel AI SDK
 
@@ -32,7 +34,7 @@ console.log(text);
 
 ## Paying
 
-Without any setup the first successful calls are free. After that a call that is not paid returns its price and a link to the model as the tool result, so a generation does not fail.
+Without any setup the first successful calls are free on ${FREE_TOOLS_KIND} (${FREE_NOT_FOR}). After that, and on every other tool, a call that is not paid returns its price and a link to the model as the tool result, so a generation does not fail.
 
 Prepaid key, by card from $1 at ${origin}/credits:
 

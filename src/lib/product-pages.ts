@@ -290,7 +290,7 @@ export const PRODUCTS: readonly Product[] = [
   {
     slug: "speech-to-text-api",
     name: "Speech to text API",
-    tagline: "Send an audio file, get the transcript, subtitles (SRT or VTT) and word timings back. Up to an hour of audio for $0.05; OpenAI- and ElevenLabs-compatible.",
+    tagline: "Send an audio file, get the transcript, subtitles (SRT or VTT) and word timings back. Up to an hour of audio for $0.05. Works with the request formats most voice apps already use.",
     upload: true,
     tool: "/transcribe",
     also: ["/transcribe/long", "/ai/summarize-text", "/ai/translate"],
@@ -309,7 +309,7 @@ export const PRODUCTS: readonly Product[] = [
     unit: "transcriptions",
     // The free in-browser tool (Glyphcall Voice, Cloudflare Pages). Linked, never embedded: Hugging Face refuses model
     // downloads to pages served from *.workers.dev (found 14 Nov 2026).
-    more: [[VOICE_SITE + "/transcribe", "Try it free in your browser: transcribe audio without an account (the file stays on your device)"], ["/keys/voice-test", "Try the API free with no card: 25 test calls for an OpenAI or ElevenLabs SDK"]],
+    more: [[VOICE_SITE + "/transcribe", "Try it free in your browser: transcribe audio without an account (the file stays on your device)"]],
     faq: [
       ["How long can a recording be?", "Up to 60 minutes and 25 MB of MP3 or WAV in one call to /transcribe/long ($0.05). The file is cut into parts and the timings are joined, so subtitles cover the whole recording. Clips up to 5 MB in any common format go to /transcribe ($0.01)."],
       ["Can I keep my OpenAI or ElevenLabs code?", "Yes. Point the client's base URL here: POST /v1/audio/transcriptions takes OpenAI's request (file, language, response_format json, text, srt, vtt or verbose_json), and POST /v1/speech-to-text takes ElevenLabs' (file or cloud_storage_url, language_code, diarize for speaker labels). A prepaid key goes in Authorization: Bearer, X-API-Key or xi-api-key."],
@@ -322,7 +322,7 @@ export const PRODUCTS: readonly Product[] = [
   {
     slug: "text-to-speech-api",
     name: "Text to speech API",
-    tagline: "Send text, get one audio file back: 50 natural voices in English and Spanish, or a low-cost English voice at $0.02 per 1,000 characters. French, Chinese, Japanese and Korean were retired with MeloTTS (20 Nov 2026). ElevenLabs- and OpenAI-compatible.",
+    tagline: "Send text, get one audio file back: 50 natural voices in English and Spanish, or a low-cost English voice at $0.02 per 1,000 characters. Works with the request formats most voice apps already use.",
     tool: "/text-to-speech",
     also: ["/text-to-speech/lite", "/ai/speech"],
     points: [
@@ -336,7 +336,7 @@ export const PRODUCTS: readonly Product[] = [
       "MP3 in English and Spanish; no WAV in retired languages, no streaming in parts, no voice cloning.",
     ],
     unit: "requests",
-    more: [[VOICE_SITE + "/text-to-speech", "Try it free in your browser: text to speech without an account, WAV or MP3 download"], ["/keys/voice-test", "Try the API free with no card: 25 test calls for an OpenAI or ElevenLabs SDK"]],
+    more: [[VOICE_SITE + "/text-to-speech", "Try it free in your browser: text to speech without an account, WAV or MP3 download"]],
     faq: [
       ["Can I keep my ElevenLabs or OpenAI code?", "Yes. POST /v1/text-to-speech/{voice_id} takes ElevenLabs' request (text, model_id, output_format mp3_*), and ElevenLabs' premade voice IDs and names map to one of our voices of the same kind; the X-Voice header names it. The voice list, model list and key check ElevenLabs apps read on setup (GET /v1/voices, /v1/models, /v1/user) answer too. POST /v1/audio/speech takes OpenAI's request and voice names. Answers are MP3 by default; WAV, raw PCM, 8 kHz mu-law or A-law for phone lines (Twilio), Opus and FLAC on request, and a pronunciations list ({\"Nginx\":\"engine x\"}) says how to read names."],
       ["What does it cost?", "Up to 300 characters with a natural voice: $0.01 (ai/speech). Up to 2,000: $0.08 (text-to-speech). Up to 2,000 with the low-cost voice: $0.04 (text-to-speech/lite). Failed calls are never charged."],
@@ -406,7 +406,7 @@ function batchSection(e: Endpoint, origin: string, keyPrice: string): string {
 const STYLE = `:root{--bg:#fff;--fg:#16181d;--muted:#5b616b;--card:#f5f6f8;--line:#e2e5ea;--accent:#0b57d0;--accent-fg:#fff;--ok:#0b6e4f}
 @media (prefers-color-scheme:dark){:root{--bg:#111316;--fg:#e9ebee;--muted:#a2a8b0;--card:#1a1d22;--line:#2b3037;--accent:#8ab4f8;--accent-fg:#0b1a33;--ok:#5fd0a5}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
-main{max-width:820px;margin:0 auto;padding:28px 16px 56px}nav.crumbs{color:var(--muted);font-size:.9rem;margin-bottom:18px}
+main{max-width:820px;margin:0 auto;padding:28px 16px 56px}nav.crumbs{color:var(--muted);font-size:.9rem;margin-bottom:18px}@media (max-width:720px){nav.crumbs a,main p a,main li a{display:inline-block;padding:11px 0;min-height:44px;line-height:22px}}
 h1{font-size:2.1rem;line-height:1.15;margin:0 0 10px;letter-spacing:-.01em}.tag{font-size:1.15rem;color:var(--muted);margin:0 0 18px}
 h2{font-size:1.25rem;margin:38px 0 10px}h3{font-size:1rem;margin:18px 0 4px}p{margin:8px 0}a{color:var(--accent)}
 ul.points{list-style:none;padding:0;margin:0 0 8px}ul.points li{padding:5px 0 5px 26px;position:relative}ul.points li::before{content:"\\2713";position:absolute;left:2px;color:var(--ok);font-weight:700}
@@ -414,7 +414,7 @@ ul.points{list-style:none;padding:0;margin:0 0 8px}ul.points li{padding:5px 0 5p
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font-size:.85rem;line-height:1.5;margin:6px 0 14px}code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}.plan{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--card)}
-.plan.lead{border-color:var(--accent)}.plan b{display:block;font-size:1.15rem}.plan span{display:block;color:var(--muted);margin:2px 0 10px}.plan a{font-weight:600}
+.plan.lead{border-color:var(--accent)}.plan b{display:block;font-size:1.15rem}.plan span{display:block;color:var(--muted);margin:2px 0 10px}.plan a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--accent);font-weight:650;color:var(--fg);background:var(--card)}.plan.lead a{background:var(--grad);border:0;color:var(--bg)}
 .small{color:var(--muted);font-size:.9rem}table{border-collapse:collapse;width:100%;font-size:.93rem}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}.wrap{overflow-x:auto}
 footer{margin-top:40px;color:var(--muted);font-size:.9rem}`;
 
