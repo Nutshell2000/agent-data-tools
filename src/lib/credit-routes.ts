@@ -17,7 +17,8 @@ import { prefersHtml } from "./negotiate";
 import { freeKeysOn } from "./free-keys";
 import { buyCreditsWithMpp, mppEnabled } from "./mpp-credits";
 import { markStage } from "./funnel";
-import { voiceKeyHtml, voiceKeyJson, voicePlanName, voicePrices } from "./voice-pro";
+import { voiceKeyJson, voicePrices, welcomeData, welcomePlan, welcomeProPage } from "./voice-pro";
+import { STUDIO_KEY_PATTERN } from "./studio-voices";
 import { voiceKeyBalance, voiceKeyKind, voiceTestKeysOn } from "./voice-keys";
 import { REVIEW_CALLS_PER_DAY, REVIEW_CALLS_TOTAL_PER_DAY, REVIEW_MAX_PRICE, REVIEW_NOTE, isReviewKey, reviewAllows, reviewCaller } from "./review-keys";
 
@@ -159,13 +160,19 @@ credits.get("/credits/claim", async (c) => {
     const plan = pack.plan ? { plan: pack.plan } : {};
     const planNote = pack.plan ? { monthlyPlan: `${pack.credits.toLocaleString("en-US")} credits are added to this key each month when the payment renews. ${PLAN_TERMS}`, managePlan: PLAN_PORTAL_URL } : {};
     const planHtml = pack.plan ? `<h2>Your monthly plan</h2><p>${pack.credits.toLocaleString("en-US")} credits are added to this key each month when the payment renews. ${esc(PLAN_TERMS)} <a href="${esc(PLAN_PORTAL_URL)}">Manage or cancel the plan</a> (Stripe asks for the e-mail you paid with).</p>` : "";
+    // "Welcome to Pro" (lib/voice-pro.ts): a checkout that returned with for=voice gets the welcome page, and every claim
+    // answer carries the same plan, hours, characters, renewal date and one-off flag.
+    const forVoice = c.req.query("for") === "voice";
+    const kind = welcomePlan(pack.usdCents, pack.credits, !!pack.plan, forVoice);
+    const welcome = (balanceMicros: number) => welcomeData(kind, creditsFromMicros(balanceMicros), voicePrices(), "renewsOn" in pack ? pack.renewsOn : null);
     const added = pack.topUpKeyHash ? await store.issueCredits({ sessionId: c.req.query("session_id")!, credits: pack.credits, key: null, keyHash: pack.topUpKeyHash, requireExisting: true, ...plan }) : undefined;
     if (added && !added.missing) {
       // 19 Nov 2026: the card purchase is the main conversion this funnel measures. issueCredits is idempotent, so only
       // a genuine first grant counts — re-opening the claim page must not inflate it. (The USDC path already marks it.)
       if (!added.repeated) markStage("credits_bought");
-      const result = { toppedUp: true, creditsAdded: added.credits, balanceCredits: creditsFromMicros(added.balanceMicros), note: "Added to your existing key; keep using it as before.", ...planNote };
+      const result = { toppedUp: true, creditsAdded: added.credits, balanceCredits: creditsFromMicros(added.balanceMicros), note: "Added to your existing key; keep using it as before.", ...planNote, ...welcome(added.balanceMicros) };
       if (!html) return c.json(result);
+      if (forVoice) return c.html(welcomeProPage({ origin, data: welcome(added.balanceMicros), planCredits: pack.credits, prices: voicePrices(), topUp: true }));
       return c.html(page("Credits added", `<h1>Payment received</h1><p>${added.credits.toLocaleString("en-US")} credits were added to your existing key. Balance: ${result.balanceCredits.toLocaleString("en-US")} credits.</p><p>Nothing to change: keep using the same key in your apps.</p>${planHtml}`));
     }
     const fresh = newCreditKey();
@@ -176,22 +183,29 @@ credits.get("/credits/claim", async (c) => {
     const key = issued.key;
     if (!key) throw new CheckoutError(400, "the key from this purchase was replaced, or the purchase topped up an existing key: use your current key (check it at /credits/balance)");
     const refill = topUpLinks(await hashCreditKey(key)).map((l) => `<a class="buy" href="${esc(l.buy)}">${l.price}: ${l.credits.toLocaleString("en-US")} credits</a>`).join("");
-    // Glyphcall Transcribe Pro (lib/voice-pro.ts): a checkout that returns with for=voice; the grant is the plan's.
-    const voice = c.req.query("for") === "voice" && !!pack.plan;
-    const result = { apiKey: key, mcpUrl: `${origin}/mcp/k/${key}`, creditsAdded: issued.credits, balanceCredits: creditsFromMicros(issued.balanceMicros), use: creditsInfo(origin).use, ...planNote, ...(voice ? voiceKeyJson(origin, key, voicePrices(), issued.credits) : {}) };
+    // Glyphcall voice plans (lib/voice-pro.ts): a checkout that returns with for=voice. The voicePro JSON block stays for
+    // the monthly plans as before; a $1 pack bought from the voice site gets the welcome page too.
+    const voice = forVoice && !!pack.plan;
+    const result = { apiKey: key, mcpUrl: `${origin}/mcp/k/${key}`, creditsAdded: issued.credits, balanceCredits: creditsFromMicros(issued.balanceMicros), use: creditsInfo(origin).use, ...planNote, ...(voice ? voiceKeyJson(origin, key, voicePrices(), issued.credits) : {}), ...welcome(issued.balanceMicros) };
     if (!html) return c.json(result);
-    const voiceName = voice ? voicePlanName(pack.usdCents) : "";
-    return c.html(page(voice ? `Your ${voiceName} key` : "Your API key", `<h1>${voice ? `You're in. ${voiceName} is on.` : "Payment received"}</h1><p>${issued.credits.toLocaleString("en-US")} credits added. Your API key:</p><pre id="gc-key">${esc(key)}</pre><p><button type="button" id="gc-copy" data-ev="key_copy">Copy key</button> <button type="button" id="gc-save" data-ev="key_download">Download key</button></p><script data-gc-key>(function(){var k=document.getElementById("gc-key").textContent;document.getElementById("gc-copy").onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(k).then(function(){document.getElementById("gc-copy").textContent="Copied"})};document.getElementById("gc-save").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["Glyphcall key\\n"+k+"\\n\\nKeep it private: anyone with the key can spend its credits.\\nReopen your claim page from the same address to see it again.\\n"],{type:"text/plain"}));a.download="glyphcall-key.txt";document.body.appendChild(a);a.click();a.remove()}})()</script><p><strong>Save it now.</strong> Anyone with the key can spend its credits. Reopening this page shows the same key.</p>${voice ? voiceKeyHtml(origin, key, voicePrices(), issued.credits, pack.usdCents) : ""}<h2>${voice ? "Use it with other tools" : "Use it"}</h2><pre>curl -H "Authorization: Bearer ${esc(key)}" "${esc(origin)}/eth/balance?address=0x4200000000000000000000000000000000000006"</pre><h2>Use your own words with this key</h2><pre id="reuse">If you tried the free voice console before buying, your text is still in this browser. Come back here and this command speaks it with your new key.</pre><script>(function(){var t;try{t=localStorage.getItem("gc-vc-text")}catch(e){}if(!t||!t.trim())return;var el=document.getElementById("reuse");if(!el)return;el.textContent="curl ${esc(origin)}/v1/audio/speech -H \\"Authorization: Bearer ${esc(key)}\\" -H \\"Content-Type: application/json\\" -d "+JSON.stringify(JSON.stringify({model:"tts-1",input:t.trim().slice(0,200),voice:"alloy"}));})();</script><h2>Use it in your AI apps</h2><p>Best: add a custom connector with <code>${esc(origin)}/mcp/account</code> and sign in with the key when the app asks. Or add this URL, which carries your key (keep it private):</p><pre>${esc(origin)}/mcp/k/${esc(key)}</pre><p>Clients that support headers can instead use <code>${esc(origin)}/mcp</code> with the header above. Balance: <code>${esc(origin)}/credits/balance</code>.</p>${planHtml}<h2>Add credits to this key later</h2><p>These links top up this same key, so nothing in your apps changes. Bookmark this page; it keeps working.</p><p>${refill}</p>`));
+    // The voice plans and the $1 pack bought from the voice site: the welcome page, with the code folded away.
+    if (forVoice) return c.html(welcomeProPage({ origin, key, data: welcome(issued.balanceMicros), planCredits: pack.credits, prices: voicePrices(), keyPattern: STUDIO_KEY_PATTERN }));
+    return c.html(page("Your API key", `<h1>Payment received</h1><p>${issued.credits.toLocaleString("en-US")} credits added. Your API key:</p><pre id="gc-key">${esc(key)}</pre><p><button type="button" id="gc-copy" data-ev="key_copy">Copy key</button> <button type="button" id="gc-save" data-ev="key_download">Download key</button></p><script data-gc-key>(function(){var k=document.getElementById("gc-key").textContent;document.getElementById("gc-copy").onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(k).then(function(){document.getElementById("gc-copy").textContent="Copied"})};document.getElementById("gc-save").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["Glyphcall key\\n"+k+"\\n\\nKeep it private: anyone with the key can spend its credits.\\nReopen your claim page from the same address to see it again.\\n"],{type:"text/plain"}));a.download="glyphcall-key.txt";document.body.appendChild(a);a.click();a.remove()}})()</script><p><strong>Save it now.</strong> Anyone with the key can spend its credits. Reopening this page shows the same key.</p><h2>Use it</h2><pre>curl -H "Authorization: Bearer ${esc(key)}" "${esc(origin)}/eth/balance?address=0x4200000000000000000000000000000000000006"</pre><h2>Use your own words with this key</h2><pre id="reuse">If you tried the free voice console before buying, your text is still in this browser. Come back here and this command speaks it with your new key.</pre><script>(function(){var t;try{t=localStorage.getItem("gc-vc-text")}catch(e){}if(!t||!t.trim())return;var el=document.getElementById("reuse");if(!el)return;el.textContent="curl ${esc(origin)}/v1/audio/speech -H \\"Authorization: Bearer ${esc(key)}\\" -H \\"Content-Type: application/json\\" -d "+JSON.stringify(JSON.stringify({model:"tts-1",input:t.trim().slice(0,200),voice:"alloy"}));})();</script><h2>Use it in your AI apps</h2><p>Best: add a custom connector with <code>${esc(origin)}/mcp/account</code> and sign in with the key when the app asks. Or add this URL, which carries your key (keep it private):</p><pre>${esc(origin)}/mcp/k/${esc(key)}</pre><p>Clients that support headers can instead use <code>${esc(origin)}/mcp</code> with the header above. Balance: <code>${esc(origin)}/credits/balance</code>.</p>${planHtml}<h2>Add credits to this key later</h2><p>These links top up this same key, so nothing in your apps changes. Bookmark this page; it keeps working.</p><p>${refill}</p>`));
   } catch (err) {
     if (!(err instanceof CheckoutError)) throw err;
     if (!html) return c.json({ error: err.message }, err.status);
     // 21 Nov 2026: someone who just paid must never meet a dead end here (a refresh, a bookmark, another device).
+    // The reason goes to the log only (with the start of the session id), never onto the page.
+    console.error(`credits: claim not shown (${err.status}: ${err.message}) for ${(c.req.query("session_id") ?? "").slice(0, 12)}…`);
     const retry = esc(new URL(c.req.url).pathname + new URL(c.req.url).search);
+    if (c.req.query("for") === "voice") {
+      const why = err.status === 402 ? "We can't see your payment yet. If you just paid, wait a minute and press Try again." : "We couldn't find a payment for this link. If you just paid, wait a minute and press Try again.";
+      return c.html(page("Your purchase", `<h1>Getting Pro ready for you</h1><p>${why}</p><p><a class="buy" href="${retry}">Try again</a> <a class="buy" href="/">Back to Glyphcall</a></p><p>Questions? <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>`), err.status);
+    }
     return c.html(page("Your purchase", `<h1>We can't show your key on this page yet</h1>
 <p>${err.status === 503 ? "Our key service is busy for a moment." : "This address does not carry a finished purchase we can find."} If you have just paid, wait a minute and press <b>Try again</b>: the key appears here as soon as the payment is confirmed, and reopening this same address later shows the same key.</p>
 <p><a class="buy" href="${retry}">Try again</a> <a class="buy" href="/credits">Plans and prices</a> <a class="buy" href="/">Back to Glyphcall</a></p>
-<p>Paid but no key? Write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> with the e-mail you paid with, and we will deliver it.</p>
-<p><small>Details: ${esc(err.message)}</small></p>`), err.status);
+<p>Paid but no key? Write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> with the e-mail you paid with, and we will deliver it.</p>`), err.status);
   }
 });
 

@@ -337,11 +337,16 @@ test('claiming a plan checkout issues a key once and says how the plan works; a 
   const { fetch } = app(env);
   const realFetch = globalThis.fetch;
   try {
-    globalThis.fetch = async (url) => { assert.match(String(url), /\/v1\/checkout\/sessions\/cs_live_PlanClaim0001(\?expand\[\]=payment_intent\.latest_charge)?$/); return new Response(JSON.stringify(subscribed)); };
+    globalThis.fetch = async (url) => {
+      // The subscription is read once for its renewal date (the welcome page); this fixture has none.
+      if (String(url).endsWith(`/v1/subscriptions/${SUB}`)) return new Response('{}');
+      assert.match(String(url), /\/v1\/checkout\/sessions\/cs_live_PlanClaim0001(\?expand\[\]=payment_intent\.latest_charge)?$/); return new Response(JSON.stringify(subscribed));
+    };
     const first = await (await fetch('/credits/claim?session_id=cs_live_PlanClaim0001', { accept: 'application/json' })).json();
     assert.match(first.apiKey, /^adt_/);
     assert.equal(first.creditsAdded, 3000); assert.equal(first.balanceCredits, 3000);
     assert.match(first.monthlyPlan, /3,000 credits are added to this key each month.*renews until you cancel/);
+    assert.deepEqual([first.plan, first.renewsOn, first.oneOff], ['developer', null, false], 'the welcome fields, with no renewal date when Stripe gives none');
     const again = await (await fetch('/credits/claim?session_id=cs_live_PlanClaim0001', { accept: 'application/json' })).json();
     assert.equal(again.apiKey, first.apiKey); assert.equal(again.balanceCredits, 3000, 'reloading the claim page adds nothing');
     const html = await (await fetch('/credits/claim?session_id=cs_live_PlanClaim0001', { accept: 'text/html' })).text();

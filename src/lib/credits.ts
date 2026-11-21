@@ -424,6 +424,23 @@ export class CheckoutError extends Error {
   constructor(public status: 400 | 402 | 404 | 502 | 503, message: string) { super(message); }
 }
 
+/**
+ * The end of a subscription's current period as an ISO date (YYYY-MM-DD), or undefined. Newer Stripe API versions keep
+ * current_period_end on the subscription's items, older ones on the subscription itself; both are read. Never throws.
+ */
+async function subscriptionPeriodEnd(read: (url: string) => Promise<Response>, subscriptionId: string): Promise<string | undefined> {
+  try {
+    const res = await read(`https://api.stripe.com/v1/subscriptions/${subscriptionId}`);
+    if (!res.ok) { await res.body?.cancel().catch(() => {}); return undefined; }
+    const sub = await res.json() as { current_period_end?: unknown; items?: { data?: { current_period_end?: unknown }[] } };
+    const end = typeof sub.current_period_end === "number" ? sub.current_period_end : sub.items?.data?.[0]?.current_period_end;
+    if (typeof end !== "number" || !Number.isFinite(end) || end <= 0) return undefined;
+    return new Date(end * 1000).toISOString().slice(0, 10);
+  } catch {
+    return undefined;
+  }
+}
+
 export async function verifyCheckout(stripeKey: string | undefined, sessionId: string, fetchImpl: typeof fetch = fetch) {
   if (!stripeKey) throw new CheckoutError(503, "card payments are being set up; your payment is safe and this link will work once they are. Keep this page's address.");
   if (!/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(sessionId)) throw new CheckoutError(400, "session_id is not a Stripe Checkout Session id");
@@ -461,7 +478,9 @@ export async function verifyCheckout(stripeKey: string | undefined, sessionId: s
     // The monthly plan: the checkout paid the subscription's first invoice. Renewals are read later (paidPlanInvoices).
     const plan = priced(CREDIT_PLANS);
     if (usdTotal === undefined || !plan || !isSubscriptionId(s.subscription) || !isInvoiceId(s.invoice)) throw new CheckoutError(400, "this checkout is not a credits plan");
-    return { usdCents: plan.usdCents, credits: plan.credits, topUpKeyHash, plan: { subscriptionId: s.subscription, invoiceId: s.invoice } };
+    // The date the plan renews, for the welcome page. Optional: a read that fails or a key without access leaves it out.
+    const renewsOn = await subscriptionPeriodEnd(read, s.subscription);
+    return { usdCents: plan.usdCents, credits: plan.credits, topUpKeyHash, plan: { subscriptionId: s.subscription, invoiceId: s.invoice }, ...(renewsOn ? { renewsOn } : {}) };
   }
   const pack = priced(CREDIT_PACKS);
   if (usdTotal === undefined || !pack) throw new CheckoutError(400, "this checkout is not a credits purchase");

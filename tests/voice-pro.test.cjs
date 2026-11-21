@@ -87,10 +87,11 @@ test('a Transcribe Pro claim returns a key with voice instructions; a plain clai
   assert.ok(body.monthlyPlan, 'granted as a monthly plan');
   assert.ok(body.voicePro && body.voicePro.hoursEachMonth > 0);
   const html = await (await mf.dispatchFetch(`${O}/credits/claim?session_id=${SESSION}&for=voice`, { headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0 Chrome/130' } })).text();
-  assert.match(html, /You(&#39;|')re in\. Transcribe Pro is on\./);
-  // 21 Nov 2026: the voice page has no "Fast mode"; the key goes into its Pro section, on the transcribe page itself.
-  assert.match(html, /Already have an access key\?/);
-  assert.match(html, /voice\.glyphcall\.com\/transcribe#fast/);
+  // 21 Nov 2026: the "Welcome to Pro" page (tests/welcome-pro.test.cjs); the code reaches the voice page in the fragment only.
+  assert.match(html, /<h1 id="gcw-h" tabindex="-1">Welcome to Transcribe Pro<\/h1>/);
+  assert.ok(html.includes(`https://voice.glyphcall.com/transcribe#k=${body.apiKey}`));
+  assert.doesNotMatch(html, /Details:/);
+  assert.equal(body.plan, 'transcribe');
   const plain = await (await mf.dispatchFetch(`${O}/credits/claim?session_id=${SESSION}`, { headers: { accept: 'application/json' } })).json();
   assert.equal(plain.apiKey, body.apiKey, 'a repeat claim shows the same key');
   assert.equal(plain.voicePro, undefined);
