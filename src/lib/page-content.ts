@@ -306,7 +306,9 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
       };
       renderRoot = slice(selected)!;
       section = { id: sectionLabel, title: squash(raw(match,false,true)).slice(0,1000) || null, kind: "heading", headingLevel: level };
-    } else if (["section", "article", "main", "div"].includes(match.tag)) {
+    } else if (genericSection || ["section", "article", "main", "div"].includes(match.tag)) {
+      // 21 Nov 2026: a generic name ("main") falls back to the primary content, which on a simple page is <body> itself;
+      // the tag check below refused that, so /extract/rendered's own published example (example.com, section=main) failed.
       renderRoot = match;
       const findHeading = (n: Node): Node | undefined => {
         if(hidden(n)) return;

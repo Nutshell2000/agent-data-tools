@@ -17,7 +17,9 @@ test('format names, sample rates and the Aura-2 parameters for each', async () =
   assert.deepEqual(f.parseFormat('WAV', undefined), { name: 'wav', sampleRate: 24000 });
   assert.deepEqual(f.parseFormat('ulaw', '16000'), { name: 'ulaw', sampleRate: 16000 });
   assert.match(f.parseFormat('ulaw', '24000').error, /8000, 16000/);
-  assert.match(f.parseFormat('mp3', '8000').error, /sample_rate applies/);
+  assert.deepEqual(f.parseFormat('mp3', '24000'), { name: 'mp3' }, 'a rate sent with a fixed-rate format is ignored, as in the published example');
+  assert.deepEqual(f.parseFormat('opus', '8000'), { name: 'opus' });
+  assert.match(f.parseFormat('wav', '44100').error, /must be one of/);
   assert.match(f.parseFormat('aac', undefined).error, /format must be/);
   assert.deepEqual(f.auraParams({ name: 'ulaw', sampleRate: 8000 }), { encoding: 'mulaw', container: 'none', sample_rate: 8000 });
   assert.deepEqual(f.auraParams({ name: 'wav', sampleRate: 16000 }), { encoding: 'linear16', container: 'none', sample_rate: 16000 }, 'WAV is asked for raw and wrapped here');
