@@ -100,3 +100,21 @@ test('bytes that are neither an image nor a page are refused 415', async () => {
   route(() => new Response('plain words', { status: 200, headers: { 'content-type': 'application/octet-stream' } }));
   await assert.rejects(describeImage(env, 'https://site.example/file.bin'), (e) => e.status === 415);
 });
+
+test('a failed or empty model run is tried once more; a refused input is not', async () => {
+  const { describeImage } = await load();
+  route(() => PNG());
+  let runs = 0;
+  const flaky = { AI: { run: async () => { runs++; if (runs === 1) throw new Error('upstream hiccup'); return { response: 'A cat.' }; } }, AI_DAILY_CAP: '0' };
+  const out = await describeImage(flaky, 'https://img.example/a.png');
+  assert.equal(out.description, 'A cat.');
+  assert.equal(runs, 2);
+  runs = 0;
+  const dead = { AI: { run: async () => { runs++; throw new Error('upstream hiccup'); } }, AI_DAILY_CAP: '0' };
+  await assert.rejects(describeImage(dead, 'https://img.example/a.png'), (e) => e.status === 502);
+  assert.equal(runs, 2);
+  runs = 0;
+  const refused = { AI: { run: async () => { runs++; throw new Error('3030 flagged'); } }, AI_DAILY_CAP: '0' };
+  await assert.rejects(describeImage(refused, 'https://img.example/a.png'), (e) => e.status === 422);
+  assert.equal(runs, 1);
+});

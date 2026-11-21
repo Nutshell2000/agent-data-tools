@@ -210,7 +210,7 @@ export async function describeImage(env: Env, rawUrl: string | undefined, questi
   }
   const question = questionParam?.trim().slice(0, 300) || "Describe this image in detail, including any text visible in it.";
   const dataUri = `data:${type};base64,${Buffer.from(file.bytes).toString("base64")}`;
-  const out = await runAi<{ response?: string }>(env, MODELS.vision, {
+  const visionInput = {
     messages: [
       {
         role: "user",
@@ -221,9 +221,22 @@ export async function describeImage(env: Env, rawUrl: string | undefined, questi
       },
     ],
     max_tokens: 400,
-  });
-  const description = (out?.response ?? "").trim();
-  if (!description) throw new HttpError(502, "the AI model returned no description");
+  };
+  // 21 Nov 2026: a paid call whose model run failed or came back empty ended in a 502 (nothing charged, the sale lost).
+  // Model failures are often one-off, so the run is tried once more before giving up. A refused input (422) and an
+  // exhausted day (503) are not retried: they would fail again.
+  let description = "";
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const out = await runAi<{ response?: string }>(env, MODELS.vision, visionInput);
+      description = (out?.response ?? "").trim();
+      if (!description) throw new HttpError(502, "the AI model returned no description");
+      break;
+    } catch (e) {
+      if (attempt >= 2 || !(e instanceof HttpError) || e.status !== 502) throw e;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
   if (fromPage) return { url: fromPage, question, description, model: MODELS.vision, imageUrl: file.url, note: mainImage ? "url is a web page that names no preview image; this describes the first content image it shows (imageUrl)" : "url is a web page; this describes the preview image the page names (imageUrl)" };
   return { url: file.url, question, description, model: MODELS.vision };
 }
