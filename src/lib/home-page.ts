@@ -24,7 +24,7 @@
 import { ENDPOINTS, exampleParams, type Endpoint } from "../endpoints";
 import { TOOL_COUNT } from "../endpoints";
 import { CONSOLE_LANGUAGES, CONSOLE_VOICES, STUDIO_SITE, VOICE_CONSOLE_CSS, VOICE_SITE, voiceConsole, voiceConsoleScript } from "./voice-console";
-import { PLAN_PORTAL_URL, VOICE_BUNDLE_PLAN, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, speechCharacters } from "./credits";
+import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, speechCharacters } from "./credits";
 import { firstCall } from "./first-call";
 import { FREE_CALLS_PER_CALLER, FREE_HTTP_CALLS_PER_CALLER } from "./free-calls";
 import { COMPANY_FOOTER } from "./legal";
@@ -129,7 +129,7 @@ const HOME_LAYOUT_CSS = `.devmore{margin:26px 0 0;border:1px solid var(--line);b
 // Still: no rival named, no speed claim, no AI label, every number computed.
 const REDESIGN_CSS = `@media (max-width:720px){.vcard{min-height:72px}.vcard .vn b{font-size:16px}.vcard .vn small{font-size:14px}.stickbar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}body:has(textarea:focus,input[type=text]:focus) .stickbar{display:none}}
 @media (max-width:720px){.hero .vc-more>summary{min-height:44px;display:flex;align-items:center}.hero .vc-presets button{font-size:15px;min-height:44px}.hero .vc-speed input{height:32px}.hero .vc-gpu{min-height:44px;display:flex;align-items:center;gap:8px}.hero .vc-gpu input{width:22px;height:22px}.hero .vc-long a{display:inline-block;padding:10px 0}.vcard .vn small{font-size:13px}header.nav a.brand{padding:10px 0}.tabs label{padding:12px 14px}.cards h4 a,.small a,.devmore p a{display:inline-block;padding:10px 0}}
-.vplans{margin:26px auto 0;max-width:820px;text-align:left}.vplans h3{text-align:center;margin:0 0 12px}.vplan-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.vplan{padding:22px;border-radius:20px;border:1px solid var(--line);background:var(--card)}.vplan .p{font-size:2rem;font-weight:850;letter-spacing:-.03em}.vplan .p small{font-size:.95rem;color:var(--muted);font-weight:500}.vplan p{color:var(--muted);margin:6px 0 14px}.vplan .btn{width:100%}@media (max-width:720px){.vplan-row{grid-template-columns:1fr}}
+.vplan-row.ladder{grid-template-columns:repeat(5,minmax(0,1fr))}.vplan.top{border-color:var(--c);box-shadow:0 0 0 3px rgba(15,118,110,.12);position:relative}.vplan .tag{position:absolute;top:-11px;left:16px;background:var(--c);color:#fff;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px}@media (max-width:1000px){.vplan-row.ladder{grid-template-columns:1fr 1fr}}@media (max-width:560px){.vplan-row.ladder{grid-template-columns:1fr}}.vplans{margin:26px auto 0;max-width:1100px;text-align:left}.vplans h3{text-align:center;margin:0 0 12px}.vplan-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.vplan{padding:22px;border-radius:20px;border:1px solid var(--line);background:var(--card)}.vplan .p{font-size:2rem;font-weight:850;letter-spacing:-.03em}.vplan .p small{font-size:.95rem;color:var(--muted);font-weight:500}.vplan p{color:var(--muted);margin:6px 0 14px}.vplan .btn{width:100%}@media (max-width:720px){.vplan-row{grid-template-columns:1fr}}
 .show{margin:6px auto 34px;max-width:900px}.show-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 22px}.btn.big{padding:16px 28px;font-size:1.05rem}
 .vwall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.vcard{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s;min-height:56px}
 .vcard:hover{border-color:#cfc9bf;transform:translateY(-2px);box-shadow:0 10px 24px -16px rgba(22,22,29,.35)}.vcard .av{flex:none;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff 0,hsla(var(--h1),90%,70%,.95) 22%,transparent 60%),radial-gradient(circle at 70% 75%,hsla(var(--h2),85%,55%,.95) 0,transparent 65%),conic-gradient(from 0deg,hsl(var(--h1),80%,60%),hsl(var(--h2),80%,55%),hsl(var(--h1),80%,60%));box-shadow:inset 0 -6px 12px rgba(22,22,29,.18),0 4px 12px -4px hsla(var(--h2),70%,45%,.55)}.vcard.on .av{animation:orb 2.4s linear infinite}@keyframes orb{to{filter:hue-rotate(360deg)}}
@@ -180,13 +180,15 @@ const OPEN_FOLDED_TARGET = `<script data-gc-fold>(()=>{const open=()=>{const t=l
 
 /** The two studio-voice plans, from the plan constants (Voice Pro, and Voice Pro plus Transcribe Pro on one balance). */
 function voicePlans(): string {
+  // The plan ladder (owner, 21 Nov 2026 "aye switch"): every figure comes from PLAN_LADDER and the live prices.
   const usd = (c: number) => `$${c / 100}`;
-  const vp = speechCharacters(VOICE_STUDIO_PLAN.credits).toLocaleString("en-US");
-  const both = speechCharacters(VOICE_BUNDLE_PLAN.credits).toLocaleString("en-US");
-  return `<div class="vplans"><h3>Want studio voices too?</h3><div class="vplan-row">`
-    + `<div class="vplan"><b>Voice Pro</b><div class="p">${usd(VOICE_STUDIO_PLAN.usdCents)}<small> / month</small></div><p>50 studio voices made on our servers: about ${vp} characters a month, on any device.</p><a class="btn primary" href="${esc(VOICE_STUDIO_PLAN.url)}" data-ev="voicepro_click">Get Voice Pro: ${usd(VOICE_STUDIO_PLAN.usdCents)} a month</a></div>`
-    + `<div class="vplan"><b>Voice and Transcribe Pro</b><div class="p">${usd(VOICE_BUNDLE_PLAN.usdCents)}<small> / month</small></div><p>One balance for both: about ${both} characters of studio voices, or transcription, or any mix.</p><a class="btn" href="${esc(VOICE_BUNDLE_PLAN.url)}" data-ev="bundle_click">Get both: ${usd(VOICE_BUNDLE_PLAN.usdCents)} a month</a></div>`
-    + `</div><p class="small">Pay by card, Apple Pay, Google Pay or Link. Hours and characters you don't use carry over. Cancel any time.</p></div>`;
+  const long = voicePrices().long;
+  const free = `<div class="vplan"><b>Free</b><div class="p">$0<small> / month</small></div><p>${FREE_MONTH_CHARS.toLocaleString("en-US")} characters of speech and ${FREE_MONTH_MINUTES} minutes of transcription every month, in your browser. No account.</p><a class="btn" href="#make-own" data-ev="plan_free">Start free</a></div>`;
+  const steps = PLAN_LADDER.map((p) => {
+    const top = p.id === "creator";
+    return `<div class="vplan${top ? " top" : ""}">${top ? `<span class="tag">Most popular</span>` : ""}<b>${esc(p.name)}</b><div class="p">${usd(p.usdCents)}<small> / month</small></div><p>About ${speechCharacters(p.credits).toLocaleString("en-US")} characters of studio voices, or about ${voiceProHours(long, p.credits).toLocaleString("en-US")} hours of transcription, or any mix.</p><a class="btn${top ? " primary" : ""}" href="${esc(p.url)}" data-ev="plan_${esc(p.id)}">Start ${esc(p.name)}: ${usd(p.usdCents)} a month</a></div>`;
+  }).join("");
+  return `<div class="vplans"><h3>Plans for every size</h3><div class="vplan-row ladder">${free}${steps}</div><p class="small">One balance for voices and transcription. Pay by card, Apple Pay, Google Pay or Link. Pro turns on as soon as you pay. Cancel any time.</p></div>`;
 }
 
 /**
