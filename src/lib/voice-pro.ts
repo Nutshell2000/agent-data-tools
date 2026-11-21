@@ -2,7 +2,7 @@
 // (lib/credits.ts VOICE_PRO_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS), so billing, renewals and cancelling are the plan's. This file holds what is voice-specific: the landing page
 // at /transcribe-pro and the "how to use your key for transcription" part of /credits/claim when the checkout came from Voice Pro.
 // Hours are always computed from the live price of /transcribe/long, never written by hand.
-import { PLAN_PORTAL_URL, VOICE_BUNDLE_PLAN, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, VOICE_TOOLS_URL, WEB_PLANS, speechCharacters } from "./credits";
+import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_BUNDLE_PLAN, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, VOICE_TOOLS_URL, WEB_PLANS, speechCharacters } from "./credits";
 import { LOGO, OFFER_CSS, STYLE } from "./site-style";
 import { CONSOLE_LANGUAGES, CONSOLE_VOICES, STUDIO_SITE, VOICE_SITE } from "./voice-console";
 import qrcode from "qrcode-generator";
@@ -47,6 +47,9 @@ export function voiceKeyJson(origin: string, key: string, prices: VoicePrices, c
 export function voicePlanName(usdCents: number): string {
   if (usdCents === VOICE_STUDIO_PLAN.usdCents) return "Voice Pro";
   if (usdCents === VOICE_BUNDLE_PLAN.usdCents) return "Voice and Transcribe Pro";
+  // The ladder (21 Nov 2026): one balance for every tool.
+  const step = PLAN_LADDER.find((p) => p.id !== "starter" && p.usdCents === usdCents);
+  if (step) return step.name;
   return "Transcribe Pro";
 }
 
@@ -85,6 +88,8 @@ export function welcomePlan(usdCents: number, credits: number, monthly: boolean,
   if (!monthly) return "pack";
   if (usdCents === VOICE_STUDIO_PLAN.usdCents && credits === VOICE_STUDIO_PLAN.credits) return "voice";
   if (usdCents === VOICE_BUNDLE_PLAN.usdCents && credits === VOICE_BUNDLE_PLAN.credits) return "bundle";
+  // Creator, Pro and Scale share one balance for voices and transcription, like the bundle.
+  if (PLAN_LADDER.some((p) => p.id !== "starter" && p.usdCents === usdCents && p.credits === credits)) return "bundle";
   return forVoice ? "transcribe" : "developer";
 }
 
