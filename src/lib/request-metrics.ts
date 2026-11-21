@@ -54,6 +54,13 @@ export function requestMetricsMiddleware(
       const paying = c.req.header("payment-signature") || c.req.header("x-payment") || /(^|,)\s*Payment\s/i.test(c.req.header("authorization") ?? "");
       const sent = c.res.status === 400 && paying ? sentInputNames(new URL(c.req.url).searchParams) : "";
       queueMetricBump(metrics, (promise) => c.executionCtx.waitUntil(promise), `${FAILURE_PREFIX}${c.req.path} ${failureReason(c.res.status, body?.error)}${sent}`, outcome);
+    } else if (outcome === "errored") {
+      // 21 Nov 2026: a server error with a non-JSON answer (plain text, HTML, an empty body from a crashed sub-request)
+      // left no reason on /status: three tools showed 3 errors each with nothing to diagnose. Keep the status, the
+      // content type and the start of the text, cleaned like every other reason (no caller input is stored).
+      const type = (c.res.headers.get("content-type") ?? "none").split(";")[0].trim().slice(0, 40) || "none";
+      const text = await c.res.clone().text().then((t) => t.slice(0, 200)).catch(() => "");
+      queueMetricBump(metrics, (promise) => c.executionCtx.waitUntil(promise), `${FAILURE_PREFIX}${c.req.path} ${failureReason(c.res.status, `non-JSON ${type}: ${text}`)}`, outcome);
     }
     // Why a buyer's payment was refused: until 1.84.2 this reached only wrangler tail, so lost buyers could not be explained.
     if (outcome === "v2_payment" || outcome === "v1_payment" || outcome === "mpp_payment") {

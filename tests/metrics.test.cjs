@@ -507,6 +507,21 @@ test("failure reasons: counted per tool by kind, never with the caller's input, 
   assert.equal((await metrics.report())[today]["#err /pdf/text 415 url must point to a PDF; got text/html"], undefined, "reasons stay out of the per-path report");
 });
 
+test("a server error with a non-JSON answer still leaves a reason on /status, without the caller's input", async () => {
+  const { metrics } = createMetrics();
+  const app = new Hono();
+  app.use(requestMetricsMiddleware(new Set(["/chain"]), () => false));
+  app.get("/chain", (c) => (c.req.query("kind") === "text" ? c.text("upstream 0xdeadbeef01 broke at https://a.example/x", 500) : new Response(null, { status: 503 })));
+  const env = { METRICS: { idFromName: () => "global", get: () => metrics } };
+  const pending = [];
+  const executionCtx = { waitUntil: (p) => pending.push(p) };
+  for (const kind of ["text", "empty"]) await app.fetch(new Request(`https://x.test/chain?kind=${kind}`), env, executionCtx);
+  await sendBatchNow(metrics); await Promise.all(pending);
+  const [tool] = (await metrics.status(["/chain"])).tools;
+  assert.deepEqual(tool.topFailures, [{ reason: "500 non-JSON text/plain: upstream <hex> broke at <url>", count: 1 }, { reason: "503 non-JSON none:", count: 1 }]);
+  assert.equal(tool.serverErrors, 2);
+});
+
 test("refused payments show their reason on /status, apart from tool failures and without the caller's values", async () => {
   const { refusalReason, failureReason } = await loadTypeScript(require.resolve("../src/lib/failure-reason.ts"));
   assert.equal(refusalReason("network my-secret-chain is not accepted; use one of: base, polygon"), "402 network is not accepted");
