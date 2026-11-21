@@ -1,4 +1,3 @@
-import { VOICE_PRO_URL } from "./credits";
 // The free voice console: text to speech and speech to text that run in the visitor's own browser, on the front page
 // of glyphcall.com and on the two voice product pages. Nothing is uploaded and nothing is charged.
 //
@@ -253,7 +252,8 @@ self.postMessage({type:"progress",done:Math.min(total,off+b.length/RATE),total,s
 self.postMessage({type:"result",segments:segs,seconds:total});}catch(err){self.postMessage({type:"error",message:String((err&&err.message)||err)});}};`;
 
 /** The console's script, once per page; it wires every .vc element. Inline, no framework, no tracking. */
-export function voiceConsoleScript(): string {
+/** `starterUrl`: where the at-limit offer leads; a card checkout only when card payments are ready, otherwise /credits. */
+export function voiceConsoleScript(starterUrl: string = "/credits"): string {
   const voices = JSON.stringify(Object.fromEntries(CONSOLE_VOICES.map((x) => [x.id, x.hello])));
   return `<script>(()=>{"use strict";
 const TTS_SRC=${JSON.stringify(TTS_WORKER)},STT_SRC=${JSON.stringify(STT_WORKER)},HELLO=${voices.replace(/</g, "\\u003c")},SAMPLES=${JSON.stringify(CONSOLE_SAMPLES).replace(/</g, "\\u003c")},SAMPLE0=${JSON.stringify(CONSOLE_SAMPLE)},LANG_OF=${JSON.stringify(Object.fromEntries(CONSOLE_VOICES.map((x) => [x.id, x.lang])))},MAX=${CONSOLE_MAX_CHARS},SAMPLE_BASE=${JSON.stringify(`${VOICE_SITE}/samples/`)},PRESETS=${JSON.stringify(CONSOLE_PRESETS.map((p) => p.text)).replace(/</g, "\u003c")};
@@ -325,7 +325,7 @@ function fail(msg){if(tw){tw.terminate();tw=null;}ready=false;mode="main";tbar.h
 const busy=()=>speak.disabled;
 // 21 Nov 2026 (owner: "Yes, add limits"): free every month on each device, 10,000 characters, counted only in this browser
 // (same rule and wording as voice.glyphcall.com free-allowance.js). A job that starts always finishes; then the calm offer shows.
-const FREE_CHARS=10000,STARTER="${VOICE_PRO_URL}";
+const FREE_CHARS=10000,STARTER=${JSON.stringify(starterUrl)};
 const freeKey=()=>{const d=new Date();return "gv-free-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");};
 const hasPlan=()=>!!(store.get("gc-studio-key")||store.get("gv-key"));
 const freeRead=()=>{try{return JSON.parse(store.get(freeKey())||"{}")}catch{return {}}};

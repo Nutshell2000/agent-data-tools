@@ -161,7 +161,9 @@ test("a voice chip plays its recorded sample through one reused audio element, b
 test("free every month: the console counts characters per device, offers Starter at the limit, and parses", () => {
   const vm = require("node:vm");
   const html = VC.voiceConsole({ voiceSite: "https://voice.x.test" });
-  const js = VC.voiceConsoleScript();
+  // With card payments ready the page passes the Starter link; without, the offer leads to /credits.
+  const js = VC.voiceConsoleScript("https://buy.stripe.com/5kQ8wP7uiflZcJYejjbII0h");
+  assert.match(VC.voiceConsoleScript(), /STARTER="\/credits"/);
   assert.match(html, /vc-free/);
   assert.match(js, /gv-free-/);
   assert.match(js, /FREE_CHARS=10000/);
