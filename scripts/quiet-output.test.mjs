@@ -32,7 +32,9 @@ else extract();
     const run = (env) => spawnSync(process.execPath, [script], { encoding: "utf8", env: { ...process.env, ...env }, maxBuffer: 64 * 1024 * 1024 });
     const loud = run({});
     assert.equal(loud.status, 1);
-    assert.ok(loud.stderr.length > 400_000, `without the handler the address is printed in full (${loud.stderr.length} bytes)`);
+    // How much Node prints without the handler depends on its version (CI printed 146 KB, a local Node 24 over 400 KB);
+    // what matters is that the address is printed at all, so the shortened run below can be compared with it.
+    assert.ok(loud.stderr.length > 100_000, `without the handler the address is printed in full (${loud.stderr.length} bytes)`);
     const short = run({ SHORT: "1" });
     assert.equal(short.status, 1, "the build still fails");
     assert.equal(short.stdout, "");
