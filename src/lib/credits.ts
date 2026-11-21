@@ -23,7 +23,19 @@ export const CREDIT_PACKS = [
  * The packs a wallet can buy with USDC over x402 (lib/usdc-credits.ts; 10 Nov 2026, the owner's decision: $1, $5 and $20
  * with the same credits as the card packs, so the $20 pack carries the same 10% bonus). The $100 pack stays card-only.
  */
-export const USDC_PACKS = CREDIT_PACKS.filter((p) => p.usdCents <= 2_000);
+/**
+ * USDC-only packs (21 Nov 2026): the same amounts as the $3 and $7 monthly plans, paid once from a wallet, for buyers who
+ * cannot pay by card. They give exactly what the price covers (credits = usdCents * 10, the plan pricing rule) and are
+ * never offered by card: they are not in CREDIT_PACKS, so not in WEB_PACKS, top-up links, the card buttons or MPP.
+ */
+export const USDC_ONLY_PACKS = [
+  { usdCents: 300, credits: 3_000 },
+  { usdCents: 700, credits: 7_000 },
+] as const;
+export const USDC_PACKS: readonly { readonly usdCents: number; readonly credits: number }[] = [
+  ...CREDIT_PACKS.filter((p) => p.usdCents <= 2_000).map(({ usdCents, credits }) => ({ usdCents, credits })),
+  ...USDC_ONLY_PACKS,
+].sort((a, b) => a.usdCents - b.usdCents);
 export const usdcPackPath = (p: { usdCents: number }) => `/credits/usdc/${p.usdCents / 100}`;
 /** The packs as data for /credits and catalogs. */
 export const usdcPackList = (origin: string) => USDC_PACKS.map((p) => ({ price: `$${p.usdCents / 100}`, credits: p.credits, buy: `${origin}${usdcPackPath(p)}`, pay: "x402 (USDC)" }));
