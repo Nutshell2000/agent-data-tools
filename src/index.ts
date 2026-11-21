@@ -45,6 +45,7 @@ import { headPaymentProbe } from "./lib/payment-probe";
 import { prefersHtml } from "./lib/negotiate";
 import { HSTS, NEGOTIATED_PATHS, setHtmlHeaders, varyOnAccept, withSocialTags } from "./lib/page-headers";
 import { decodedChallengeError, requestMetricsMiddleware } from "./lib/request-metrics";
+import { smartWalletHint } from "./lib/smart-wallet-hint";
 import { alignAccepted, differsNote } from "./lib/accepted-terms";
 import { parseBody, unwrapBody } from "./lib/post-body";
 import { claimV2Payment } from "./lib/v2-claim";
@@ -421,6 +422,30 @@ app.use(async (c, next) => {
   const retried = await app.fetch(new Request(c.req.url, { method: "GET", headers }), c.env, c.executionCtx);
   c.res = undefined;
   c.res = retried;
+});
+
+// A payment refused because a smart-contract wallet signed without its deployment data gets the exact fix and the ways
+// to pay that need no wallet change (lib/smart-wallet-hint.ts): X-Payment-Hint, and `paymentHint` in a JSON body (its
+// general `hint` stays).
+app.use(async (c, next) => {
+  if (!c.req.header("payment-signature") || !PAID_PATHS.has(c.req.path)) return next();
+  await next();
+  if (c.res.status !== 402) return;
+  const hint = smartWalletHint(decodedChallengeError(c.res.headers.get("payment-required")), origin(c.req.url));
+  if (!hint) return;
+  const type = c.res.headers.get("content-type") ?? "";
+  let body: string | null = null;
+  if (type.includes("application/json")) {
+    try {
+      const parsed: unknown = JSON.parse(await c.res.clone().text());
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) body = JSON.stringify({ ...parsed, paymentHint: hint });
+    } catch { /* not JSON after all: header only */ }
+  }
+  const answered = new Response(body ?? c.res.body, c.res);
+  answered.headers.set("X-Payment-Hint", hint);
+  if (body !== null) answered.headers.delete("content-length");
+  c.res = undefined;
+  c.res = answered;
 });
 
 app.use(async (c, next) => withRequestTrace(c.env, c.req.path, c.req.header("X402-Source") ?? null,
