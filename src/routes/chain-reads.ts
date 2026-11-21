@@ -6,7 +6,7 @@ import { PRICE, entry, num, opt, type Entry } from "../family";
 import { HttpError, type Env } from "../lib/env";
 
 const isAddress = (v: string): v is `0x${string}` => /^0x[0-9a-fA-F]{40}$/.test(v);
-import { EDGE_RPCS, LOG_RPCS, erc20Abi, logTransport, requestClient, rpcUrls } from "../lib/rpc";
+import { EDGE_RPCS, LOG_RPCS, READ_TRANSPORT, erc20Abi, logTransport, requestClient, rpcUrls } from "../lib/rpc";
 import { TICKERS, coinIdTicker, tickerClause, tickerWords, tokenAddress } from "../lib/tickers";
 import { fetchFile } from "../lib/fetch";
 
@@ -52,8 +52,8 @@ export const EXTRA_CHAINS: ChainDef[] = [
 
 export function client(env: Env, c: ChainDef): PublicClient {
   const urls = c.slug in EDGE_RPCS ? rpcUrls(c.slug as keyof typeof EDGE_RPCS, env) : c.rpcs;
-  // 5 s per node with one quick retry: a transient node error moves on instead of costing the whole request budget.
-  const options = { timeout: 5_000, retryCount: 1, retryDelay: 100 };
+  // A hanging node used to cost 5 s plus a same-node retry (about 10 s) before the next was tried.
+  const options = READ_TRANSPORT; // lib/rpc.ts: 4 s per node, then straight on to the next node (21 Nov 2026)
   return requestClient(`${c.slug}|${urls.join("|")}`, () =>
     createPublicClient({ chain: c.chain, transport: fallback(urls.map((u) => http(u, options)), { rank: false }), batch: { multicall: true } }) as PublicClient);
 }
