@@ -46,7 +46,7 @@ import { prefersHtml } from "./lib/negotiate";
 import { HSTS, NEGOTIATED_PATHS, setHtmlHeaders, varyOnAccept, withSocialTags } from "./lib/page-headers";
 import { decodedChallengeError, requestMetricsMiddleware } from "./lib/request-metrics";
 import { smartWalletHint } from "./lib/smart-wallet-hint";
-import { alignAccepted, differsNote } from "./lib/accepted-terms";
+import { alignAccepted, differsNote, retryHeader, RETRY_HEADER, retryFollows } from "./lib/accepted-terms";
 import { parseBody, unwrapBody } from "./lib/post-body";
 import { claimV2Payment } from "./lib/v2-claim";
 import { decodePaymentRequiredHeader, encodePaymentRequiredHeader } from "@x402/core/http";
@@ -399,25 +399,28 @@ app.use(async (c, next) => {
   return answered;
 });
 
-// A v2 payment refused only because its `accepted` object is not written exactly as our terms (lib/accepted-terms.ts)
-// is sent on once with the matching term written our way. Nothing ran on the refused attempt: the library refuses a
-// payment without matching terms before it verifies or runs anything. The marker header stops a second retry.
-const ALIGNED_HEADER = "x-accepted-aligned";
+// A v2 payment refused only for its form is sent on once, written our way (lib/accepted-terms.ts retryHeader): its
+// `accepted` object spelled differently from our terms, or a stale echo of our listing extensions. Nothing ran on the
+// refused attempt: the library refuses both before it verifies or runs anything. The marker header stops a second retry.
+// The first pass is left out of the funnel and the counters (see `retryFollows`), so a buyer whose payment went through
+// on the retry counts as one attempt and one sale, not as a refusal plus a sale (21 Nov 2026: the doubled count showed
+// as "failed after paying" in OPS).
+const ALIGNED_HEADER = RETRY_HEADER;
 app.use(async (c, next) => {
   const signed = c.req.header("payment-signature");
   if (!signed || c.req.method !== "GET" || !PAID_PATHS.has(c.req.path) || c.req.header(ALIGNED_HEADER)) return next();
   await next();
   if (c.res.status !== 402 || !c.res.headers.get("payment-required")) return;
   const required = c.res.headers.get("payment-required");
-  if (decodedChallengeError(required) !== "No matching payment requirements") return;
-  const aligned = alignAccepted(signed, required);
-  if (!aligned.header) {
-    console.warn(`x402 v2 terms not matched ${c.req.path}${differsNote(aligned)}`);
+  const reason = decodedChallengeError(required);
+  const retry = retryHeader(signed, required, reason);
+  if (!retry) {
+    if (reason === "No matching payment requirements") console.warn(`x402 v2 terms not matched ${c.req.path}${differsNote(alignAccepted(signed, required))}`);
     return;
   }
-  console.warn(`x402 v2 terms aligned ${c.req.path}${differsNote(aligned)}`);
+  console.warn(`x402 v2 retried ${c.req.path}: ${retry.why}`);
   const headers = new Headers(c.req.raw.headers);
-  headers.set("payment-signature", aligned.header);
+  headers.set("payment-signature", retry.header);
   headers.set(ALIGNED_HEADER, "1");
   const retried = await app.fetch(new Request(c.req.url, { method: "GET", headers }), c.env, c.executionCtx);
   c.res = undefined;
@@ -452,7 +455,8 @@ app.use(async (c, next) => withRequestTrace(c.env, c.req.path, c.req.header("X40
   p => c.executionCtx.waitUntil(p), async () => {
     const id = activeTrace()!.requestId;
     c.header("X-Request-ID", id);
-    if (c.req.method === "GET" && ENDPOINTS.some(e => e.path === c.req.path) && c.req.header("payment-signature")) markStage("attempt");
+    // The one retry of a payment refused for its form (RETRY_HEADER) is the same attempt: its first pass counted it.
+    if (c.req.method === "GET" && ENDPOINTS.some(e => e.path === c.req.path) && c.req.header("payment-signature") && !c.req.header(RETRY_HEADER)) markStage("attempt");
     await next();
     if (isDiscoveryVisit(c.req.method, c.req.path, c.res.status)) markStage("visit");
     // Which software reads our catalogs (crawler or agent family only), so a first payment can be traced back to
@@ -724,7 +728,8 @@ app.use(async (c, next) => {
     const trace = activeTrace();
     // A verified payment whose settlement failed is answered 402 too; it is already counted as settlement_failed,
     // so marking it refused_* as well overstates refusals (16 Nov payments diagnosis: 11 payments, 45 → 34).
-    if (!trace?.stages.has("verification_failed") && !trace?.stages.has("facilitator_unavailable") && !trace?.stages.has("settlement_failed") && !trace?.stages.has("verified")) {
+    if (!trace?.stages.has("verification_failed") && !trace?.stages.has("facilitator_unavailable") && !trace?.stages.has("settlement_failed") && !trace?.stages.has("verified")
+      && !retryFollows(c.req.raw.headers, response.headers)) {
       const reason = decodedChallengeError(response.headers.get("payment-required"));
       const stage = /network|chain|unsupported/i.test(reason) ? "refused_network" : /amount|price|value/i.test(reason) ? "refused_amount" : "refused_format";
       markStage(stage);
