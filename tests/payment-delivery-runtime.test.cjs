@@ -397,7 +397,7 @@ test('one signed v2 payment runs one call: a parallel or later copy is refused, 
  for(const r of burst){if(r.status===402){assert.match(reason(r),/already in use or was already settled/);assert.equal(r.headers.get('cache-control'),'no-store');}await r.arrayBuffer();}
  // The settled payment sent again later is refused before anything runs.
  const later=await mf.dispatchFetch(url,{headers:{'PAYMENT-SIGNATURE':same}});
- assert.equal(later.status,402);assert.match(reason(later),/already in use or was already settled/);await later.arrayBuffer();
+ assert.equal(later.status,402);assert.match(reason(later),/check your original payment.*before signing again/);await later.arrayBuffer();
  // A payment whose call failed was never settled: the same payment runs again (here it fails again, as the tool does).
  const failing='https://api.test/extract?url=https%3A%2F%2Fpublic.example%2Ffail';
  const lost=header('5'.repeat(60)+'ee02');

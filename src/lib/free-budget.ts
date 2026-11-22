@@ -23,8 +23,8 @@ import { activeTrace } from "./funnel";
 /** The owner's ceiling for everything free together, per month. */
 export const FREE_BUDGET_USD_PER_MONTH = 5;
 export const NANO_PER_USD = 1_000_000_000;
-/** The day's budget: a thirtieth of the month's, rounded down to a whole nano-dollar (166,666,666 = about $0.167). */
-export const FREE_BUDGET_NANO_PER_DAY = Math.floor((FREE_BUDGET_USD_PER_MONTH * NANO_PER_USD) / 30);
+/** The daily allowance uses the longest calendar month so every UTC month stays under the ceiling. */
+export const FREE_BUDGET_NANO_PER_DAY = Math.floor((FREE_BUDGET_USD_PER_MONTH * NANO_PER_USD) / 31);
 /**
  * Free items a UTC day, whatever they cost: the request ceiling. 2,000 a day is 60,000 a month; each item is a few
  * Worker and Durable Object requests and row writes, which sit inside what the Workers Paid plan already includes

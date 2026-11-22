@@ -42,11 +42,11 @@ function memoryStorage() {
 const DAY = '2026-11-21';
 const BUDGET = ['src/lib/free-budget.ts'];
 
-test('the numbers: $5 a month, a thirtieth of it a day, one exported table of worst-case costs', async () => {
+test('the numbers: $5 a month, an allowance sized for a 31-day month, one exported table of worst-case costs', async () => {
   const fb = await load(...BUDGET);
   assert.equal(fb.FREE_BUDGET_USD_PER_MONTH, 5);
-  assert.equal(fb.FREE_BUDGET_NANO_PER_DAY, 166_666_666);
-  assert.ok(fb.FREE_BUDGET_NANO_PER_DAY * 30 <= 5 * fb.NANO_PER_USD, 'thirty full days never pass $5');
+  assert.equal(fb.FREE_BUDGET_NANO_PER_DAY, 161_290_322);
+  assert.ok(fb.FREE_BUDGET_NANO_PER_DAY * 31 <= 5 * fb.NANO_PER_USD, 'thirty-one full days never pass $5');
   // Model prices written in the table: Aura-2 $0.030 per 1,000 characters, Whisper large-v3-turbo $0.000513 a minute.
   assert.equal(fb.FREE_COST_NANO['voice-test-speech'] * 1000, 0.030 * fb.NANO_PER_USD);
   assert.equal(fb.FREE_COST_NANO['voice-test-transcribe'], 0.000513 * fb.NANO_PER_USD);
@@ -97,7 +97,7 @@ test('10,000,000 free requests: the day never spends more than its budget, and f
   const fb = await load(...BUDGET);
   const unit = fb.FREE_COST_NANO['voice-test-transcribe'];
   const expected = Math.floor(fb.FREE_BUDGET_NANO_PER_DAY / unit);
-  assert.equal(expected, 324);
+  assert.equal(expected, 314);
   assert.ok(expected < fb.FREE_ITEMS_PER_DAY, 'the dollar budget, not the item ceiling, is what binds here');
   const run = await tenMillionInWorker('voice-test-transcribe', 1);
   assert.equal(run.chunks.length, 10);
@@ -105,8 +105,8 @@ test('10,000,000 free requests: the day never spends more than its budget, and f
   assert.equal(run.admitted, expected);
   assert.equal(run.record.items, expected);
   assert.equal(run.record.nano, expected * unit);
-  assert.ok(run.record.nano * 30 <= 5 * fb.NANO_PER_USD, 'a month of such days stays within $5');
-  // No write for a refused request: one write per admitted request and none for the other 9,999,676.
+  assert.ok(run.record.nano * 31 <= 5 * fb.NANO_PER_USD, 'a month of such days stays within $5');
+  // No write for a refused request: one write per admitted request and none for the other 9,999,686.
   assert.equal(run.writes, expected);
   assert.equal(run.records, 1, 'one record, no per-user records');
 });

@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { reserveAmount, claimTransfer, type AmountReservation, type TransferClaim } from "./store/checkout-state";
 import { saveSettlement, ledgerSummary, type SettlementRecord } from "./lib/settlement-ledger";
 import { saveFunnel, funnelSummary, assertFunnelEvent, funnelLabel, COUNTED_ONLY, type FunnelEvent } from "./lib/funnel";
-import { creditSession, finishRecoveryEmail, grantPlanInvoices, grantSubscriptionInvoice, issueCredits, issueFreeKey, reserveRecoveryEmail, spendCredits, refundCredits, rebateCredits, creditBalance, creditSummary, rotateKey } from "./lib/credits";
+import { creditSession, finishRecoveryEmail, grantPlanInvoices, grantSubscriptionInvoice, issueCredits, issueFreeKey, reserveRecoveryEmail, spendCredits, refundCredits, rebateCredits, recordStudioPlayback, creditBalance, creditSummary, rotateKey } from "./lib/credits";
 import { takeFreeCall, refundFreeCall, takeDailyCall, refundDailyCall } from "./lib/free-calls";
 import { freeSessionSecret, takeSessionFreeCall } from "./lib/free-calls";
 import { giveBackFreeBudgetIn, takeFreeBudgetIn, type FreeCharge } from "./lib/free-budget";
@@ -261,6 +261,7 @@ export class Metrics extends DurableObject {
   async rebateCredits(keyHash: string, micros: number) { return rebateCredits(this.ctx.storage, keyHash, micros); }
   async issueFreeKey(grant: Parameters<typeof issueFreeKey>[1]) { return issueFreeKey(this.ctx.storage, grant); }
   async creditBalance(keyHash: string) { return creditBalance(this.ctx.storage, keyHash); }
+  async recordStudioPlayback(keyHash: string) { return recordStudioPlayback(this.ctx.storage, keyHash); }
   async creditSummary() { return creditSummary(this.ctx.storage); }
   async rotateKey(oldHash: string, newKey: string, newHash: string) { return rotateKey(this.ctx.storage, oldHash, newKey, newHash); }
   // OAuth sign-in records (clients, codes, hashed tokens); see lib/oauth.ts. Expiry is checked by the caller.

@@ -104,7 +104,7 @@ export async function hashCreditKey(key: string): Promise<string> {
  * (VOICE_PRO_URL).
  *
  * `PLAN_PORTAL_URL` is Stripe's customer portal login link, where a subscriber cancels; plans are offered only when it
- * is set. No webhook: renewals are read from Stripe when the key is used (lib/credit-routes.ts `syncPlans`), which
+ * is set. Webhooks grant renewals. The key-use fallback reads invoices from Stripe (lib/credit-routes.ts `syncPlans`), which
  * needs read access to Invoices on STRIPE_READ_KEY. The portal must not allow switching plans: a renewal grants the
  * credits of the plan the key was bought with.
  */
@@ -187,11 +187,18 @@ export const PLAN_SYNC_MS = 12 * 3_600_000;
 interface PlanState { subscriptionId: string; credits: number; since: string; syncedAt: string }
 /** A free key's monthly allowance of calls (14 Nov 2026): `used` counts this `month` (UTC, "2026-11") and starts again in the next. */
 export interface FreeAllowance { emailHash: string; perMonth: number; month: string; used: number }
-interface Account { balanceMicros: number; purchasedMicros: number; spentMicros: number; calls: number; createdAt: string; sessions: string[]; plans?: PlanState[]; free?: FreeAllowance; /** Hashes of the keys this account had before a rotation (newest last, at most MOVED_KEPT). */ movedFrom?: string[] }
+interface Account { balanceMicros: number; purchasedMicros: number; spentMicros: number; calls: number; createdAt: string; sessions: string[]; plans?: PlanState[]; free?: FreeAllowance; studio?: StudioCohort; /** Hashes of the keys this account had before a rotation (newest last, at most MOVED_KEPT). */ movedFrom?: string[] }
+interface StudioCohort {
+  checkoutDay: string;
+  firstPlaybackDay?: string;
+  repeatPlayback?: true;
+}
+
 /** key is null for a top-up: the buyer already holds it and it is never seen here. */
 export interface CheckoutPurchase {
   usdCents: number;
   topUpKeyHash?: string;
+  voiceCheckout?: true;
   plan?: { subscriptionId: string; invoiceId: string };
   renewsOn?: string;
 }
@@ -262,6 +269,7 @@ export async function issueCredits(storage: CreditStorage, grant: { sessionId: s
     account.balanceMicros += micros;
     account.purchasedMicros += micros;
     account.sessions.push(grant.sessionId);
+    if (grant.purchase?.voiceCheckout) account.studio ??= { checkoutDay: at.slice(0, 10) };
     if (grant.plan) {
       // The checkout paid the subscription's first invoice: mark it granted, so the first renewal read does not add it again.
       // A key can hold more than one subscription (a second checkout into the same key): each grants its own credits.
@@ -294,14 +302,14 @@ export async function creditSession(storage: CreditStorage, sessionId: string) {
 }
 
 /** One sender at a time may deliver the Stripe-collected e-mail recovery link. */
-export async function reserveRecoveryEmail(storage: CreditStorage, sessionId: string, email: string): Promise<boolean> {
+export async function reserveRecoveryEmail(storage: CreditStorage, sessionId: string, email: string): Promise<"reserved" | "busy" | "sent"> {
   const now = Date.now();
   return storage.transaction(async (txn) => {
     const record = await txn.get<SessionRecord>(sessionKey(sessionId));
-    if (!record || record.recoverySentAt) return false;
-    if (record.recoveryLease && now - Date.parse(record.recoveryLease.at) < 5 * 60_000) return false;
+    if (!record || record.recoverySentAt) return "sent";
+    if (record.recoveryLease && now - Date.parse(record.recoveryLease.at) < 5 * 60_000) return "busy";
     await txn.put(sessionKey(sessionId), { ...record, recoveryLease: { email, at: new Date(now).toISOString() } });
-    return true;
+    return "reserved";
   });
 }
 
@@ -388,6 +396,19 @@ export async function paidPlanInvoices(stripeKey: string | undefined, subscripti
  * day. Aggregates only; no key, hash or session id leaves this function. Owner test purchases, if
  * any were made, are included and must be subtracted by hand.
  */
+/** A browser reports its first playing event for generated audio using the same authenticated credit account. */
+export async function recordStudioPlayback(storage: CreditStorage, keyHash: string, day = new Date().toISOString().slice(0, 10)) {
+  await storage.transaction(async (txn) => {
+    const account = await txn.get<Account>(accountKey(keyHash));
+    const studio = account?.studio;
+    if (!account || !studio || studio.repeatPlayback) return;
+    if (!studio.firstPlaybackDay) studio.firstPlaybackDay = day;
+    else if (day > studio.firstPlaybackDay) studio.repeatPlayback = true;
+    else return;
+    await txn.put(accountKey(keyHash), account);
+  });
+}
+
 export async function creditSummary(storage: { list<T>(options: { prefix: string }): Promise<Map<string, T>> }) {
   const accounts = [...(await storage.list<Account>({ prefix: "credit:acct:" })).values()];
   const sessions = [...(await storage.list<SessionRecord>({ prefix: "credit:session:" })).values()];
@@ -396,6 +417,15 @@ export async function creditSummary(storage: { list<T>(options: { prefix: string
     const day = (perDay[s.at.slice(0, 10)] ??= { purchases: 0, credits: 0 });
     day.purchases++;
     day.credits += s.credits;
+  }
+  const studioCohorts: Record<string, { paidCheckouts: number; keysIssued: number; firstPlayback: number; returnedOnLaterDay: number }> = {};
+  for (const { studio } of accounts) {
+    if (!studio) continue;
+    const cohort = (studioCohorts[studio.checkoutDay] ??= { paidCheckouts: 0, keysIssued: 0, firstPlayback: 0, returnedOnLaterDay: 0 });
+    cohort.paidCheckouts++;
+    cohort.keysIssued++;
+    if (studio.firstPlaybackDay) cohort.firstPlayback++;
+    if (studio.repeatPlayback) cohort.returnedOnLaterDay++;
   }
   const sum = (pick: (a: Account) => number) => accounts.reduce((n, a) => n + pick(a), 0);
   return {
@@ -409,6 +439,7 @@ export async function creditSummary(storage: { list<T>(options: { prefix: string
     creditCalls: sum((a) => a.calls),
     activeBuyers: accounts.filter((a) => a.calls > 0).length,
     perDay,
+    studioCohorts,
   };
 }
 
@@ -535,6 +566,7 @@ export interface StripeCheckoutSession {
   mode?: string;
   metadata?: Record<string, string>;
   client_reference_id?: string | null;
+  payment_link?: string | { id?: string } | null;
   currency_conversion?: { amount_total?: number; amount_subtotal?: number; source_currency?: string } | null;
   subscription?: unknown;
   invoice?: unknown;
@@ -554,6 +586,7 @@ export function checkoutPurchase(s: StripeCheckoutSession, renewsOn?: string): C
     list.find((p) => p.usdCents === usdTotal && String(p.credits) === s.metadata?.adt_credits)
     ?? (typeof usdTotal === "number" && typeof usdSubtotal === "number" && usdTotal < usdSubtotal ? list.find((p) => p.usdCents === usdSubtotal && String(p.credits) === s.metadata?.adt_credits) : undefined);
   const topUpKeyHash = keyHashFromReference(s.client_reference_id);
+  const paymentLink = typeof s.payment_link === "string" ? s.payment_link : s.payment_link?.id;
   const email = typeof s.customer_details?.email === "string" ? s.customer_details.email : undefined;
   if (s.mode === "subscription") {
     const plan = priced(CREDIT_PLANS);
@@ -561,6 +594,7 @@ export function checkoutPurchase(s: StripeCheckoutSession, renewsOn?: string): C
     return {
       usdCents: plan.usdCents, credits: plan.credits,
       topUpKeyHash,
+      ...(plan.kind === "voice" || paymentLink === "plink_1UeDhhDhGrPcm8Scf0yFpKLM" ? { voiceCheckout: true } : {}),
       plan: { subscriptionId: s.subscription, invoiceId: s.invoice },
       ...(renewsOn ? { renewsOn } : {}),
       ...(email ? { email } : {}),

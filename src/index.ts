@@ -52,7 +52,7 @@ import { parseBody, unwrapBody } from "./lib/post-body";
 import { claimV2Payment } from "./lib/v2-claim";
 import { decodePaymentRequiredHeader, encodePaymentRequiredHeader } from "@x402/core/http";
 /** The reason a v2 client reads when its payment is already running another call or was settled. */
-const PAYMENT_IN_USE = "this payment is already in use or was already settled; sign a new payment";
+const PAYMENT_IN_USE = "this payment is already in use or was already settled; check your original payment and contact support with the request ID before signing again";
 import { plainToolPath, rejoinedTargetUrl } from "./lib/target-url";
 /** Tools whose `url` input is used exactly as sent: the URL-safety pack and its entry path are never changed. */
 const TARGET_URL_AS_SENT: ReadonlySet<string> = new Set(["/pack/url-safety", "/url/safety-check"]);

@@ -37,6 +37,8 @@ export { landingPage } from "./home-page";
 /** /docs: how to call any of the APIs with a key. Only what the service does today. */
 export function docsPage(brand: string, origin: string, freeKey = false): string {
   const pdf = BY_PATH.get("/pdf/text");
+  const safety = BY_PATH.get("/pack/url-safety");
+  const safetyUrl = `${origin}/pack/url-safety?url=https%3A%2F%2Fexample.com`;
   const title = seoTitle("Docs: keys, requests, errors and uploads", brand);
   const description = metaDescription(`How to call the ${brand} APIs: send your key in a header, read JSON back, what an error looks like, how to check your balance, replace a key and send a file.`);
   const keyed = `curl -H "Authorization: Bearer $API_KEY" "${origin}/vat/validate?vat=SE556703748501"`;
@@ -51,6 +53,13 @@ export function docsPage(brand: string, origin: string, freeKey = false): string
 <style>${STYLE}</style></head><body>${top(brand, freeKey)}<main>
 <h1>Docs</h1>
 <p class="tag">Every API here is one HTTPS request that returns JSON. This page is everything that is the same for all of them.</p>
+
+${safety ? `<h2 id="url-safety">Check a link before opening it</h2>
+<p>Preview the verdict and evidence with a static sample. No key or payment is needed.</p>
+<pre><code>${esc(`curl "${safetyUrl}&sample=1"`)}</code></pre>
+<p>For a live verdict, <a href="/credits">get API credits</a> and run the request with your key. Replace the example URL with the encoded link you want to check. Keep the same key for subsequent calls.</p>
+<pre><code>${esc(`curl -H "Authorization: Bearer $API_KEY" "${safetyUrl}"`)}</code></pre>
+<p>Wallet clients can <a href="${esc(safetyUrl)}">inspect the x402 quote</a> before paying ${esc(safety.price)} per successful check. <a href="/tools/pack-url-safety">See the full inputs and response.</a></p>` : ""}
 
 <h2>Your key</h2>
 <p>Get a key from <a href="/credits">pricing</a> (a monthly plan or a one-off pack). It is shown right after payment, so copy it then. Send it with every call:</p>

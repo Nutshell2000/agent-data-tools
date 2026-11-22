@@ -98,7 +98,9 @@ function speak(k){var t=text();if(!t){say("Type something in the box above first
 var lim=MAX,cut=t.length>lim;if(cut)t=t.slice(0,lim);
 var v=voice.value.split(":");play.disabled=true;say("Making the audio...");
 fetch("/v1/audio/speech",{method:"POST",headers:{"authorization":"Bearer "+k,"content-type":"application/json"},body:JSON.stringify({input:t,voice:v[1],language:v[0]})}).then(function(r){
-if(r.ok)return r.blob().then(function(bl){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(bl);audio.src=url;audio.hidden=false;audio.play().catch(function(){});
+if(r.ok)return r.blob().then(function(bl){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(bl);
+audio.onplaying=function(){audio.onplaying=null;fetch("/credits/studio-playback",{method:"POST",headers:{"authorization":"Bearer "+k},keepalive:true}).catch(function(){})};
+audio.src=url;audio.hidden=false;audio.play().catch(function(){});
 say(cut?"Studio voices read up to "+lim.toLocaleString()+" characters at a time; this is the first part.":"Done. Use the player's menu to download the MP3.")});
 return r.json().catch(function(){return {}}).then(function(j){var e=j&&j.error;var m=(e&&e.message)||(typeof e==="string"?e:"")||"The audio could not be made (HTTP "+r.status+").";if(r.status===401){store.set("");shown()}say(m,true)})
 }).catch(function(){say("The request did not get through. Check your connection and try again.",true)}).then(function(){play.disabled=false})}

@@ -35,7 +35,7 @@ const PLAN_RETRY_MS = 60_000;
 export const PLAN_TERMS = "A plan is a monthly top-up of one key: the credits are added when each month's payment succeeds, unused credits stay, and it renews until you cancel.";
 
 /**
- * The monthly plan has no webhook: a key's paid renewals are read from Stripe here and their credits added once each
+ * As a renewal webhook fallback, a key's paid invoices are read from Stripe here and their credits added once each
  * (lib/credits.ts `grantPlanInvoices`). `onlyStale` reads a plan only when its last read is older than PLAN_SYNC_MS.
  * Never throws; a read that fails grants nothing, and a stale read that fails is stamped so the next calls do not repeat it.
  * Returns the balance after the last grant, or undefined when nothing was read.
@@ -120,8 +120,19 @@ function page(title: string, body: string, indexable = false, description = `${t
 
 export const credits = new Hono<{ Bindings: Env }>();
 
+credits.post("/credits/studio-playback", async (c) => {
+  c.header("Cache-Control", "no-store");
+  const key = apiKeyFrom((name) => c.req.header(name));
+  if (!key) return c.body(null, 401);
+  const store = ledger(c.env);
+  if (!store) return c.body(null, 503);
+  await store.recordStudioPlayback(await hashCreditKey(key));
+  return c.body(null, 204);
+});
+
 const checkoutRecord = (pack: CheckoutPurchase & { credits: number }): CheckoutPurchase => ({
   usdCents: pack.usdCents,
+  ...(pack.voiceCheckout ? { voiceCheckout: true } : {}),
   ...(pack.topUpKeyHash ? { topUpKeyHash: pack.topUpKeyHash } : {}),
   ...(pack.plan ? { plan: pack.plan } : {}),
   ...(pack.renewsOn ? { renewsOn: pack.renewsOn } : {}),
@@ -174,7 +185,9 @@ async function sendRecoveryLink(c: C, store: Ledger, sessionId: string, supplied
     console.error("credits: Stripe fulfillment completed but recovery email is unavailable; configure EMAIL and FREE_KEY_FROM");
     return;
   }
-  if (!await store.reserveRecoveryEmail(sessionId, email)) return;
+  const reservation = await store.reserveRecoveryEmail(sessionId, email);
+  if (reservation === "sent") return;
+  if (reservation === "busy") throw new Error("Stripe recovery email is still pending");
   const link = `${new URL(c.req.url).origin}/credits/claim?session_id=${encodeURIComponent(sessionId)}`;
   try {
     await c.env.EMAIL.send({

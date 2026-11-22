@@ -486,6 +486,7 @@ input,select,button{font:inherit;padding:8px;max-width:100%}label{display:inline
 <p class="lead">${esc(SERVICE_SUMMARY)}</p>
 <p><strong>APIs for developers, by monthly plan or pay as you go:</strong> ${PRODUCTS.map((p) => `<a href="/${p.slug}">${esc(p.name)}</a>`).join(" · ")}</p>
 ${firstCallHtml(origin, trialsEnabled)}
+<p><a href="/docs#url-safety">Check a link with the URL safety API</a> &middot; preview a verdict and make a first paid call.</p>
 <section class="start" aria-label="Get started"><h2>Get started</h2><ol>
 <li><strong>Try it free from Claude, Cursor or any MCP client.</strong> Add <code>${esc(origin)}/mcp</code> as a remote MCP server. The first ${FREE_CALLS_PER_CALLER} successful calls on ${FREE_TOOLS_KIND} are free (${FREE_NOT_FOR}), and failed calls never count.
 <div class="install"><a href="${esc(install.cursor)}">Add to Cursor</a><a href="${esc(install.vscode)}">Install in VS Code</a><a href="${esc(install.vscodeInsiders)}">VS Code Insiders</a></div>

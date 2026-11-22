@@ -36,6 +36,7 @@ function metricsFor(store) {
     grantSubscriptionInvoice: (subscriptionId, invoiceId) => credits.grantSubscriptionInvoice(store, subscriptionId, invoiceId),
     spendCredits: (h, m) => credits.spendCredits(store, h, m),
     refundCredits: (h, m) => credits.refundCredits(store, h, m),
+    recordStudioPlayback: (h) => credits.recordStudioPlayback(store, h),
     creditBalance: (h) => credits.creditBalance(store, h),
     rotateKey: (o, k, n) => credits.rotateKey(store, o, k, n),
   };
@@ -125,6 +126,16 @@ test('Stripe webhooks provision paid checkouts before redirects and retry idempo
   assert.match(key, /^adt_/);
   assert.equal((await credits.creditBalance(s, await credits.hashCreditKey(key))).balanceMicros, 1_000_000);
 
+  const interrupted = { ...paidSession, id: 'cs_test_interrupted001' };
+  const interruptedPurchase = credits.checkoutPurchase(interrupted);
+  await credits.issueCredits(s, { sessionId: interrupted.id, credits: interruptedPurchase.credits, key: null, keyHash: 'interrupted' });
+  assert.equal(await credits.reserveRecoveryEmail(s, interrupted.id, 'buyer@example.com'), 'reserved');
+  assert.equal((await send('checkout.session.completed', interrupted)).status, 503, 'an active recovery lease asks Stripe to retry');
+  await credits.finishRecoveryEmail(s, interrupted.id, false);
+  assert.equal((await send('checkout.session.completed', interrupted)).status, 200);
+  assert.equal((await credits.creditBalance(s, 'interrupted')).balanceMicros, 1_000_000, 'recovery never issues credits again');
+  assert.equal(emails.length, 2);
+
   const invalid = await a.fetch(new Request('https://x.test/credits/claim?session_id=not-a-session'), {
     ...env, STRIPE_READ_KEY: undefined,
   }, { waitUntil() {} });
@@ -148,12 +159,42 @@ test('Stripe webhooks provision paid checkouts before redirects and retry idempo
   const prior = await credits.creditSession(s, planSession.id);
   const planBalance = await credits.creditBalance(s, prior.keyHash);
   assert.equal(planBalance.balanceMicros, 6_000_000, 'one initial invoice plus one paid renewal; failure adds nothing');
-  assert.equal(emails.length, 2);
+  assert.equal(emails.length, 3);
 
   const bad = await a.fetch(new Request('https://x.test/credits/webhook/stripe', {
     method: 'POST', headers: { 'stripe-signature': 't=1,v1=' + '0'.repeat(64) }, body: '{}',
   }), env, { waitUntil() {} });
   assert.equal(bad.status, 400);
+});
+
+test('Voice cohorts count an issued key, actual playback reports, and a return on a later UTC day', async () => {
+  const s = storage();
+  const a = new Hono();
+  a.route('/', routes.credits);
+  const key = credits.newCreditKey();
+  const keyHash = await credits.hashCreditKey(key);
+  const purchase = credits.checkoutPurchase({
+    mode: 'subscription', status: 'complete', payment_status: 'paid',
+    currency: 'usd', amount_total: 300, metadata: { adt_credits: '3000' },
+    subscription: 'sub_voiceFixture001', invoice: 'in_voiceFixture001',
+    payment_link: 'plink_1UeDhhDhGrPcm8Scf0yFpKLM',
+  });
+  const grant = { sessionId: 'cs_test_voiceFixture001', credits: purchase.credits, key, keyHash, purchase, plan: purchase.plan };
+  await credits.issueCredits(s, grant);
+  await credits.issueCredits(s, grant);
+  const summary = async () => Object.values((await credits.creditSummary({
+    list: async ({ prefix }) => new Map([...s.records].filter(([id]) => id.startsWith(prefix))),
+  })).studioCohorts)[0];
+  const request = (authorization) => a.fetch(new Request('https://x.test/credits/studio-playback', {
+    method: 'POST', headers: { authorization },
+  }), { METRICS: metricsFor(s) }, { waitUntil() {} });
+  assert.equal((await request('')).status, 401);
+  assert.deepEqual(await summary(), { paidCheckouts: 1, keysIssued: 1, firstPlayback: 0, returnedOnLaterDay: 0 });
+  assert.equal((await request('Bearer ' + key)).status, 204);
+  assert.equal((await request('Bearer ' + key)).status, 204);
+  assert.deepEqual(await summary(), { paidCheckouts: 1, keysIssued: 1, firstPlayback: 1, returnedOnLaterDay: 0 });
+  await credits.recordStudioPlayback(s, keyHash, '2099-01-01');
+  assert.deepEqual(await summary(), { paidCheckouts: 1, keysIssued: 1, firstPlayback: 1, returnedOnLaterDay: 1 });
 });
 
 test('spend refuses unknown keys and overdrafts; refund restores the balance', async () => {
