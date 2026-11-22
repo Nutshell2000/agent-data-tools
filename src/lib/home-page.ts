@@ -318,8 +318,8 @@ ${offers.map((o, i) => `<tr><td><a href="${esc(o.url)}">${esc(planLabel(o, S))}<
   const N = S.nav;
   const navLinks = `<a href="${VOICE_SITE}/studio" data-ev="nav_studio">${esc(N.studio)}</a><a href="${esc(ttsHref)}">${esc(N.tts)}</a><a href="${esc(sttHref)}">${esc(N.transcribe)}</a><a href="${STUDIO_SITE}/audiobook">${esc(N.audiobooks)}</a><a href="/transcribe-pro">${esc(N.pro)}</a><a href="#pricing">${esc(N.pricing)}</a><a href="/guides">${esc(N.guides)}</a><a href="#developers">${esc(N.developers)}</a>`;
   const proHref = cardReady ? esc(VOICE_PRO_URL) : "/transcribe-pro";
-  // German, Swedish, Dutch, Lithuanian and Thai have no Kokoro voices: the news strip leads with transcription, so it links there, not to TTS.
-  const anncHref = `${VOICE_SITE}${native ? (lang === "de" || lang === "sv" || lang === "nl" || lang === "lt" || lang === "th" ? native.stt : native.tts) : "/text-to-speech"}`;
+  // German, Swedish, Dutch, Lithuanian, Thai and Russian have no Kokoro voices: the news strip leads with transcription, so it links there, not to TTS.
+  const anncHref = `${VOICE_SITE}${native ? (lang === "de" || lang === "sv" || lang === "nl" || lang === "lt" || lang === "th" || lang === "ru" ? native.stt : native.tts) : "/text-to-speech"}`;
   const consoleLang = native ? { first: "stt" as const, labels: S.console, language: native.whisper, languageNames: consoleLanguageNames(lang as OtherLang) } : {};
   const ladder = native && S.ladder ? localLadder(S.ladder, brand, voices) : offerLadder(voicePrices(), { brand, browserVoices: voices, freeHref: "#try", trial: opts.creditsTrial });
 

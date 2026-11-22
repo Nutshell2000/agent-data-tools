@@ -18,6 +18,7 @@ import { NL } from "./home-nl";
 import { LT } from "./home-lt";
 import { TH } from "./home-th";
 import { PT } from "./home-pt";
+import { RU } from "./home-ru";
 
 /** lineHtml and goHtml may hold {brand} and {languages}; the page fills them in, escaped. */
 type Tour = readonly [kicker: string, title: string, lineHtml: string, goHtml: string];
@@ -209,4 +210,4 @@ export const EN: HomeStrings = {
 };
 
 /** Every language's strings; tests/i18n.test.cjs checks each has every key of EN. */
-export const HOME_STRINGS: Record<Lang, HomeStrings> = { en: EN, es: ES, de: DE, fr: FR, sv: SV, nl: NL, lt: LT, th: TH, pt: PT };
+export const HOME_STRINGS: Record<Lang, HomeStrings> = { en: EN, es: ES, de: DE, fr: FR, sv: SV, nl: NL, lt: LT, th: TH, pt: PT, ru: RU };
