@@ -31,8 +31,7 @@ export type ConsoleVoiceLang = "en-us" | "en-gb" | "es" | "fr" | "it" | "pt-br" 
 /** The language groups, in the order "More voices" shows them, with the chip label. */
 export const CONSOLE_VOICE_LANGS: readonly { lang: ConsoleVoiceLang; label: string; short: string }[] = [
   { lang: "en-us", label: "English (American)", short: "US" }, { lang: "en-gb", label: "English (British)", short: "UK" },
-  { lang: "es", label: "Español", short: "ES" }, { lang: "fr", label: "Français", short: "FR" }, { lang: "it", label: "Italiano", short: "IT" },
-  { lang: "pt-br", label: "Português (Brasil)", short: "BR" }, { lang: "hi", label: "हिन्दी (Hindi)", short: "HI" },
+  { lang: "es", label: "Español", short: "ES" }, { lang: "it", label: "Italiano", short: "IT" },
 ];
 
 /** The accent or language shown on a chip's tooltip, from the voice's language group. */
@@ -76,16 +75,8 @@ export const CONSOLE_VOICES: readonly ConsoleVoice[] = ([
   { id: "ef_dora", name: "Dora", lang: "es", gender: "female", hello: "Hola, soy Dora. Escribe lo que quieras y lo leo en voz alta." },
   { id: "em_alex", name: "Alex", lang: "es", gender: "male", hello: "Hola, soy Alex. Pega tu texto y pulsa reproducir." },
   { id: "em_santa", name: "Santa", lang: "es", gender: "male", hello: "Hola, soy Santa. Una voz alegre para tus mensajes." },
-  { id: "ff_siwis", name: "Siwis", lang: "fr", gender: "female", hello: "Bonjour, je suis Siwis. Écrivez un texte et je le lis à voix haute." },
   { id: "if_sara", name: "Sara", lang: "it", gender: "female", hello: "Ciao, sono Sara. Scrivi qualcosa e lo leggo ad alta voce." },
   { id: "im_nicola", name: "Nicola", lang: "it", gender: "male", hello: "Ciao, sono Nicola. Incolla il tuo testo e premi play." },
-  { id: "pf_dora", name: "Dora", lang: "pt-br", gender: "female", hello: "Olá, eu sou a Dora. Escreva qualquer coisa e eu leio em voz alta." },
-  { id: "pm_alex", name: "Alex", lang: "pt-br", gender: "male", hello: "Olá, eu sou o Alex. Cole o seu texto e aperte play." },
-  { id: "pm_santa", name: "Santa", lang: "pt-br", gender: "male", hello: "Olá, eu sou o Santa. Uma voz alegre para as suas mensagens." },
-  { id: "hf_alpha", name: "Alpha", lang: "hi", gender: "female", hello: "नमस्ते, मैं अल्फ़ा हूँ। कुछ भी लिखिए, मैं उसे पढ़ूँगी।" },
-  { id: "hf_beta", name: "Beta", lang: "hi", gender: "female", hello: "नमस्ते, मैं बीटा हूँ। अपना पाठ यहाँ लिखिए।" },
-  { id: "hm_omega", name: "Omega", lang: "hi", gender: "male", hello: "नमस्ते, मैं ओमेगा हूँ। अपना पाठ चिपकाइए और चलाइए।" },
-  { id: "hm_psi", name: "Psi", lang: "hi", gender: "male", hello: "नमस्ते, मैं साई हूँ। मैं आपकी कहानी पढ़ सकता हूँ।" },
 ] as Omit<ConsoleVoice, "accent">[]).map((x) => ({ ...x, accent: accentOf(x.lang) }));
 
 /** A short starter text per non-English language, swapped in when a voice of that language is picked over the sample. */
@@ -211,7 +202,7 @@ export function voiceConsole(opts: { id?: string; first?: "tts" | "stt"; voiceSi
 <label class="vc-gpu" id="${v("gpuw")}"><input type="checkbox" id="${v("gpu")}"> ${esc(L.gpu)}</label>
 <details class="vc-fix vc-pron"><summary>${esc(L.pron)}</summary><label class="vc-hint" for="${v("pron")}">${esc(L.pronHint)}</label><textarea id="${v("pron")}" rows="3" spellcheck="false" placeholder="Glyphcall = glif call"></textarea></details>
 <progress id="${v("tbar")}" max="1" hidden aria-label="Speech progress"></progress><p class="vc-status" id="${v("tstatus")}" role="status" aria-live="polite">${esc(L.ttsStatus)}</p><p class="vc-status vc-pct" id="${v("tpct")}" aria-live="off"></p><p class="vc-status vc-free" id="${v("free")}" hidden></p>
-<div class="vc-out" id="${v("tout")}" hidden><audio id="${v("player")}" controls></audio><details class="vc-fix"><summary>${esc(L.fixOne)}</summary><ol id="${v("sents")}"></ol></details><div class="vc-row"><a class="vc-sec" id="${v("wav")}" download="glyphcall-voice.wav" href="#">${esc(L.wav)}</a><button type="button" class="vc-sec" id="${v("mp3")}">${esc(L.mp3)}</button></div>${opts.upsellTts ? `<p class="vc-status">${opts.upsellTts}</p>` : ""}</div>
+<div class="vc-out" id="${v("tout")}" hidden><audio id="${v("player")}" controls></audio><details class="vc-fix"><summary>${esc(L.fixOne)}</summary><ol id="${v("sents")}"></ol></details><div class="vc-row"><a class="vc-sec" id="${v("wav")}" download="glyphcall-voice.wav" href="#">${esc(L.wav)}</a>${opts.upsellTts ? `<p class="vc-status">${opts.upsellTts}</p>` : ""}</div></div>
 </div>
 <div class="vc-pane" id="${v("stt")}" role="tabpanel" aria-labelledby="${v("t-stt")}"${first === "stt" ? "" : " hidden"}>
 <label class="vc-drop" id="${v("drop")}"><input type="file" id="${v("file")}" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.webm,.mp4,.mov,.flac,.aac"><b>${esc(L.drop)}</b><span>${esc(L.dropNote)}</span></label>
@@ -232,9 +223,10 @@ export function voiceConsole(opts: { id?: string; first?: "tts" | "stt"; voiceSi
 // mode (WebGPU, fp32) that falls back to the standard engine (wasm, q8). The worker is built from this string through a
 // blob URL, so every import is an absolute URL.
 const TTS_WORKER = `import "data:text/javascript,if(typeof%20ReadableStream!%3D%3D%22undefined%22%26%26!(Symbol.asyncIterator%20in%20ReadableStream.prototype))%7BReadableStream.prototype%5BSymbol.asyncIterator%5D%3Dasync%20function*()%7Bconst%20r%3Dthis.getReader()%3Btry%7Bfor(%3B%3B)%7Bconst%7Bdone%2Cvalue%7D%3Dawait%20r.read()%3Bif(done)return%3Byield%20value%3B%7D%7Dfinally%7Br.releaseLock()%3B%7D%7D%3B%7D"; // iOS/Safari polyfill, must stay the first import
-import { KokoroTTS, TextSplitterStream } from "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm";
-const MODEL="onnx-community/Kokoro-82M-v1.0-ONNX",ESPEAK={e:"es",f:"fr-fr",i:"it",p:"pt-br",h:"hi"};
-const ESPEAK_JS="https://cdn.jsdelivr.net/npm/espeak-ng@1.0.2/dist/espeak-ng.js",ESPEAK_WASM="https://cdn.jsdelivr.net/npm/espeak-ng@1.0.2/dist/espeak-ng.wasm";
+import { KokoroTTS, TextSplitterStream, setPhonemizer } from "__ORIGIN__/vendor/kokoro.js?v=fcc78fc7";
+import { phonemize } from "__ORIGIN__/g2p/g2p.js?v=f0a56369";
+setPhonemizer(phonemize);
+const MODEL="onnx-community/Kokoro-82M-v1.0-ONNX",ESPEAK={e:"es",i:"it"};
 let tts=null,loading=null,device="wasm",cancelled=0,esF=null,esM=null;
 const progress=(p)=>{if(p&&p.status==="progress"&&p.total)self.postMessage({type:"download",file:p.file,loaded:p.loaded,total:p.total});};
 function load(want){if(tts)return Promise.resolve(tts);if(!loading){device=want==="webgpu"?"webgpu":"wasm";const o=device==="webgpu"?{dtype:"fp32",device:"webgpu"}:{dtype:"q8",device:"wasm"};
@@ -245,12 +237,9 @@ const toKokoro=(ps)=>ps.replace(/t\u0361?\u0283/g,"\u02a7").replace(/d\u0361?\u0
 function sentences(text){const out=[];for(const para of text.split(/\\n+/)){let s="";const push=()=>{s=s.trim();while(s.length>400){const cut=Math.max(s.lastIndexOf(",",400),s.lastIndexOf(" ",400),200);out.push(s.slice(0,cut+1).trim());s=s.slice(cut+1).trim();}if(s)out.push(s);s="";};
 for(let i=0;i<para.length;i++){const ch=para[i];s+=ch;if(!/[.!?\u0964]/.test(ch))continue;while(i+1<para.length&&/[.!?\u0964"'\u00bb)\\]]/.test(para[i+1]))s+=para[++i];if(i+1<para.length&&!/\\s/.test(para[i+1]))continue;
 if(ch==="."&&/(?:^|[\\s(])[A-Z\u00c0-\u00de][a-z\u00e0-\u00ff]{0,3}\\.$/.test(s))continue;push();}push();}return out;}
-async function espeakIpa(text,lang){if(!esF){self.postMessage({type:"note",message:"Fetching the pronunciation dictionary for this language (first time only)..."});const [mod,bytes]=await Promise.all([import(ESPEAK_JS),fetch(ESPEAK_WASM).then((r)=>r.arrayBuffer())]);esM=await WebAssembly.compile(bytes);esF=mod.default;}
 const es=await esF({arguments:["--phonout","out","-q","--ipa","-v",lang,text],instantiateWasm:(imports,ok)=>{WebAssembly.instantiate(esM,imports).then((inst)=>ok(inst));return {};},print:()=>{},printErr:()=>{}});
 return es.FS.readFile("out",{encoding:"utf8"}).replace(/\\s+/g," ").trim();}
-const PUNCT=/([,.;:!?\u00a1\u00bf\u0964\u2014\u2026"\u00ab\u00bb()]+)/,ONLY=/^[,.;:!?\u00a1\u00bf\u0964\u2014\u2026"\u00ab\u00bb()]+$/;
-async function phonemizeOther(s,lang){let out="";for(const p of s.split(PUNCT)){if(!p)continue;if(ONLY.test(p)){out+=p.replace(/[\u00ab\u00bb()"]/g,"").replace(/[\u00a1\u00bf]/g,"").replace(/\u0964/g,".")+" ";continue;}if(p.trim())out+=(await espeakIpa(p.trim(),lang))+" ";}return out.replace(/\\s+([,.;:!?])/g,"$1").trim();}
-async function* speakOther(model,text,voice,speed,id){const lang=ESPEAK[voice[0]];for(const s of sentences(text)){if(cancelled===id)return;const ps=toKokoro(await phonemizeOther(s,lang));if(!ps)continue;const {input_ids}=model.tokenizer(ps,{truncation:true});const audio=await model.generate_from_ids(input_ids,{voice,speed});yield {text:s,audio};}}
+async function* speakOther(model,text,voice,speed,id){const lang=ESPEAK[voice[0]];for(const s of sentences(text)){if(cancelled===id)return;const ps=toKokoro((await phonemize(s,lang)).join(" ")).slice(0,510);if(!ps)continue;const {input_ids}=model.tokenizer(ps,{truncation:true});const audio=await model.generate_from_ids(input_ids,{voice,speed});yield {text:s,audio};}}
 async function* speakEnglish(model,text,voice,speed){const sp=new TextSplitterStream();sp.push(text);sp.close();for await(const piece of model.stream(sp,{voice,speed}))yield piece;}
 self.onmessage=async(e)=>{const m=e.data;if(m.type==="cancel"){cancelled=m.id;return;}
 try{const model=await load(m.device);self.postMessage({type:"ready",id:m.id,device});if(m.type!=="speak")return;
@@ -289,17 +278,13 @@ export function voiceConsoleScript(starterUrl = "/credits", defaultVoice = "af_h
   const freeText = { left: labels.free.left, used: labels.free.used, offer: labels.free.offer(starterPrice), after: labels.free.after };
   return `<script>(()=>{"use strict";
 const TTS_SRC=${JSON.stringify(TTS_WORKER)},STT_SRC=${JSON.stringify(STT_WORKER)},HELLO=${voices.replace(/</g, "\\u003c")},SAMPLES=${JSON.stringify(CONSOLE_SAMPLES).replace(/</g, "\\u003c")},SAMPLE0=${JSON.stringify(CONSOLE_SAMPLE)},LANG_OF=${JSON.stringify(Object.fromEntries(CONSOLE_VOICES.map((x) => [x.id, x.lang])))},MAX=${CONSOLE_MAX_CHARS},SAMPLE_BASE=${JSON.stringify(`${VOICE_SITE}/samples/`)},PRESETS=${JSON.stringify(CONSOLE_PRESETS.map((p) => p.text)).replace(/</g, "\u003c")};
-const mk=(src)=>new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})),{type:"module"});
+const mk=(src)=>new Worker(URL.createObjectURL(new Blob([src.replaceAll("__ORIGIN__",location.origin)],{type:"text/javascript"})),{type:"module"});
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const mb=(n)=>Math.round(n/1048576);
 function dl(){const files={};return(m)=>{files[m.file]=m;let l=0,t=0;for(const f of Object.values(files)){l+=f.loaded;t+=f.total;}return{l,t};};}
 function toWav(parts,rate){let n=0;for(const p of parts)n+=p.length;const buf=new ArrayBuffer(44+n*2),dv=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i));};
 w(0,"RIFF");dv.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,rate,true);dv.setUint32(28,rate*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,"data");dv.setUint32(40,n*2,true);
 const out=new Int16Array(buf,44);let o=0;for(const p of parts)for(let i=0;i<p.length;i++){const s=Math.max(-1,Math.min(1,p[i]));out[o++]=s<0?s*32768:s*32767;}return new Blob([buf],{type:"audio/wav"});}
-function lame(){return window.lamejs?Promise.resolve(window.lamejs):new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js";s.onload=()=>ok(window.lamejs);s.onerror=()=>no(new Error("the MP3 encoder could not be loaded"));document.head.appendChild(s);});}
-async function toMp3(parts,rate){const L=await lame(),enc=new L.Mp3Encoder(1,rate,64),out=[],B=1152,blk=new Int16Array(B);
-for(const p of parts)for(let i=0;i<p.length;i+=B){const n=Math.min(B,p.length-i);for(let j=0;j<n;j++){const s=Math.max(-1,Math.min(1,p[i+j]));blk[j]=s<0?s*32768:s*32767;}const b=enc.encodeBuffer(n===B?blk:blk.subarray(0,n));if(b.length)out.push(new Uint8Array(b));}
-const e=enc.flush();if(e.length)out.push(new Uint8Array(e));return new Blob(out,{type:"audio/mpeg"});}
 const stamp=(t,sep)=>{const ms=Math.max(0,Math.round(t*1000)),p=(n,w)=>String(n).padStart(w,"0");return p(Math.floor(ms/3600000),2)+":"+p(Math.floor(ms/60000)%60,2)+":"+p(Math.floor(ms/1000)%60,2)+sep+p(ms%1000,3);};
 const fmt={txt:(s)=>s.map((x)=>x.text).join(" ").replace(/\\s+/g," ").trim(),srt:(s)=>s.map((x,i)=>(i+1)+"\\n"+stamp(x.start,",")+" --> "+stamp(x.end,",")+"\\n"+x.text+"\\n").join("\\n"),vtt:(s)=>"WEBVTT\\n\\n"+s.map((x)=>stamp(x.start,".")+" --> "+stamp(x.end,".")+"\\n"+x.text+"\\n").join("\\n")};
 function save(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);}
@@ -398,7 +383,6 @@ try{clip.pause();clip.src=SAMPLE_BASE+encodeURIComponent(voice)+".mp3";const p=c
 // metered or slow connection (Save-Data, or anything below 4G): there the download waits for Play.
 const thrifty=()=>{const c=navigator.connection;return !!c&&(!!c.saveData||(!!c.effectiveType&&c.effectiveType!=="4g"));};
 text.addEventListener("input",()=>{if(!thrifty())warm();},{once:true});
-$("mp3").onclick=async(e)=>{if(!last)return;const b=e.currentTarget;b.disabled=true;b.textContent="Encoding...";try{save(await toMp3(last.parts,last.rate),fname("mp3"));}catch(err){say(tst,String(err.message||err),"err");}b.disabled=false;b.textContent="Download MP3";};
 // Speech to text
 const drop=$("drop"),file=$("file"),rec=$("rec"),lang=$("lang"),sbar=$("sbar"),sst=$("sstatus"),sout=$("sout"),tr=$("transcript");
 const lg=store.get("gc-vc-lang");if(lg)lang.value=lg;lang.onchange=()=>store.set("gc-vc-lang",lang.value);

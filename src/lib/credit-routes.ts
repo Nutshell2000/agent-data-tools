@@ -90,7 +90,7 @@ export function creditsInfo(origin: string, agentPurchase = false, cardReady = t
     charging: "The tool's price is taken before it runs and given back if the call fails (any 4xx or 5xx, or an MCP error). Responses carry X-Credits-Charged and X-Credits-Remaining.",
     balance: `${origin}/credits/balance with the same header.`,
     rotate: `Key leaked or shared by mistake? POST ${origin}/credits/rotate with the key: the balance moves to a new key and the old one stops working.`,
-    refunds: `Credits do not expire. Purchases are final: the key and credits are delivered at once. A call that fails costs nothing, and a purchase that was not delivered is put right: ${origin}/refunds`,
+    refunds: `Credits do not expire. Purchases are final: the key and credits are delivered at once. A call that fails costs nothing; if an order is not delivered, contact ${SUPPORT_EMAIL} with your payment e-mail`,
   };
 }
 

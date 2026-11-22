@@ -98,23 +98,23 @@ test("the console keeps the copy rules and names only what the browser tools do"
 });
 
 // 21 Nov 2026: parity with voice.glyphcall.com's tts.js and tts-worker.js.
-test("41 voices in 7 languages: English chips first, the rest under More voices grouped by language", () => {
-  assert.equal(VC.CONSOLE_VOICES.length, 41);
-  assert.deepEqual([...new Set(VC.CONSOLE_VOICES.map((v) => v.lang))], ["en-us", "en-gb", "es", "fr", "it", "pt-br", "hi"]);
+test("33 voices in 4 language groups: English chips first, the rest under More voices", () => {
+  assert.equal(VC.CONSOLE_VOICES.length, 33);
+  assert.deepEqual([...new Set(VC.CONSOLE_VOICES.map((v) => v.lang))], ["en-us", "en-gb", "es", "it"]);
   assert.ok(VC.CONSOLE_VOICES.slice(0, VC.CONSOLE_VOICES_SHOWN).every((v) => v.lang.startsWith("en")), "the chips are English");
   const html = VC.voiceConsole({ voiceSite: "https://voice.x.test" });
-  assert.match(html, /<summary>35 more voices, 7 languages<\/summary>/);
+  assert.match(html, /<summary>27 more voices, 4 languages<\/summary>/);
   const more = html.slice(html.indexOf('<details class="vc-more">'), html.indexOf("</details>"));
-  for (const label of ["English (American)", "English (British)", "Español", "Français", "Italiano", "Português (Brasil)"]) assert.ok(more.includes(`<p class="vc-lang">${label}</p>`), label);
+  for (const label of ["English (American)", "English (British)", "Español", "Italiano"]) assert.ok(more.includes(`<p class="vc-lang">${label}</p>`), label);
   assert.match(more, /data-voice="ef_dora" lang="es"/);
   assert.match(html, /id="vc-gpu"/, "the graphics card option is in the markup (shown only with WebGPU)");
 });
 
-test("the worker phonemizes other languages with espeak-ng, falls back from WebGPU and posts each sentence", () => {
+test("the worker uses the vendored GPL-free kokoro and permissive G2P, falls back from WebGPU and posts each sentence", () => {
   const js = VC.voiceConsoleScript();
-  assert.ok(js.includes("https://cdn.jsdelivr.net/npm/espeak-ng@1.0.2/dist/espeak-ng.js"));
-  assert.ok(js.includes("https://cdn.jsdelivr.net/npm/espeak-ng@1.0.2/dist/espeak-ng.wasm"));
-  assert.ok(js.includes("WebAssembly.compile"), "compiled once");
+  assert.ok(js.includes("__ORIGIN__/vendor/kokoro.js") && js.includes("__ORIGIN__/g2p/g2p.js"));
+  assert.ok(js.includes("setPhonemizer"), "the G2P hook is wired");
+  assert.doesNotMatch(js, /espeak-ng@|lamejs|Mp3Encoder/);
   assert.ok(js.includes("generate_from_ids") && js.includes("model.tokenizer"));
   assert.ok(js.includes('device:\\"webgpu\\"') && js.includes('dtype:\\"q8\\",device:\\"wasm\\"'), "WebGPU with the wasm engine as fallback");
   assert.ok(js.includes('type:\\"chunk\\"'), "playback starts with the first sentence");

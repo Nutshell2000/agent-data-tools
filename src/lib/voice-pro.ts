@@ -80,7 +80,7 @@ export function voiceKeyHtml(origin: string, key: string, prices: VoicePrices, c
 // away under "Use Pro on another phone or computer". No credits, no "key", no "Details:" outside that fold. The code
 // travels to the voice and studio pages only in a URL fragment (#k=), which browsers never send to a server.
 
-export type WelcomePlan = "transcribe" | "voice" | "bundle" | "developer" | "pack";
+export type WelcomePlan = "transcribe" | "voice" | "bundle" | "creator" | "pro" | "scale" | "developer" | "pack";
 export interface WelcomeData { plan: WelcomePlan; hoursLeft: number; charsLeft: number; renewsOn: string | null; oneOff: boolean }
 
 /** Which plan a checkout bought. `monthly` is a subscription; `forVoice` is a checkout that returned with for=voice. */
@@ -88,8 +88,9 @@ export function welcomePlan(usdCents: number, credits: number, monthly: boolean,
   if (!monthly) return "pack";
   if (usdCents === VOICE_STUDIO_PLAN.usdCents && credits === VOICE_STUDIO_PLAN.credits) return "voice";
   if (usdCents === VOICE_BUNDLE_PLAN.usdCents && credits === VOICE_BUNDLE_PLAN.credits) return "bundle";
-  // Creator, Pro and Scale share one balance for voices and transcription, like the bundle.
-  if (PLAN_LADDER.some((p) => p.id !== "starter" && p.usdCents === usdCents && p.credits === credits)) return "bundle";
+  // Creator, Pro and Scale share one balance for voices and transcription, but keep their own names.
+  const ladder = PLAN_LADDER.find((p) => p.id !== "starter" && p.usdCents === usdCents && p.credits === credits);
+  if (ladder) return ladder.id;
   return forVoice ? "transcribe" : "developer";
 }
 
@@ -114,6 +115,9 @@ export function welcomeHeading(plan: WelcomePlan, topUp = false): string {
   if (topUp) return "More Pro time added";
   if (plan === "voice") return "Welcome to Voice Pro";
   if (plan === "bundle") return "Welcome to Voice and Transcribe Pro";
+  if (plan === "creator") return "Welcome to Creator";
+  if (plan === "pro") return "Welcome to Pro";
+  if (plan === "scale") return "Welcome to Scale";
   if (plan === "pack") return "Welcome to Pro";
   return "Welcome to Transcribe Pro";
 }
@@ -197,13 +201,14 @@ export function welcomeProPage(o: WelcomeOptions): string {
     podcast: { name: "podcast", title: "Make a podcast", line: "Write who says what, and each person gets a voice.", button: "Open the podcast maker", href: `${STUDIO_SITE}/dialogue` },
   };
   const phone = key ? ["phone"] : [];
+  const ladder = plan === "creator" || plan === "pro" || plan === "scale";
   const order = plan === "voice" ? ["studio", "audiobook", "podcast", ...phone]
-    : plan === "bundle" ? ["transcribe", "subtitles", "studio", "audiobook"]
+    : plan === "bundle" || ladder ? ["transcribe", "subtitles", "studio", "audiobook"]
     : ["transcribe", "subtitles", "summary", ...phone];
   const card = (c: Card) => `<div class="card">${icon(c.name)}<h3>${esc(c.title)}</h3><p>${esc(c.line)}</p>${c.href
     ? `<a class="btn" href="${esc(c.href)}" data-ev="welcome_card_${c.name}">${esc(c.button)}</a>`
     : `<button type="button" class="btn" data-gcw-phone data-ev="welcome_card_${c.name}">${esc(c.button)}</button>`}</div>`;
-  const more = plan === "bundle" ? `<p class="more">More: <a href="${esc(C.summary.href!)}" data-ev="welcome_card_summary">Summary and action items</a> · <a href="${esc(C.podcast.href!)}" data-ev="welcome_card_podcast">Make a podcast</a>${key ? ` · <button type="button" class="linkish" data-gcw-phone data-ev="welcome_card_phone">Use it on your phone</button>` : ""}</p>` : "";
+  const more = plan === "bundle" || ladder ? `<p class="more">More: <a href="${esc(C.summary.href!)}" data-ev="welcome_card_summary">Summary and action items</a> · <a href="${esc(C.podcast.href!)}" data-ev="welcome_card_podcast">Make a podcast</a>${key ? ` · <button type="button" class="linkish" data-gcw-phone data-ev="welcome_card_phone">Use it on your phone</button>` : ""}</p>` : "";
 
   // The meter: hours for transcription, pages for studio voices, both for the bundle. Full mark = one month of the plan.
   const fullHours = Math.max(1, voiceProHours(o.prices.long, o.planCredits));
@@ -214,12 +219,12 @@ export function welcomeProPage(o: WelcomeOptions): string {
   let meter: string;
   if (plan === "pack") meter = `<h2>Your Pro time</h2>${bar(data.hoursLeft, fullHours, "Pro time left")}<p>About ${data.hoursLeft} hours left · yours to keep</p>`;
   else if (plan === "voice") meter = `<h2>Your studio voice time</h2>${bar(pages, fullPages, "Studio voice time left")}<p>About ${pages} pages of text this month · ${renews}</p>`;
-  else if (plan === "bundle") meter = `<h2>Your Pro time</h2><p class="lbl">Recordings to text: about ${data.hoursLeft} hours</p>${bar(data.hoursLeft, fullHours, "Recordings to text left")}<p class="lbl">Studio voices: about ${pages} pages</p>${bar(pages, fullPages, "Studio voices left")}<p>One balance pays for both · ${renews}</p>`;
+  else if (plan === "bundle" || ladder) meter = `<h2>Your Pro time</h2><p class="lbl">Recordings to text: about ${data.hoursLeft} hours</p>${bar(data.hoursLeft, fullHours, "Recordings to text left")}<p class="lbl">Studio voices: about ${pages} pages</p>${bar(pages, fullPages, "Studio voices left")}<p>One balance pays for both · ${renews}</p>`;
   else meter = `<h2>Your Pro time</h2>${bar(data.hoursLeft, fullHours, "Pro time left")}<p>About ${data.hoursLeft} hours this month · ${renews}</p>`;
 
   const h1 = welcomeHeading(plan, topUp);
   const line2 = topUp ? "" : plan === "voice" ? "The 50 studio voices are on for this phone or computer."
-    : plan === "bundle" ? "Both are on for this phone or computer."
+    : plan === "bundle" || ladder ? "Both are on for this phone or computer."
     : plan === "pack" ? `You have about ${data.hoursLeft} hours of recordings to turn into text. They never run out.`
     : "Pro is on for this phone or computer.";
 

@@ -1,0 +1,2 @@
+words from CMUdict (https://github.com/cmusphinx/cmudict), BSD-style licence:
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the above copyright notice and this permission notice appear in all copies.

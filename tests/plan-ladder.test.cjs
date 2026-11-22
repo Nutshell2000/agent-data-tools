@@ -51,7 +51,7 @@ test('the welcome names the tier bought and treats it as one balance for voices 
   assert.equal(voicePro.voicePlanName(3900), 'Pro');
   assert.equal(voicePro.voicePlanName(12900), 'Scale');
   assert.equal(voicePro.voicePlanName(300), 'Transcribe Pro');
-  assert.equal(voicePro.welcomePlan(900, 4000, true, true), 'bundle');
-  assert.equal(voicePro.welcomePlan(12900, 80000, true, true), 'bundle');
+  assert.equal(voicePro.welcomePlan(900, 4000, true, true), 'creator');
+  assert.equal(voicePro.welcomePlan(12900, 80000, true, true), 'scale');
   assert.equal(voicePro.welcomePlan(900, 15000, true, true), 'transcribe', 'the retired $9 pair is not Creator');
 });
