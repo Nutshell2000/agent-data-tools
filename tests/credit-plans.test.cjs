@@ -101,7 +101,12 @@ test('each plan of 21 Nov 2026 verifies and is granted its credits, on a new key
   // Transcribe Pro, the entry plan, Voice Pro, the bundle and the large plan: five plans, four pairs (the first two share one).
   for (const pair of [[300, 3000], [300, 3000], [500, 4000], [700, 7000], [1900, 19000]]) {
     const got = await credits.verifyCheckout('rk_test_key', id, sessionFetch(planSession(pair)));
-    assert.deepEqual(got, { usdCents: pair[0], credits: pair[1], topUpKeyHash: undefined, plan: { subscriptionId: SUB, invoiceId: FIRST } });
+    const voice = pair[0] === 500 || pair[0] === 700;
+    assert.deepEqual(got, {
+      usdCents: pair[0], credits: pair[1], topUpKeyHash: undefined,
+      ...(voice ? { voiceCheckout: true } : {}),
+      plan: { subscriptionId: SUB, invoiceId: FIRST },
+    });
     const s = storage();
     const issued = await credits.issueCredits(s, { sessionId: id, credits: got.credits, key: 'adt_k', keyHash: 'h', plan: got.plan });
     assert.equal(issued.balanceMicros, pair[1] * 1000);
