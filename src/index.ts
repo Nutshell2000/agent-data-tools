@@ -37,7 +37,7 @@ import { CAPACITY_LIMITED, ENDPOINTS, PAUSED_FAMILY_TOOLS, READER_VERSION, SERVI
 import { HttpError, trialsEnabled, type Env } from "./lib/env";
 import { withFrontSecrets } from "./lib/front-secrets";
 import { toolErrorAnswer } from "./lib/tool-errors";
-import { resourceServer } from "./lib/payments";
+import { recoverSettledDelivery, resourceServer } from "./lib/payments";
 import { auditGuideHtml, auditGuideMarkdown } from "./guides/dependency-audit";
 import { toolGuideHtml, toolGuideMarkdown } from "./guides/tool-buying";
 import { guidesIndexHtml, taskGuide, taskGuideHtml, taskGuideMarkdown } from "./guides/task-guides";
@@ -407,6 +407,7 @@ app.use(async (c, next) => {
 // on the retry counts as one attempt and one sale, not as a refusal plus a sale (21 Nov 2026: the doubled count showed
 // as "failed after paying" in OPS).
 const ALIGNED_HEADER = RETRY_HEADER;
+const INTERNAL_PAYMENT_RETRIES = new WeakSet<Request>();
 app.use(async (c, next) => {
   const signed = c.req.header("payment-signature");
   if (!signed || c.req.method !== "GET" || !PAID_PATHS.has(c.req.path) || c.req.header(ALIGNED_HEADER)) return next();
@@ -423,7 +424,9 @@ app.use(async (c, next) => {
   const headers = new Headers(c.req.raw.headers);
   headers.set("payment-signature", retry.header);
   headers.set(ALIGNED_HEADER, "1");
-  const retried = await app.fetch(new Request(c.req.url, { method: "GET", headers }), c.env, c.executionCtx);
+  const request = new Request(c.req.url, { method: "GET", headers });
+  INTERNAL_PAYMENT_RETRIES.add(request);
+  const retried = await app.fetch(request, c.env, c.executionCtx);
   c.res = undefined;
   c.res = retried;
 });
@@ -676,7 +679,10 @@ app.use(async (c, next) => {
   let answer = quoteKey ? await readQuote(quoteKey) : undefined;
   // One signed v2 payment runs one call at a time (lib/v2-claim.ts): claimed here, before the library verifies and the
   // tool runs, and released below whenever nothing was settled.
-  const v2Claim = endpoint && !answer ? await claimV2Payment(c.env, c.req.header("payment-signature")) : undefined;
+  // The normalized-term retry is the same logical attempt and is already covered by the outer request's claim.
+  // Reclaiming it can turn a valid payment into a second 402 when the first claim release is delayed or unavailable.
+  const internalPaymentRetry = INTERNAL_PAYMENT_RETRIES.has(c.req.raw);
+  const v2Claim = endpoint && !answer && !internalPaymentRetry ? await claimV2Payment(c.env, c.req.header("payment-signature")) : undefined;
   if (v2Claim?.taken) {
     markStage("verification_failed");
     console.warn(`x402 v2 payment already in use ${c.req.path}`);
@@ -720,7 +726,17 @@ app.use(async (c, next) => {
     }
   }
   if (!single && c.res.status < 500 && !gatewayFailed(result)) paywall ??= candidate;
-  const response = result instanceof Response ? result : c.res;
+  let response = result instanceof Response ? result : c.res;
+  if (response.status >= 400) {
+    const recovered = recoverSettledDelivery(c.req.raw);
+    if (recovered) {
+      console.warn(`x402 v2 settlement_delivery_recovered ${c.req.path} request_id=${activeTrace()?.requestId ?? "unknown"}`);
+      c.res = undefined;
+      c.res = recovered;
+      response = recovered;
+      result = recovered;
+    }
+  }
   // Nothing was settled (refused payment, failed tool, failed settlement): the same payment may be sent again.
   if (v2Claim && !(response.status < 400 && response.headers.has("payment-response"))) await v2Claim.release();
   // A signed v2 request answered 402 is a refused payment. The hooks in lib/payments.ts cover facilitator
