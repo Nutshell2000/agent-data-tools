@@ -40,7 +40,7 @@ test('a wallet prepays with one x402 payment, gets a key, and the key pays tools
   const offer = await quote.json();
   assert.equal(offer.price, '$5'); assert.equal(offer.credits, 5000);
   assert.match(offer.pay, /PAYMENT-REQUIRED/); assert.ok(offer.what.length <= 500, 'the listing description fits the Bazaar limit');
-  assert.deepEqual(offer.otherPacks.map((p) => p.price), ['$1', '$20']);
+  assert.deepEqual(offer.otherPacks.map((p) => p.price), ['$1', '$3', '$7', '$20']);
 
   const bought = await get('/credits/usdc/5', signed(requirements, '5'.repeat(64), '/credits/usdc/5'));
   assert.equal(bought.status, 200);
@@ -111,7 +111,7 @@ test('nothing is granted unless the payment settled, and refusals come before an
 
   // Packs that do not exist, and methods other than GET.
   assert.equal((await get('/credits/usdc/100')).status, 404);
-  assert.equal((await get('/credits/usdc/3')).status, 404);
+  assert.equal((await get('/credits/usdc/4')).status, 404);
   const post = await mf.dispatchFetch('https://api.test/credits/usdc/5', { method: 'POST' });
   assert.equal(post.status, 405); await post.arrayBuffer();
 });
@@ -121,9 +121,9 @@ test('buyers are told about prepaying where they look: tool quotes, /credits, Op
   assert.match(quote.prepay, /Prepay once: GET https:\/\/api\.test\/credits\/usdc\/5 /);
   assert.match(quote.prepay, /5,000 credits/);
   const info = await (await get('/credits')).json();
-  assert.deepEqual(info.usdc.packs.map((p) => [p.price, p.credits, p.buy]), [['$1', 1000, 'https://api.test/credits/usdc/1'], ['$5', 5000, 'https://api.test/credits/usdc/5'], ['$20', 22000, 'https://api.test/credits/usdc/20']]);
+  assert.deepEqual(info.usdc.packs.map((p) => [p.price, p.credits, p.buy]), [['$1', 1000, 'https://api.test/credits/usdc/1'], ['$3', 3000, 'https://api.test/credits/usdc/3'], ['$5', 5000, 'https://api.test/credits/usdc/5'], ['$7', 7000, 'https://api.test/credits/usdc/7'], ['$20', 22000, 'https://api.test/credits/usdc/20']]);
   const api = await (await get('/openapi.json')).json();
-  for (const usd of [1, 5, 20]) {
+  for (const usd of [1, 3, 5, 7, 20]) {
     const op = api.paths[`/credits/usdc/${usd}`].get;
     assert.deepEqual(op['x-payment-info'].protocols, [{ x402: {} }]);
     assert.equal(op['x-payment-info'].price.amount, usd.toFixed(2));

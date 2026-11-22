@@ -98,11 +98,11 @@ test('OpenAPI lists the MPP credit packs for MPP directories only while MPP is o
   const x402Paths = Object.entries(on.paths).filter(([, item]) => item.get?.['x-payment-info']?.protocols?.some((p) => 'x402' in p)).map(([p]) => p);
   assert.ok(!x402Paths.some((p) => p.startsWith('/credits/buy/')));
   // The only x402 routes under /credits are the USDC packs (1.110.0, lib/usdc-credits.ts).
-  assert.deepEqual(x402Paths.filter((p) => p.startsWith('/credits/')).sort(), ['/credits/usdc/1', '/credits/usdc/20', '/credits/usdc/5']);
+  assert.deepEqual(x402Paths.filter((p) => p.startsWith('/credits/')).sort(), ['/credits/usdc/1', '/credits/usdc/20', '/credits/usdc/3', '/credits/usdc/5', '/credits/usdc/7']);
   const off = await (await mfOff.dispatchFetch('https://api.test/openapi.json')).json();
   // With MPP off the card packs are gone; the USDC packs do not depend on MPP.
   assert.equal(Object.keys(off.paths).filter((p) => p.startsWith('/credits/buy/')).length, 0);
-  assert.equal(Object.keys(off.paths).filter((p) => p.startsWith('/credits/')).length, 3);
+  assert.equal(Object.keys(off.paths).filter((p) => p.startsWith('/credits/')).length, 5);
 });
 
 test('/credits tells agents about MPP purchase only when it is switched on', async () => {

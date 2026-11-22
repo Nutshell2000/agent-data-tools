@@ -14,6 +14,7 @@ import {
   type CheckoutPurchase, type StripeCheckoutSession,
 } from "./credits";
 import { applyUnsavedCredits, buyCreditsWithUsdc } from "./usdc-credits";
+import { usdcCheckoutPage } from "./usdc-checkout";
 import { prefersHtml } from "./negotiate";
 import { freeKeysOn, normalEmail } from "./free-keys";
 import { buyCreditsWithMpp, mppEnabled } from "./mpp-credits";
@@ -342,6 +343,8 @@ credits.get("/credits/buy/:usd", async (c) => c.req.method === "HEAD" ? getOnly(
 credits.on(["POST", "PUT", "PATCH", "DELETE"], "/credits/buy/:usd", (c) => getOnly(c));
 
 // Wallets prepay with USDC over x402 (lib/usdc-credits.ts): one payment, a key from the same ledger as the card packs.
+// The page a person pays a pack from with their own browser wallet (lib/usdc-checkout.ts); it calls the route below.
+credits.get("/credits/usdc", (c) => c.html(usdcCheckoutPage(new URL(c.req.url).origin), 200, { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }));
 credits.get("/credits/usdc/:usd", async (c) => c.req.method === "HEAD" ? getOnly(c) : buyCreditsWithUsdc(c));
 credits.on(["POST", "PUT", "PATCH", "DELETE"], "/credits/usdc/:usd", (c) => getOnly(c));
 
