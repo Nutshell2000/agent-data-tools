@@ -24,7 +24,7 @@ import { PLAN_LADDER } from "./credits";
 export const VOICE_SITE = "https://voice.glyphcall.com";
 export const STUDIO_SITE = "https://studio.glyphcall.com";
 
-/** `lang`: the voice's language group (Kokoro voice prefix a/b = English US/UK; e, f, i, p, h through espeak-ng). */
+/** `lang`: the voice's language group (Kokoro voice prefix a/b = English US/UK; e, f, i, p, h). */
 export interface ConsoleVoice { id: string; name: string; accent: string; gender: string; hello: string; lang: ConsoleVoiceLang }
 export type ConsoleVoiceLang = "en-us" | "en-gb" | "es" | "fr" | "it" | "pt-br" | "hi";
 
@@ -227,7 +227,7 @@ import { KokoroTTS, TextSplitterStream, setPhonemizer } from "__ORIGIN__/vendor/
 import { phonemize } from "__ORIGIN__/g2p/g2p.js?v=f0a56369";
 setPhonemizer(phonemize);
 const MODEL="onnx-community/Kokoro-82M-v1.0-ONNX",ESPEAK={e:"es",i:"it"};
-let tts=null,loading=null,device="wasm",cancelled=0,esF=null,esM=null;
+let tts=null,loading=null,device="wasm",cancelled=0;
 const progress=(p)=>{if(p&&p.status==="progress"&&p.total)self.postMessage({type:"download",file:p.file,loaded:p.loaded,total:p.total});};
 function load(want){if(tts)return Promise.resolve(tts);if(!loading){device=want==="webgpu"?"webgpu":"wasm";const o=device==="webgpu"?{dtype:"fp32",device:"webgpu"}:{dtype:"q8",device:"wasm"};
 loading=KokoroTTS.from_pretrained(MODEL,{...o,progress_callback:progress}).catch((err)=>{if(device!=="webgpu")throw err;device="wasm";self.postMessage({type:"note",message:"Graphics card mode is not available here; using the standard engine."});return KokoroTTS.from_pretrained(MODEL,{dtype:"q8",device:"wasm",progress_callback:progress});}).then((m)=>(tts=m)).catch((err)=>{loading=null;throw err;});}return loading;}
@@ -237,8 +237,6 @@ const toKokoro=(ps)=>ps.replace(/t\u0361?\u0283/g,"\u02a7").replace(/d\u0361?\u0
 function sentences(text){const out=[];for(const para of text.split(/\\n+/)){let s="";const push=()=>{s=s.trim();while(s.length>400){const cut=Math.max(s.lastIndexOf(",",400),s.lastIndexOf(" ",400),200);out.push(s.slice(0,cut+1).trim());s=s.slice(cut+1).trim();}if(s)out.push(s);s="";};
 for(let i=0;i<para.length;i++){const ch=para[i];s+=ch;if(!/[.!?\u0964]/.test(ch))continue;while(i+1<para.length&&/[.!?\u0964"'\u00bb)\\]]/.test(para[i+1]))s+=para[++i];if(i+1<para.length&&!/\\s/.test(para[i+1]))continue;
 if(ch==="."&&/(?:^|[\\s(])[A-Z\u00c0-\u00de][a-z\u00e0-\u00ff]{0,3}\\.$/.test(s))continue;push();}push();}return out;}
-const es=await esF({arguments:["--phonout","out","-q","--ipa","-v",lang,text],instantiateWasm:(imports,ok)=>{WebAssembly.instantiate(esM,imports).then((inst)=>ok(inst));return {};},print:()=>{},printErr:()=>{}});
-return es.FS.readFile("out",{encoding:"utf8"}).replace(/\\s+/g," ").trim();}
 async function* speakOther(model,text,voice,speed,id){const lang=ESPEAK[voice[0]];for(const s of sentences(text)){if(cancelled===id)return;const ps=toKokoro((await phonemize(s,lang)).join(" ")).slice(0,510);if(!ps)continue;const {input_ids}=model.tokenizer(ps,{truncation:true});const audio=await model.generate_from_ids(input_ids,{voice,speed});yield {text:s,audio};}}
 async function* speakEnglish(model,text,voice,speed){const sp=new TextSplitterStream();sp.push(text);sp.close();for await(const piece of model.stream(sp,{voice,speed}))yield piece;}
 self.onmessage=async(e)=>{const m=e.data;if(m.type==="cancel"){cancelled=m.id;return;}

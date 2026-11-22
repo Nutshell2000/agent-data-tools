@@ -96,7 +96,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 export const EN: HomeStrings = {
   languages: (n) => (n ? "More than 90 languages, detected by itself or chosen by you." : "Many languages; choose yours for the best result."),
   title: (brand) => `Free Text to Speech and Transcription Online | ${brand}`,
-  description: "Type any text and hear lifelike voices, or turn recordings into text and subtitles. Free in your browser: no sign-up, MP3 and WAV downloads.",
+  description: "Type any text and hear lifelike voices, or turn recordings into text and subtitles. Free in your browser: no sign-up, WAV downloads.",
   languageLabel: "Language",
   tryNow: "Try it now",
   tryNowOut: (n) => `That is the real answer, and the request needs no key: ${n} free calls per caller on most tools. After that, one key runs everything.`,
@@ -164,11 +164,11 @@ export const EN: HomeStrings = {
     lede: "Type words. Hear them spoken. Free, right here.",
     upsellTtsHtml: (brand) => `Want it inside your own app? See <a href="#developers">${esc(brand)} for developers</a>.`,
     upsellSttHtml: `Long recording? <a href="/transcribe-pro">Transcribe Pro</a> does up to an hour for you.`,
-    promise: ["Free MP3 and WAV downloads", "Redo one sentence, keep the rest", "Unlimited previews and retries"],
+    promise: ["Free WAV downloads", "Redo one sentence, keep the rest", "Unlimited previews and retries"],
     afterHtml: (brand, _tts) => `Rather use an app? <a href="/app">Install ${esc(brand)} Voice</a>, free on your phone or computer.`,
   },
   trustLabel: "Why people like it",
-  trust: (v) => ["Free, no daily limits", "No account needed", "Your files stay on your device", "Download MP3, WAV or subtitles", `${v} free browser voices`],
+  trust: (v) => ["Free every month", "No account needed", "Your files stay on your device", "Download WAV or subtitles", `${v} free browser voices`],
   make: { h2: "One studio for every voice job.", sub: "Voiceovers, transcripts, subtitles, audiobooks and podcasts. Every one of these is free to use.", free: "Free" },
   pro: {
     kicker: "Transcribe Pro", h2: "Your long recording as text.", h2Accent: "We do the work.",

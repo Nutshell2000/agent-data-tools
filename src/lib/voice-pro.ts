@@ -293,7 +293,7 @@ export function offerLadder(prices: VoicePrices, opts: { brand?: string; browser
   const more = largerPlan();
   const pack = hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long);
   const free = `<div class="tier"><h3>${esc(brand)} Free</h3><p class="for">Everything you make on your own device.</p><div class="p">$0<small> forever</small></div>
-<ul><li>Text to speech: <b>${opts.browserVoices} voices</b> here, 41 in 7 languages in the free voice tools</li><li>Transcripts and subtitles</li><li>Every download: MP3, WAV, SRT, VTT</li><li>No account, no limit, nothing uploaded</li></ul>
+<ul><li>Text to speech: <b>${opts.browserVoices} voices</b> here, 33 in 4 language groups in the free voice tools</li><li>Transcripts and subtitles</li><li>Every download: WAV, SRT, VTT</li><li>No account, no limit, nothing uploaded</li></ul>
 <a class="btn" href="${esc(opts.freeHref)}" data-ev="free_start">Start free</a></div>`;
   const once = `<div class="tier"><h3>One job</h3><p class="for">A long recording, done for you once. No subscription.</p><div class="p">$1<small> once</small></div>
 <ul><li><b>${pack} hours</b> of transcription on our servers</li><li>${LIMITS_SENTENCE}</li><li>Subtitles for YouTube and video apps, in <b>90+ languages</b></li><li>The hours never expire</li></ul>

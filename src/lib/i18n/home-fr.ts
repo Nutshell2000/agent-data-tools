@@ -54,7 +54,7 @@ export const FR: HomeStrings = {
   fair: [
     ["Aucun compte pour les outils gratuits", "Écrivez, écoutez, téléchargez. Pas d'e-mail, pas de formulaire, pas d'essai qui se termine."],
     ["Essais et reprises gratuits", "Écoutez toutes les voix et refaites chaque phrase autant de fois que vous voulez. Rien n'est compté sur cette page."],
-    ["Ni CAPTCHA ni filigrane", "Les fichiers MP3, WAV et de sous-titres des outils gratuits se téléchargent tels quels, sans rien à résoudre avant."],
+    ["Ni CAPTCHA ni filigrane", "Les fichiers WAV et de sous-titres des outils gratuits se téléchargent tels quels, sans rien à résoudre avant."],
     ["Un travail raté ne coûte rien", "Sur les offres payantes et l'API, seul le travail réussi est compté. Les erreurs et les mauvaises saisies sont gratuites."],
     ["Les packs n'expirent pas", "Un pack unique garde son solde jusqu'à ce que vous l'utilisiez. Aucun abonnement nécessaire."],
     ["Résiliation en un clic", "Arrêtez une offre à tout moment depuis le portail, avec l'e-mail utilisé pour payer. Les heures non utilisées sont reportées."],
@@ -75,11 +75,11 @@ export const FR: HomeStrings = {
     lede: "Écrivez des mots, écoutez-les. Ou transformez un audio en texte. Gratuit, ici même.",
     upsellTtsHtml: (brand) => `Dans votre propre appli ? Voir <a href="#developers">${esc(brand)} pour les développeurs</a>.`,
     upsellSttHtml: `Un long enregistrement ? <a href="/transcribe-pro">Transcribe Pro</a> transcrit jusqu'à une heure pour vous.`,
-    promise: ["Téléchargements MP3 et WAV gratuits", "Refaites une phrase, gardez le reste", "Essais et reprises illimités"],
+    promise: ["Téléchargements WAV gratuits", "Refaites une phrase, gardez le reste", "Essais et reprises illimités"],
     afterHtml: (_brand, tts) => `Envie d'entendre votre texte en français ? <a href="${esc(tts)}">Essayez les voix françaises</a>, gratuites elles aussi.`,
   },
   trustLabel: "Pourquoi on l'aime",
-  trust: (v) => ["Gratuit, sans limite quotidienne", "Aucun compte", "Vos fichiers restent sur votre appareil", "Téléchargez en MP3, WAV ou sous-titres", `${v} voix gratuites dans le navigateur`],
+  trust: (v) => ["Gratuit chaque mois", "Aucun compte", "Vos fichiers restent sur votre appareil", "Téléchargez en WAV ou sous-titres", `${v} voix gratuites dans le navigateur`],
   make: { h2: "Un studio pour tout ce qui parle.", sub: "Voix off, transcriptions, sous-titres, livres audio et podcasts. Tout cela est gratuit.", free: "Gratuit" },
   pro: {
     kicker: "Transcribe Pro", h2: "Votre long enregistrement en texte.", h2Accent: "On s'occupe de tout.",
@@ -126,7 +126,7 @@ export const FR: HomeStrings = {
   },
   ladder: {
     freeName: (b) => `${b} Gratuit`, freeFor: "Tout ce que vous faites sur votre propre appareil.", forever: "pour toujours",
-    freeItemsHtml: (v) => [`Synthèse vocale : <b>${v} voix</b> ici, 41 en 7 langues dans les outils vocaux gratuits`, "Transcriptions et sous-titres", "Tous les téléchargements : MP3, WAV, SRT, VTT", "Sans compte, sans limite, rien n'est envoyé"], freeGo: "Commencer gratuitement",
+    freeItemsHtml: (v) => [`Synthèse vocale : <b>${v} voix</b> ici, 33 en 4 groupes de langues dans les outils vocaux gratuits`, "Transcriptions et sous-titres", "Tous les téléchargements : WAV, SRT, VTT", "Sans compte, sans limite, rien n'est envoyé"], freeGo: "Commencer gratuitement",
     onceName: "Un travail", onceFor: "Un long enregistrement, transcrit pour vous une fois. Sans abonnement.", once: "une fois",
     onceItemsHtml: (h) => [`<b>${h} heures</b> de transcription sur nos serveurs`, "Dans l'outil du navigateur, toute durée. Depuis du code, jusqu'à 60 minutes ou 25 Mo par appel.", "Sous-titres SRT ou VTT, dans <b>plus de 90 langues</b>", "Les heures n'expirent pas"],
     onceGo: (h) => `${h} heures pour $1`, onceFine: "Paiement unique par carte, Apple Pay, Google Pay ou Link. Sans compte.",
