@@ -2,7 +2,7 @@
 // the country the user connects from"). Plan and the data behind the language choice: the operator's notes, i18n plan.
 //
 // Rules this module keeps:
-// - One URL per language: "/" is English (and x-default), "/es/", "/de/", "/fr/" are the others. Every version names all
+// - One URL per language: "/" is English (and x-default), "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/" are the others. Every version names all
 //   the others with hreflang links, so search engines show each person the right one.
 // - Nobody is redirected on a guess. A person whose browser asks for Spanish first sees a one-tap bar on "/" ("¿Ver
 //   esta página en español?"); only an explicit choice (a tap in the bar or the switcher, kept in the gc_lang cookie)
@@ -13,10 +13,10 @@
 import { aiCrawlerName } from "../ai-crawlers";
 import { CONSOLE_LANGUAGES } from "../voice-console";
 
-export const LANGS = ["en", "es", "de", "fr"] as const;
+export const LANGS = ["en", "es", "de", "fr", "sv", "nl", "lt", "th", "pt", "ru", "zh", "uk", "hi", "id"] as const;
 export type Lang = (typeof LANGS)[number];
 export type OtherLang = Exclude<Lang, "en">;
-export const OTHER_LANGS: readonly OtherLang[] = ["es", "de", "fr"];
+export const OTHER_LANGS: readonly OtherLang[] = ["es", "de", "fr", "sv", "nl", "lt", "th", "pt", "ru", "zh", "uk", "hi", "id"];
 export const LANG_COOKIE = "gc_lang";
 
 const isLang = (x: string | undefined): x is Lang => (LANGS as readonly string[]).includes(x ?? "");
@@ -28,6 +28,16 @@ export const LANG_INFO: Record<Lang, { name: string; label: string; ogLocale: st
   es: { name: "Español", label: "Idioma", ogLocale: "es_ES", ask: "¿Prefieres ver esta página en español?", yes: "Ver en español", stay: "Seguir en inglés" },
   de: { name: "Deutsch", label: "Sprache", ogLocale: "de_DE", ask: "Diese Seite lieber auf Deutsch lesen?", yes: "Auf Deutsch ansehen", stay: "Auf Englisch bleiben" },
   fr: { name: "Français", label: "Langue", ogLocale: "fr_FR", ask: "Voulez-vous voir cette page en français ?", yes: "Voir en français", stay: "Rester en anglais" },
+  sv: { name: "Svenska", label: "Språk", ogLocale: "sv_SE", ask: "Vill du se den här sidan på svenska?", yes: "Visa på svenska", stay: "Stanna på engelska" },
+  nl: { name: "Nederlands", label: "Taal", ogLocale: "nl_NL", ask: "Wil je deze pagina in het Nederlands bekijken?", yes: "Bekijken in het Nederlands", stay: "Blijven in het Engels" },
+  lt: { name: "Lietuvių", label: "Kalba", ogLocale: "lt_LT", ask: "Ar norėtumėte matyti šį puslapį lietuvių kalba?", yes: "Žiūrėti lietuvių kalba", stay: "Likti anglų kalba" },
+  th: { name: "ไทย", label: "ภาษา", ogLocale: "th_TH", ask: "ต้องการดูหน้านี้เป็นภาษาไทยหรือไม่?", yes: "ดูเป็นภาษาไทย", stay: "อยู่เป็นภาษาอังกฤษ" },
+  pt: { name: "Português", label: "Idioma", ogLocale: "pt_BR", ask: "Prefere ver esta página em português?", yes: "Ver em português", stay: "Continuar em inglês" },
+  ru: { name: "Русский", label: "Язык", ogLocale: "ru_RU", ask: "Хотите посмотреть эту страницу на русском?", yes: "Посмотреть на русском", stay: "Остаться на английском" },
+  zh: { name: "中文", label: "语言", ogLocale: "zh_CN", ask: "您希望用中文查看这个页面吗？", yes: "用中文查看", stay: "继续查看英文" },
+  uk: { name: "Українська", label: "Мова", ogLocale: "uk_UA", ask: "Хочете побачити цю сторінку українською?", yes: "Переглянути українською", stay: "Залишитися англійською" },
+  hi: { name: "हिन्दी", label: "भाषा", ogLocale: "hi_IN", ask: "क्या आप यह पेज हिन्दी में देखना चाहेंगे?", yes: "हिन्दी में देखें", stay: "अंग्रेज़ी में रहें" },
+  id: { name: "Bahasa Indonesia", label: "Bahasa", ogLocale: "id_ID", ask: "Apakah Anda ingin melihat halaman ini dalam bahasa Indonesia?", yes: "Lihat dalam bahasa Indonesia", stay: "Tetap dalam bahasa Inggris" },
 };
 
 /** Where the front page lives in each language. */
@@ -38,7 +48,17 @@ const COUNTRY_LANG: Readonly<Record<string, OtherLang>> = {
   DE: "de", AT: "de", CH: "de", LI: "de",
   ES: "es", MX: "es", AR: "es", CO: "es", CL: "es", PE: "es", VE: "es", EC: "es", GT: "es", CU: "es", BO: "es", DO: "es",
   HN: "es", PY: "es", SV: "es", NI: "es", CR: "es", PA: "es", UY: "es", PR: "es",
-  FR: "fr", BE: "fr", MC: "fr", LU: "fr", SN: "fr", CI: "fr",
+  FR: "fr", MC: "fr", LU: "fr", SN: "fr", CI: "fr",
+  SE: "sv", FI: "sv",
+  NL: "nl", BE: "nl",
+  LT: "lt",
+  TH: "th",
+  BR: "pt", PT: "pt",
+  RU: "ru", BY: "ru", KZ: "ru",
+  CN: "zh",
+  UA: "uk",
+  IN: "hi",
+  ID: "id",
 };
 
 /** Accept-Language as a list of base languages, most wanted first (q=0 dropped, order kept between equal weights). */
@@ -114,7 +134,7 @@ export function languageRow(current: Lang, label: string, pathOf: (lang: Lang) =
 /** The one-tap bar on the English page, written in the offered language. */
 export function languageBar(lang: OtherLang, pathOf: (lang: Lang) => string = homePath): string {
   const i = LANG_INFO[lang];
-  return `<div class="gc-langbar" lang="${lang}" role="region" aria-label="${esc(i.name)}"><span>${esc(i.ask)}</span><a class="btn sm primary" href="${esc(pathOf(lang))}" hreflang="${lang}" data-gc-lang="${lang}">${esc(i.yes)}</a><button type="button" data-gc-lang="en" aria-label="${esc(i.stay)}" title="${esc(i.stay)}">&times;</button></div>`;
+  return `<div class="gc-langbar" lang="${lang}" role="region" aria-label="${esc(i.name)}"><span>${esc(i.ask)}</span><a class="btn sm primary" href="${esc(pathOf(lang))}" hreflang="${lang}" data-gc-lang="${lang}">${esc(i.yes)}</a><button type="button" class="gc-stay-en" data-gc-lang="en" aria-label="${esc(i.stay)}" title="${esc(i.stay)}">&#127468;&#127463;</button></div>`;
 }
 
 /** Remembers a tap on any [data-gc-lang] link or button for a year; the close button also hides the bar. */
@@ -122,6 +142,7 @@ export const LANGUAGE_SCRIPT = `<script data-gc-lang-js>document.addEventListene
 
 export const LANGUAGE_CSS = `.gc-langbar{position:relative;z-index:22;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:8px 44px 8px 16px;background:#16161d;color:#fff;font-size:.93rem;text-align:center}
 .gc-langbar .btn{background:#fff;color:#16161d;border-color:#fff}.gc-langbar button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:#fff;font-size:1.4rem;line-height:1;cursor:pointer}
+.gc-langbar .gc-stay-en{font-size:1.15rem}
 .gc-langpick{position:relative}.gc-langpick>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--line);font-size:.85rem;font-weight:700;color:var(--fg)}
 .gc-langpick>summary::-webkit-details-marker{display:none}.gc-langpick>div{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:grid;min-width:150px;padding:6px;border-radius:14px;border:1px solid var(--line);background:#fff;box-shadow:0 18px 40px -18px rgba(22,22,29,.3)}
 .gc-langpick>div a{padding:10px 12px;border-radius:10px;color:var(--fg)}.gc-langpick>div a[aria-current]{font-weight:700;background:rgba(22,22,29,.05)}
@@ -164,11 +185,38 @@ export const VOICE_PAGES: Record<OtherLang, { tts: string; stt: string; srt: str
   es: { tts: "/texto-a-voz", stt: "/transcribir-audio", srt: "/generador-de-subtitulos", whisper: "spanish", voice: "ef_dora" },
   de: { tts: "/text-to-speech", stt: "/transkribieren", srt: "/untertitel-generator", whisper: "german" },
   fr: { tts: "/synthese-vocale", stt: "/transcrire-audio", srt: "/generateur-sous-titres", whisper: "french", voice: "ff_siwis" },
+  // Kokoro has no Swedish voice: TTS points at the English voice page; transcription and subtitles are Swedish.
+  sv: { tts: "/text-to-speech", stt: "/transkribera", srt: "/undertitel-generator", whisper: "swedish" },
+  // Kokoro has no Dutch voice: TTS points at the English voice page; transcription and subtitles are Dutch.
+  nl: { tts: "/text-to-speech", stt: "/audio-naar-tekst", srt: "/srt-generator", whisper: "dutch" },
+  // Kokoro has no Lithuanian voice: TTS points at the English voice page; transcription and subtitles are Lithuanian.
+  lt: { tts: "/text-to-speech", stt: "/transcribe", srt: "/srt-generator", whisper: "lithuanian" },
+  // Kokoro has no Thai voice: TTS points at the English voice page; transcription and subtitles are Thai.
+  // The console language dropdown is deferred (CONSOLE_LANGUAGES in lib/voice-console.ts), so stt uses the English path for now.
+  th: { tts: "/text-to-speech", stt: "/transcribe", srt: "/srt-generator", whisper: "thai" },
+  // Brazil's request found trained Kokoro voices (pf_dora, pm_alex, pm_santa) and native voice-site pages, so the
+  // Portuguese page offers full text to speech as well as transcription and subtitles.
+  pt: { tts: "/texto-para-fala", stt: "/transcrever-audio", srt: "/gerador-de-legendas", whisper: "portuguese", voice: "pf_dora" },
+  // Kokoro has no Russian voice: TTS points at the English voice page; transcription and subtitles are Russian.
+  // Russian is already in the console's STT language dropdown, so the page opens on transcription with Russian selected.
+  ru: { tts: "/text-to-speech", stt: "/transcribe", srt: "/srt-generator", whisper: "russian" },
+  // Kokoro has Mandarin voices upstream but they are not wired into our runtime: no voice field here. TTS points at the
+  // English voice page; transcription and subtitles work in Chinese, and the console opens on Chinese in its STT dropdown.
+  zh: { tts: "/text-to-speech", stt: "/transcribe", srt: "/srt-generator", whisper: "chinese" },
+  // Kokoro has no Ukrainian voice: TTS points at the English voice page; transcription and subtitles are Ukrainian.
+  // Ukrainian is already in the console's STT language dropdown, so the page opens on transcription with Ukrainian selected.
+  uk: { tts: "/text-to-speech", stt: "/transcribe", srt: "/srt-generator", whisper: "ukrainian" },
+  // Kokoro reads Hindi (hf_alpha, hf_beta, hm_omega, hm_psi) and the voice site has a native Hindi TTS page, so the
+  // Hindi page offers full text to speech as well as transcription and subtitles; it opens on transcription.
+  hi: { tts: "/hindi-text-to-speech", stt: "/transcribe", srt: "/srt-generator", whisper: "hindi", voice: "hf_alpha" },
+  // Kokoro has no Indonesian voice: TTS points at the English voice page; transcription and subtitles are Indonesian.
+  // Indonesian is added to the console's STT language dropdown in the same wave, so the page opens on transcription.
+  id: { tts: "/text-to-speech", stt: "/transcribe", srt: "/srt-generator", whisper: "indonesian" },
 };
 
 const WHISPER_ISO: Readonly<Record<string, string>> = {
-  english: "en", spanish: "es", french: "fr", german: "de", italian: "it", portuguese: "pt", dutch: "nl", swedish: "sv", norwegian: "nb", danish: "da",
-  finnish: "fi", polish: "pl", turkish: "tr", russian: "ru", ukrainian: "uk", arabic: "ar", hindi: "hi", japanese: "ja", korean: "ko", chinese: "zh",
+  english: "en", spanish: "es", french: "fr", german: "de", italian: "it", portuguese: "pt", dutch: "nl", swedish: "sv", lithuanian: "lt", thai: "th", norwegian: "nb", danish: "da",
+  finnish: "fi", polish: "pl", turkish: "tr", russian: "ru", ukrainian: "uk", arabic: "ar", hindi: "hi", indonesian: "id", japanese: "ja", korean: "ko", chinese: "zh",
 };
 /** The console's spoken-language names in `lang` ("Inglés", "Englisch" …), from the runtime's own data; English as fallback. */
 export function consoleLanguageNames(lang: OtherLang): Record<string, string> {
