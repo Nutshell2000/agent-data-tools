@@ -36,18 +36,26 @@ export const FREE_HTTP_CALLS_PER_CALLER = 3;
 // the MCP free calls, and its price is the lowest in the catalog.
 export const HTTP_FREE_EXCLUDED: ReadonlySet<string> = new Set(["/pdf/text", "/pdf/extract"]);
 
+import { FREE_CALL_CHARGE, budgetDayOf, chargeInTxn, giveBackInTxn, type FreeCharge } from "./free-budget";
+
 interface Txn { get<T>(key: string): Promise<T | undefined>; put(key: string, value: unknown): Promise<void> }
 export interface FreeCallStorage { transaction<T>(callback: (txn: Txn) => Promise<T>): Promise<T> }
 
 const callerKey = (hash: string) => `free:caller:${hash}`;
 const dayKey = (day: string) => `free:day:${day}`;
 
+// Every take below also charges the day's budget for all free work (lib/free-budget.ts) in the SAME transaction:
+// `charge` is the call's worst case (a free tool call by default; a voice key passes its characters or minutes, the
+// issue gate passes null because issuing a slot runs nothing). When the budget is used up the take answers null, the
+// ordinary "used up" answer, and nothing is written. A refund gives the same charge back.
+
 /** Takes one free call; returns how many the caller has left after it, or null when none can be given. */
-export async function takeFreeCall(storage: FreeCallStorage, callerHash: string, day: string, limit = FREE_CALLS_PER_CALLER): Promise<number | null> {
+export async function takeFreeCall(storage: FreeCallStorage, callerHash: string, day: string, limit = FREE_CALLS_PER_CALLER, charge: FreeCharge | null = FREE_CALL_CHARGE): Promise<number | null> {
   return storage.transaction(async (txn) => {
     const used = (await txn.get<number>(callerKey(callerHash))) ?? 0;
     const today = (await txn.get<number>(dayKey(day))) ?? 0;
     if (used >= limit || today >= FREE_CALLS_PER_DAY) return null;
+    if (charge && !await chargeInTxn(txn, budgetDayOf(day), charge.kind, charge.units)) return null;
     await txn.put(callerKey(callerHash), used + 1);
     await txn.put(dayKey(day), today + 1);
     return limit - used - 1;
@@ -55,10 +63,11 @@ export async function takeFreeCall(storage: FreeCallStorage, callerHash: string,
 }
 
 /** Gives back a free call whose tool failed, so only successful calls use the allowance. */
-export async function refundFreeCall(storage: FreeCallStorage, callerHash: string, day: string): Promise<void> {
+export async function refundFreeCall(storage: FreeCallStorage, callerHash: string, day: string, charge: FreeCharge | null = FREE_CALL_CHARGE): Promise<void> {
   await storage.transaction(async (txn) => {
     const used = (await txn.get<number>(callerKey(callerHash))) ?? 0;
     const today = (await txn.get<number>(dayKey(day))) ?? 0;
+    if (used > 0 && charge) await giveBackInTxn(txn, budgetDayOf(day), charge.kind, charge.units);
     if (used > 0) await txn.put(callerKey(callerHash), used - 1);
     if (today > 0) await txn.put(dayKey(day), today - 1);
   });
@@ -78,6 +87,7 @@ export async function takeDailyCall(storage: FreeCallStorage, callerHash: string
     const mine = usedOn(await txn.get<DayCount>(dailyCallerKey(callerHash)), day);
     const all = usedOn(await txn.get<DayCount>(DAILY_TOTAL_KEY), day);
     if (mine >= perCaller || all >= total) return null;
+    if (!await chargeInTxn(txn, budgetDayOf(day), FREE_CALL_CHARGE.kind, FREE_CALL_CHARGE.units)) return null;
     await txn.put(dailyCallerKey(callerHash), { day, used: mine + 1 } satisfies DayCount);
     await txn.put(DAILY_TOTAL_KEY, { day, used: all + 1 } satisfies DayCount);
     return perCaller - mine - 1;
@@ -89,6 +99,7 @@ export async function refundDailyCall(storage: FreeCallStorage, callerHash: stri
   await storage.transaction(async (txn) => {
     const mine = usedOn(await txn.get<DayCount>(dailyCallerKey(callerHash)), day);
     const all = usedOn(await txn.get<DayCount>(DAILY_TOTAL_KEY), day);
+    if (mine > 0) await giveBackInTxn(txn, budgetDayOf(day), FREE_CALL_CHARGE.kind, FREE_CALL_CHARGE.units);
     if (mine > 0) await txn.put(dailyCallerKey(callerHash), { day, used: mine - 1 } satisfies DayCount);
     if (all > 0) await txn.put(DAILY_TOTAL_KEY, { day, used: all - 1 } satisfies DayCount);
   });
@@ -182,6 +193,7 @@ export async function takeSessionFreeCall(storage: FreeCallStorage, sessionId: s
     const used = (await txn.get<number>(callerKey(caller))) ?? 0;
     const today = (await txn.get<number>(dayKey(day))) ?? 0;
     if (used >= limit || today >= FREE_CALLS_PER_DAY) return { left: null, caller };
+    if (!await chargeInTxn(txn, budgetDayOf(day), FREE_CALL_CHARGE.kind, FREE_CALL_CHARGE.units)) return { left: null, caller };
     if (caller === own && !known) await txn.put(admittedKey(addressHash), { day, used: admitted + 1 } satisfies DayCount);
     await txn.put(callerKey(caller), used + 1);
     await txn.put(dayKey(day), today + 1);

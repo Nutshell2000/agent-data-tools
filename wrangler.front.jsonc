@@ -25,6 +25,9 @@
   ],
   "observability": { "enabled": true, "head_sampling_rate": 0.01 },
   "services": [{ "binding": "CORE", "service": "agent-data-tools-core" }],
+  // The core's Metrics object (21 Nov 2026): quotes the front answers itself are counted there in per-isolate batches,
+  // so /metrics, /metrics/callers and the funnel see every quote, not only the ones that reached the core.
+  "durable_objects": { "bindings": [{ "name": "METRICS", "class_name": "Metrics", "script_name": "agent-data-tools-core" }] },
   // Stored quotes and the current core release (q:release). Created 19 Nov 2026 as agent-data-tools-quotes.
   "kv_namespaces": [{ "binding": "QUOTES", "id": "4d4418c049814a55b4f8604b532ccc28" }],
   // Flood guard (21 Nov 2026): at most 1,500 requests a minute from one address at one Cloudflare location, about

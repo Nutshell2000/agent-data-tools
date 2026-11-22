@@ -107,8 +107,13 @@ export async function payV1(c: C, endpoint: Endpoint, header: string, next: Next
   const auth = payment.payload?.authorization;
   const value = atomicValue(auth?.value);
   // Like the reference facilitator, at least the quoted amount; the authorization's own value is what settles.
-  if (!auth || auth.to?.toLowerCase() !== requirements.payTo.toLowerCase() || value === null || value < BigInt(requirements.maxAmountRequired)) {
-    return refuse("refused_amount", `the authorization must pay at least ${requirements.maxAmountRequired} atomic USDC to ${requirements.payTo} (got ${String(auth?.value)} to ${String(auth?.to)})`);
+  // Two refusals with their own words (21 Nov 2026): /status hides the values, and "pays another address" (a buyer paying
+  // from an old listing) needs a different answer from "pays too little" (a buyer holding an old price).
+  if (!auth || auth.to?.toLowerCase() !== requirements.payTo.toLowerCase()) {
+    return refuse("refused_amount", `the authorization pays another address: pay ${requirements.payTo}, this tool's current payTo; take it from a fresh 402, not a stored listing (got ${String(auth?.to)}). Nothing was charged.`);
+  }
+  if (value === null || value < BigInt(requirements.maxAmountRequired)) {
+    return refuse("refused_amount", `the authorization must pay at least ${requirements.maxAmountRequired} atomic USDC to ${requirements.payTo} (got ${String(auth?.value)}). Nothing was charged.`);
   }
   payment = { ...payment, x402Version: 1, network, payload: { ...payment.payload, authorization: { ...auth, value: value.toString() } } };
   facilitator ??= buildFacilitator(c.env);

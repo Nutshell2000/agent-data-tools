@@ -20,6 +20,7 @@ import { aiCrawlerName } from "./ai-crawlers";
 import { callerFamily, mcpClientName } from "./caller";
 import { apiKeyFrom } from "./credits";
 import { isCatalogFile, isHumanPage, referrerFamily, safeSource } from "./funnel";
+import { canBatch, queueBatched } from "./metrics-batch";
 
 export const BEACON_PATH = "/e";
 /** Events only the Worker itself may write; a beacon that names one is answered 204 and dropped. */
@@ -59,6 +60,24 @@ function beaconReferrer(r: string | undefined, own: string[]): string {
   return referrerFamily(r || undefined, host && isOwn(host, own) ? host : "");
 }
 
+/**
+ * Beacon events that are also counted in the funnel (21 Nov 2026), so the steps between a visit and a purchase can be
+ * read from /revenue without the Analytics Engine token nobody holds: every one of these had gone unread since 16 Nov.
+ * Only these names and only our own site hosts become labels, so the funnel row stays small whatever a page sends.
+ */
+export const FUNNEL_BEACON_EVENTS: ReadonlySet<string> = new Set(["page_view", "engaged_15s", "play", "trial_start", "trial_end", "download", "install_app", "credits_click", "pro_click", "checkout_click"]);
+
+/** Queues one counted-only funnel event `/beacon/<site>/<event>` in the isolate's batch. Never throws. */
+function countBeaconStep(c: Ctx, ev: string, site: string) {
+  if (!FUNNEL_BEACON_EVENTS.has(ev) || !c.env.METRICS) return;
+  const label = /^[a-z0-9.-]{1,60}$/.test(site) ? site : "other";
+  try {
+    const stub = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
+    if (!canBatch(stub)) return;
+    queueBatched(stub, (p) => c.executionCtx.waitUntil(p), (b) => b.funnel.push({ requestId: crypto.randomUUID(), path: `/beacon/${label}/${ev.replace(/_/g, "-")}`, transport: "http", stage: "beacon", at: new Date().toISOString() }));
+  } catch { console.error("measurement: beacon step not counted"); }
+}
+
 function beacon(c: Ctx): Response {
   c.header("Cache-Control", "no-store");
   const ev = safeSource(c.req.query("ev"));
@@ -76,6 +95,11 @@ function beacon(c: Ctx): Response {
       safeSource(c.req.query("src")) ?? safeSource(c.req.query("utm_source")) ?? "",
       !from ? "unknown" : isOwn(from, own) ? from.slice(0, 60) : "other",
     ]);
+  }
+  if (ev && path && !SERVER_EVENTS.has(ev)) {
+    const own = ownHosts(c);
+    const from = hostOf(c.req.header("origin")) ?? hostOf(c.req.header("referer"));
+    countBeaconStep(c, ev, from && isOwn(from, own) ? from : "other");
   }
   return c.body(null, 204);
 }

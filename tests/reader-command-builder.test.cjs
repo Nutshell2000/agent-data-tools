@@ -38,7 +38,10 @@ test('POSIX and PowerShell commands preserve hostile shell characters as a singl
       const args = result.stdout.split('\0').slice(0, -1);
       assert.deepEqual(args, ['reader-client.mjs', 'buy', expected, '--max-usdc', '0.002', '--format', 'both', '--max-chars', '500', '--section', section]);
     } else {
-      const script = `function node { @($args) | ConvertTo-Json -Compress }; ${command}`;
+      // pwsh writes redirected stdout in the console code page by default, which turns a non-ASCII
+      // section name (日) into "?" before Node reads the JSON. Ask for UTF-8 in the harness only;
+      // the product command under test is unchanged.
+      const script = `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $OutputEncoding = [System.Text.Encoding]::UTF8; function node { @($args) | ConvertTo-Json -Compress }; ${command}`;
       const encoded = Buffer.from(script, 'utf16le').toString('base64');
       try { result = await promisify(execFile)('pwsh', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded]); }
       catch (error) { if (error.code === 'ENOENT' && process.platform !== 'win32') continue; throw error; }

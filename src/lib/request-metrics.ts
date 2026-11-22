@@ -7,7 +7,7 @@ import { callerFamily } from "./caller";
 import { FAILURE_PREFIX, failureReason, refusalReason } from "./failure-reason";
 import { TARGET_UNAVAILABLE } from "./fetch";
 import { orthogonalSecret } from "./marketplace";
-import { alignAccepted, differsNote } from "./accepted-terms";
+import { alignAccepted, differsNote, retryFollows } from "./accepted-terms";
 
 export function requestMetricsMiddleware(
   paidPaths: ReadonlySet<string>,
@@ -16,6 +16,8 @@ export function requestMetricsMiddleware(
   return async (c, next) => {
     await next();
     if (!paidPaths.has(c.req.path) || !c.env.METRICS || c.req.method !== "GET") return;
+    // The first pass of a payment that is retried once in a corrected form: the retry is counted, not this.
+    if (c.res.status === 402 && retryFollows(c.req.raw.headers, c.res.headers)) return;
     let outcome: Outcome;
     let revenueUsdMicros: number | undefined;
     const market = isMarketplace(c.env, c.req.header("x-rapidapi-proxy-secret"), c.req.header("x-fluxa-proxy-secret"), orthogonalSecret((n) => c.req.header(n)));

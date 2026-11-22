@@ -24,7 +24,7 @@
 import { ENDPOINTS, exampleParams, type Endpoint } from "../endpoints";
 import { TOOL_COUNT } from "../endpoints";
 import { CONSOLE_LANGUAGES, CONSOLE_VOICES, STUDIO_SITE, VOICE_CONSOLE_CSS, VOICE_SITE, voiceConsole, voiceConsoleScript } from "./voice-console";
-import { PLAN_PORTAL_URL, VOICE_BUNDLE_PLAN, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, speechCharacters } from "./credits";
+import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, CREATOR_PLAN, speechCharacters } from "./credits";
 import { firstCall } from "./first-call";
 import { FREE_CALLS_PER_CALLER, FREE_HTTP_CALLS_PER_CALLER } from "./free-calls";
 import { COMPANY_FOOTER } from "./legal";
@@ -38,6 +38,9 @@ import { SPEECH_INPUT_LIMIT } from "./openai-speech";
 import { SPEECH_CREDITS_PER_100 } from "./voice-billing";
 import { VOICE_TEST_SPEECH_CHARS } from "./voice-keys";
 import { offerCompare, offerLadder, tryLink, voicePrices, voiceProHours } from "./voice-pro";
+// The free monthly allowance per device (owner, 21 Nov 2026), counted in the browser by voice.glyphcall.com/free-allowance.js.
+const FREE_MONTH_CHARS = 10_000;
+const FREE_MONTH_MINUTES = 30;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const jsonLd = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
@@ -92,7 +95,7 @@ function productCard(p: Product, cardReady: boolean): string {
 /** The FAQ: plain questions first, the developer ones last. Every answer restates what the docs, the privacy page or the tool descriptions already say. */
 function faqItems(brand: string, languages: string, browserVoices: number, apiVoices: number): [q: string, a: string][] {
   return [
-    ["Is it really free?", `Yes. Making speech and transcripts on this page, on voice.glyphcall.com and in the ${brand} app is free, with no account and no daily limit. You only pay if you want a long recording transcribed on our servers with Transcribe Pro, or if you build ${brand} into your own app or website.`],
+    ["Is it really free?", `Yes. Making speech and transcripts on this page, on voice.glyphcall.com and in the ${brand} app is free every month with no account: ${FREE_MONTH_CHARS.toLocaleString("en-US")} characters of speech and ${FREE_MONTH_MINUTES} minutes of transcription on each device. You only pay if you want a long recording transcribed on our servers with Transcribe Pro, or if you build ${brand} into your own app or website.`],
     ["Do I need to sign up?", `No. Type your text or drop your file and press the button. There is nothing to fill in.`],
     ["Are my files private?", `The free tools run on your own device, so your text and recordings are never uploaded. The first time you press Play, your browser downloads the voice once; after that it is ready on that device.`],
     ["Which languages does it understand?", `${languages} Subtitles come as files for YouTube and most video apps (.srt) or for websites (.vtt).`],
@@ -124,7 +127,9 @@ const HOME_LAYOUT_CSS = `.devmore{margin:26px 0 0;border:1px solid var(--line);b
 // - a "Fair by design" block: the billing and privacy complaints people have about voice tools, answered as promises
 //   the code keeps (free retries, failed calls cost nothing, packs never expire, cancel from the portal, no account).
 // Still: no rival named, no speed claim, no AI label, every number computed.
-const REDESIGN_CSS = `.vplans{margin:26px auto 0;max-width:820px;text-align:left}.vplans h3{text-align:center;margin:0 0 12px}.vplan-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.vplan{padding:22px;border-radius:20px;border:1px solid var(--line);background:var(--card)}.vplan .p{font-size:2rem;font-weight:850;letter-spacing:-.03em}.vplan .p small{font-size:.95rem;color:var(--muted);font-weight:500}.vplan p{color:var(--muted);margin:6px 0 14px}.vplan .btn{width:100%}@media (max-width:720px){.vplan-row{grid-template-columns:1fr}}
+const REDESIGN_CSS = `@media (max-width:720px){.vcard{min-height:72px}.vcard .vn b{font-size:16px}.vcard .vn small{font-size:14px}.stickbar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}body:has(textarea:focus,input[type=text]:focus) .stickbar{display:none}}
+@media (max-width:720px){.hero .vc-more>summary{min-height:44px;display:flex;align-items:center}.hero .vc-presets button{font-size:15px;min-height:44px}.hero .vc-speed input{height:32px}.hero .vc-gpu{min-height:44px;display:flex;align-items:center;gap:8px}.hero .vc-gpu input{width:22px;height:22px}.hero .vc-long a{display:inline-block;padding:10px 0}.vcard .vn small{font-size:13px}header.nav a.brand{padding:10px 0}.tabs label{padding:12px 14px}.cards h4 a,.small a,.devmore p a{display:inline-block;padding:10px 0}}
+.vplan-row.ladder{grid-template-columns:repeat(5,minmax(0,1fr))}.vplan.top{border-color:var(--c);box-shadow:0 0 0 3px rgba(15,118,110,.12);position:relative}.vplan .tag{position:absolute;top:-11px;left:16px;background:var(--c);color:#fff;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px}@media (max-width:1000px){.vplan-row.ladder{grid-template-columns:1fr 1fr}}@media (max-width:560px){.vplan-row.ladder{grid-template-columns:1fr}}.vplans{margin:26px auto 0;max-width:1100px;text-align:left}.vplans h3{text-align:center;margin:0 0 12px}.vplan-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.vplan{padding:22px;border-radius:20px;border:1px solid var(--line);background:var(--card)}.vplan .p{font-size:2rem;font-weight:850;letter-spacing:-.03em}.vplan .p small{font-size:.95rem;color:var(--muted);font-weight:500}.vplan p{color:var(--muted);margin:6px 0 14px}.vplan .btn{width:100%}@media (max-width:720px){.vplan-row{grid-template-columns:1fr}}
 .show{margin:6px auto 34px;max-width:900px}.show-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 22px}.btn.big{padding:16px 28px;font-size:1.05rem}
 .vwall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.vcard{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s;min-height:56px}
 .vcard:hover{border-color:#cfc9bf;transform:translateY(-2px);box-shadow:0 10px 24px -16px rgba(22,22,29,.35)}.vcard .av{flex:none;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff 0,hsla(var(--h1),90%,70%,.95) 22%,transparent 60%),radial-gradient(circle at 70% 75%,hsla(var(--h2),85%,55%,.95) 0,transparent 65%),conic-gradient(from 0deg,hsl(var(--h1),80%,60%),hsl(var(--h2),80%,55%),hsl(var(--h1),80%,60%));box-shadow:inset 0 -6px 12px rgba(22,22,29,.18),0 4px 12px -4px hsla(var(--h2),70%,45%,.55)}.vcard.on .av{animation:orb 2.4s linear infinite}@keyframes orb{to{filter:hue-rotate(360deg)}}
@@ -160,24 +165,30 @@ const REDESIGN_CSS = `.vplans{margin:26px auto 0;max-width:820px;text-align:left
 @media (max-width:720px){main{display:flex;flex-direction:column}main>*{order:2}main>.hero{order:0}main>#pro,main>#pricing{order:1}.promise,.prow,.annc,.trow .mock,.tcopy p,.tcopy .kicker{display:none}.tour{gap:10px}.trow{padding:16px 18px;border-radius:18px}.tcopy h3{font-size:1.15rem;margin:4px 0 10px}.tcopy .free{margin-left:0}.tcopy .btn{padding:10px 16px;font-size:.92rem}#make .sub{margin-bottom:18px}.annc .short{display:inline}.annc{font-size:.82rem;padding:6px 12px}.hero .pill{display:none}.prow{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;margin-bottom:10px}.prow::-webkit-scrollbar{display:none}.prow a{flex:none;padding:7px 12px}}`;
 
 // Plays the ready-made voice samples (static files on the voice site, no model download): the first sound is instant.
-const SHOWCASE_SCRIPT = `<script data-gc-showcase>(()=>{let a=null,cur=null,ctx=null,an=null,raf=0;const note=document.getElementById("show-note"),hear=document.querySelector(".show-cta [data-sample]");const label=hear?hear.innerHTML:"";
+// Front-page voices, best first by the headless judge that tracks the owner's ears (quality session, 21 Nov 2026).
+// Voices it rates low (Nicole, Emma, Bella, Nova, Aoede, River) stay in the full list only.
+const SHOWCASE_IDS = ["af_sarah", "bm_daniel", "am_michael", "bm_fable", "bf_alice", "bf_isabella", "bm_george", "am_adam"];
+const SHOWCASE_VOICES = SHOWCASE_IDS.map((id) => CONSOLE_VOICES.find((v) => v.id === id)).filter((v): v is (typeof CONSOLE_VOICES)[number] => Boolean(v));
+const SHOWCASE_SCRIPT = `<script data-gc-showcase>(()=>{const sm=document.getElementById("stick-main");let heard=false;const played=()=>{if(heard||!sm)return;heard=true;sm.innerHTML="Make your own &darr;";sm.setAttribute("href","#make-own")};if(sm){sm.innerHTML="&#9654; Hear it now";sm.addEventListener("click",e=>{if(heard)return;const h=document.querySelector(".show-cta [data-sample]");if(h){e.preventDefault();h.click()}})}let a=null,cur=null,ctx=null,an=null,raf=0;const note=document.getElementById("show-note"),hear=document.querySelector(".show-cta [data-sample]");const label=hear?hear.innerHTML:"";
 const glow=()=>{if(!an||!cur)return;const d=new Uint8Array(an.frequencyBinCount);an.getByteFrequencyData(d);let m=0;for(const v of d)m+=v;m=m/d.length/255;const o=cur.querySelector(".av");if(o)o.style.transform="scale("+(1+m*0.5).toFixed(3)+")";raf=requestAnimationFrame(glow)};
 const stop=()=>{cancelAnimationFrame(raf);if(a){a.pause();a=null}if(cur){cur.classList.remove("on");cur.setAttribute("aria-pressed","false");const o=cur.querySelector(".av");if(o)o.style.transform=""}if(hear)hear.innerHTML=label;cur=null};
 document.querySelectorAll("[data-sample]").forEach(b=>b.addEventListener("click",()=>{const same=cur===b;stop();if(same)return;a=new Audio();a.crossOrigin="anonymous";a.src=b.dataset.sample;cur=b;b.classList.add("on");b.setAttribute("aria-pressed","true");if(b===hear)b.innerHTML="&#9632;&nbsp; Stop";
 try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaElementSource(a);an=ctx.createAnalyser();an.fftSize=64;src.connect(an);an.connect(ctx.destination);ctx.resume&&ctx.resume();raf=requestAnimationFrame(glow)}}catch(e){}
-a.onended=stop;a.onerror=stop;a.play().catch(stop);
+a.onended=stop;a.onerror=stop;a.play().catch(stop);played();
 const id=b.dataset.voicePick;if(id){const pick=document.querySelector('#hero-vc [data-voice="'+id+'"]');if(pick)pick.click();if(note)note.textContent=b.dataset.voiceName+" is ready below. Type your words and press Play."}}))})();</script>`;
 const OPEN_FOLDED_TARGET = `<script data-gc-fold>(()=>{const open=()=>{const t=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));const d=t&&t.closest&&t.closest("details.devmore");if(d&&!d.open){d.open=true;t.scrollIntoView();}};addEventListener("hashchange",open);open();})();</script>`;
 
 /** The two studio-voice plans, from the plan constants (Voice Pro, and Voice Pro plus Transcribe Pro on one balance). */
 function voicePlans(): string {
+  // The plan ladder (owner, 21 Nov 2026 "aye switch"): every figure comes from PLAN_LADDER and the live prices.
   const usd = (c: number) => `$${c / 100}`;
-  const vp = speechCharacters(VOICE_STUDIO_PLAN.credits).toLocaleString("en-US");
-  const both = speechCharacters(VOICE_BUNDLE_PLAN.credits).toLocaleString("en-US");
-  return `<div class="vplans"><h3>Want studio voices too?</h3><div class="vplan-row">`
-    + `<div class="vplan"><b>Voice Pro</b><div class="p">${usd(VOICE_STUDIO_PLAN.usdCents)}<small> / month</small></div><p>50 studio voices made on our servers: about ${vp} characters a month, on any device.</p><a class="btn primary" href="${esc(VOICE_STUDIO_PLAN.url)}" data-ev="voicepro_click">Get Voice Pro: ${usd(VOICE_STUDIO_PLAN.usdCents)} a month</a></div>`
-    + `<div class="vplan"><b>Voice and Transcribe Pro</b><div class="p">${usd(VOICE_BUNDLE_PLAN.usdCents)}<small> / month</small></div><p>One balance for both: about ${both} characters of studio voices, or transcription, or any mix.</p><a class="btn" href="${esc(VOICE_BUNDLE_PLAN.url)}" data-ev="bundle_click">Get both: ${usd(VOICE_BUNDLE_PLAN.usdCents)} a month</a></div>`
-    + `</div><p class="small">Pay by card, Apple Pay, Google Pay or Link. Hours and characters you don't use carry over. Cancel any time.</p></div>`;
+  const long = voicePrices().long;
+  const free = `<div class="vplan"><b>Free</b><div class="p">$0<small> / month</small></div><p>${FREE_MONTH_CHARS.toLocaleString("en-US")} characters of speech and ${FREE_MONTH_MINUTES} minutes of transcription every month, in your browser. No account.</p><a class="btn" href="#make-own" data-ev="plan_free">Start free</a></div>`;
+  const steps = PLAN_LADDER.map((p) => {
+    const top = p.id === "creator";
+    return `<div class="vplan${top ? " top" : ""}">${top ? `<span class="tag">Most popular</span>` : ""}<b>${esc(p.name)}</b><div class="p">${usd(p.usdCents)}<small> / month</small></div><p>About ${speechCharacters(p.credits).toLocaleString("en-US")} characters of studio voices, or about ${voiceProHours(long, p.credits).toLocaleString("en-US")} hours of transcription, or any mix.</p><a class="btn${top ? " primary" : ""}" href="${esc(p.url)}" data-ev="plan_${esc(p.id)}">Start ${esc(p.name)}: ${usd(p.usdCents)} a month</a></div>`;
+  }).join("");
+  return `<div class="vplans"><h3>Plans for every size</h3><div class="vplan-row ladder">${free}${steps}</div><p class="small">One balance for voices and transcription. Pay by card, Apple Pay, Google Pay or Link. Pro turns on as soon as you pay. Cancel any time.</p></div>`;
 }
 
 /**
@@ -267,6 +278,7 @@ ${offers.map((o, i) => `<tr><td><a href="${esc(o.url)}">${esc(o.label)}</a></td>
     ["text", "Speech to text", `${VOICE_SITE}/transcribe`],
     ["book", "Read aloud", `${VOICE_SITE}/text-reader`],
     ["captions", "Subtitles", `${VOICE_SITE}/srt-generator`],
+    ["speaker", "Clean audio", `${VOICE_SITE}/remove-background-noise`],
     ["book", "Audiobooks", `${STUDIO_SITE}/audiobook`],
     ["podcast", "Podcasts", `${STUDIO_SITE}/dialogue`],
     ["phone", "App", "/app"],
@@ -280,6 +292,8 @@ ${offers.map((o, i) => `<tr><td><a href="${esc(o.url)}">${esc(o.label)}</a></td>
       `<div class="mock" aria-hidden="true"><div class="mwave">${waveBars}</div><div class="row"><span class="t">01</span>The harbour woke slowly.</div><div class="row on"><span class="t">02</span>Gulls called above the empty quay.<span class="tag">Redo</span></div><div class="row"><span class="t">03</span>The first boat slipped out.</div></div>`],
     ["Transcripts and subtitles", "Turn a recording into text and subtitles.", `Drop a recording and get the text back, plus subtitle files for YouTube and most video editors. ${esc(languages)}`, `${VOICE_SITE}/transcribe`, "Transcribe a file",
       `<div class="mock" aria-hidden="true"><div class="row"><span class="t">00:00:01</span>Welcome back to the show.</div><div class="row on"><span class="t">00:00:04</span>Today we talk about keeping it simple.</div><div class="row"><span class="t">00:00:09</span>Let&rsquo;s start with the first question.</div><div class="row"><span class="t">SRT</span>Subtitles ready<span class="tag">Download</span></div></div>`],
+    ["Remove background noise", "Clean up voice recordings. Nothing is uploaded.", "Hiss, hum, fans and traffic come out; voices stay clear. It works on your own device, so your recording never leaves it.", `${VOICE_SITE}/remove-background-noise`, "Clean a recording",
+      `<div class="mock" aria-hidden="true"><div class="row"><span class="t">Before</span><div class="mwave">${waveBars}</div></div><div class="row on"><span class="t">After</span>Clear voice, less noise<span class="tag">Download</span></div></div>`],
     ["Audiobooks", "Turn a book or PDF into an audiobook.", "Open a PDF, EPUB or Word file in the studio, choose a narrator and get one audio file per chapter.", `${STUDIO_SITE}/audiobook`, "Open the audiobook studio",
       `<div class="mock" aria-hidden="true"><div class="row"><span class="t">Ch 1</span>The Harbour<div class="bar"><i style="width:100%"></i></div></div><div class="row on"><span class="t">Ch 2</span>The Storm<div class="bar"><i style="width:64%"></i></div></div><div class="row"><span class="t">Ch 3</span>Home Again<div class="bar"><i style="width:0"></i></div></div><div class="row"><span class="t">Voice</span>${v(2)}<span class="tag">Narrator</span></div></div>`],
     ["Podcasts and dialogue", "Make a podcast with a voice for each speaker.", "Write who says what, and every person gets their own voice in one audio file. Add pauses where you want them.", `${STUDIO_SITE}/dialogue`, "Make a podcast",
@@ -297,7 +311,7 @@ ${offers.map((o, i) => `<tr><td><a href="${esc(o.url)}">${esc(o.label)}</a></td>
     ["exit", "Cancel in one click", "Stop a plan any time from the plan portal with the e-mail you paid with. Hours you don't use carry over."],
   ];
 
-  const navLinks = `<a href="#try">Text to speech</a><a href="${VOICE_SITE}/transcribe">Transcribe</a><a href="${STUDIO_SITE}/audiobook">Audiobooks</a><a href="/transcribe-pro">Pro</a><a href="#pricing">Pricing</a><a href="/guides">Guides</a><a href="#developers">Developers</a>`;
+  const navLinks = `<a href="${VOICE_SITE}/studio" data-ev="nav_studio">Studio</a><a href="#try">Text to speech</a><a href="${VOICE_SITE}/transcribe">Transcribe</a><a href="${STUDIO_SITE}/audiobook">Audiobooks</a><a href="/transcribe-pro">Pro</a><a href="#pricing">Pricing</a><a href="/guides">Guides</a><a href="#developers">Developers</a>`;
 
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -321,8 +335,8 @@ ${webApplicationScript({ name: brand, url: `${origin}/`, description, brand, off
 <h1>Lifelike voices for <span class="gt">anything you write.</span></h1>
 <p class="lede">Type words. Hear them spoken. Free, right here.</p>
 <div class="show" aria-label="Hear our voices">
-<div class="show-cta"><button type="button" class="btn primary big" data-sample="${esc(VOICE_SITE)}/samples/bf_emma.mp3" data-ev="hear_now">&#9654;&nbsp; Hear it now</button><a class="btn big" href="#make-own" data-ev="hero_try">Make your own, free</a></div>
-<div class="vwall">${CONSOLE_VOICES.slice(0, 8).map((v, i) => `<button type="button" class="vcard" data-ev="sample_play" aria-pressed="false" data-voice-pick="${esc(v.id)}" data-voice-name="${esc(v.name)}" data-sample="${esc(VOICE_SITE)}/samples/${esc(v.id)}.mp3" aria-label="Play ${esc(v.name)}, ${esc(v.accent)} ${esc(v.gender)}"><span class="av" style="--h1:${[262, 190, 330, 25, 290, 160, 210, 45][i]};--h2:${[190, 262, 25, 330, 160, 290, 45, 210][i]}" aria-hidden="true"></span><span class="vn"><b>${esc(v.name)}</b><small>${esc(v.accent)} ${esc(v.gender)}</small></span><span class="vw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>`).join("")}</div>
+<div class="show-cta"><button type="button" class="btn primary big" data-sample="${esc(VOICE_SITE)}/samples/af_sarah.mp3" data-ev="hear_now">&#9654;&nbsp; Hear it now</button><a class="btn big" href="#make-own" data-ev="hero_try">Make your own, free</a></div>
+<div class="vwall">${SHOWCASE_VOICES.map((v, i) => `<button type="button" class="vcard" data-ev="sample_play" aria-pressed="false" data-voice-pick="${esc(v.id)}" data-voice-name="${esc(v.name)}" data-sample="${esc(VOICE_SITE)}/samples/${esc(v.id)}.mp3" aria-label="Play ${esc(v.name)}, ${esc(v.accent)} ${esc(v.gender)}"><span class="av" style="--h1:${[262, 190, 330, 25, 290, 160, 210, 45][i]};--h2:${[190, 262, 25, 330, 160, 290, 45, 210][i]}" aria-hidden="true"></span><span class="vn"><b>${esc(v.name)}</b><small>${esc(v.accent === "British" ? "UK" : v.accent === "American" ? "US" : v.accent)} ${esc(v.gender === "female" ? "woman" : v.gender === "male" ? "man" : v.gender)}</small></span><span class="vw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>`).join("")}</div>
 <p class="show-note" id="show-note" aria-live="polite">Tap a voice to hear it. Every voice here is free.</p>
 </div>
 <h2 class="own" id="make-own">Make your own</h2>
@@ -349,12 +363,12 @@ ${webApplicationScript({ name: brand, url: `${origin}/`, description, brand, off
 <div class="ctas"><a class="btn primary" href="${cardReady ? esc(VOICE_PRO_URL) : "/transcribe-pro"}">Start Pro: ${proPrice} a month</a>${cardReady ? tryLink(voicePrices(), opts.creditsTrial ?? false, "Try Pro free on one file", "btn") : `<a class="btn" href="/credits">One job? See the one-off packs</a>`}</div>
 <p class="paywith"><b>Pay by card</b> (Visa, Mastercard, American Express) in one step. Apple Pay, Google Pay and Link work too. Your key appears on screen when you pay, with no account.</p></div>
 <ul><li><b>Long recordings</b><span>Any length in the browser tool: it is compressed and sent in parts for you.</span></li><li><b>More than 90 languages</b><span>Detected by itself, with SRT or VTT subtitles and word timings.</span></li><li><b>Any device</b><span>The work is done on our servers, so a slow phone is as good as a fast computer.</span></li></ul>
-</div><div class="svwrap">${cardReady ? studioVoices({ textId: "hero-vc-text", voices: SPEECH_VOICES, planUrl: VOICE_STUDIO_PLAN.url, planPrice: `$${VOICE_STUDIO_PLAN.usdCents / 100}`, planCharacters: speechCharacters(VOICE_STUDIO_PLAN.credits), maxCharacters: SPEECH_INPUT_LIMIT, testCharacters: VOICE_TEST_SPEECH_CHARS, freeTry: false }) : ""}</div></div></section>
+</div><div class="svwrap">${cardReady ? studioVoices({ textId: "hero-vc-text", voices: SPEECH_VOICES, planUrl: CREATOR_PLAN.url, planPrice: `$${CREATOR_PLAN.usdCents / 100}`, planCharacters: speechCharacters(CREATOR_PLAN.credits), maxCharacters: SPEECH_INPUT_LIMIT, testCharacters: VOICE_TEST_SPEECH_CHARS, freeTry: false }) : ""}</div></div></section>
 
 <section class="sec center" id="pricing"><div class="wrap">
 <h2>Free stays free. <span class="gt">Pro does the heavy lifting.</span></h2>
 <p class="sub">Everything you make on this page and in the app is free, on your own device. Pay only when you want the work done for you.</p>
-${cardReady ? offerLadder(voicePrices(), { brand, browserVoices: voices, freeHref: "#try", trial: opts.creditsTrial }) : `<div class="freebox"><div><h3>${esc(brand)} Free</h3><div class="p">$0<small> forever</small></div><ul><li>Text to speech</li><li>Transcripts and subtitles</li><li>All ${voices} browser voices</li><li>Every download</li><li>No account, no limits</li></ul></div><a class="btn white" href="#try">Start for free</a></div>`}
+${cardReady ? offerLadder(voicePrices(), { brand, browserVoices: voices, freeHref: "#try", trial: opts.creditsTrial }) : `<div class="freebox"><div><h3>${esc(brand)} Free</h3><div class="p">$0<small> forever</small></div><ul><li>Text to speech</li><li>Transcripts and subtitles</li><li>All ${voices} browser voices</li><li>Every download</li><li>${FREE_MONTH_CHARS.toLocaleString("en-US")} characters free every month</li><li>No account needed</li></ul></div><a class="btn white" href="#try">Start for free</a></div>`}
 ${cardReady ? voicePlans() : ""}
 ${cardReady ? `<details class="cmpbox"><summary>Compare Free and Transcribe Pro</summary><div>${offerCompare(voicePrices(), CONSOLE_LANGUAGES.length)}</div></details>` : ""}
 </div></section>
@@ -405,7 +419,7 @@ ${cardReady ? `<details class="cmpbox"><summary>Compare Free and Transcribe Pro<
 </div></div></section>
 
 <section class="final"><h2>Give it a try. <span class="gt">Type, play, download.</span></h2><p>Free, no account, and nothing to install.</p><div class="ctas"><a class="btn primary" href="#try">Try it free, no account</a><a class="btn" href="/app">Get the app</a></div></section>
-</main><div class="stickbar"><a class="btn primary" href="#try" data-ev="sticky_try">Try it free</a><a class="btn" href="${cardReady ? esc(VOICE_PRO_URL) : "/transcribe-pro"}" data-ev="sticky_pro">Get Pro: ${proPrice}/month</a></div>${voiceConsoleScript()}${cardReady ? studioVoicesScript() : ""}${OPEN_FOLDED_TARGET}${SHOWCASE_SCRIPT}
+</main><div class="stickbar"><a class="btn primary" id="stick-main" href="#try" data-ev="sticky_try">Try it free</a><a class="btn" href="${cardReady ? esc(VOICE_PRO_URL) : "/transcribe-pro"}" data-ev="sticky_pro">Get Pro: ${proPrice}/month</a></div>${voiceConsoleScript(cardReady ? VOICE_PRO_URL : "/credits")}${cardReady ? studioVoicesScript() : ""}${OPEN_FOLDED_TARGET}${SHOWCASE_SCRIPT}
 <footer><div class="wrap"><div class="cols">
 <div><div class="home" style="margin-bottom:10px">${LOGO.replace(/gc-logo/g, "gc-logo-f")}<strong style="color:var(--fg)">${esc(brand)}</strong></div><p>Free text to speech and transcription in your browser, and simple APIs for voice, documents and search.</p><p><a href="${VOICE_SITE}/text-to-speech">Text to speech</a> · <a href="${VOICE_SITE}/transcribe">Transcribe</a> · <a href="${STUDIO_SITE}/audiobook">Audiobook studio</a> · <a href="/app">App</a></p></div>
 ${SHELVES.map((s) => `<div><h3>${esc(s.kicker)} APIs</h3><ul>${PRODUCTS.filter((p) => shelfOf(p) === s).map((p) => `<li><a href="/${esc(p.slug)}">${esc(p.name.replace(/ API( for .*)?$/, ""))}</a></li>`).join("")}</ul></div>`).join("")}

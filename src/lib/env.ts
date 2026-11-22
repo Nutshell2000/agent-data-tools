@@ -135,7 +135,7 @@ export const trialsEnabled = (env: Pick<Env, "TRIALS_ENABLED">): boolean => env.
 /** Error whose message is safe to show to the caller. Not charged (status >= 400). */
 export class HttpError extends Error {
   constructor(
-    public status: 400 | 404 | 415 | 422 | 502 | 503 | 504,
+    public status: 400 | 404 | 415 | 422 | 429 | 502 | 503 | 504,
     message: string,
     public code?: string,
     /** Machine-readable parts of the refusal (for example the section ids a page does offer), sent beside `error`. */

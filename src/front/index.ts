@@ -18,6 +18,8 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { challengeSecretHex, mintChallenge, termsOf, type MppMethod, type MppTerms } from "./challenges";
 import { splitChallenges } from "./template";
+import { callerFamily } from "../lib/caller";
+import { canBatch, queueBatched } from "../lib/metrics-batch";
 
 // A Worker module may export only handlers: helpers stay module-private (workerd refuses other exports).
 
@@ -30,6 +32,30 @@ export interface FrontEnv {
   FRONT?: string;
   /** Flood guard (wrangler.front.jsonc `ratelimits`): requests per address and minute, counted per Cloudflare location. */
   FLOOD?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  /** The core's Metrics object (wrangler.front.jsonc `script_name`): quotes the front answers itself are counted there. */
+  METRICS?: DurableObjectNamespace;
+}
+
+/**
+ * Counts a quote the front answered itself (21 Nov 2026). Until then /metrics, /metrics/callers and the funnel's
+ * "quote" stage counted only the quotes that reached the core, so every repeated probe answered here was invisible and
+ * quote-to-payment conversion per caller could not be measured. The count is the core's own: "challenged" for the path
+ * and caller software family, plus one funnel "quote" event, sent in the same per-isolate batch the core uses (one
+ * Metrics call per 10 seconds or 500 items per isolate, no per-request write). Counting never delays or fails an answer.
+ */
+function countHit(env: FrontEnv, ctx: ExecutionContext, url: URL, request: Request) {
+  if (!env.METRICS) return;
+  try {
+    const stub = env.METRICS.get(env.METRICS.idFromName("global"));
+    if (!canBatch(stub)) return;
+    const path = url.pathname, caller = callerFamily(request.headers.get("user-agent") ?? undefined);
+    queueBatched(stub, (p) => ctx.waitUntil(p), (b) => {
+      b.bumps.push([path, "challenged", undefined, caller]);
+      if (/^\/[a-zA-Z0-9/.-]{0,80}$/.test(path)) b.funnel.push({ requestId: crypto.randomUUID(), path, transport: "http", stage: "quote", at: new Date().toISOString() });
+    });
+  } catch {
+    // Counting is a report only.
+  }
 }
 
 /**
@@ -241,7 +267,11 @@ export default {
     if (url) {
       try {
         const quote = await lookup(env, url.href);
-        if (quote) return await answerFrom(env, quote, url);
+        if (quote) {
+          const answer = await answerFrom(env, quote, url);
+          countHit(env, ctx, url, request);
+          return answer;
+        }
       } catch (e) {
         console.error("quote front: stored quote unusable, asking the core", e);
       }

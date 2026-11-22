@@ -9,11 +9,12 @@ async function load(entry) {
   const m = new Module(entry, module); m.filename = entry; m.paths = Module._nodeModulePaths(process.cwd());
   m._compile(result.outputFiles[0].text, entry); return m.exports;
 }
-let credits, routes, free, clients, oauthLib, freeKeys, voiceKeys, gate, switches, Hono;
+let fb, credits, routes, free, clients, oauthLib, freeKeys, voiceKeys, gate, switches, Hono;
 before(async () => {
   credits = await load(require.resolve('../src/lib/credits.ts'));
   routes = await load(require.resolve('../src/lib/credit-routes.ts'));
   free = await load(require.resolve('../src/lib/free-calls.ts'));
+  fb = await load(require.resolve('../src/lib/free-budget.ts'));
   clients = await load(require.resolve('../src/lib/oauth-clients.ts'));
   oauthLib = await load(require.resolve('../src/lib/oauth.ts'));
   freeKeys = await load(require.resolve('../src/lib/free-keys.ts'));
@@ -343,7 +344,9 @@ test('issue gate: of N sign-ups sent at the same moment from one address, only t
   const app = new Hono(); app.route('/', freeKeys.freeKeys);
   const signUp = (env, i, ip = '203.0.113.7') => app.fetch(new Request('https://api.test/keys/free', { method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify({ email: `person${i}@example.com` }) }), env, { waitUntil() {} });
   const creditsStore = storage();
-  const ledger = { issueCredits: (g) => credits.issueCredits(creditsStore, g), issueFreeKey: (g) => credits.issueFreeKey(creditsStore, g), creditBalance: (h) => credits.creditBalance(creditsStore, h) };
+  const ledger = { issueCredits: (g) => credits.issueCredits(creditsStore, g), issueFreeKey: (g) => credits.issueFreeKey(creditsStore, g), creditBalance: (h) => credits.creditBalance(creditsStore, h),
+    // The day's budget for all free work (lib/free-budget.ts): each sign-up e-mail is charged to it first.
+    freeBudgetTake: (d, k, u) => fb.takeFreeBudgetIn(creditsStore, d, k, u), freeBudgetGiveBack: (d, k, u) => fb.giveBackFreeBudgetIn(creditsStore, d, k, u) };
   const withGate = keysEnv({ idFromName: () => 'credits', get: () => ({ ...ledger, ...stub }) });
   let statuses = (await Promise.all(Array.from({ length: 12 }, (_, i) => signUp(withGate, i)))).map((r) => r.status);
   assert.equal(statuses.filter((x) => x === 200).length, freeKeys.FREE_KEY_REQUESTS_PER_CALLER, 'exactly the cap');
