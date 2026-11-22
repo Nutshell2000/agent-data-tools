@@ -180,11 +180,11 @@ test("the payment networks named in service-wide sentences are the networks the 
   assert.ok(readme.includes(`in USDC on ${or}`) && readme.includes(`x402 protocol (${or})`), `README names ${or}`);
 });
 
-test("README, llms-install.md and the catalog skill state the enforced free-call limits, credit packs and tool count", () => {
+test("README states the production trial policy and the install and skill docs describe the available trial limits", () => {
   const readme = read("README.md");
-  assert.ok(readme.includes(`**${m.FREE_CALLS_PER_CALLER} free successful calls** over MCP, used automatically, or **${m.FREE_HTTP_CALLS_PER_CALLER}** over HTTP`));
-  assert.ok(readme.includes(`${m.FREE_CALLS_PER_CALLER} successful calls per caller over MCP, ${m.FREE_HTTP_CALLS_PER_CALLER} over HTTP`));
-  assert.ok(readme.includes(`${m.FREE_CALLS_PER_DAY.toLocaleString("en-US")} a day in total`));
+  assert.match(read("wrangler.jsonc"), /"TRIALS_ENABLED":\s*"off"/);
+  assert.match(readme, /Published HTTP and MCP API trials are off/);
+  assert.match(readme, /sample=1/);
   for (const pack of m.CREDIT_PACKS.filter((p) => p.usdCents >= 500)) assert.ok(readme.includes(`$${pack.usdCents / 100} = ${pack.credits.toLocaleString("en-US")}`), `README credit pack $${pack.usdCents / 100}`);
   for (const match of readme.matchAll(/\b(\d{3}) (?:pay-per-call |catalog )?tools\b/g)) assert.equal(Number(match[1]), m.TOOL_COUNT, `README: ${match[0]}`);
   assert.ok(read("llms-install.md").includes(`caller gets ${m.FREE_CALLS_PER_CALLER} free successful calls`));
