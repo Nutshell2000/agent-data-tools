@@ -233,7 +233,7 @@ export const PAGE_LASTMOD: Readonly<Record<string, string>> = {
   "/faq": "2026-11-22",
   "/fr/": "2026-11-22",
   "/guides": "2026-11-21",
-  "/guides/ai-sdk": "2026-11-21",
+  "/guides/ai-sdk": "2026-11-22",
   "/guides/arxiv-paper-to-text-api": "2026-11-21",
   "/guides/bitcoin-fee-estimate-api": "2026-11-21",
   "/guides/bitcoin-fees": "2026-11-21",
