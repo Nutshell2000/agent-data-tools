@@ -34,6 +34,15 @@ export const FREE_KEY_LINK_HOURS = 24;
 export const freeKeysOn = (env: Pick<Env, "FREE_KEYS" | "FREE_KEY_FROM" | "EMAIL" | "TRIALS" | "METRICS">): boolean =>
   env.FREE_KEYS === "on" && Boolean(env.EMAIL && env.FREE_KEY_FROM && env.TRIALS && env.METRICS);
 
+/**
+ * Whether a free key's monthly calls are honoured (21 Nov 2026, owner: "only paid now"). Keys issued earlier keep their
+ * paid balance, but their free calls follow the offer: off in the config or by the `free-keys` runtime switch, a free
+ * key pays like any other key.
+ */
+export async function freeKeyCallsOn(env: Parameters<typeof freeKeysOn>[0] & Pick<Env, "TRIALS">): Promise<boolean> {
+  return freeKeysOn(env) && !(await switchedOff(env, "free-keys"));
+}
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const sha256Hex = async (text: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
