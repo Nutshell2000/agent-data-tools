@@ -110,6 +110,19 @@ test("41 voices in 7 languages: English chips first, the rest under More voices 
   assert.match(html, /id="vc-gpu"/, "the graphics card option is in the markup (shown only with WebGPU)");
 });
 
+// The STT dropdown is the shared Whisper-language list; the front page's comparison table derives its count from it.
+test("the STT dropdown offers 23 languages, including Lithuanian, Thai and Indonesian", () => {
+  assert.equal(VC.CONSOLE_LANGUAGES.length, 23);
+  const html = VC.voiceConsole({ voiceSite: "https://voice.x.test" });
+  for (const [value, label] of [["lithuanian", "Lietuvių"], ["thai", "ไทย"], ["indonesian", "Bahasa Indonesia"]]) {
+    assert.ok(VC.CONSOLE_LANGUAGES.some(([v, l]) => v === value && l === label), `${value} option`);
+    assert.match(html, new RegExp(`<option value="${value}">${label}</option>`), `${value} label`);
+  }
+  assert.match(html, /<option value="english">English<\/option>/, "English stays in the list");
+  const front = landingPage("Glyphcall", "https://x.test", true);
+  assert.match(front, /<td>23 to choose from<\/td>/, "the front page's comparison table uses the same count");
+});
+
 test("the worker phonemizes other languages with espeak-ng, falls back from WebGPU and posts each sentence", () => {
   const js = VC.voiceConsoleScript();
   assert.ok(js.includes("https://cdn.jsdelivr.net/npm/espeak-ng@1.0.2/dist/espeak-ng.js"));

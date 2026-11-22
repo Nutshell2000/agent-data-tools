@@ -206,10 +206,12 @@ test("the console speaks the page's language and opens on transcription; English
   const lt = page("lt");
   assert.match(lt, /<div class="vc[^"]*" id="hero-vc" data-first="stt">/);
   assert.match(lt, /<option value="english">/, "the console still builds its language list in Lithuanian");
+  assert.match(lt, /<option value="lithuanian" selected>Lietuvių<\/option>/, "Lithuanian is selected in the console's STT dropdown");
   assert.match(lt, /kol kas ne lietuvių/, "Lithuanian page says plainly that no voice reads Lithuanian yet");
   const th = page("th");
   assert.match(th, /<div class="vc[^"]*" id="hero-vc" data-first="stt">/);
   assert.match(th, /<option value="english">/, "the console still builds its language list in Thai");
+  assert.match(th, /<option value="thai" selected>ไทย<\/option>/, "Thai is selected in the console's STT dropdown");
   assert.match(th, /ยังไม่มีเสียงภาษาไทย/, "Thai page says plainly that no voice reads Thai yet");
   const pt = page("pt");
   assert.match(pt, /<div class="vc[^"]*" id="hero-vc" data-first="stt">/);
@@ -241,6 +243,7 @@ test("the console speaks the page's language and opens on transcription; English
   const id = page("id");
   assert.match(id, /<div class="vc[^"]*" id="hero-vc" data-first="stt">/);
   assert.match(id, /<option value="english">/, "the console still builds its language list in Indonesian");
+  assert.match(id, /<option value="indonesian" selected>Indonesia<\/option>/, "Indonesian is selected in the console's STT dropdown");
   assert.match(id, /Belum ada suara yang membaca bahasa Indonesia/, "Indonesian page says plainly that no voice reads Indonesian yet");
 });
 

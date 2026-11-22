@@ -101,9 +101,9 @@ export const CONSOLE_VOICES_SHOWN = 6;
 /** Whisper language names (the model needs one named, or it translates to English). */
 export const CONSOLE_LANGUAGES: readonly [value: string, label: string][] = [
   ["english", "English"], ["spanish", "Spanish"], ["french", "French"], ["german", "German"], ["italian", "Italian"],
-  ["portuguese", "Portuguese"], ["dutch", "Dutch"], ["swedish", "Swedish"], ["norwegian", "Norwegian"], ["danish", "Danish"],
+  ["portuguese", "Portuguese"], ["dutch", "Dutch"], ["swedish", "Swedish"], ["lithuanian", "Lietuvių"], ["norwegian", "Norwegian"], ["danish", "Danish"],
   ["finnish", "Finnish"], ["polish", "Polish"], ["turkish", "Turkish"], ["russian", "Russian"], ["ukrainian", "Ukrainian"],
-  ["arabic", "Arabic"], ["hindi", "Hindi"], ["japanese", "Japanese"], ["korean", "Korean"], ["chinese", "Chinese"],
+  ["arabic", "Arabic"], ["hindi", "Hindi"], ["thai", "ไทย"], ["indonesian", "Bahasa Indonesia"], ["japanese", "Japanese"], ["korean", "Korean"], ["chinese", "Chinese"],
 ];
 
 /** The longest text the console takes (21 Nov 2026: memory on phones); longer texts go to Studio's audiobook tool. */
