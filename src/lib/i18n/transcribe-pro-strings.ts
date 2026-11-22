@@ -59,4 +59,8 @@ export const TRANSCRIBE_PRO_META: Record<Lang, ProMeta> = {
     title: (b, h, p) => `Transcribe Pro: ${h} घंटे महीने में ${p} | ${b}`,
     description: (h, p) => `हमारे सर्वर पर ऑडियो और वीडियो टेक्स्ट में, 90 से अधिक भाषाओं में SRT और VTT सबटाइटल के साथ। ${p} महीने में, लगभग ${h} घंटे। बिना खाते, कभी भी रद्द करें।`,
   },
+  id: {
+    title: (b, h, p) => `Transcribe Pro: ${h} jam per bulan ${p} | ${b}`,
+    description: (h, p) => `Audio/video jadi teks di server kami, dengan subtitle SRT dan VTT dalam lebih dari 90 bahasa. ${p} per bulan, sekitar ${h} jam. Tanpa akun, batalkan kapan saja.`,
+  },
 };

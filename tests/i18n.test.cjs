@@ -76,6 +76,9 @@ test("Accept-Language decides; the country is only a tie-breaker; crawlers and e
   assert.deepEqual(d({ acceptLanguage: "hi-IN" }), { offer: "hi" }, "Hindi is one of ours now");
   assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,hi;q=0.8", country: "IN" }), { offer: "hi" }, "English first plus India's Hindi: offer it");
   assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,hi;q=0.8", country: "US" }), { offer: undefined }, "without an Indian hint, English stays the default");
+  assert.deepEqual(d({ acceptLanguage: "id-ID" }), { offer: "id" }, "Indonesian is one of ours now");
+  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,id;q=0.8", country: "ID" }), { offer: "id" }, "English first plus Indonesia's Indonesian: offer it");
+  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,id;q=0.8", country: "US" }), { offer: undefined }, "without an Indonesian hint, English stays the default");
   assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,fi;q=0.8", country: "FI" }), { offer: undefined }, "Finnish is not one of ours: nothing");
   assert.deepEqual(d({ acceptLanguage: "fi-FI" }), { offer: undefined }, "a language we do not have yet: nothing");
   assert.deepEqual(d({ acceptLanguage: "es", cookie: "a=1; gc_lang=de" }), { redirect: "de" }, "an explicit choice wins");
@@ -165,7 +168,7 @@ test("prices and checkout links are the shared constants, in US dollars", () => 
 
 test("owner rules in every language: pay methods, no accounts, no speed, refund, AI or rival words", () => {
   const RIVALS = /elevenlabs|openai|otter|descript|speechify|murf|assemblyai|deepgram|naturalreader|google cloud|amazon polly/i;
-  const pay = { es: /tarjeta, Apple Pay, Google Pay o Link/, de: /Karte, Apple Pay, Google Pay oder Link/, fr: /carte, Apple Pay, Google Pay ou Link/, sv: /kort, Apple Pay, Google Pay eller Link/, nl: /kaart, Apple Pay, Google Pay of Link/, lt: /kortele, Apple Pay, Google Pay arba Link/, th: /บัตร, Apple Pay, Google Pay หรือ Link/, pt: /cartão, Apple Pay, Google Pay ou Link/, ru: /картой, Apple Pay, Google Pay или Link/, zh: /银行卡、Apple Pay、Google Pay 或 Link/, uk: /карткою, Apple Pay, Google Pay або Link/, hi: /कार्ड, Apple Pay, Google Pay या Link/ };
+  const pay = { es: /tarjeta, Apple Pay, Google Pay o Link/, de: /Karte, Apple Pay, Google Pay oder Link/, fr: /carte, Apple Pay, Google Pay ou Link/, sv: /kort, Apple Pay, Google Pay eller Link/, nl: /kaart, Apple Pay, Google Pay of Link/, lt: /kortele, Apple Pay, Google Pay arba Link/, th: /บัตร, Apple Pay, Google Pay หรือ Link/, pt: /cartão, Apple Pay, Google Pay ou Link/, ru: /картой, Apple Pay, Google Pay или Link/, zh: /银行卡、Apple Pay、Google Pay 或 Link/, uk: /карткою, Apple Pay, Google Pay або Link/, hi: /कार्ड, Apple Pay, Google Pay या Link/, id: /Kartu, Apple Pay, Google Pay atau Link/ };
   for (const lang of L.OTHER_LANGS) {
     const body = text(page(lang));
     assert.match(body, pay[lang], `${lang}: the four pay methods`);
@@ -175,7 +178,7 @@ test("owner rules in every language: pay methods, no accounts, no speed, refund,
     // The folded API catalogue (details.devmore) shows the products' own English descriptions, as on the English page.
     const consumer = text(page(lang).replace(/<details class="devmore"[\s\S]*?<\/details>\n<\/div><\/div><\/section>/, ""));
     for (const re of HOME_STRINGS[lang].banned) assert.doesNotMatch(consumer, re, `${lang}: banned ${re}`);
-    assert.doesNotMatch(body, /try pro free|gratis en un archivo|kostenlos testen auf einer datei|essai gratuit|prova pro gratis på en fil|pro gratis testen op een bestand|išbandyti Pro nemokamai su vienu failu|ลองใช้ Pro ฟรีกับไฟล์เดียว|teste o Pro grátis em um arquivo|попробуйте Pro бесплатно на одном файле|用一个文件免费试用 Pro|спробуйте Pro безкоштовно на одному файлі|Pro को एक फ़ाइल पर मुफ़्त आज़माएँ/i, `${lang}: no free server trial`);
+    assert.doesNotMatch(body, /try pro free|gratis en un archivo|kostenlos testen auf einer datei|essai gratuit|prova pro gratis på en fil|pro gratis testen op een bestand|išbandyti Pro nemokamai su vienu failu|ลองใช้ Pro ฟรีกับไฟล์เดียว|teste o Pro grátis em um arquivo|попробуйте Pro бесплатно на одном файле|用一个文件免费试用 Pro|спробуйте Pro безкоштовно на одному файлі|Pro को एक फ़ाइल पर मुफ़्त आज़माएँ|Coba Pro gratis pada satu berkas/i, `${lang}: no free server trial`);
   }
 });
 
@@ -235,12 +238,16 @@ test("the console speaks the page's language and opens on transcription; English
   assert.match(hi, /<option value="english">अंग्रेज़ी<\/option>/);
   assert.match(hi, /हिन्दी की आवाज़ें मौजूद हैं/, "Hindi page says Hindi voices are available, not that it has none");
   assert.doesNotMatch(hi, /हिन्दी के लिए कोई आवाज़ नहीं/i, "no no-voice copy on the Hindi page");
+  const id = page("id");
+  assert.match(id, /<div class="vc[^"]*" id="hero-vc" data-first="stt">/);
+  assert.match(id, /<option value="english">/, "the console still builds its language list in Indonesian");
+  assert.match(id, /Belum ada suara yang membaca bahasa Indonesia/, "Indonesian page says plainly that no voice reads Indonesian yet");
 });
 
 test("the sitemap lists each language home", () => {
   const xml = sitemapXml(ORIGIN);
   assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);
-  for (const home of ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/"]) {
+  for (const home of ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/"]) {
     const entry = new RegExp(`<url><loc>${ORIGIN}${home}</loc>[^]*?</url>`).exec(xml)?.[0] ?? "";
     for (const l of L.LANGS) assert.ok(entry.includes(`<xhtml:link rel="alternate" hreflang="${l}" href="${ORIGIN}${l === "en" ? "/" : `/${l}/`}"/>`), `${home}: alternate ${l}`);
     assert.ok(entry.includes(`hreflang="x-default" href="${ORIGIN}/"`), `${home}: x-default`);
@@ -346,6 +353,11 @@ test("the voice showcase speaks the page's language: button labels, card tags an
   assert.match(hi, /b\.innerHTML="&#9632;&nbsp; रोकें"/);
   assert.match(hi, /<h2 class="own" id="make-own">खुद बनाएँ<\/h2>/);
   assert.match(hi, /<small>महिला, ब्रिटिश अंग्रेज़ी<\/small>/);
+  const id = page("id");
+  assert.match(id, /note\.textContent=b\.dataset\.voiceName\+" siap di bawah/);
+  assert.match(id, /b\.innerHTML="&#9632;&nbsp; Hentikan"/);
+  assert.match(id, /<h2 class="own" id="make-own">Coba sendiri<\/h2>/);
+  assert.match(id, /<small>perempuan, Inggris Britania<\/small>/);
 });
 
 test("/transcribe-pro search titles and descriptions fit in every language (step B drafts)", async () => {
