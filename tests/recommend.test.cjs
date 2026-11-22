@@ -143,3 +143,17 @@ test('market recommend: ranks the whole Bazaar by capability then evidence, mark
   await assert.rejects(marketRecommend(env, 'zzqx vvbn', 3, undefined, undefined, async () => []),
     (e) => e.status === 404, 'no market row and no own tool: 404, nothing charged');
 });
+
+test('finder sends APY history and web research to the intended tools and reflects the current trial setting', async () => {
+  const { recommend } = await load();
+  const first = async (need) => (await recommend({ TRIALS_ENABLED: 'off' }, need, 1, null)).picks[0].tool;
+  assert.equal(await first('get historical APY and TVL for a DeFi pool'), '/defi/yield-history');
+  assert.equal(await first('research a topic with links and citations'), '/pack/web-research');
+  const paid = await recommend({ TRIALS_ENABLED: 'off' }, 'current weather', 1, null);
+  assert.equal(paid.picks[0].inFreeCalls, false);
+  assert.match(paid.howToPay, /sample=1/);
+  assert.doesNotMatch(paid.howToPay, /trial=1/);
+  const trial = await recommend({ TRIALS_ENABLED: 'on' }, 'current weather', 1, null);
+  assert.equal(trial.picks[0].inFreeCalls, true);
+  assert.match(trial.howToPay, /trial=1/);
+});

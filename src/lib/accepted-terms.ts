@@ -21,13 +21,36 @@ const text = (v: unknown) => (typeof v === "string" ? v.trim() : typeof v === "n
 const same = (a: unknown, b: unknown) => text(a).toLowerCase() === text(b).toLowerCase();
 /** A whole number of atomic units as written ("10000", 10000, "10000.0"), or null. */
 const atomic = (v: unknown): bigint | null => { const m = /^(\d+)(?:\.0+)?$/.exec(text(v)); return m ? BigInt(m[1]) : null; };
-const networkOf = (v: unknown) => { const n = text(v).toLowerCase(); return Object.hasOwn(V1_NETWORKS, n) ? V1_NETWORKS[n] : text(v); };
+export const paymentNetwork = (v: unknown) => { const n = text(v).toLowerCase(); return Object.hasOwn(V1_NETWORKS, n) ? V1_NETWORKS[n] : text(v); };
 
 export interface Alignment {
   /** The payment header to send on, when the buyer's `accepted` means one of our terms; else undefined. */
   header?: string;
   /** What differs between the buyer's `accepted` and the nearest of our terms: field names, never values. */
   differs: string[];
+}
+
+/** Adapt a flat v2 envelope only when it carries an exact EVM authorization for the live quote. */
+function alignFlatEvm(payload: Terms, ours: Terms[]): Alignment {
+  const missing = { differs: ["accepted missing"] };
+  if (payload.accepted !== undefined || (payload.x402Version !== 2 && payload.x402Version !== "2") || payload.scheme !== "exact") return missing;
+  const network = paymentNetwork(payload.network);
+  if (!/^eip155:\d+$/.test(network)) return missing;
+  const signed = payload.payload as { signature?: unknown; authorization?: { to?: unknown; value?: unknown } } | undefined;
+  if (typeof signed?.signature !== "string" || !/^0x[0-9a-f]+$/i.test(signed.signature) || !signed.authorization) return missing;
+  const candidates = ours.filter((term) => term.scheme === "exact" && term.network === network);
+  if (candidates.length !== 1) return missing;
+  const [term] = candidates;
+  const amount = atomic(term.amount);
+  if (amount === null || atomic(signed.authorization.value) !== amount) return { differs: ["flat authorization amount differs"] };
+  if (!same(signed.authorization.to, term.payTo) || (payload.payTo !== undefined && !same(payload.payTo, term.payTo)))
+    return { differs: ["flat authorization payTo differs"] };
+  if (payload.asset !== undefined && !same(payload.asset, term.asset)) return { differs: ["flat authorization asset differs"] };
+  for (const quoted of [payload.amount, payload.maxAmountRequired]) {
+    if (quoted !== undefined && atomic(quoted) !== amount) return { differs: ["flat envelope amount differs"] };
+  }
+  // The facilitator still verifies the unchanged signature against the live token and network.
+  return { header: encodePaymentSignatureHeader({ ...payload, x402Version: 2, accepted: term } as never), differs: ["flat exact EVM envelope"] };
 }
 
 /**
@@ -41,10 +64,10 @@ export function alignAccepted(paymentHeader: string | null | undefined, required
     ours = (decodePaymentRequiredHeader(requiredHeader ?? "").accepts ?? []) as unknown as Terms[];
   } catch { return { differs: ["unreadable"] }; }
   const theirs = payload?.accepted;
-  if (!theirs || typeof theirs !== "object" || Array.isArray(theirs)) return { differs: ["accepted missing"] };
+  if (!theirs || typeof theirs !== "object" || Array.isArray(theirs)) return alignFlatEvm(payload ?? {}, ours);
   const t = theirs as Terms;
   const scheme = text(t.scheme) || "exact";
-  const network = networkOf(t.network);
+  const network = paymentNetwork(t.network);
   const onNetwork = ours.filter((o) => text(o.network) === network);
   if (!onNetwork.length) return { differs: [network ? "network not offered" : "network missing"] };
   const term = onNetwork.find((o) => text(o.scheme) === scheme);

@@ -90,10 +90,10 @@ export async function payV1(c: C, endpoint: Endpoint, header: string, next: Next
   const accepts = v1Requirements(c.env, endpoint, url.href);
   // Every refusal is logged (reason only: no signature, payload or caller address) and marked in the funnel,
   // so /revenue shows why payment attempts die instead of only that they did.
-  const refuse = (stage: "refused_format" | "refused_network" | "refused_amount", error: string) => {
+  const refuse = (stage: "refused_format" | "refused_network" | "refused_amount", error: string, hint?: string) => {
     markStage(stage);
     console.warn(`x402 v1 ${stage} ${endpoint.path}: ${error.slice(0, 160)}`);
-    return c.json(v1Body(accepts, error), 402);
+    return c.json(v1Body(accepts, error, hint), 402);
   };
   let payment: PayloadV1;
   try { payment = decodePaymentSignatureHeader(header) as unknown as PayloadV1; } catch { return refuse("refused_format", "X-PAYMENT is not valid base64 JSON"); }
@@ -109,8 +109,12 @@ export async function payV1(c: C, endpoint: Endpoint, header: string, next: Next
   // Like the reference facilitator, at least the quoted amount; the authorization's own value is what settles.
   // Two refusals with their own words (21 Nov 2026): /status hides the values, and "pays another address" (a buyer paying
   // from an old listing) needs a different answer from "pays too little" (a buyer holding an old price).
-  if (!auth || auth.to?.toLowerCase() !== requirements.payTo.toLowerCase()) {
-    return refuse("refused_amount", `the authorization pays another address: pay ${requirements.payTo}, this tool's current payTo; take it from a fresh 402, not a stored listing (got ${String(auth?.to)}). Nothing was charged.`);
+  if (!auth || typeof auth.to !== "string") {
+    return refuse("refused_format", "X-PAYMENT is missing the transfer recipient. Nothing was charged.", "Fetch the same URL without payment headers and use its current quote.");
+  }
+  if (auth.to.toLowerCase() !== requirements.payTo.toLowerCase()) {
+    return refuse("refused_amount", `the authorization pays another address: pay ${requirements.payTo}, this tool's current payTo. Nothing was charged.`,
+      "Fetch the same URL without payment headers, discard the old quote, and sign only for the recipient and amount in the fresh 402.");
   }
   if (value === null || value < BigInt(requirements.maxAmountRequired)) {
     return refuse("refused_amount", `the authorization must pay at least ${requirements.maxAmountRequired} atomic USDC to ${requirements.payTo} (got ${String(auth?.value)}). Nothing was charged.`);

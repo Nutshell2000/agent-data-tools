@@ -382,6 +382,34 @@ test('a v2 payment whose accepted terms are ours in substance but not in spellin
  await new Promise(r=>setTimeout(r,200));
  const after=await revenue();assert.equal(after.settlements,before.settlements+2);
 });
+test('flat v2 payments carry the same claim as standard envelopes and reject a stale recipient', async () => {
+  const before = await revenue();
+  const url = 'https://api.test/extract?url=https%3A%2F%2Fpublic.example%2Farticle';
+  const quote = await mf.dispatchFetch(url);
+  const term = JSON.parse(Buffer.from(quote.headers.get('PAYMENT-REQUIRED'), 'base64')).accepts[0];
+  await quote.arrayBuffer();
+  const standard = payload(term, '4'.repeat(60) + 'e901');
+  const { accepted, ...rest } = standard;
+  const flat = { ...rest, scheme: 'exact', network: 'base' };
+  const send = (header, value) => mf.dispatchFetch(url, { headers: { [header]: Buffer.from(JSON.stringify(value)).toString('base64') } });
+  const stale = { ...flat, payload: { ...flat.payload, authorization: { ...flat.payload.authorization, to: '0x000000000000000000000000000000000000dEaD' } } };
+  const rejected = await send('PAYMENT-SIGNATURE', stale);
+  assert.equal(rejected.status, 402);
+  assert.equal(rejected.headers.has('PAYMENT-RESPONSE'), false);
+  await rejected.arrayBuffer();
+  const paid = await send('X-PAYMENT', flat);
+  assert.equal(paid.status, 200, await paid.clone().text());
+  assert.ok(paid.headers.get('PAYMENT-RESPONSE'));
+  assert.equal(paid.headers.get('X-PAYMENT-RESPONSE'), paid.headers.get('PAYMENT-RESPONSE'));
+  await paid.arrayBuffer();
+  const replay = await send('PAYMENT-SIGNATURE', standard);
+  assert.equal(replay.status, 402);
+  assert.match(JSON.parse(Buffer.from(replay.headers.get('PAYMENT-REQUIRED'), 'base64')).error, /already in use or was already settled/);
+  await replay.arrayBuffer();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal((await revenue()).settlements, before.settlements + 1);
+});
+
 test('one signed v2 payment runs one call: a parallel or later copy is refused, and a failed call frees it',async()=>{
  // 1.328.0 (src/lib/v2-claim.ts). Before it, every copy of one signed payment ran the tool and only settlement told them apart.
  const before=await revenue();

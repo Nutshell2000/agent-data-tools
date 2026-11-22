@@ -13,6 +13,7 @@
 // When the claim cannot be recorded (storage unavailable) the payment goes on WITHOUT a claim. That is deliberate: a
 // storage hiccup must not turn a paying buyer's call into an error, and the cost of the gap is what it was before.
 import { decodePaymentSignatureHeader } from "@x402/core/http";
+import { paymentNetwork } from "./accepted-terms";
 import type { Env } from "./env";
 
 export interface V2Claim {
@@ -27,7 +28,7 @@ const hex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toSt
 /** The claim key of a v2 payment: its network and its signed payload, hashed. Undefined when the header is not a payment. */
 export async function v2ClaimKey(header: string | null | undefined): Promise<{ key: string; expires: number } | undefined> {
   if (!header) return undefined;
-  let p: { accepted?: { network?: unknown }; payload?: unknown };
+  let p: { accepted?: { network?: unknown }; network?: unknown; payload?: unknown };
   try { p = decodePaymentSignatureHeader(header) as never; } catch { return undefined; }
   if (!p?.payload || typeof p.payload !== "object") return undefined;
   const now = Date.now();
@@ -35,7 +36,7 @@ export async function v2ClaimKey(header: string | null | undefined): Promise<{ k
   const validBefore = Number((p.payload as { authorization?: { validBefore?: unknown } }).authorization?.validBefore);
   const expires = Math.min(Number.isFinite(validBefore) && validBefore > 0 ? validBefore * 1000 : Infinity, now + 600_000);
   if (!(expires > now)) return undefined; // expired: the facilitator refuses it, nothing to guard
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([String(p.accepted?.network ?? ""), p.payload])));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([paymentNetwork(p.accepted?.network ?? p.network), p.payload])));
   return { key: `x402v2:${hex(digest)}`, expires: Math.floor(expires) };
 }
 

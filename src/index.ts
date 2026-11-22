@@ -49,10 +49,10 @@ import { decodedChallengeError, requestMetricsMiddleware } from "./lib/request-m
 import { smartWalletHint } from "./lib/smart-wallet-hint";
 import { alignAccepted, differsNote, retryHeader, RETRY_HEADER, retryFollows } from "./lib/accepted-terms";
 import { parseBody, unwrapBody } from "./lib/post-body";
-import { claimV2Payment } from "./lib/v2-claim";
+import { claimV2Payment, type V2Claim } from "./lib/v2-claim";
 import { decodePaymentRequiredHeader, encodePaymentRequiredHeader } from "@x402/core/http";
 /** The reason a v2 client reads when its payment is already running another call or was settled. */
-const PAYMENT_IN_USE = "this payment is already in use or was already settled; sign a new payment";
+const PAYMENT_IN_USE = "this payment is already in use or was already settled; check your original payment before signing again";
 import { plainToolPath, rejoinedTargetUrl } from "./lib/target-url";
 /** Tools whose `url` input is used exactly as sent: the URL-safety pack and its entry path are never changed. */
 const TARGET_URL_AS_SENT: ReadonlySet<string> = new Set(["/pack/url-safety", "/url/safety-check"]);
@@ -408,6 +408,7 @@ app.use(async (c, next) => {
 // as "failed after paying" in OPS).
 const ALIGNED_HEADER = RETRY_HEADER;
 const INTERNAL_PAYMENT_RETRIES = new WeakSet<Request>();
+const RETRY_PAYMENT_CLAIMS = new WeakMap<Request, V2Claim>();
 app.use(async (c, next) => {
   const signed = c.req.header("payment-signature");
   if (!signed || c.req.method !== "GET" || !PAID_PATHS.has(c.req.path) || c.req.header(ALIGNED_HEADER)) return next();
@@ -426,9 +427,16 @@ app.use(async (c, next) => {
   headers.set(ALIGNED_HEADER, "1");
   const request = new Request(c.req.url, { method: "GET", headers });
   INTERNAL_PAYMENT_RETRIES.add(request);
-  const retried = await app.fetch(request, c.env, c.executionCtx);
-  c.res = undefined;
-  c.res = retried;
+  const claim = RETRY_PAYMENT_CLAIMS.get(c.req.raw);
+  RETRY_PAYMENT_CLAIMS.delete(c.req.raw);
+  let retried: Response | undefined;
+  try {
+    retried = await app.fetch(request, c.env, c.executionCtx);
+    c.res = undefined;
+    c.res = retried;
+  } finally {
+    if (claim && !(retried && retried.status < 400 && retried.headers.has("payment-response"))) await claim.release();
+  }
 });
 
 // A payment refused because a smart-contract wallet signed without its deployment data gets the exact fix and the ways
@@ -738,7 +746,12 @@ app.use(async (c, next) => {
     }
   }
   // Nothing was settled (refused payment, failed tool, failed settlement): the same payment may be sent again.
-  if (v2Claim && !(response.status < 400 && response.headers.has("payment-response"))) await v2Claim.release();
+  if (v2Claim && !(response.status < 400 && response.headers.has("payment-response"))) {
+    // Keep the claim through the compatible-envelope retry. Otherwise a concurrent copy can start another execution.
+    if (response.status === 402 && c.req.method === "GET" && PAID_PATHS.has(c.req.path) && retryFollows(c.req.raw.headers, response.headers)) {
+      RETRY_PAYMENT_CLAIMS.set(c.req.raw, v2Claim);
+    } else await v2Claim.release();
+  }
   // A signed v2 request answered 402 is a refused payment. The hooks in lib/payments.ts cover facilitator
   // rejections; anything else (no matching terms, unreadable header) is refused by the library before verify.
   if (response.status === 402 && c.req.header("payment-signature")) {
@@ -1371,7 +1384,7 @@ app.get("/find", async (c) => {
   const count = Math.min(10, Math.max(1, Math.trunc(Number(c.req.query("count") ?? c.req.query("limit") ?? 5)) || 5));
   try {
     const found = await recommend(c.env, text, count, null, o);
-    return c.json({ ...found, free: true, note: "This lookup is free. Each pick is a paid call unless it is in the free calls (inFreeCalls: add trial=1)." }, 200, { "Cache-Control": "public, max-age=300" });
+    return c.json({ ...found, free: true, note: trialsEnabled(c.env) ? "This lookup is free. Add trial=1 for the HTTP trial on eligible picks." : "This lookup is free. Live tool calls are paid. Add sample=1 for a free static example." }, 200, { "Cache-Control": "public, max-age=300" });
   } catch (err) {
     if (!(err instanceof HttpError)) throw err;
     return c.json({ error: err.message.replace("; nothing was charged", ""), free: true, picks: [], catalog: `${o}/discovery/resources`, docs: `${o}/llms.txt` }, err.status as 400 | 404);

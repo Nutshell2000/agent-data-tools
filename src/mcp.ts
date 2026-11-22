@@ -22,7 +22,7 @@ import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { CAPACITY_LIMITED, ENDPOINTS, FOCUSED_SERVERS, focusedServerTools, MCP_BUNDLES, MCP_SERVER_VERSION, mcpBundleTools, SERVICE_ID, SERVICE_NAME, type Endpoint, type EndpointPath } from "./discovery";
-import { HttpError, isUpstreamFailure, type Env } from "./lib/env";
+import { HttpError, isUpstreamFailure, trialsEnabled, type Env } from "./lib/env";
 import { resourceServer } from "./lib/payments";
 import { paymentOptions, priceOn } from "./lib/networks";
 import { withMcpRevenue } from "./lib/revenue";
@@ -202,7 +202,7 @@ function registerCompactTools(
   const unknown = (name: string) => compactText({ error: `no tool named ${JSON.stringify(name.slice(0, 80))} on this server. Nothing was charged.`, next: "call find_tool with the job in plain words to get the right name" }, true);
   const priced = (e: Endpoint) => {
     const withKey = keyPriceFor(e.path, e.price);
-    return { tool: toolName(e), title: e.summary, price: e.price, ...(withKey ? { priceWithKey: withKey } : {}), inFreeCalls: freeEligible(e.path), ...(aboveCompactCeiling(priceFor(e)) ? { needsMaxPrice: priceFor(e) } : {}) };
+    return { tool: toolName(e), title: e.summary, price: e.price, ...(withKey ? { priceWithKey: withKey } : {}), inFreeCalls: trialsEnabled(env) && freeEligible(e.path), ...(aboveCompactCeiling(priceFor(e)) ? { needsMaxPrice: priceFor(e) } : {}) };
   };
   const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: true };
 
@@ -252,7 +252,7 @@ function registerCompactTools(
         // key price as the refused-call hint, or this first-touch hint routes to /credits and understates a pack 10x.
         // 21 Nov 2026: for a tool inside the free calls this is how to pay LATER; opening with "PAYMENT NEEDED" made an
         // assistant tell its user to pay before trying a call that would have been free.
-        pay: !freeEligible(e.path)
+        pay: !trialsEnabled(env) || !freeEligible(e.path)
           ? paymentHint(origin, e.price, false, Boolean(env.STRIPE_READ_KEY), keyPrice(e.path, e.price))
           : paymentHint(origin, e.price, false, Boolean(env.STRIPE_READ_KEY), keyPrice(e.path, e.price)).replace(/^PAYMENT NEEDED /, "AFTER THE FREE CALLS, PAYMENT "),
       });
