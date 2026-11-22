@@ -116,3 +116,38 @@ test('an image or other binary link is still refused uncharged, and a section of
     await assert.rejects(() => extract('https://public.example/data.json', undefined, 'text', 'intro'), (e) => e.status === 415);
   });
 });
+
+test('the reader negotiates JSON, restarts a broken transfer once, and returns only the complete retry', async () => {
+  const { extract } = await load('src/routes/extract.ts');
+  const real = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (input, options) => {
+    assert.equal(String(input), 'https://public.example/data');
+    assert.match(options.headers.accept, /application\/json/);
+    assert.match(options.headers.accept, /application\/pdf/);
+    calls++;
+    const broken = new ReadableStream({ start(controller) {
+      controller.enqueue(new TextEncoder().encode('{"partial":'));
+      controller.error(new TypeError('the upstream reset the stream'));
+    } });
+    return new Response(calls === 1 ? broken : '{"complete":true}', { headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const out = await extract('https://public.example/data', undefined, 'text', undefined, { archiveFallback: false });
+    assert.equal(out.text, '{"complete":true}');
+    assert.equal(calls, 2);
+  } finally { globalThis.fetch = real; }
+});
+
+test('an empty static page offers a fresh quote for the rendered reader without triggering another fetch', async () => {
+  const { extract } = await load('src/routes/extract.ts');
+  await serving({ 'https://public.example/app': { type: 'text/html', body: '<html><body><div></div></body></html>' } }, async () => {
+    await assert.rejects(() => extract('https://public.example/app'), (error) => {
+      assert.equal(error.code, 'EXTRACTION_EMPTY');
+      assert.deepEqual(error.details.retryWith, {
+        path: '/extract/rendered', reuseInputs: ['url', 'maxChars', 'format', 'section'], quoteRequired: true,
+      });
+      return true;
+    });
+  });
+});

@@ -926,17 +926,25 @@ const WALLET_BALANCES: Entry = entry("/wallet/balances", "Wallet balance, USDC b
     const a = address(q("address"));
     const networks = await Promise.all(CHAINS.map(async (c) => {
       const cl = client(env, c);
-      try {
-        const [wei, usdc] = await Promise.all([
-          cl.getBalance({ address: a }),
-          cl.readContract({ address: USDC[c.slug], abi: erc20Abi, functionName: "balanceOf", args: [a] }),
-        ]);
-        return { chain: c.name, chainId: c.chain.id, native: formatEther(wei), nativeSymbol: c.symbol, usdc: formatUnits(usdc as bigint, 6), usdcRaw: (usdc as bigint).toString(), error: null as string | null };
-      } catch {
-        return { chain: c.name, chainId: c.chain.id, native: null, nativeSymbol: c.symbol, usdc: null, usdcRaw: null, error: "the network's public nodes did not answer" };
-      }
+      const [native, usdc] = await Promise.allSettled([
+        cl.getBalance({ address: a }),
+        cl.readContract({ address: USDC[c.slug], abi: erc20Abi, functionName: "balanceOf", args: [a] }),
+      ]);
+      const nativeFailed = native.status === "rejected";
+      const usdcFailed = usdc.status === "rejected";
+      return {
+        chain: c.name,
+        chainId: c.chain.id,
+        native: nativeFailed ? null : formatEther(native.value),
+        nativeSymbol: c.symbol,
+        usdc: usdcFailed ? null : formatUnits(usdc.value as bigint, 6),
+        usdcRaw: usdcFailed ? null : (usdc.value as bigint).toString(),
+        error: nativeFailed && usdcFailed ? "the network's public nodes did not answer"
+          : nativeFailed ? "native balance unavailable"
+            : usdcFailed ? "USDC balance unavailable; excluded from usdcTotal" : null,
+      };
     }));
-    if (networks.every((n) => n.error)) throw new HttpError(502, "no network answered; try again");
+    if (networks.every((n) => n.usdcRaw === null)) throw new HttpError(502, "no network returned a USDC balance; try again");
     const total = networks.reduce((s, n) => s + (n.usdcRaw ? BigInt(n.usdcRaw) : 0n), 0n);
     return { address: a, usdcTotal: formatUnits(total, 6), networks: networks.map(({ usdcRaw: _r, ...n }) => n) };
   },

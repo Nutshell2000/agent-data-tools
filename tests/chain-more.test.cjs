@@ -83,3 +83,39 @@ test('contract ABI: the pre-1.178 listing pair (Ethereum USDC with chain=base) r
     await assert.rejects(abi.run({}, q({ address: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', chain: 'base' })), (e) => e.status === 404);
   } finally { globalThis.fetch = real; }
 });
+
+test('wallet balances keep a live USDC read if the native balance RPC fails', async () => {
+  const real = globalThis.fetch;
+  let failUsdc = false;
+  globalThis.fetch = async (input, init) => {
+    const { id, method, params } = JSON.parse(init.body);
+    if (method === 'eth_call' && params[0].data.startsWith('0x82ad56cb')) {
+      const { decodeFunctionData, encodeFunctionResult, parseAbi } = require('viem');
+      const abi = parseAbi(['function aggregate3((address target,bool allowFailure,bytes callData)[] calls) payable returns ((bool success,bytes returnData)[])']);
+      const { args: [calls] } = decodeFunctionData({ abi, data: params[0].data });
+      const result = calls.map(({ callData }) => callData.startsWith('0x70a08231') && !failUsdc
+        ? { success: true, returnData: pad('0xf4240') }
+        : { success: false, returnData: '0x' });
+      return Response.json({ jsonrpc: '2.0', id, result: encodeFunctionResult({ abi, functionName: 'aggregate3', result }) });
+    }
+    if (method === 'eth_call' && !failUsdc) return Response.json({ jsonrpc: '2.0', id, result: pad('0xf4240') });
+    return Response.json({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method unavailable' } });
+  };
+  try {
+    const b = await build({ entryPoints: ['src/routes/chain-reads.ts'], bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'silent' });
+    const m = { exports: {} };
+    new Function('module', 'exports', 'require', b.outputFiles[0].text)(m, m.exports, require);
+    const balances = m.exports.CHAIN_READS.find((entry) => entry.endpoint.path === '/wallet/balances');
+    const read = () => balances.run({}, (name) => name === 'address' ? WETH : undefined);
+    const answer = await read();
+    assert.equal(answer.usdcTotal, '5');
+    assert.equal(answer.networks.length, 5);
+    for (const chain of answer.networks) {
+      assert.equal(chain.usdc, '1');
+      assert.equal(chain.native, null);
+      assert.equal(chain.error, 'native balance unavailable');
+    }
+    failUsdc = true;
+    await assert.rejects(read, (error) => error.status === 502 && /no network returned a USDC balance/.test(error.message));
+  } finally { globalThis.fetch = real; }
+});

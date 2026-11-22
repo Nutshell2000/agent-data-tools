@@ -1,7 +1,7 @@
 import { allowedValue } from "../family";
 import { HttpError } from "../lib/env";
 import { archivedCopy } from "../lib/archive";
-import { TARGET_UNAVAILABLE, capBytes, fetchPublic, parseTarget } from "../lib/fetch";
+import { TARGET_UNAVAILABLE, bodyWithin, capBytes, fetchPublic, parseTarget } from "../lib/fetch";
 import { pageContent } from "../lib/page-content";
 import { clipMarkdown } from "../lib/markdown";
 import { emptySourceMetadata } from "../lib/page-metadata";
@@ -28,7 +28,7 @@ export function extractOptions(
   formatParam = format;
   // An empty section (a form or planner that sends every listed input, filled or not) means no section, not a bad one.
   if (sectionParam !== undefined && !sectionParam.trim()) sectionParam = undefined;
-  if (sectionParam !== undefined && (sectionParam.length > 500 || sectionParam.length > 500 || /[\u0000-\u001f\u007f]/.test(sectionParam)))
+  if (sectionParam !== undefined && (sectionParam.length > 500 || /[\u0000-\u001f\u007f]/.test(sectionParam)))
     throw new HttpError(400, "section must be an exact HTML ID from 1 to 500 characters without control characters");
   return { target, maxChars, formatParam, sectionParam };
 }
@@ -46,7 +46,7 @@ const OTHER_TEXT = /^(?:text\/[a-z0-9.+-]+|application\/(?:json|xml|csv|yaml|x-y
 const PDF_MAX_BYTES = 10 * 1024 * 1024;
 const PDF_PAGES = 5;
 
-const PAGE_ACCEPT ="text/html,application/xhtml+xml;q=0.9,text/markdown;q=0.9,text/plain;q=0.8";
+const PAGE_ACCEPT = "text/html,application/xhtml+xml;q=0.9,text/markdown;q=0.9,text/plain;q=0.8,application/json;q=0.7,application/pdf;q=0.7,text/*;q=0.6,application/xml;q=0.6";
 
 export async function extract(
   rawUrl: string | undefined,
@@ -61,28 +61,33 @@ export async function extract(
   sectionParam = options.sectionParam;
   // 15 s, not the default 8 s (5 Nov 2026): github.com repository pages took longer than 8 s from Cloudflare and paid
   // reads of heavy pages timed out as 504s that the buyer could have had.
-  let res: Response;
-  let archived: { capturedAt: string; snapshotUrl: string } | null = null;
+  const deadline = Date.now() + budgetMs;
+  const readLive = async (remaining: number) => {
+    const res = await fetchPublic(target, PAGE_ACCEPT, [], { budgetMs: remaining });
+    return readResponse(res, target, maxChars, formatParam, sectionParam, remaining);
+  };
   try {
-    res = await fetchPublic(target, PAGE_ACCEPT, [], { budgetMs });
+    try {
+      return await readLive(budgetMs);
+    } catch (e) {
+      // Restart a broken transfer once. The new transfer shares the original deadline and response byte cap.
+      const remaining = deadline - Date.now();
+      if (!(e instanceof HttpError && e.code === TARGET_UNAVAILABLE && e.message === "target connection broke while sending" && remaining >= 1000)) throw e;
+      return await readLive(remaining);
+    }
   } catch (e) {
-    // Down, slow or rate-limiting targets (TARGET_UNAVAILABLE: 5xx, 429, timeouts) get the archive's latest capture; a
-    // refusal or a missing page (422) is final (src/lib/archive.ts).
+    // Down, slow or rate-limiting targets may have an archived copy. Caller refusals and unsupported content are final.
     if (!archiveFallback || !(e instanceof HttpError) || e.code !== TARGET_UNAVAILABLE) throw e;
     const copy = await archivedCopy(target, PAGE_ACCEPT);
     if (!copy) throw e;
-    res = copy.res;
-    archived = { capturedAt: copy.capturedAt, snapshotUrl: copy.snapshotUrl };
+    // Resolve links against the original page and label the snapshot.
+    const result = await readResponse(copy.res, target, maxChars, formatParam, sectionParam, budgetMs, target.href).catch(() => { throw e; });
+    result.warnings.push("archived_snapshot");
+    return { ...result, finalUrl: target.href, archived: { source: "Internet Archive (web.archive.org)", capturedAt: copy.capturedAt, snapshotUrl: copy.snapshotUrl, reason: "the live page was down or did not answer in time" } };
   }
-  // An archived page's links resolve against the page it copies, not the archive's address.
-  const result = await readResponse(res, target, maxChars, formatParam, sectionParam, archived ? target.href : undefined);
-  if (!archived) return result;
-  // The answer names the page the caller asked for; the archive copy is stated, never passed off as live.
-  result.warnings.push("archived_snapshot");
-  return { ...result, finalUrl: target.href, archived: { source: "Internet Archive (web.archive.org)", ...archived, reason: "the live page was down or did not answer in time" } };
 }
 
-async function readResponse(res: Response, target: URL, maxChars: number, formatParam: string, sectionParam: string | undefined, baseUrl?: string) {
+async function readResponse(res: Response, target: URL, maxChars: number, formatParam: string, sectionParam: string | undefined, budgetMs: number, baseUrl?: string) {
   const contentType = res.headers.get("content-type") ?? "";
   const html = /^(text\/html|application\/xhtml\+xml)(?:;|$)/i.test(
     contentType,
@@ -112,7 +117,7 @@ async function readResponse(res: Response, target: URL, maxChars: number, format
   if (!html) sectionParam = undefined;
   if (pdf) {
     let tooLarge = false;
-    const file = new Uint8Array(await new Response(capBytes(res.body!, PDF_MAX_BYTES, () => { tooLarge = true; })).arrayBuffer());
+    const file = new Uint8Array(await bodyWithin(new Response(capBytes(res.body!, PDF_MAX_BYTES, () => { tooLarge = true; })).arrayBuffer(), budgetMs));
     if (tooLarge) throw new HttpError(422, `this PDF is larger than ${PDF_MAX_BYTES / 1024 / 1024} MB; read it with /pdf/text?url=${encodeURIComponent(target.href)}, which takes page ranges (nothing was charged)`, "EXTRACTION_PDF");
     const { readPdf } = await import("./pdf");
     const read = await readPdf(file, 1, PDF_PAGES, maxChars) as { totalPages?: number; pages?: { text: string }[] };
@@ -123,11 +128,11 @@ async function readResponse(res: Response, target: URL, maxChars: number, format
     return result;
   }
   let inputTruncated = false;
-  const bytes = await new Response(
+  const bytes = await bodyWithin(new Response(
     capBytes(res.body!, 2 * 1024 * 1024, () => {
       inputTruncated = true;
     }),
-  ).arrayBuffer();
+  ).arrayBuffer(), budgetMs);
   let decoder: TextDecoder;
   try {
     decoder = new TextDecoder(
@@ -149,7 +154,9 @@ async function readResponse(res: Response, target: URL, maxChars: number, format
   } catch (e) {
     // An empty static HTML page is usually built by JavaScript: point to the rendered route.
     if (html && e instanceof HttpError && e.code === "EXTRACTION_EMPTY" && !e.message.includes("maxChars"))
-      throw new HttpError(422, `${e.message}. For pages built with JavaScript, use /extract/rendered ($0.01).`, "EXTRACTION_EMPTY");
+      throw new HttpError(422, `${e.message}. For pages built with JavaScript, use /extract/rendered. Nothing was charged.`, "EXTRACTION_EMPTY", {
+        retryWith: { path: "/extract/rendered", reuseInputs: ["url", "maxChars", "format", "section"], quoteRequired: true },
+      });
     throw e;
   }
 }
