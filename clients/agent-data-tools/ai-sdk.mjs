@@ -9,7 +9,7 @@ import { AgentDataTools } from "./index.mjs";
  *   holds several hundred and a model works best with a handful.
  * @param {object} [options] `apiKey` (prepaid key from /credits; default the ADT_API_KEY environment variable), `fetch`
  *   (a fetch that pays HTTP 402, such as @x402/fetch around your wallet), `origin`, or `client` (an AgentDataTools you made).
- *   Without a key or a paying fetch, calls use the free calls.
+ *   Without a key or a paying fetch, each call answers 402 with its payment terms.
  * @returns {Promise<Record<string, import("ai").Tool>>}
  */
 export async function agentDataTools(names, options = {}) {

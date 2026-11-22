@@ -316,7 +316,7 @@ ${offers.map((o, i) => `<tr><td><a href="${esc(o.url)}">${esc(planLabel(o, S))}<
   const fairIcons = ["user", "redo", "download", "coin", "clock", "exit"];
 
   const N = S.nav;
-  const navLinks = `<a href="${STUDIO_SITE}/studio" data-ev="nav_studio">${esc(N.studio)}</a><a href="${esc(ttsHref)}">${esc(N.tts)}</a><a href="${esc(sttHref)}">${esc(N.transcribe)}</a><a href="${STUDIO_SITE}/audiobook">${esc(N.audiobooks)}</a><a href="/transcribe-pro">${esc(N.pro)}</a><a href="#pricing">${esc(N.pricing)}</a><a href="/guides">${esc(N.guides)}</a><a href="#developers">${esc(N.developers)}</a>`;
+  const navLinks = `<a href="${VOICE_SITE}/studio" data-ev="nav_studio">${esc(N.studio)}</a><a href="${esc(ttsHref)}">${esc(N.tts)}</a><a href="${esc(sttHref)}">${esc(N.transcribe)}</a><a href="${STUDIO_SITE}/audiobook">${esc(N.audiobooks)}</a><a href="/transcribe-pro">${esc(N.pro)}</a><a href="#pricing">${esc(N.pricing)}</a><a href="/guides">${esc(N.guides)}</a><a href="#developers">${esc(N.developers)}</a>`;
   const proHref = cardReady ? esc(VOICE_PRO_URL) : "/transcribe-pro";
   const anncHref = `${VOICE_SITE}${native ? (lang === "de" ? native.stt : native.tts) : "/text-to-speech"}`;
   const consoleLang = native ? { first: "stt" as const, labels: S.console, language: native.whisper, languageNames: consoleLanguageNames(lang as OtherLang) } : {};

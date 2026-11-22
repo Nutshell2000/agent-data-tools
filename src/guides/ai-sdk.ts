@@ -58,7 +58,7 @@ Failed calls are never charged. Most tools cost $0.01 a call or less.
 
 ## The same tools in an MCP client, paid from a wallet
 
-For Claude Desktop, Cursor, Cline and other MCP clients the package is also a local MCP server. Set \`AGENT_DATA_TOOLS_WALLET_KEY\` to the private key of a wallet that holds USDC on Base and each call after the free ones is paid from it:
+For Claude Desktop, Cursor, Cline and other MCP clients the package is also a local MCP server. Set \`AGENT_DATA_TOOLS_WALLET_KEY\` to the private key of a wallet that holds USDC on Base and each call is paid from it:
 
 \`\`\`json
 {
