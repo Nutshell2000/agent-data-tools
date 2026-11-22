@@ -51,4 +51,8 @@ export const TRANSCRIBE_PRO_META: Record<Lang, ProMeta> = {
     title: (b, h, p) => `Transcribe Pro：每月 ${h} 小时，${p} | ${b}`,
     description: (h, p) => `在我们的服务器上把音视频转成文字，提供 90 多种语言的 SRT 和 VTT 字幕。${p} / 月，约 ${h} 小时。无需账户，可随时取消。`,
   },
+  uk: {
+    title: (b, h, p) => `Transcribe Pro: ${h} годин на місяць за ${p} | ${b}`,
+    description: (h, p) => `Аудіо й відео в текст на наших серверах, із субтитрами SRT і VTT понад 90 мовами. ${p}/місяць — близько ${h} годин. Без облікового запису, скасувати будь-коли.`,
+  },
 };
