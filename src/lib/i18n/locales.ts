@@ -2,7 +2,7 @@
 // the country the user connects from"). Plan and the data behind the language choice: the operator's notes, i18n plan.
 //
 // Rules this module keeps:
-// - One URL per language: "/" is English (and x-default), "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/" are the others. Every version names all
+// - One URL per language: "/" is English (and x-default), "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/" are the others. Every version names all
 //   the others with hreflang links, so search engines show each person the right one.
 // - Nobody is redirected on a guess. A person whose browser asks for Spanish first sees a one-tap bar on "/" ("¿Ver
 //   esta página en español?"); only an explicit choice (a tap in the bar or the switcher, kept in the gc_lang cookie)
@@ -13,10 +13,10 @@
 import { aiCrawlerName } from "../ai-crawlers";
 import { CONSOLE_LANGUAGES } from "../voice-console";
 
-export const LANGS = ["en", "es", "de", "fr", "sv", "nl", "lt", "th"] as const;
+export const LANGS = ["en", "es", "de", "fr", "sv", "nl", "lt", "th", "pt"] as const;
 export type Lang = (typeof LANGS)[number];
 export type OtherLang = Exclude<Lang, "en">;
-export const OTHER_LANGS: readonly OtherLang[] = ["es", "de", "fr", "sv", "nl", "lt", "th"];
+export const OTHER_LANGS: readonly OtherLang[] = ["es", "de", "fr", "sv", "nl", "lt", "th", "pt"];
 export const LANG_COOKIE = "gc_lang";
 
 const isLang = (x: string | undefined): x is Lang => (LANGS as readonly string[]).includes(x ?? "");
@@ -32,6 +32,7 @@ export const LANG_INFO: Record<Lang, { name: string; label: string; ogLocale: st
   nl: { name: "Nederlands", label: "Taal", ogLocale: "nl_NL", ask: "Wil je deze pagina in het Nederlands bekijken?", yes: "Bekijken in het Nederlands", stay: "Blijven in het Engels" },
   lt: { name: "Lietuvių", label: "Kalba", ogLocale: "lt_LT", ask: "Ar norėtumėte matyti šį puslapį lietuvių kalba?", yes: "Žiūrėti lietuvių kalba", stay: "Likti anglų kalba" },
   th: { name: "ไทย", label: "ภาษา", ogLocale: "th_TH", ask: "ต้องการดูหน้านี้เป็นภาษาไทยหรือไม่?", yes: "ดูเป็นภาษาไทย", stay: "อยู่เป็นภาษาอังกฤษ" },
+  pt: { name: "Português", label: "Idioma", ogLocale: "pt_BR", ask: "Prefere ver esta página em português?", yes: "Ver em português", stay: "Continuar em inglês" },
 };
 
 /** Where the front page lives in each language. */
@@ -47,6 +48,7 @@ const COUNTRY_LANG: Readonly<Record<string, OtherLang>> = {
   NL: "nl", BE: "nl",
   LT: "lt",
   TH: "th",
+  BR: "pt", PT: "pt",
 };
 
 /** Accept-Language as a list of base languages, most wanted first (q=0 dropped, order kept between equal weights). */
@@ -182,6 +184,9 @@ export const VOICE_PAGES: Record<OtherLang, { tts: string; stt: string; srt: str
   // Kokoro has no Thai voice: TTS points at the English voice page; transcription and subtitles are Thai.
   // The console language dropdown is deferred (CONSOLE_LANGUAGES in lib/voice-console.ts), so stt uses the English path for now.
   th: { tts: "/text-to-speech", stt: "/transcribe", srt: "/srt-generator", whisper: "thai" },
+  // Brazil's request found trained Kokoro voices (pf_dora, pm_alex, pm_santa) and native voice-site pages, so the
+  // Portuguese page offers full text to speech as well as transcription and subtitles.
+  pt: { tts: "/texto-para-fala", stt: "/transcrever-audio", srt: "/gerador-de-legendas", whisper: "portuguese", voice: "pf_dora" },
 };
 
 const WHISPER_ISO: Readonly<Record<string, string>> = {
