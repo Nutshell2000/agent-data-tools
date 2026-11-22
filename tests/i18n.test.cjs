@@ -43,7 +43,11 @@ test("Accept-Language decides; the country is only a tie-breaker; crawlers and e
   assert.deepEqual(d({ acceptLanguage: "it-IT,it;q=0.9,es;q=0.5" }), { offer: "es" }, "first of our languages in the list");
   assert.deepEqual(d({ acceptLanguage: "en;q=0.2,es;q=0.9" }), { offer: "es" }, "q-values order the list");
   assert.deepEqual(d({ acceptLanguage: "es;q=0,en" }), { offer: undefined }, "q=0 means not wanted");
-  assert.deepEqual(d({ acceptLanguage: "sv-SE" }), { offer: undefined }, "a language we do not have yet: nothing");
+  assert.deepEqual(d({ acceptLanguage: "sv-SE" }), { offer: "sv" }, "Swedish is one of ours now");
+  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,sv;q=0.8", country: "SE" }), { offer: "sv" }, "English first plus the country's Swedish: offer it");
+  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,sv;q=0.8", country: "US" }), { offer: undefined });
+  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,fi;q=0.8", country: "FI" }), { offer: undefined }, "Finnish is not one of ours: nothing");
+  assert.deepEqual(d({ acceptLanguage: "fi-FI" }), { offer: undefined }, "a language we do not have yet: nothing");
   assert.deepEqual(d({ acceptLanguage: "es", cookie: "a=1; gc_lang=de" }), { redirect: "de" }, "an explicit choice wins");
   assert.deepEqual(d({ acceptLanguage: "es", cookie: "gc_lang=en" }), {}, "English chosen: no bar");
   assert.deepEqual(d({ acceptLanguage: "es", cookie: "gc_lang=xx" }), { offer: "es" }, "unknown cookie value ignored");
@@ -104,7 +108,8 @@ test("the English page names every language and keeps its own copy; the bar appe
   assert.equal(back, en, "the English page is unchanged apart from the language parts");
   const offered = L.withLanguages(en, ORIGIN, "en", "de");
   assert.match(offered, /<body[^>]*><div class="gc-langbar" lang="de"[^>]*><span>Diese Seite lieber auf Deutsch lesen\?<\/span><a [^>]*href="\/de\/"[^>]*data-gc-lang="de"/);
-  assert.match(offered, /<button type="button" data-gc-lang="en" aria-label="Auf Englisch bleiben"/);
+  assert.match(offered, /<button type="button" class="gc-stay-en" data-gc-lang="en" aria-label="Auf Englisch bleiben"/);
+  assert.match(offered, /&#127468;&#127463;<\/button>/, "the UK flag stay button sets gc_lang=en");
 });
 
 test("the language pages carry every section of the English page", () => {
@@ -130,7 +135,7 @@ test("prices and checkout links are the shared constants, in US dollars", () => 
 
 test("owner rules in every language: pay methods, no accounts, no speed, refund, AI or rival words", () => {
   const RIVALS = /elevenlabs|openai|otter|descript|speechify|murf|assemblyai|deepgram|naturalreader|google cloud|amazon polly/i;
-  const pay = { es: /tarjeta, Apple Pay, Google Pay o Link/, de: /Karte, Apple Pay, Google Pay oder Link/, fr: /carte, Apple Pay, Google Pay ou Link/ };
+  const pay = { es: /tarjeta, Apple Pay, Google Pay o Link/, de: /Karte, Apple Pay, Google Pay oder Link/, fr: /carte, Apple Pay, Google Pay ou Link/, sv: /kort, Apple Pay, Google Pay eller Link/ };
   for (const lang of L.OTHER_LANGS) {
     const body = text(page(lang));
     assert.match(body, pay[lang], `${lang}: the four pay methods`);
@@ -140,7 +145,7 @@ test("owner rules in every language: pay methods, no accounts, no speed, refund,
     // The folded API catalogue (details.devmore) shows the products' own English descriptions, as on the English page.
     const consumer = text(page(lang).replace(/<details class="devmore"[\s\S]*?<\/details>\n<\/div><\/div><\/section>/, ""));
     for (const re of HOME_STRINGS[lang].banned) assert.doesNotMatch(consumer, re, `${lang}: banned ${re}`);
-    assert.doesNotMatch(body, /try pro free|gratis en un archivo|kostenlos testen auf einer datei|essai gratuit/i, `${lang}: no free server trial`);
+    assert.doesNotMatch(body, /try pro free|gratis en un archivo|kostenlos testen auf einer datei|essai gratuit|prova pro gratis på en fil/i, `${lang}: no free server trial`);
   }
 });
 
@@ -157,12 +162,16 @@ test("the console speaks the page's language and opens on transcription; English
   assert.match(de, /<option value="german" selected>Deutsch<\/option>/);
   assert.match(de, /noch kein Deutsch/, "German page says plainly that no voice reads German yet");
   assert.match(page("fr"), /<option value="french" selected>Français<\/option>/);
+  const sv = page("sv");
+  assert.match(sv, /<div class="vc[^"]*" id="hero-vc" data-first="stt">/);
+  assert.match(sv, /<option value="swedish" selected>Svenska<\/option>/);
+  assert.match(sv, /ännu inte svenska/, "Swedish page says plainly that no voice reads Swedish yet");
 });
 
 test("the sitemap lists each language home", () => {
   const xml = sitemapXml(ORIGIN);
   assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);
-  for (const home of ["/", "/es/", "/de/", "/fr/"]) {
+  for (const home of ["/", "/es/", "/de/", "/fr/", "/sv/"]) {
     const entry = new RegExp(`<url><loc>${ORIGIN}${home}</loc>[^]*?</url>`).exec(xml)?.[0] ?? "";
     for (const l of L.LANGS) assert.ok(entry.includes(`<xhtml:link rel="alternate" hreflang="${l}" href="${ORIGIN}${l === "en" ? "/" : `/${l}/`}"/>`), `${home}: alternate ${l}`);
     assert.ok(entry.includes(`hreflang="x-default" href="${ORIGIN}/"`), `${home}: x-default`);
@@ -223,6 +232,11 @@ test("the voice showcase speaks the page's language: button labels, card tags an
   assert.match(es, /<small>mujer, inglés británico<\/small>/);
   assert.match(page("de"), /note\.textContent=b\.dataset\.voiceName\+" ist ausgewählt\./);
   assert.match(page("fr"), /<h2 class="own" id="make-own">À vous de jouer<\/h2>/);
+  const sv = page("sv");
+  assert.match(sv, /note\.textContent=b\.dataset\.voiceName\+" är vald\./);
+  assert.match(sv, /b\.innerHTML="&#9632;&nbsp; Stoppa"/);
+  assert.match(sv, /<h2 class="own" id="make-own">Prova själv<\/h2>/);
+  assert.match(sv, /<small>kvinna, brittisk engelska<\/small>/);
 });
 
 test("/transcribe-pro search titles and descriptions fit in every language (step B drafts)", async () => {
