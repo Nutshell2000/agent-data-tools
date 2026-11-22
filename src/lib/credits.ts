@@ -189,7 +189,21 @@ interface PlanState { subscriptionId: string; credits: number; since: string; sy
 export interface FreeAllowance { emailHash: string; perMonth: number; month: string; used: number }
 interface Account { balanceMicros: number; purchasedMicros: number; spentMicros: number; calls: number; createdAt: string; sessions: string[]; plans?: PlanState[]; free?: FreeAllowance; /** Hashes of the keys this account had before a rotation (newest last, at most MOVED_KEPT). */ movedFrom?: string[] }
 /** key is null for a top-up: the buyer already holds it and it is never seen here. */
-interface SessionRecord { key: string | null; keyHash: string; credits: number; at: string }
+export interface CheckoutPurchase {
+  usdCents: number;
+  topUpKeyHash?: string;
+  plan?: { subscriptionId: string; invoiceId: string };
+  renewsOn?: string;
+}
+interface SessionRecord {
+  key: string | null;
+  keyHash: string;
+  credits: number;
+  at: string;
+  purchase?: CheckoutPurchase;
+  recoveryLease?: { email: string; at: string };
+  recoverySentAt?: string;
+}
 interface Txn { get<T>(key: string): Promise<T | undefined>; put(key: string, value: unknown): Promise<void>; delete(key: string): Promise<boolean> }
 export interface CreditStorage { transaction<T>(callback: (txn: Txn) => Promise<T>): Promise<T> }
 
@@ -209,6 +223,7 @@ async function currentHash(txn: Txn, keyHash: string): Promise<string | null> {
 }
 /** One record per subscription invoice whose credits were granted, so a renewal is never granted twice. */
 const invoiceKey = (id: string) => `credit:invoice:${id}`;
+const subscriptionKey = (id: string) => `credit:subscription:${id}`;
 /** One record per confirmed e-mail address (its hash), so an address gets one free key however often it signs up. */
 const freeKey = (emailHash: string) => `credit:free:${emailHash}`;
 interface FreeRecord { key: string | null; keyHash: string; at: string }
@@ -226,7 +241,7 @@ const isSubscriptionId = (id: unknown): id is string => typeof id === "string" &
  * no such account, or the session was already granted to another key, nothing is written and `missing` is true: the
  * caller issues a new key instead, so a payment is never lost.
  */
-export async function issueCredits(storage: CreditStorage, grant: { sessionId: string; credits: number; key: string | null; keyHash: string; plan?: { subscriptionId: string; invoiceId: string }; requireExisting?: boolean }): Promise<{ key: string | null; credits: number; balanceMicros: number; repeated: boolean; missing?: true }> {
+export async function issueCredits(storage: CreditStorage, grant: { sessionId: string; credits: number; key: string | null; keyHash: string; plan?: { subscriptionId: string; invoiceId: string }; purchase?: CheckoutPurchase; requireExisting?: boolean }): Promise<{ key: string | null; credits: number; balanceMicros: number; repeated: boolean; missing?: true }> {
   if (!Number.isSafeInteger(grant.credits) || grant.credits <= 0) throw new Error("invalid credit grant");
   if (grant.plan && !(isSubscriptionId(grant.plan.subscriptionId) && isInvoiceId(grant.plan.invoiceId))) throw new Error("invalid plan grant");
   return storage.transaction(async (txn) => {
@@ -253,10 +268,71 @@ export async function issueCredits(storage: CreditStorage, grant: { sessionId: s
       const subscriptionId = grant.plan.subscriptionId;
       account.plans = [...(account.plans ?? []).filter((p) => p.subscriptionId !== subscriptionId), { subscriptionId, credits: grant.credits, since: at, syncedAt: at }];
       await txn.put(invoiceKey(grant.plan.invoiceId), { keyHash, credits: grant.credits, at });
+      await txn.put(subscriptionKey(subscriptionId), { keyHash, credits: grant.credits, at });
     }
     await txn.put(accountKey(keyHash), account);
-    await txn.put(sessionKey(grant.sessionId), { key, keyHash, credits: grant.credits, at } satisfies SessionRecord);
+    await txn.put(sessionKey(grant.sessionId), { key, keyHash, credits: grant.credits, at, ...(grant.purchase ? { purchase: grant.purchase } : {}) } satisfies SessionRecord);
     return { key, credits: grant.credits, balanceMicros: account.balanceMicros, repeated: false };
+  });
+}
+
+/** A fulfilled Checkout Session can be recovered without making the Stripe read that provisioned it a prerequisite. */
+export async function creditSession(storage: CreditStorage, sessionId: string) {
+  return storage.transaction(async (txn) => {
+    const record = await txn.get<SessionRecord>(sessionKey(sessionId));
+    if (!record) return null;
+    const account = await txn.get<Account>(accountKey(record.keyHash));
+    return {
+      key: record.key,
+      keyHash: record.keyHash,
+      credits: record.credits,
+      balanceMicros: account?.balanceMicros ?? 0,
+      purchase: record.purchase,
+      recoverySentAt: record.recoverySentAt,
+    };
+  });
+}
+
+/** One sender at a time may deliver the Stripe-collected e-mail recovery link. */
+export async function reserveRecoveryEmail(storage: CreditStorage, sessionId: string, email: string): Promise<boolean> {
+  const now = Date.now();
+  return storage.transaction(async (txn) => {
+    const record = await txn.get<SessionRecord>(sessionKey(sessionId));
+    if (!record || record.recoverySentAt) return false;
+    if (record.recoveryLease && now - Date.parse(record.recoveryLease.at) < 5 * 60_000) return false;
+    await txn.put(sessionKey(sessionId), { ...record, recoveryLease: { email, at: new Date(now).toISOString() } });
+    return true;
+  });
+}
+
+export async function finishRecoveryEmail(storage: CreditStorage, sessionId: string, sent: boolean): Promise<void> {
+  await storage.transaction(async (txn) => {
+    const record = await txn.get<SessionRecord>(sessionKey(sessionId));
+    if (!record) return;
+    const { recoveryLease: _lease, ...rest } = record;
+    await txn.put(sessionKey(sessionId), sent ? { ...rest, recoverySentAt: new Date().toISOString() } : rest);
+  });
+}
+
+/** Grants one paid renewal directly from a signed Stripe invoice.paid event, without waiting for a buyer call. */
+export async function grantSubscriptionInvoice(storage: CreditStorage, subscriptionId: string, invoiceId: string) {
+  if (!isSubscriptionId(subscriptionId) || !isInvoiceId(invoiceId)) return null;
+  return storage.transaction(async (txn) => {
+    const index = await txn.get<{ keyHash: string; credits: number }>(subscriptionKey(subscriptionId));
+    if (!index || await txn.get(invoiceKey(invoiceId))) return null;
+    const account = await txn.get<Account>(accountKey(index.keyHash));
+    const plan = account?.plans?.find((p) => p.subscriptionId === subscriptionId);
+    if (!account || !plan) return null;
+    const at = new Date().toISOString();
+    const micros = plan.credits * MICROS_PER_CREDIT;
+    account.balanceMicros += micros;
+    account.purchasedMicros += micros;
+    account.sessions.push(invoiceId);
+    plan.syncedAt = at;
+    await txn.put(invoiceKey(invoiceId), { keyHash: index.keyHash, credits: plan.credits, at });
+    await txn.put(sessionKey(invoiceId), { key: null, keyHash: index.keyHash, credits: plan.credits, at } satisfies SessionRecord);
+    await txn.put(accountKey(index.keyHash), account);
+    return { added: plan.credits, balanceMicros: account.balanceMicros };
   });
 }
 
@@ -359,6 +435,10 @@ export async function rotateKey(storage: CreditStorage, oldHash: string, newKey:
       const record = await txn.get<SessionRecord>(sessionKey(id));
       if (record) await txn.put(sessionKey(id), { ...record, key: null, keyHash: newHash });
     }
+    for (const plan of account.plans ?? []) {
+      const index = await txn.get<{ keyHash: string; credits: number }>(subscriptionKey(plan.subscriptionId));
+      if (index?.keyHash === oldHash) await txn.put(subscriptionKey(plan.subscriptionId), { ...index, keyHash: newHash });
+    }
     return { key: newKey, balanceMicros: account.balanceMicros };
   });
 }
@@ -446,6 +526,57 @@ export class CheckoutError extends Error {
   constructor(public status: 400 | 402 | 404 | 502 | 503, message: string) { super(message); }
 }
 
+export interface StripeCheckoutSession {
+  status?: string;
+  payment_status?: string;
+  currency?: string;
+  amount_total?: number;
+  amount_subtotal?: number;
+  mode?: string;
+  metadata?: Record<string, string>;
+  client_reference_id?: string | null;
+  currency_conversion?: { amount_total?: number; amount_subtotal?: number; source_currency?: string } | null;
+  subscription?: unknown;
+  invoice?: unknown;
+  customer_details?: { email?: unknown } | null;
+  payment_intent?: { latest_charge?: { refunded?: boolean; amount_refunded?: number; disputed?: boolean } | string | null } | string | null;
+}
+
+/** The one paid-checkout interpretation shared by Stripe reads and signed webhook events. */
+export function checkoutPurchase(s: StripeCheckoutSession, renewsOn?: string): CheckoutPurchase & { credits: number; email?: string } {
+  if ((s.mode !== "payment" && s.mode !== "subscription") || s.status !== "complete" || s.payment_status !== "paid") throw new CheckoutError(402, "this checkout is not paid yet");
+  const charge = s.payment_intent && typeof s.payment_intent === "object" && s.payment_intent.latest_charge && typeof s.payment_intent.latest_charge === "object" ? s.payment_intent.latest_charge : undefined;
+  if (charge && (charge.refunded || (charge.amount_refunded ?? 0) > 0 || charge.disputed)) throw new CheckoutError(402, "this payment was refunded or disputed, so it does not grant credits");
+  const cc = s.currency_conversion;
+  const usdTotal = cc?.source_currency === "usd" && typeof cc.amount_total === "number" ? cc.amount_total : s.currency === "usd" ? s.amount_total : undefined;
+  const usdSubtotal = cc?.source_currency === "usd" && typeof cc.amount_subtotal === "number" ? cc.amount_subtotal : s.currency === "usd" ? s.amount_subtotal : undefined;
+  const priced = <T extends { usdCents: number; credits: number }>(list: readonly T[]) =>
+    list.find((p) => p.usdCents === usdTotal && String(p.credits) === s.metadata?.adt_credits)
+    ?? (typeof usdTotal === "number" && typeof usdSubtotal === "number" && usdTotal < usdSubtotal ? list.find((p) => p.usdCents === usdSubtotal && String(p.credits) === s.metadata?.adt_credits) : undefined);
+  const topUpKeyHash = keyHashFromReference(s.client_reference_id);
+  const email = typeof s.customer_details?.email === "string" ? s.customer_details.email : undefined;
+  if (s.mode === "subscription") {
+    const plan = priced(CREDIT_PLANS);
+    if (usdTotal === undefined || !plan || !isSubscriptionId(s.subscription) || !isInvoiceId(s.invoice)) throw new CheckoutError(400, "this checkout is not a credits plan");
+    return {
+      usdCents: plan.usdCents, credits: plan.credits,
+      topUpKeyHash,
+      plan: { subscriptionId: s.subscription, invoiceId: s.invoice },
+      ...(renewsOn ? { renewsOn } : {}),
+      ...(email ? { email } : {}),
+    };
+  }
+  const pack = priced(CREDIT_PACKS);
+  if (usdTotal === undefined || !pack) throw new CheckoutError(400, "this checkout is not a credits purchase");
+  return {
+    usdCents: pack.usdCents,
+    credits: pack.credits,
+    topUpKeyHash,
+    plan: undefined,
+    ...(email ? { email } : {}),
+  };
+}
+
 /**
  * The end of a subscription's current period as an ISO date (YYYY-MM-DD), or undefined. Newer Stripe API versions keep
  * current_period_end on the subscription's items, older ones on the subscription itself; both are read. Never throws.
@@ -480,33 +611,13 @@ export async function verifyCheckout(stripeKey: string | undefined, sessionId: s
   }
   if (res.status === 404) throw new CheckoutError(404, "no such checkout session");
   if (!res.ok) throw new CheckoutError(502, `Stripe answered ${res.status}; reload this page in a minute`);
-  const s = await res.json() as { status?: string; payment_status?: string; currency?: string; amount_total?: number; amount_subtotal?: number; mode?: string; metadata?: Record<string, string>; client_reference_id?: string | null; currency_conversion?: { amount_total?: number; amount_subtotal?: number; source_currency?: string } | null; subscription?: unknown; invoice?: unknown; payment_intent?: { latest_charge?: { refunded?: boolean; amount_refunded?: number; disputed?: boolean } | string | null } | string | null };
-  if ((s.mode !== "payment" && s.mode !== "subscription") || s.status !== "complete" || s.payment_status !== "paid") throw new CheckoutError(402, "this checkout is not paid yet");
-  const charge = s.payment_intent && typeof s.payment_intent === "object" && s.payment_intent.latest_charge && typeof s.payment_intent.latest_charge === "object" ? s.payment_intent.latest_charge : undefined;
-  if (charge && (charge.refunded || (charge.amount_refunded ?? 0) > 0 || charge.disputed)) throw new CheckoutError(402, "this payment was refunded or disputed, so it does not grant credits");
-  // Adaptive Pricing (on for the account): a buyer outside the US pays in their own currency, and the session then
-  // carries that currency at the top level and the USD price in currency_conversion. Judge the pack on the USD price.
-  const cc = s.currency_conversion;
-  const usdTotal = cc?.source_currency === "usd" && typeof cc.amount_total === "number" ? cc.amount_total : s.currency === "usd" ? s.amount_total : undefined;
-  // A promotion code (FIRST1 on Transcribe Pro, DEVTO50 and the other launch codes on the packs) lowers amount_total below
-  // every price we sell, so until 21 Nov 2026 a discounted checkout was refused here and the buyer paid without getting a
-  // key. The price before discounts names the pack or plan; amount_total is used first so nothing else changes.
-  const usdSubtotal = cc?.source_currency === "usd" && typeof cc.amount_subtotal === "number" ? cc.amount_subtotal : s.currency === "usd" ? s.amount_subtotal : undefined;
-  const priced = <T extends { usdCents: number; credits: number }>(list: readonly T[]) =>
-    list.find((p) => p.usdCents === usdTotal && String(p.credits) === s.metadata?.adt_credits)
-    ?? (typeof usdTotal === "number" && typeof usdSubtotal === "number" && usdTotal < usdSubtotal ? list.find((p) => p.usdCents === usdSubtotal && String(p.credits) === s.metadata?.adt_credits) : undefined);
-  const topUpKeyHash = keyHashFromReference(s.client_reference_id);
-  if (s.mode === "subscription") {
-    // The monthly plan: the checkout paid the subscription's first invoice. Renewals are read later (paidPlanInvoices).
-    const plan = priced(CREDIT_PLANS);
-    if (usdTotal === undefined || !plan || !isSubscriptionId(s.subscription) || !isInvoiceId(s.invoice)) throw new CheckoutError(400, "this checkout is not a credits plan");
-    // The date the plan renews, for the welcome page. Optional: a read that fails or a key without access leaves it out.
-    const renewsOn = await subscriptionPeriodEnd(read, s.subscription);
-    return { usdCents: plan.usdCents, credits: plan.credits, topUpKeyHash, plan: { subscriptionId: s.subscription, invoiceId: s.invoice }, ...(renewsOn ? { renewsOn } : {}) };
+  const s = await res.json() as StripeCheckoutSession;
+  const purchase = checkoutPurchase(s);
+  if (purchase.plan) {
+    const renewsOn = await subscriptionPeriodEnd(read, purchase.plan.subscriptionId);
+    return renewsOn ? { ...purchase, renewsOn } : purchase;
   }
-  const pack = priced(CREDIT_PACKS);
-  if (usdTotal === undefined || !pack) throw new CheckoutError(400, "this checkout is not a credits purchase");
-  return { usdCents: pack.usdCents as number, credits: pack.credits as number, topUpKeyHash, plan: undefined };
+  return purchase;
 }
 
 // What a prepaid key pays where that is less than the tool's public price (the owner, 10 Nov 2026: "I meant only that low

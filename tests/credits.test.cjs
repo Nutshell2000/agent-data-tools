@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const Module = require('node:module');
+const { createHmac } = require('node:crypto');
 const { before, test } = require('node:test');
 const esbuild = require('esbuild');
 async function load(entry) {
@@ -29,6 +30,10 @@ function storage(records = new Map()) {
 function metricsFor(store) {
   const stub = {
     issueCredits: (g) => credits.issueCredits(store, g),
+    creditSession: (id) => credits.creditSession(store, id),
+    reserveRecoveryEmail: (id, email) => credits.reserveRecoveryEmail(store, id, email),
+    finishRecoveryEmail: (id, sent) => credits.finishRecoveryEmail(store, id, sent),
+    grantSubscriptionInvoice: (subscriptionId, invoiceId) => credits.grantSubscriptionInvoice(store, subscriptionId, invoiceId),
     spendCredits: (h, m) => credits.spendCredits(store, h, m),
     refundCredits: (h, m) => credits.refundCredits(store, h, m),
     creditBalance: (h) => credits.creditBalance(store, h),
@@ -70,6 +75,85 @@ test('a checkout session grants credits once; a repeat claim returns the same ke
   assert.equal(again.repeated, true);
   assert.equal(again.balanceMicros, 5_000_000);
   assert.equal(await credits.creditBalance(s, 'h2'), null);
+});
+
+test('Stripe webhooks provision paid checkouts before redirects and retry idempotently', async () => {
+  const s = storage(), emails = [];
+  const secret = 'whsec_fixture';
+  const a = new Hono();
+  a.route('/', routes.credits);
+  const env = {
+    METRICS: metricsFor(s),
+    STRIPE_WEBHOOK_SECRET: secret,
+    EMAIL: { send: async (message) => { emails.push(message); return { messageId: String(emails.length) }; } },
+    FREE_KEY_FROM: 'credits@example.test',
+  };
+  const send = async (type, object, id = `evt_${type.replaceAll('.', '_')}`) => {
+    const body = JSON.stringify({ id, type, data: { object } });
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
+    return a.fetch(new Request('https://x.test/credits/webhook/stripe', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'stripe-signature': `t=${timestamp},v1=${signature}` },
+      body,
+    }), env, { waitUntil() {} });
+  };
+  const session = {
+    id: 'cs_test_webhookFulfill001',
+    mode: 'payment', status: 'complete', payment_status: 'unpaid',
+    currency: 'usd', amount_total: 100, metadata: { adt_credits: '1000' },
+    customer_details: { email: 'Buyer@Example.com' },
+  };
+  const pending = await send('checkout.session.completed', session);
+  assert.equal(pending.status, 200);
+  assert.equal((await pending.json()).ignored, 'payment pending');
+  assert.equal((await send('checkout.session.async_payment_failed', session)).status, 200);
+  assert.equal(s.records.size, 0, 'pending/declined async payment creates no entitlement');
+
+  const paidSession = { ...session, payment_status: 'paid' };
+  assert.equal((await send('checkout.session.async_payment_succeeded', paidSession)).status, 200);
+  const duplicate = await send('checkout.session.async_payment_succeeded', paidSession);
+  assert.equal((await duplicate.json()).repeated, true);
+  assert.equal(emails.length, 1, 'duplicate webhook does not send a second recovery link');
+  assert.match(emails[0].text, /session_id=cs_test_webhookFulfill001/);
+
+  const claim = await a.fetch(new Request('https://x.test/credits/claim?session_id=cs_test_webhookFulfill001', { headers: { accept: 'application/json' } }), {
+    ...env, STRIPE_READ_KEY: undefined,
+  }, { waitUntil() {} });
+  assert.equal(claim.status, 200, await claim.clone().text());
+  const key = (await claim.json()).apiKey;
+  assert.match(key, /^adt_/);
+  assert.equal((await credits.creditBalance(s, await credits.hashCreditKey(key))).balanceMicros, 1_000_000);
+
+  const invalid = await a.fetch(new Request('https://x.test/credits/claim?session_id=not-a-session'), {
+    ...env, STRIPE_READ_KEY: undefined,
+  }, { waitUntil() {} });
+  assert.equal(invalid.status, 503, 'the Stripe-read outage remains visible for an unprovisioned invalid session');
+
+  const planSession = {
+    id: 'cs_test_planFulfill002',
+    mode: 'subscription', status: 'complete', payment_status: 'paid',
+    currency: 'usd', amount_total: 300, metadata: { adt_credits: '3000' },
+    subscription: 'sub_testfulfill0001', invoice: 'in_testfirst0001',
+    customer_details: { email: 'plan@example.com' },
+  };
+  assert.equal((await send('checkout.session.completed', planSession)).status, 200);
+  const renewal = { id: 'in_testrenewal0001', subscription: planSession.subscription, status: 'paid', paid: true, amount_paid: 300 };
+  const firstRenewal = await send('invoice.paid', renewal);
+  assert.equal((await firstRenewal.json()).renewed, true);
+  const repeatedRenewal = await send('invoice.paid', renewal, 'evt_duplicate_invoice');
+  assert.equal((await repeatedRenewal.json()).renewed, false);
+  assert.equal((await send('invoice.payment_failed', { ...renewal, status: 'open', paid: false })).status, 200);
+  assert.equal((await send('customer.subscription.deleted', { id: planSession.subscription, status: 'canceled' })).status, 200);
+  const prior = await credits.creditSession(s, planSession.id);
+  const planBalance = await credits.creditBalance(s, prior.keyHash);
+  assert.equal(planBalance.balanceMicros, 6_000_000, 'one initial invoice plus one paid renewal; failure adds nothing');
+  assert.equal(emails.length, 2);
+
+  const bad = await a.fetch(new Request('https://x.test/credits/webhook/stripe', {
+    method: 'POST', headers: { 'stripe-signature': 't=1,v1=' + '0'.repeat(64) }, body: '{}',
+  }), env, { waitUntil() {} });
+  assert.equal(bad.status, 400);
 });
 
 test('spend refuses unknown keys and overdrafts; refund restores the balance', async () => {

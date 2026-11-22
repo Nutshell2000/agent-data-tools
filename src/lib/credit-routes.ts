@@ -9,18 +9,20 @@ import { FREE_CALLS_PER_CALLER, FREE_HTTP_CALLS_PER_CALLER, FREE_KEY_CALLS_PER_M
 
 
 import {
-  CREDIT_PACKS, PLAN_PORTAL_URL, PLAN_SYNC_MS, WEB_PACKS, WEB_PLANS, CheckoutError, apiKeyFrom, callsAt, creditsFromMicros, hashCreditKey, newCreditKey, paidPlanInvoices, planLinks, priceMicros, topUpLinks, usdcPackList, usdcPrepayLine, utcMonth, verifyCheckout,
+  CREDIT_PACKS, PLAN_PORTAL_URL, PLAN_SYNC_MS, WEB_PACKS, WEB_PLANS, CheckoutError, apiKeyFrom, callsAt, checkoutPurchase, creditsFromMicros, hashCreditKey, newCreditKey, paidPlanInvoices, planLinks, priceMicros, topUpLinks, usdcPackList, usdcPrepayLine, utcMonth, verifyCheckout,
   type PlanRead, type SpendResult, PLAN_LADDER, speechCharacters,
+  type CheckoutPurchase, type StripeCheckoutSession,
 } from "./credits";
 import { applyUnsavedCredits, buyCreditsWithUsdc } from "./usdc-credits";
 import { prefersHtml } from "./negotiate";
-import { freeKeysOn } from "./free-keys";
+import { freeKeysOn, normalEmail } from "./free-keys";
 import { buyCreditsWithMpp, mppEnabled } from "./mpp-credits";
 import { markStage } from "./funnel";
 import { voiceKeyJson, voicePrices, voiceProHours, welcomeData, welcomePlan, welcomeProPage } from "./voice-pro";
 import { STUDIO_KEY_PATTERN } from "./studio-voices";
 import { voiceKeyBalance, voiceKeyKind, voiceTestKeysOn } from "./voice-keys";
 import { REVIEW_CALLS_PER_DAY, REVIEW_CALLS_TOTAL_PER_DAY, REVIEW_MAX_PRICE, REVIEW_NOTE, isReviewKey, reviewAllows, reviewCaller } from "./review-keys";
+import { readCapped } from "./read-capped";
 
 type C = Context<{ Bindings: Env }>;
 const ledger = (env: Env) => env.METRICS?.get(env.METRICS.idFromName("credits"));
@@ -118,6 +120,122 @@ function page(title: string, body: string, indexable = false, description = `${t
 
 export const credits = new Hono<{ Bindings: Env }>();
 
+const checkoutRecord = (pack: CheckoutPurchase & { credits: number }): CheckoutPurchase => ({
+  usdCents: pack.usdCents,
+  ...(pack.topUpKeyHash ? { topUpKeyHash: pack.topUpKeyHash } : {}),
+  ...(pack.plan ? { plan: pack.plan } : {}),
+  ...(pack.renewsOn ? { renewsOn: pack.renewsOn } : {}),
+});
+
+async function fulfillStripeCheckout(store: Ledger, sessionId: string, pack: CheckoutPurchase & { credits: number }) {
+  const purchase = checkoutRecord(pack);
+  const plan = pack.plan ? { plan: pack.plan } : {};
+  if (pack.topUpKeyHash) {
+    const toppedUp = await store.issueCredits({
+      sessionId, credits: pack.credits, key: null, keyHash: pack.topUpKeyHash,
+      requireExisting: true, purchase, ...plan,
+    });
+    if (!toppedUp.missing) return { ...toppedUp, toppedUp: true };
+  }
+  const key = newCreditKey();
+  const issued = await store.issueCredits({
+    sessionId, credits: pack.credits, key, keyHash: await hashCreditKey(key), purchase, ...plan,
+  });
+  return { ...issued, toppedUp: false };
+}
+
+const hex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const constantTimeEqual = (left: string, right: string) => {
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  return diff === 0;
+};
+
+export async function stripeSignatureValid(secret: string, header: string, body: Uint8Array, now = Date.now()): Promise<boolean> {
+  const pieces = header.split(",").map((part) => part.trim());
+  const timestamp = pieces.find((part) => part.startsWith("t="))?.slice(2);
+  const signatures = pieces.filter((part) => part.startsWith("v1=")).map((part) => part.slice(3));
+  if (!timestamp || !/^\d+$/.test(timestamp) || Math.abs(now / 1000 - Number(timestamp)) > 300 || !signatures.length) return false;
+  try {
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const signed = new Uint8Array([...new TextEncoder().encode(`${timestamp}.`), ...body]);
+    const expected = hex(await crypto.subtle.sign("HMAC", key, signed));
+    return signatures.some((signature) => /^[0-9a-f]{64}$/i.test(signature) && constantTimeEqual(expected, signature.toLowerCase()));
+  } catch {
+    return false;
+  }
+}
+
+async function sendRecoveryLink(c: C, store: Ledger, sessionId: string, suppliedEmail: string | undefined) {
+  const email = normalEmail(suppliedEmail);
+  if (!email) return;
+  if (!c.env.EMAIL || !c.env.FREE_KEY_FROM) {
+    console.error("credits: Stripe fulfillment completed but recovery email is unavailable; configure EMAIL and FREE_KEY_FROM");
+    return;
+  }
+  if (!await store.reserveRecoveryEmail(sessionId, email)) return;
+  const link = `${new URL(c.req.url).origin}/credits/claim?session_id=${encodeURIComponent(sessionId)}`;
+  try {
+    await c.env.EMAIL.send({
+      to: email,
+      from: c.env.FREE_KEY_FROM,
+      subject: "Your Glyphcall purchase",
+      text: `Your payment was received and your credits are provisioned.\n\nOpen this private link to recover the same API key or balance:\n\n${link}\n\nKeep the link private. If you did not make this purchase, contact ${SUPPORT_EMAIL}.`,
+    });
+    await store.finishRecoveryEmail(sessionId, true);
+  } catch (error) {
+    await store.finishRecoveryEmail(sessionId, false).catch(() => {});
+    throw error;
+  }
+}
+
+credits.post("/credits/webhook/stripe", async (c) => {
+  c.header("Cache-Control", "no-store");
+  if (!c.env.STRIPE_WEBHOOK_SECRET) return c.json({ error: "Stripe webhook is not configured" }, 503);
+  const body = await readCapped(c.req.raw.body, 256 * 1024);
+  if (body.over) return c.json({ error: "webhook body is too large" }, 413);
+  const valid = await stripeSignatureValid(c.env.STRIPE_WEBHOOK_SECRET, c.req.header("stripe-signature") ?? "", body.bytes);
+  if (!valid) return c.json({ error: "invalid Stripe signature" }, 400);
+  let event: { id?: unknown; type?: unknown; data?: { object?: unknown } };
+  try { event = JSON.parse(new TextDecoder().decode(body.bytes)); } catch { return c.json({ error: "invalid webhook JSON" }, 400); }
+  const type = typeof event.type === "string" ? event.type : "";
+  const object = event.data?.object;
+  if (!object || typeof object !== "object") return c.json({ received: true, ignored: "missing object" });
+  const store = ledger(c.env);
+  if (!store) return c.json({ error: "credit ledger unavailable" }, 503);
+  try {
+    if (type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded") {
+      const session = object as StripeCheckoutSession & { id?: unknown };
+      if (typeof session.id !== "string") return c.json({ error: "checkout event has no session id" }, 400);
+      let purchase: CheckoutPurchase & { credits: number; email?: string };
+      try { purchase = checkoutPurchase(session); }
+      catch (error) {
+        if (error instanceof CheckoutError && error.status === 402) return c.json({ received: true, ignored: "payment pending" });
+        throw error;
+      }
+      const issued = await fulfillStripeCheckout(store, session.id, purchase);
+      if (!issued.repeated) markStage("credits_bought");
+      await sendRecoveryLink(c, store, session.id, purchase.email);
+      return c.json({ received: true, fulfilled: true, repeated: issued.repeated });
+    }
+    if (type === "invoice.paid") {
+      const invoice = object as { id?: unknown; subscription?: unknown; paid?: unknown; status?: unknown; amount_paid?: unknown };
+      if (typeof invoice.subscription === "string" && typeof invoice.id === "string" && invoice.status === "paid" && invoice.amount_paid === 0) return c.json({ received: true, ignored: "zero invoice" });
+      if (typeof invoice.subscription !== "string" || typeof invoice.id !== "string") return c.json({ received: true, ignored: "not a subscription invoice" });
+      const granted = await store.grantSubscriptionInvoice(invoice.subscription, invoice.id);
+      if (granted) console.log(`credits: Stripe renewal webhook added ${granted.added} credits for ${invoice.subscription}`);
+      return c.json({ received: true, renewed: Boolean(granted) });
+    }
+    if (type === "invoice.payment_failed") console.warn("credits: Stripe renewal payment failed; existing purchased credits are unchanged");
+    else if (type === "customer.subscription.deleted" || type === "customer.subscription.updated") console.log(`credits: Stripe subscription lifecycle ${type}; existing purchased credits are unchanged`);
+    return c.json({ received: true });
+  } catch (error) {
+    console.error("credits: Stripe webhook fulfillment failed", error);
+    return c.json({ error: "fulfillment retry required" }, 503);
+  }
+});
+
 credits.get("/credits", (c) => {
   const origin = new URL(c.req.url).origin;
   const info = creditsInfo(origin, mppEnabled(c.env), Boolean(c.env.STRIPE_READ_KEY));
@@ -154,7 +272,12 @@ credits.get("/credits/claim", async (c) => {
   const store = ledger(c.env);
   try {
     if (!store) throw new CheckoutError(503, "credits are unavailable right now");
-    const pack = await verifyCheckout(c.env.STRIPE_READ_KEY, c.req.query("session_id") ?? "");
+    const sessionId = c.req.query("session_id") ?? "";
+    const provisioned = await (store as Ledger & { creditSession?: (id: string) => ReturnType<Ledger["creditSession"]> }).creditSession?.(sessionId);
+    const pack = provisioned?.purchase
+      ? { ...provisioned.purchase, credits: provisioned.credits }
+      : await verifyCheckout(c.env.STRIPE_READ_KEY, sessionId);
+    const purchase = checkoutRecord(pack);
     // A top-up link names an existing key by its hash; credits go to it and no new key is issued.
     // An unknown hash (mistyped link) falls back to a new key, so a payment is never lost. Whether the key exists is
     // decided inside the grant's own transaction (issueCredits, requireExisting), not by a read before it: a key that
@@ -168,7 +291,7 @@ credits.get("/credits/claim", async (c) => {
     const forVoice = c.req.query("for") === "voice";
     const kind = welcomePlan(pack.usdCents, pack.credits, !!pack.plan, forVoice);
     const welcome = (balanceMicros: number) => welcomeData(kind, creditsFromMicros(balanceMicros), voicePrices(), "renewsOn" in pack ? pack.renewsOn : null);
-    const added = pack.topUpKeyHash ? await store.issueCredits({ sessionId: c.req.query("session_id")!, credits: pack.credits, key: null, keyHash: pack.topUpKeyHash, requireExisting: true, ...plan }) : undefined;
+    const added = pack.topUpKeyHash ? await store.issueCredits({ sessionId, credits: pack.credits, key: null, keyHash: pack.topUpKeyHash, requireExisting: true, purchase, ...plan }) : undefined;
     if (added && !added.missing) {
       // 19 Nov 2026: the card purchase is the main conversion this funnel measures. issueCredits is idempotent, so only
       // a genuine first grant counts — re-opening the claim page must not inflate it. (The USDC path already marks it.)
@@ -179,7 +302,7 @@ credits.get("/credits/claim", async (c) => {
       return c.html(page("Credits added", `<h1>Payment received</h1><p>${added.credits.toLocaleString("en-US")} credits were added to your existing key. Balance: ${result.balanceCredits.toLocaleString("en-US")} credits.</p><p>Nothing to change: keep using the same key in your apps.</p>${planHtml}`));
     }
     const fresh = newCreditKey();
-    const issued = await store.issueCredits({ sessionId: c.req.query("session_id")!, credits: pack.credits, key: fresh, keyHash: await hashCreditKey(fresh), ...plan });
+    const issued = await store.issueCredits({ sessionId, credits: pack.credits, key: fresh, keyHash: await hashCreditKey(fresh), purchase, ...plan });
     if (!issued.repeated) markStage("credits_bought");
     // A repeat claim returns the key stored for this session. Only a top-up session stores none,
     // and those are answered above, so this cannot show a key that was never issued.
