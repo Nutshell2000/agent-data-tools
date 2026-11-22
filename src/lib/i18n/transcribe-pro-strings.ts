@@ -35,4 +35,8 @@ export const TRANSCRIBE_PRO_META: Record<Lang, ProMeta> = {
     title: (b, h, p) => `Transcribe Pro: ${h} valandų per mėnesį už ${p} | ${b}`,
     description: (h, p) => `Garsas ir vaizdas į tekstą serveriuose, su SRT ir VTT subtitrais daugiau nei 90 kalbų. ${p} per mėnesį, apie ${h} valandų. Be paskyros, atšaukite kada norite.`,
   },
+  th: {
+    title: (b, h, p) => `Transcribe Pro: ${h} ชั่วโมงต่อเดือนในราคา ${p} | ${b}`,
+    description: (h, p) => `เสียงและวิดีโอเป็นข้อความบนเซิร์ฟเวอร์ของเรา พร้อมซับไตเติล SRT และ VTT ในมากกว่า 90 ภาษา ${p} ต่อเดือน ประมาณ ${h} ชั่วโมง ไม่ต้องมีบัญชี ยกเลิกได้ทุกเมื่อ`,
+  },
 };
