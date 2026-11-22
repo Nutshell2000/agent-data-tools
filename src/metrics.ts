@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { reserveAmount, claimTransfer, type AmountReservation, type TransferClaim } from "./store/checkout-state";
 import { saveSettlement, ledgerSummary, type SettlementRecord } from "./lib/settlement-ledger";
 import { saveFunnel, funnelSummary, assertFunnelEvent, funnelLabel, COUNTED_ONLY, type FunnelEvent } from "./lib/funnel";
-import { issueCredits, issueFreeKey, grantPlanInvoices, spendCredits, refundCredits, rebateCredits, creditBalance, creditSummary, rotateKey } from "./lib/credits";
+import { creditSession, finishRecoveryEmail, grantPlanInvoices, grantSubscriptionInvoice, issueCredits, issueFreeKey, reserveRecoveryEmail, spendCredits, refundCredits, rebateCredits, creditBalance, creditSummary, rotateKey } from "./lib/credits";
 import { takeFreeCall, refundFreeCall, takeDailyCall, refundDailyCall } from "./lib/free-calls";
 import { freeSessionSecret, takeSessionFreeCall } from "./lib/free-calls";
 import { giveBackFreeBudgetIn, takeFreeBudgetIn, type FreeCharge } from "./lib/free-budget";
@@ -251,7 +251,11 @@ export class Metrics extends DurableObject {
 
   // Card credits. Called only on the instance named "credits" (see lib/credit-routes.ts).
   async issueCredits(grant: Parameters<typeof issueCredits>[1]) { return issueCredits(this.ctx.storage, grant); }
+  async creditSession(sessionId: string) { return creditSession(this.ctx.storage, sessionId); }
+  async reserveRecoveryEmail(sessionId: string, email: string) { return reserveRecoveryEmail(this.ctx.storage, sessionId, email); }
+  async finishRecoveryEmail(sessionId: string, sent: boolean) { return finishRecoveryEmail(this.ctx.storage, sessionId, sent); }
   async grantPlanInvoices(keyHash: string, subscriptionId: string, invoiceIds: string[]) { return grantPlanInvoices(this.ctx.storage, keyHash, subscriptionId, invoiceIds); }
+  async grantSubscriptionInvoice(subscriptionId: string, invoiceId: string) { return grantSubscriptionInvoice(this.ctx.storage, subscriptionId, invoiceId); }
   async spendCredits(keyHash: string, micros: number, freeMonth?: string) { return spendCredits(this.ctx.storage, keyHash, micros, freeMonth); }
   async refundCredits(keyHash: string, micros: number, freeCall = false) { return refundCredits(this.ctx.storage, keyHash, micros, freeCall); }
   async rebateCredits(keyHash: string, micros: number) { return rebateCredits(this.ctx.storage, keyHash, micros); }

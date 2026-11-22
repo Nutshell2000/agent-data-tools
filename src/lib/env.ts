@@ -68,6 +68,8 @@ export interface Env {
   BROWSER_DAILY_CAP?: string;
   // Restricted Stripe key that can only read Checkout Sessions; /credits/claim uses it to confirm card payments.
   STRIPE_READ_KEY?: string;
+  /** Stripe webhook signing secret for checkout fulfillment and paid-invoice renewals. */
+  STRIPE_WEBHOOK_SECRET?: string;
   /** Owner-only bearer token for private sales figures on /revenue (card-credit totals). Optional secret. */
   REVENUE_TOKEN?: string;
   /** Seconds an anonymous /metrics, /metrics/callers, /status or /revenue answer is kept per isolate (src/index.ts report()). */
