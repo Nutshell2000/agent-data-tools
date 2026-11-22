@@ -292,7 +292,7 @@ export async function lexglyphHtml(env: Env, origin: string, params: URLSearchPa
     await env.TRIALS?.put(key, String(used + 1), { expirationTtl: 2 * 86400 }).catch(() => {});
     return lexglyphPage(origin, brand, { ui, q, act: act?.short, explain, qLang, results: out.results, answer: null, claims: [], cases, seImpl, se: seHits, left: env.TRIALS ? LEXGLYPH_PER_VISITOR - used - 1 : null });
   } catch (e) {
-    const busy = e instanceof HttpError && (e.status === 503 || e.status === 502);
+    const busy = e instanceof HttpError && (e.status === 503 || e.status === 502 || e.status === 429);
     return lexglyphPage(origin, brand, { ui, q, act: act?.short, explain, qLang, error: busy ? t.busy : t.failed });
   }
 }

@@ -50,7 +50,7 @@ const sessionFetch = (session, status = 200) => async (url, init) => {
   return new Response(JSON.stringify(session), { status });
 };
 
-const NEW_PAIRS = [[300, 3000], [1900, 19000], [500, 4000], [700, 7000]];
+const NEW_PAIRS = [[300, 3000], [1900, 19000], [500, 4000], [700, 7000], [900, 4000], [3900, 20000], [12900, 80000]];
 const OLD_PAIRS = [[300, 15000], [900, 15000], [1900, 40000]];
 const pairs = (list) => list.map((p) => [p.usdCents, p.credits]);
 const planSession = ([usdCents, plan]) => ({ ...subscribed, amount_total: usdCents, metadata: { adt_credits: String(plan) } });
@@ -60,7 +60,7 @@ test('the plans on sale, the ones the developer pages list, and none offered unt
   // The developer lists hold the entry plan and the large plan, entry first; the voice plans and the retired pairs never.
   assert.deepEqual(pairs(credits.WEB_PLANS), [[300, 3000], [1900, 19000]]);
   assert.deepEqual(credits.planLinks().map((p) => [p.price, p.creditsEachMonth]), [['$3 a month', 3000], ['$19 a month', 19000]]);
-  assert.deepEqual(credits.CREDIT_PLANS.map((p) => p.kind), ['developer', 'developer', 'voice', 'voice', 'retired', 'retired', 'retired']);
+  assert.deepEqual(credits.CREDIT_PLANS.map((p) => p.kind), ['developer', 'developer', 'voice', 'voice', 'voice', 'voice', 'voice', 'retired', 'retired', 'retired']);
   assert.deepEqual([credits.VOICE_STUDIO_PLAN.usdCents, credits.VOICE_STUDIO_PLAN.credits], [500, 4000]);
   assert.deepEqual([credits.VOICE_BUNDLE_PLAN.usdCents, credits.VOICE_BUNDLE_PLAN.credits], [700, 7000]);
   assert.ok(credits.CREDIT_PLANS.includes(credits.VOICE_STUDIO_PLAN) && credits.CREDIT_PLANS.includes(credits.VOICE_BUNDLE_PLAN), 'the voice plans are rows verifyCheckout reads');
@@ -129,7 +129,7 @@ test('an amount and adt_credits that do not pair are refused, in every combinati
     await assert.rejects(credits.verifyCheckout('rk_test_key', id, sessionFetch(planSession([usdCents, n]))), (e) => e.status === 400, `$${usdCents / 100} with ${n}`);
     refused += 1;
   }
-  assert.equal(refused, amounts.length * grants.length - known.size);
+  assert.equal(refused, amounts.length * grants.length - amounts.flatMap((c) => grants.map((n) => `${c}:${n}`)).filter((k) => known.has(k)).length);
   // The ones a wrong link would most likely produce: the large plan's credits at the entry price, and the old allowances at the new prices.
   for (const pair of [[300, 19000], [300, 4000], [500, 7000], [700, 4000], [500, 15000], [700, 15000]]) await assert.rejects(credits.verifyCheckout('rk_test_key', id, sessionFetch(planSession(pair))), (e) => e.status === 400);
   // Metadata that is missing or not exactly the number is not a plan either.
@@ -337,11 +337,16 @@ test('claiming a plan checkout issues a key once and says how the plan works; a 
   const { fetch } = app(env);
   const realFetch = globalThis.fetch;
   try {
-    globalThis.fetch = async (url) => { assert.match(String(url), /\/v1\/checkout\/sessions\/cs_live_PlanClaim0001(\?expand\[\]=payment_intent\.latest_charge)?$/); return new Response(JSON.stringify(subscribed)); };
+    globalThis.fetch = async (url) => {
+      // The subscription is read once for its renewal date (the welcome page); this fixture has none.
+      if (String(url).endsWith(`/v1/subscriptions/${SUB}`)) return new Response('{}');
+      assert.match(String(url), /\/v1\/checkout\/sessions\/cs_live_PlanClaim0001(\?expand\[\]=payment_intent\.latest_charge)?$/); return new Response(JSON.stringify(subscribed));
+    };
     const first = await (await fetch('/credits/claim?session_id=cs_live_PlanClaim0001', { accept: 'application/json' })).json();
     assert.match(first.apiKey, /^adt_/);
     assert.equal(first.creditsAdded, 3000); assert.equal(first.balanceCredits, 3000);
     assert.match(first.monthlyPlan, /3,000 credits are added to this key each month.*renews until you cancel/);
+    assert.deepEqual([first.plan, first.renewsOn, first.oneOff], ['developer', null, false], 'the welcome fields, with no renewal date when Stripe gives none');
     const again = await (await fetch('/credits/claim?session_id=cs_live_PlanClaim0001', { accept: 'application/json' })).json();
     assert.equal(again.apiKey, first.apiKey); assert.equal(again.balanceCredits, 3000, 'reloading the claim page adds nothing');
     const html = await (await fetch('/credits/claim?session_id=cs_live_PlanClaim0001', { accept: 'text/html' })).text();

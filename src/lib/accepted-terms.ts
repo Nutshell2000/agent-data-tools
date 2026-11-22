@@ -78,3 +78,53 @@ export function alignAccepted(paymentHeader: string | null | undefined, required
 
 /** " (differs: a, b)" for a refusal reason, or "" when nothing can be said. */
 export const differsNote = (a: Alignment) => (a.differs.length ? ` (differs: ${a.differs.join(", ")})` : "");
+
+// Echoed extensions (21 Nov 2026). A v2 payment may echo the extensions of the quote it answers (Bazaar listing info,
+// builder codes). The library refuses the payment with "extension_echo_mismatch" when an echoed value differs from what
+// this release advertises, which is what a buyer paying from a stored listing sends after any listing change: on 21 Nov
+// /weather/forecast refused three payments that way. The echo is not part of what moves money (the signed authorization),
+// and a payment that echoes nothing passes the same check. So such a payment is sent on once without its echo.
+
+/** The marker header on the one retry; a request that carries it is never retried again. */
+export const RETRY_HEADER = "x-accepted-aligned";
+
+/** The payment header without the client's `extensions` echo, or undefined when it echoes nothing or cannot be read. */
+export function withoutEchoedExtensions(paymentHeader: string | null | undefined): string | undefined {
+  try {
+    const payload = decodePaymentSignatureHeader(paymentHeader ?? "") as unknown as Record<string, unknown>;
+    if (!payload.extensions || typeof payload.extensions !== "object" || !Object.keys(payload.extensions).length) return undefined;
+    const { extensions: _dropped, ...rest } = payload;
+    return encodePaymentSignatureHeader(rest as never);
+  } catch { return undefined; }
+}
+
+/**
+ * The payment header to send on once, when the library refused the payment for its form only (`reason` is the refusal
+ * in our 402): terms written another way, or a stale extension echo. A term alignment drops the echo too: it was built
+ * from the same stored listing. Undefined when nothing can be retried.
+ */
+export function retryHeader(paymentHeader: string | null | undefined, requiredHeader: string | null | undefined, reason: string): { header: string; why: string } | undefined {
+  if (reason === "No matching payment requirements") {
+    const aligned = alignAccepted(paymentHeader, requiredHeader);
+    if (!aligned.header) return undefined;
+    return { header: withoutEchoedExtensions(aligned.header) ?? aligned.header, why: `terms aligned${differsNote(aligned)}` };
+  }
+  if (reason === "extension_echo_mismatch") {
+    const header = withoutEchoedExtensions(paymentHeader);
+    return header ? { header, why: "stale extension echo dropped" } : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Whether this answer to a GET is the first pass of a payment that will be retried once (retryHeader). Its refusal is
+ * not counted: the retry is counted instead, so a payment that went through on the retry is one attempt and one sale.
+ */
+export function retryFollows(request: Headers, response: Headers): boolean {
+  const signed = request.get("payment-signature");
+  const required = response.get("payment-required");
+  if (!signed || !required || request.has(RETRY_HEADER)) return false;
+  let reason: string;
+  try { reason = String(decodePaymentRequiredHeader(required).error ?? ""); } catch { return false; }
+  return retryHeader(signed, required, reason) !== undefined;
+}

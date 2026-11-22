@@ -18,6 +18,7 @@
 //
 // Copy rules: no payment protocol word (tests/site-pages.test.cjs), no speed claim (not measured fairly), and nothing
 // promised that the browser tools do not do.
+import { PLAN_LADDER } from "./credits";
 
 /** The free in-browser tools on their own subdomains (Cloudflare Pages projects glyphcall-voice and glyphcall-studio). */
 export const VOICE_SITE = "https://voice.glyphcall.com";
@@ -162,6 +163,8 @@ export interface ConsoleLabels {
   moreVoices: (n: number, langs: number) => string; chipTitle: (accent: string, gender: string) => string; play: string; size: string; stop: string; speed: string; gpu: string;
   pron: string; pronHint: string; ttsStatus: string; fixOne: string; wav: string; mp3: string; drop: string; dropNote: string; record: string; spokenLanguage: string;
   sttStatus: string; transcript: string; copy: string; srt: string; foot: readonly string[]; noscriptHtml: (voiceSite: string) => string;
+  /** The calm monthly free allowance in the status line, and the offer when it is used up (prices are filled by the page). */
+  free: { left: string; used: string; offer: (price: string) => string; after: string };
 }
 export const CONSOLE_LABELS_EN: ConsoleLabels = {
   tabs: "Free voice tools", tts: "Text to speech", stt: "Speech to text", textLabel: "Text to speak", playKeys: "<kbd>Ctrl</kbd> + <kbd>Enter</kbd> to play",
@@ -169,11 +172,12 @@ export const CONSOLE_LABELS_EN: ConsoleLabels = {
   moreVoices: (n, langs) => `${n} more voices, ${langs} languages`, chipTitle: (accent, gender) => `${accent} ${gender}. Click to hear a sample.`,
   play: "&#9654; Play", size: "about 90 MB, once", stop: "&#9632; Stop", speed: "Speed", gpu: "Graphics card mode (uses your GPU; a one-time 330 MB download instead of 90 MB)",
   pron: "Pronunciations", pronHint: "One per line: word = how to say it (whole words). Saved on this device.",
-  ttsStatus: "First play downloads the voice once (about 90 MB, like a short video). After that it is ready on this device.", fixOne: "Fix one sentence without redoing the rest", wav: "Download WAV", mp3: "Download MP3",
+  ttsStatus: "First play fetches the voice once (about 90 MB); after that it is saved on this device.", fixOne: "Fix one sentence without redoing the rest", wav: "Download WAV", mp3: "Download MP3",
   drop: "Drop a recording here, or click to choose one", dropNote: "MP3, M4A, WAV, OGG, WebM or a video. It stays on your computer.", record: "&#9679; Record from the microphone",
   spokenLanguage: "Spoken language", sttStatus: "The first time, your browser fetches the listening model once; after that it starts straight away.", transcript: "Transcript", copy: "Copy text", srt: "SRT subtitles",
   foot: ["No account", "No credits or sign-up", "Nothing uploaded", "Free downloads"],
   noscriptHtml: (site) => `This console needs JavaScript. The same tools: <a href="${esc(site)}/text-to-speech">text to speech</a> and <a href="${esc(site)}/transcribe">transcription</a>.`,
+  free: { left: "Free this month: {left} of {total} characters left, on this device.", used: "You've used this month's free voice on this device. ", offer: (price) => `Get Starter for ${price} a month`, after: " Pay by card, Apple Pay, Google Pay or Link. Your free voice comes back on the 1st." },
 };
 
 /**
@@ -206,7 +210,7 @@ export function voiceConsole(opts: { id?: string; first?: "tts" | "stt"; voiceSi
 <label class="vc-speed">${esc(L.speed)} <input type="range" id="${v("speed")}" min="0.6" max="1.6" step="0.1" value="1"><span id="${v("speedv")}">1.0x</span></label></div>
 <label class="vc-gpu" id="${v("gpuw")}"><input type="checkbox" id="${v("gpu")}"> ${esc(L.gpu)}</label>
 <details class="vc-fix vc-pron"><summary>${esc(L.pron)}</summary><label class="vc-hint" for="${v("pron")}">${esc(L.pronHint)}</label><textarea id="${v("pron")}" rows="3" spellcheck="false" placeholder="Glyphcall = glif call"></textarea></details>
-<progress id="${v("tbar")}" max="1" hidden aria-label="Speech progress"></progress><p class="vc-status" id="${v("tstatus")}" role="status" aria-live="polite">${esc(L.ttsStatus)}</p><p class="vc-status vc-pct" id="${v("tpct")}" aria-live="off"></p>
+<progress id="${v("tbar")}" max="1" hidden aria-label="Speech progress"></progress><p class="vc-status" id="${v("tstatus")}" role="status" aria-live="polite">${esc(L.ttsStatus)}</p><p class="vc-status vc-pct" id="${v("tpct")}" aria-live="off"></p><p class="vc-status vc-free" id="${v("free")}" hidden></p>
 <div class="vc-out" id="${v("tout")}" hidden><audio id="${v("player")}" controls></audio><details class="vc-fix"><summary>${esc(L.fixOne)}</summary><ol id="${v("sents")}"></ol></details><div class="vc-row"><a class="vc-sec" id="${v("wav")}" download="glyphcall-voice.wav" href="#">${esc(L.wav)}</a><button type="button" class="vc-sec" id="${v("mp3")}">${esc(L.mp3)}</button></div>${opts.upsellTts ? `<p class="vc-status">${opts.upsellTts}</p>` : ""}</div>
 </div>
 <div class="vc-pane" id="${v("stt")}" role="tabpanel" aria-labelledby="${v("t-stt")}"${first === "stt" ? "" : " hidden"}>
@@ -272,10 +276,17 @@ for(const c of ch){const t=(c.text||"").trim();if(!t)continue;const s=(c.timesta
 self.postMessage({type:"progress",done:Math.min(total,off+b.length/RATE),total,segments:segs});}
 self.postMessage({type:"result",segments:segs,seconds:total});}catch(err){self.postMessage({type:"error",message:String((err&&err.message)||err)});}};`;
 
-/** The console's script, once per page; it wires every .vc element. Inline, no framework, no tracking. */
-/** `defaultVoice`: the voice a first-time visitor starts with (a page in another language passes one of its voices). */
-export function voiceConsoleScript(defaultVoice = "af_heart"): string {
+/**
+ * The console's script, once per page; it wires every .vc element. Inline, no framework, no tracking.
+ * `starterUrl` is where the at-limit offer leads (a checkout when cards are ready, else /credits); `defaultVoice` is
+ * the voice a first-time visitor starts with (a page in another language passes one of its own voices); `labels`
+ * carries the page's language into the monthly free allowance's status line and its offer.
+ */
+export function voiceConsoleScript(starterUrl = "/credits", defaultVoice = "af_heart", labels: ConsoleLabels = CONSOLE_LABELS_EN): string {
   const voices = JSON.stringify(Object.fromEntries(CONSOLE_VOICES.map((x) => [x.id, x.hello])));
+  // The at-limit offer names the entry tier; its price is the ladder's, never a hand-written number.
+  const starterPrice = `$${PLAN_LADDER[0].usdCents / 100}`;
+  const freeText = { left: labels.free.left, used: labels.free.used, offer: labels.free.offer(starterPrice), after: labels.free.after };
   return `<script>(()=>{"use strict";
 const TTS_SRC=${JSON.stringify(TTS_WORKER)},STT_SRC=${JSON.stringify(STT_WORKER)},HELLO=${voices.replace(/</g, "\\u003c")},SAMPLES=${JSON.stringify(CONSOLE_SAMPLES).replace(/</g, "\\u003c")},SAMPLE0=${JSON.stringify(CONSOLE_SAMPLE)},LANG_OF=${JSON.stringify(Object.fromEntries(CONSOLE_VOICES.map((x) => [x.id, x.lang])))},MAX=${CONSOLE_MAX_CHARS},SAMPLE_BASE=${JSON.stringify(`${VOICE_SITE}/samples/`)},PRESETS=${JSON.stringify(CONSOLE_PRESETS.map((p) => p.text)).replace(/</g, "\u003c")};
 const mk=(src)=>new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})),{type:"module"});
@@ -344,17 +355,31 @@ tw.onerror=(e)=>{fail("The voice could not be loaded"+(e.message?": "+e.message:
 const pct=$("tpct");
 function fail(msg){if(tw){tw.terminate();tw=null;}ready=false;mode="main";tbar.hidden=true;pct.textContent="";speak.disabled=false;stop.hidden=true;say(tst,msg+" Press Play to try again.","err");}
 const busy=()=>speak.disabled;
+// 21 Nov 2026 (owner: "Yes, add limits"): free every month on each device, 10,000 characters, counted only in this browser
+// (same rule and wording as voice.glyphcall.com free-allowance.js). A job that starts always finishes; then the calm offer shows.
+const FREE_CHARS=10000,STARTER=${JSON.stringify(starterUrl)},FREE_TEXT=${JSON.stringify(freeText)};
+const freeKey=()=>{const d=new Date();return "gv-free-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");};
+const hasPlan=()=>!!(store.get("gc-studio-key")||store.get("gv-key"));
+const freeRead=()=>{try{return JSON.parse(store.get(freeKey())||"{}")}catch{return {}}};
+const freeLeft=()=>Math.max(0,FREE_CHARS-(freeRead().chars||0));
+const freeUse=(n)=>{if(hasPlan())return;const u=freeRead();u.chars=(u.chars||0)+n;store.set(freeKey(),JSON.stringify(u));};
+const freeEl=$("free");
+function freeShow(){if(!freeEl)return;if(hasPlan()){freeEl.hidden=true;return;}freeEl.hidden=false;const l=freeLeft();
+if(l>0){freeEl.textContent=FREE_TEXT.left.replace("{left}",l.toLocaleString("en-US")).replace("{total}",FREE_CHARS.toLocaleString("en-US"));return;}
+freeEl.textContent="";const a=document.createElement("a");a.className="vc-go";a.href=STARTER;a.rel="noopener";a.dataset.ev="limit_offer_click";a.textContent=FREE_TEXT.offer;
+freeEl.append(FREE_TEXT.used,a,FREE_TEXT.after);}
+freeShow();
 const dev=()=>gpu&&gpu.checked?"webgpu":"wasm";
 function warm(){if(!tw){tworker().postMessage({type:"load",id:0,device:dev()});if(!ready)say(tst,"Fetching the voice (first time only)...");}}
 function finish(cancelled){speak.disabled=false;stop.hidden=true;tbar.hidden=true;const was=mode;mode="main";
 if(was==="preview"){if(!cancelled)say(tst,"That was "+preview+". Press Play to hear your own text in this voice.","ok");return;}
 if(was==="redo"){const ok=!cancelled&&redoBuf.length;if(ok){sents[redoAt].pcm=redoBuf;sents[redoAt].text=redoText;}redoBuf=[];if(!ok)return;}
 if(!sents.length)return;const audio=flat();
-last={parts:audio,rate};wav.download=fname("wav");const blob=toWav(audio,rate);if(wav.href.startsWith("blob:"))URL.revokeObjectURL(wav.href);const url=URL.createObjectURL(blob);wav.href=url;player.src=url;tout.hidden=false;listSents();
-let secs=0;for(const p of audio)secs+=p.length;say(tst,was==="redo"?"Sentence "+(redoAt+1)+" redone; the download has the new take.":"Done: "+(secs/rate).toFixed(1)+" seconds of audio. Edit the text and press Play to make it again, or fix one sentence below. Free.","ok");}
+last={parts:audio,rate};const blob=toWav(audio,rate);if(wav.href.startsWith("blob:"))URL.revokeObjectURL(wav.href);const url=URL.createObjectURL(blob);wav.href=url;player.src=url;tout.hidden=false;listSents();
+freeShow();let secs=0;for(const p of audio)secs+=p.length;say(tst,was==="redo"?"Sentence "+(redoAt+1)+" redone; the download has the new take.":"Done: "+(secs/rate).toFixed(1)+" seconds of audio. Edit the text and press Play to make it again, or fix one sentence below. Free.","ok");}
 let preview="";
 function redoOne(i,t){mode="redo";redoAt=i;redoBuf=[];redoText=t;run(respell(t),voice);}
-function go(str,v,who){if(!(str||"").trim()){say(tst,"Type something to hear first.","err");text.focus();return;}preview=who||"";mode=who?"preview":"main";if(!who)sents=[];run(who?str:respell(str),v);}
+function go(str,v,who){if(!(str||"").trim()){say(tst,"Type something to hear first.","err");text.focus();return;}if(!who){if(!hasPlan()&&freeLeft()<=0){freeShow();if(freeEl)freeEl.scrollIntoView({block:"center"});return;}freeUse(str.length);}preview=who||"";mode=who?"preview":"main";if(!who)sents=[];run(who?str:respell(str),v);}
 function run(str,v){const s=str.trim();
 const C=window.AudioContext||window.webkitAudioContext;if(ctx)ctx.close().catch(()=>{});ctx=C?new C():null;next=0;first=0;t0=performance.now();
 job++;speak.disabled=true;stop.hidden=false;tbar.hidden=false;tbar.removeAttribute("value");if(ready)say(tst,"Making the first sentence...");else say(tst,"Fetching the voice (first time only)...");

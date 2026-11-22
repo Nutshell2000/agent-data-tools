@@ -157,3 +157,19 @@ test("a voice chip plays its recorded sample through one reused audio element, b
   assert.ok(js.includes('clip.src=SAMPLE_BASE+encodeURIComponent(voice)+".mp3"'));
   assert.doesNotMatch(js, /300 hours|commercial use|voice-test/i);
 });
+
+test("free every month: the console counts characters per device, offers Starter at the limit, and parses", () => {
+  const vm = require("node:vm");
+  const html = VC.voiceConsole({ voiceSite: "https://voice.x.test" });
+  // With card payments ready the page passes the Starter link; without, the offer leads to /credits.
+  const js = VC.voiceConsoleScript("https://buy.stripe.com/5kQ8wP7uiflZcJYejjbII0h");
+  assert.match(VC.voiceConsoleScript(), /STARTER="\/credits"/);
+  assert.match(html, /vc-free/);
+  assert.match(js, /gv-free-/);
+  assert.match(js, /FREE_CHARS=10000/);
+  assert.match(js, /Get Starter for \$3 a month/);
+  assert.match(js, /buy\.stripe\.com\/5kQ8wP7uiflZcJYejjbII0h/);
+  assert.match(js, /Pay by card, Apple Pay, Google Pay or Link/);
+  assert.doesNotMatch(js, /no limits?\b/i);
+  for (const m of js.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
+});

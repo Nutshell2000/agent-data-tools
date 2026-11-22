@@ -24,7 +24,7 @@
 import { ENDPOINTS, exampleParams, type Endpoint } from "../endpoints";
 import { TOOL_COUNT } from "../endpoints";
 import { CONSOLE_LANGUAGES, CONSOLE_VOICES, STUDIO_SITE, VOICE_CONSOLE_CSS, VOICE_SITE, voiceConsole, voiceConsoleScript } from "./voice-console";
-import { PLAN_PORTAL_URL, VOICE_BUNDLE_PLAN, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, speechCharacters } from "./credits";
+import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, CREATOR_PLAN, speechCharacters } from "./credits";
 import { firstCall } from "./first-call";
 import { FREE_CALLS_PER_CALLER, FREE_HTTP_CALLS_PER_CALLER } from "./free-calls";
 import { COMPANY_FOOTER } from "./legal";
@@ -41,6 +41,9 @@ import { offerCompare, offerLadder, tryLink, voicePrices, voiceProHours } from "
 import { HOME_STRINGS, type HomeStrings } from "./i18n/home-strings";
 import { VOICE_PAGES, consoleLanguageNames, homePath, type Lang, type OtherLang } from "./i18n/locales";
 import { localLadder } from "./i18n/ladder";
+// The free monthly allowance per device (owner, 21 Nov 2026), counted in the browser by voice.glyphcall.com/free-allowance.js.
+const FREE_MONTH_CHARS = 10_000;
+const FREE_MONTH_MINUTES = 30;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const jsonLd = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
@@ -120,7 +123,9 @@ const HOME_LAYOUT_CSS = `.devmore{margin:26px 0 0;border:1px solid var(--line);b
 // - a "Fair by design" block: the billing and privacy complaints people have about voice tools, answered as promises
 //   the code keeps (free retries, failed calls cost nothing, packs never expire, cancel from the portal, no account).
 // Still: no rival named, no speed claim, no AI label, every number computed.
-const REDESIGN_CSS = `.vplans{margin:26px auto 0;max-width:820px;text-align:left}.vplans h3{text-align:center;margin:0 0 12px}.vplan-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.vplan{padding:22px;border-radius:20px;border:1px solid var(--line);background:var(--card)}.vplan .p{font-size:2rem;font-weight:850;letter-spacing:-.03em}.vplan .p small{font-size:.95rem;color:var(--muted);font-weight:500}.vplan p{color:var(--muted);margin:6px 0 14px}.vplan .btn{width:100%}@media (max-width:720px){.vplan-row{grid-template-columns:1fr}}
+const REDESIGN_CSS = `@media (max-width:720px){.vcard{min-height:72px}.vcard .vn b{font-size:16px}.vcard .vn small{font-size:14px}.stickbar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}body:has(textarea:focus,input[type=text]:focus) .stickbar{display:none}}
+@media (max-width:720px){.hero .vc-more>summary{min-height:44px;display:flex;align-items:center}.hero .vc-presets button{font-size:15px;min-height:44px}.hero .vc-speed input{height:32px}.hero .vc-gpu{min-height:44px;display:flex;align-items:center;gap:8px}.hero .vc-gpu input{width:22px;height:22px}.hero .vc-long a{display:inline-block;padding:10px 0}.vcard .vn small{font-size:13px}header.nav a.brand{padding:10px 0}.tabs label{padding:12px 14px}.cards h4 a,.small a,.devmore p a{display:inline-block;padding:10px 0}}
+.vplan-row.ladder{grid-template-columns:repeat(5,minmax(0,1fr))}.vplan.top{border-color:var(--c);box-shadow:0 0 0 3px rgba(15,118,110,.12);position:relative}.vplan .tag{position:absolute;top:-11px;left:16px;background:var(--c);color:#fff;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px}@media (max-width:1000px){.vplan-row.ladder{grid-template-columns:1fr 1fr}}@media (max-width:560px){.vplan-row.ladder{grid-template-columns:1fr}}.vplans{margin:26px auto 0;max-width:1100px;text-align:left}.vplans h3{text-align:center;margin:0 0 12px}.vplan-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.vplan{padding:22px;border-radius:20px;border:1px solid var(--line);background:var(--card)}.vplan .p{font-size:2rem;font-weight:850;letter-spacing:-.03em}.vplan .p small{font-size:.95rem;color:var(--muted);font-weight:500}.vplan p{color:var(--muted);margin:6px 0 14px}.vplan .btn{width:100%}@media (max-width:720px){.vplan-row{grid-template-columns:1fr}}
 .show{margin:6px auto 34px;max-width:900px}.show-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 22px}.btn.big{padding:16px 28px;font-size:1.05rem}
 .vwall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.vcard{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s;min-height:56px}
 .vcard:hover{border-color:#cfc9bf;transform:translateY(-2px);box-shadow:0 10px 24px -16px rgba(22,22,29,.35)}.vcard .av{flex:none;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff 0,hsla(var(--h1),90%,70%,.95) 22%,transparent 60%),radial-gradient(circle at 70% 75%,hsla(var(--h2),85%,55%,.95) 0,transparent 65%),conic-gradient(from 0deg,hsl(var(--h1),80%,60%),hsl(var(--h2),80%,55%),hsl(var(--h1),80%,60%));box-shadow:inset 0 -6px 12px rgba(22,22,29,.18),0 4px 12px -4px hsla(var(--h2),70%,45%,.55)}.vcard.on .av{animation:orb 2.4s linear infinite}@keyframes orb{to{filter:hue-rotate(360deg)}}
@@ -156,30 +161,42 @@ const REDESIGN_CSS = `.vplans{margin:26px auto 0;max-width:820px;text-align:left
 @media (max-width:720px){main{display:flex;flex-direction:column}main>*{order:2}main>.hero{order:0}main>#pro,main>#pricing{order:1}.promise,.prow,.annc,.trow .mock,.tcopy p,.tcopy .kicker{display:none}.tour{gap:10px}.trow{padding:16px 18px;border-radius:18px}.tcopy h3{font-size:1.15rem;margin:4px 0 10px}.tcopy .free{margin-left:0}.tcopy .btn{padding:10px 16px;font-size:.92rem}#make .sub{margin-bottom:18px}.annc .short{display:inline}.annc{font-size:.82rem;padding:6px 12px}.hero .pill{display:none}.prow{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;margin-bottom:10px}.prow::-webkit-scrollbar{display:none}.prow a{flex:none;padding:7px 12px}}`;
 
 // Plays the ready-made voice samples (static files on the voice site, no model download): the first sound is instant.
-// `stopHtml` and `ready` ("{name} is ready below. …") come from the page's language (lib/i18n/home-strings.ts).
-const showcaseScript = (stopHtml: string, ready: string) => {
+// Front-page voices, best first by the headless judge that tracks the owner's ears (quality session, 21 Nov 2026).
+// Voices it rates low (Nicole, Emma, Bella, Nova, Aoede, River) stay in the full list only.
+const SHOWCASE_IDS = ["af_sarah", "bm_daniel", "am_michael", "bm_fable", "bf_alice", "bf_isabella", "bm_george", "am_adam"];
+const SHOWCASE_VOICES = SHOWCASE_IDS.map((id) => CONSOLE_VOICES.find((v) => v.id === id)).filter((v): v is (typeof CONSOLE_VOICES)[number] => Boolean(v));
+// `stopHtml`, `ready` ("{name} is ready below. …"), `hearHtml` and `ownHtml` come from the page's language
+// (lib/i18n/home-strings.ts); the sticky bar's first tap plays the same sample as the hero's "Hear it now" button.
+const showcaseScript = (stopHtml: string, ready: string, hearHtml: string, ownHtml: string) => {
   const [pre, post] = ready.split("{name}");
   const note = `${pre ? `${JSON.stringify(pre)}+` : ""}b.dataset.voiceName${post ? `+${JSON.stringify(post)}` : ""}`;
-  return `<script data-gc-showcase>(()=>{let a=null,cur=null,ctx=null,an=null,raf=0;const note=document.getElementById("show-note"),hear=document.querySelector(".show-cta [data-sample]");const label=hear?hear.innerHTML:"";
+  return `<script data-gc-showcase>(()=>{const sm=document.getElementById("stick-main");let heard=false;
+const played=()=>{if(heard||!sm)return;heard=true;sm.innerHTML=${JSON.stringify(ownHtml)};sm.setAttribute("href","#make-own")};
+if(sm){sm.innerHTML=${JSON.stringify(hearHtml)};sm.addEventListener("click",e=>{if(heard)return;const h=document.querySelector(".show-cta [data-sample]");if(h){e.preventDefault();h.click()}})}
+let a=null,cur=null,ctx=null,an=null,raf=0;const note=document.getElementById("show-note"),hear=document.querySelector(".show-cta [data-sample]");const label=hear?hear.innerHTML:"";
 const glow=()=>{if(!an||!cur)return;const d=new Uint8Array(an.frequencyBinCount);an.getByteFrequencyData(d);let m=0;for(const v of d)m+=v;m=m/d.length/255;const o=cur.querySelector(".av");if(o)o.style.transform="scale("+(1+m*0.5).toFixed(3)+")";raf=requestAnimationFrame(glow)};
 const stop=()=>{cancelAnimationFrame(raf);if(a){a.pause();a=null}if(cur){cur.classList.remove("on");cur.setAttribute("aria-pressed","false");const o=cur.querySelector(".av");if(o)o.style.transform=""}if(hear)hear.innerHTML=label;cur=null};
 document.querySelectorAll("[data-sample]").forEach(b=>b.addEventListener("click",()=>{const same=cur===b;stop();if(same)return;a=new Audio();a.crossOrigin="anonymous";a.src=b.dataset.sample;cur=b;b.classList.add("on");b.setAttribute("aria-pressed","true");if(b===hear)b.innerHTML=${JSON.stringify(stopHtml)};
 try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaElementSource(a);an=ctx.createAnalyser();an.fftSize=64;src.connect(an);an.connect(ctx.destination);ctx.resume&&ctx.resume();raf=requestAnimationFrame(glow)}}catch(e){}
-a.onended=stop;a.onerror=stop;a.play().catch(stop);
+a.onended=stop;a.onerror=stop;a.play().catch(stop);played();
 const id=b.dataset.voicePick;if(id){const pick=document.querySelector('#hero-vc [data-voice="'+id+'"]');if(pick)pick.click();if(note)note.textContent=${note}}}))})();</script>`;
 };
 const OPEN_FOLDED_TARGET = `<script data-gc-fold>(()=>{const open=()=>{const t=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));const d=t&&t.closest&&t.closest("details.devmore");if(d&&!d.open){d.open=true;t.scrollIntoView();}};addEventListener("hashchange",open);open();})();</script>`;
 
-/** The two studio-voice plans, from the plan constants (Voice Pro, and Voice Pro plus Transcribe Pro on one balance). */
-function voicePlans(S: HomeStrings): string {
+/** The plan ladder under the pricing cards: Free plus the four steps of credits.ts PLAN_LADDER, in the page's language. */
+function voicePlans(S: HomeStrings, freeChars: string): string {
+  // Every figure comes from PLAN_LADDER, the live price and the page's number locale; none is typed by hand.
   const usd = (c: number) => `$${c / 100}`;
-  const vp = speechCharacters(VOICE_STUDIO_PLAN.credits).toLocaleString(S.numberLocale);
-  const both = speechCharacters(VOICE_BUNDLE_PLAN.credits).toLocaleString(S.numberLocale);
+  const long = voicePrices().long;
   const V = S.voicePlans;
-  return `<div class="vplans"><h3>${esc(V.h3)}</h3><div class="vplan-row">`
-    + `<div class="vplan"><b>Voice Pro</b><div class="p">${usd(VOICE_STUDIO_PLAN.usdCents)}<small>${esc(S.devPricing.perMonth)}</small></div><p>${esc(V.voiceText(vp))}</p><a class="btn primary" href="${esc(VOICE_STUDIO_PLAN.url)}" data-ev="voicepro_click">${esc(V.voiceGo(usd(VOICE_STUDIO_PLAN.usdCents)))}</a></div>`
-    + `<div class="vplan"><b>${esc(V.bundleName)}</b><div class="p">${usd(VOICE_BUNDLE_PLAN.usdCents)}<small>${esc(S.devPricing.perMonth)}</small></div><p>${esc(V.bundleText(both))}</p><a class="btn" href="${esc(VOICE_BUNDLE_PLAN.url)}" data-ev="bundle_click">${esc(V.bundleGo(usd(VOICE_BUNDLE_PLAN.usdCents)))}</a></div>`
-    + `</div><p class="small">${V.smallHtml}</p></div>`;
+  const free = `<div class="vplan"><b>${esc(V.freeName)}</b><div class="p">$0<small>${esc(S.devPricing.perMonth)}</small></div><p>${esc(V.freeText(freeChars, FREE_MONTH_MINUTES))}</p><a class="btn" href="#make-own" data-ev="plan_free">${esc(V.freeGo)}</a></div>`;
+  const steps = PLAN_LADDER.map((p) => {
+    const top = p.id === "creator";
+    const chars = speechCharacters(p.credits).toLocaleString(S.numberLocale);
+    const hours = voiceProHours(long, p.credits).toLocaleString(S.numberLocale);
+    return `<div class="vplan${top ? " top" : ""}">${top ? `<span class="tag">${esc(V.popular)}</span>` : ""}<b>${esc(p.name)}</b><div class="p">${usd(p.usdCents)}<small>${esc(S.devPricing.perMonth)}</small></div><p>${esc(V.stepText(chars, hours))}</p><a class="btn${top ? " primary" : ""}" href="${esc(p.url)}" data-ev="plan_${esc(p.id)}">${esc(V.stepGo(p.name, usd(p.usdCents)))}</a></div>`;
+  }).join("");
+  return `<div class="vplans"><h3>${esc(V.h3)}</h3><div class="vplan-row ladder">${free}${steps}</div><p class="small">${V.smallHtml}</p></div>`;
 }
 
 /**
@@ -205,6 +222,8 @@ export function landingPage(brand: string, origin: string, cardReady: boolean, o
   const voices = CONSOLE_VOICES.length;
   const proPrice = `$${VOICE_PRO_CENTS / 100}`;
   const proHours = voiceProHours(voicePrices().long);
+  // The free monthly allowance is one pair of numbers in the page's locale, never typed into a string table.
+  const freeChars = FREE_MONTH_CHARS.toLocaleString(S.numberLocale);
   const fill = (s: string) => s.replace(/\{brand\}/g, esc(brand)).replace(/\{languages\}/g, esc(languages));
 
   // Search titles lead with what people type (Search Console, 21 Nov: "text reader", "read aloud"); <=60 and <=160 characters.
@@ -265,7 +284,7 @@ ${offers.map((o, i) => `<tr><td><a href="${esc(o.url)}">${esc(planLabel(o, S))}<
 
   const ttsTagline = PRODUCTS.find((p) => p.slug === "text-to-speech-api")?.tagline ?? "";
   const apiVoices = Number(/(\d+) natural voices/.exec(ttsTagline)?.[1] ?? CONSOLE_VOICES.length);
-  const faq = S.faq({ brand, voices, apiVoices, proPrice, proHours, ninetyPlus }, languages);
+  const faq = S.faq({ brand, voices, apiVoices, proPrice, proHours, ninetyPlus, freeChars, freeMinutes: FREE_MONTH_MINUTES }, languages);
   const ld = {
     "@context": "https://schema.org",
     "@graph": [
@@ -297,7 +316,7 @@ ${offers.map((o, i) => `<tr><td><a href="${esc(o.url)}">${esc(planLabel(o, S))}<
   const fairIcons = ["user", "redo", "download", "coin", "clock", "exit"];
 
   const N = S.nav;
-  const navLinks = `<a href="${esc(ttsHref)}">${esc(N.tts)}</a><a href="${esc(sttHref)}">${esc(N.transcribe)}</a><a href="${STUDIO_SITE}/audiobook">${esc(N.audiobooks)}</a><a href="/transcribe-pro">${esc(N.pro)}</a><a href="#pricing">${esc(N.pricing)}</a><a href="/guides">${esc(N.guides)}</a><a href="#developers">${esc(N.developers)}</a>`;
+  const navLinks = `<a href="${STUDIO_SITE}/studio" data-ev="nav_studio">${esc(N.studio)}</a><a href="${esc(ttsHref)}">${esc(N.tts)}</a><a href="${esc(sttHref)}">${esc(N.transcribe)}</a><a href="${STUDIO_SITE}/audiobook">${esc(N.audiobooks)}</a><a href="/transcribe-pro">${esc(N.pro)}</a><a href="#pricing">${esc(N.pricing)}</a><a href="/guides">${esc(N.guides)}</a><a href="#developers">${esc(N.developers)}</a>`;
   const proHref = cardReady ? esc(VOICE_PRO_URL) : "/transcribe-pro";
   const anncHref = `${VOICE_SITE}${native ? (lang === "de" ? native.stt : native.tts) : "/text-to-speech"}`;
   const consoleLang = native ? { first: "stt" as const, labels: S.console, language: native.whisper, languageNames: consoleLanguageNames(lang as OtherLang) } : {};
@@ -325,8 +344,8 @@ ${webApplicationScript({ name: brand, url: self, description, brand, offers: off
 <h1>${esc(S.hero.h1)} <span class="gt">${esc(S.hero.h1Accent)}</span></h1>
 <p class="lede">${esc(S.hero.lede)}</p>
 <div class="show" aria-label="${esc(S.show.label)}">
-<div class="show-cta"><button type="button" class="btn primary big" data-sample="${esc(VOICE_SITE)}/samples/bf_emma.mp3" data-ev="hear_now">${S.show.hearHtml}</button><a class="btn big" href="#make-own" data-ev="hero_try">${esc(S.show.makeOwn)}</a></div>
-<div class="vwall">${CONSOLE_VOICES.slice(0, 8).map((v, i) => `<button type="button" class="vcard" data-ev="sample_play" aria-pressed="false" data-voice-pick="${esc(v.id)}" data-voice-name="${esc(v.name)}" data-sample="${esc(VOICE_SITE)}/samples/${esc(v.id)}.mp3" aria-label="${esc(S.show.play(v.name, S.show.tag(v.accent, v.gender)))}"><span class="av" style="--h1:${[262, 190, 330, 25, 290, 160, 210, 45][i]};--h2:${[190, 262, 25, 330, 160, 290, 45, 210][i]}" aria-hidden="true"></span><span class="vn"><b>${esc(v.name)}</b><small>${esc(S.show.tag(v.accent, v.gender))}</small></span><span class="vw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>`).join("")}</div>
+<div class="show-cta"><button type="button" class="btn primary big" data-sample="${esc(VOICE_SITE)}/samples/af_sarah.mp3" data-ev="hear_now">${S.show.hearHtml}</button><a class="btn big" href="#make-own" data-ev="hero_try">${esc(S.show.makeOwn)}</a></div>
+<div class="vwall">${SHOWCASE_VOICES.map((v, i) => `<button type="button" class="vcard" data-ev="sample_play" aria-pressed="false" data-voice-pick="${esc(v.id)}" data-voice-name="${esc(v.name)}" data-sample="${esc(VOICE_SITE)}/samples/${esc(v.id)}.mp3" aria-label="${esc(S.show.play(v.name, S.show.tag(v.accent, v.gender)))}"><span class="av" style="--h1:${[262, 190, 330, 25, 290, 160, 210, 45][i]};--h2:${[190, 262, 25, 330, 160, 290, 45, 210][i]}" aria-hidden="true"></span><span class="vn"><b>${esc(v.name)}</b><small>${esc(S.show.tag(v.accent, v.gender))}</small></span><span class="vw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>`).join("")}</div>
 <p class="show-note" id="show-note" aria-live="polite">${esc(S.show.note)}</p>
 </div>
 <h2 class="own" id="make-own">${esc(S.show.own)}</h2>
@@ -353,13 +372,13 @@ ${S.trust(voices).map((t, i) => `<li>${icon(["check", "user", "lock", "download"
 <div class="ctas"><a class="btn primary" href="${proHref}">${esc(S.pro.cta(proPrice))}</a>${cardReady ? tryLink(voicePrices(), opts.creditsTrial ?? false, S.pro.trial, "btn") : `<a class="btn" href="/credits">${esc(S.pro.packs)}</a>`}</div>
 <p class="paywith">${S.pro.payWithHtml}</p></div>
 <ul>${S.pro.points.map(([b, s]) => `<li><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join("")}</ul>
-</div><div class="svwrap">${cardReady ? studioVoices({ textId: "hero-vc-text", voices: SPEECH_VOICES, planUrl: VOICE_STUDIO_PLAN.url, planPrice: `$${VOICE_STUDIO_PLAN.usdCents / 100}`, planCharacters: speechCharacters(VOICE_STUDIO_PLAN.credits), maxCharacters: SPEECH_INPUT_LIMIT, testCharacters: VOICE_TEST_SPEECH_CHARS, freeTry: false }) : ""}</div></div></section>
+</div><div class="svwrap">${cardReady ? studioVoices({ textId: "hero-vc-text", voices: SPEECH_VOICES, planUrl: CREATOR_PLAN.url, planPrice: `$${CREATOR_PLAN.usdCents / 100}`, planCharacters: speechCharacters(CREATOR_PLAN.credits), maxCharacters: SPEECH_INPUT_LIMIT, testCharacters: VOICE_TEST_SPEECH_CHARS, freeTry: false }) : ""}</div></div></section>
 
 <section class="sec center" id="pricing"><div class="wrap">
 <h2>${esc(S.pricing.h2)} <span class="gt">${esc(S.pricing.h2Accent)}</span></h2>
 <p class="sub">${esc(S.pricing.sub)}</p>
-${cardReady ? ladder : `<div class="freebox"><div><h3>${esc(S.pricing.freeName(brand))}</h3><div class="p">$0<small>${esc(S.pricing.forever)}</small></div><ul>${S.pricing.freeItems(voices).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div><a class="btn white" href="#try">${esc(S.pricing.freeGo)}</a></div>`}
-${cardReady ? voicePlans(S) : ""}
+${cardReady ? ladder : `<div class="freebox"><div><h3>${esc(S.pricing.freeName(brand))}</h3><div class="p">$0<small>${esc(S.pricing.forever)}</small></div><ul>${S.pricing.freeItems(voices, freeChars).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div><a class="btn white" href="#try">${esc(S.pricing.freeGo)}</a></div>`}
+${cardReady ? voicePlans(S, freeChars) : ""}
 ${cardReady && !native ? `<details class="cmpbox"><summary>${esc(S.pricing.compare)}</summary><div>${offerCompare(voicePrices(), CONSOLE_LANGUAGES.length)}</div></details>` : ""}
 </div></section>
 
@@ -405,7 +424,7 @@ ${S.dev.stepsHtml(Boolean(opts.trial)).map((x) => `<li>${x}</li>`).join("\n")}
 </div></div></section>
 
 <section class="final"><h2>${esc(S.final.h2)} <span class="gt">${esc(S.final.h2Accent)}</span></h2><p>${esc(S.final.sub)}</p><div class="ctas"><a class="btn primary" href="#try">${esc(S.final.go)}</a><a class="btn" href="/app">${esc(S.final.app)}</a></div></section>
-</main><div class="stickbar"><a class="btn primary" href="#try" data-ev="sticky_try">${esc(S.sticky.tryFree)}</a><a class="btn" href="${proHref}" data-ev="sticky_pro">${esc(S.sticky.pro(proPrice))}</a></div>${voiceConsoleScript(native?.voice)}${cardReady ? studioVoicesScript() : ""}${OPEN_FOLDED_TARGET}${showcaseScript(S.show.stopHtml, S.show.ready)}
+</main><div class="stickbar"><a class="btn primary" id="stick-main" href="#try" data-ev="sticky_try">${esc(S.sticky.tryFree)}</a><a class="btn" href="${proHref}" data-ev="sticky_pro">${esc(S.sticky.pro(proPrice))}</a></div>${voiceConsoleScript(cardReady ? VOICE_PRO_URL : "/credits", native?.voice, S.console)}${cardReady ? studioVoicesScript() : ""}${OPEN_FOLDED_TARGET}${showcaseScript(S.show.stopHtml, S.show.ready, S.show.hearHtml, `${esc(S.show.own)} &darr;`)}
 <footer><div class="wrap"><div class="cols">
 <div><div class="home" style="margin-bottom:10px">${LOGO.replace(/gc-logo/g, "gc-logo-f")}<strong style="color:var(--fg)">${esc(brand)}</strong></div><p>${esc(S.footer.blurb)}</p><p><a href="${esc(`${VOICE_SITE}${native ? native.tts : "/text-to-speech"}`)}">${esc(S.footer.tts)}</a> · <a href="${esc(`${VOICE_SITE}${native ? native.stt : "/transcribe"}`)}">${esc(S.footer.transcribe)}</a> · <a href="${STUDIO_SITE}/audiobook">${esc(S.footer.studio)}</a> · <a href="/app">${esc(S.footer.app)}</a>${S.footerExtraHtml ? ` · ${S.footerExtraHtml}` : ""}</p></div>
 ${SHELVES.map((s) => `<div><h3>${esc(S.apis(S.shelves[s.id]))}</h3><ul>${PRODUCTS.filter((p) => shelfOf(p) === s).map((p) => `<li><a href="/${esc(p.slug)}">${esc(p.name.replace(/ API( for .*)?$/, ""))}</a></li>`).join("")}</ul></div>`).join("")}

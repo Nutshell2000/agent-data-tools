@@ -107,10 +107,10 @@
     // day in total, and only on tools outside FREE_EXCLUDED_METERED (src/lib/capacity.ts): nothing that can spend
     // model money, browser rendering, paid search or resold data. So a free call costs requests only.
     // Without the exact value "on", every unpaid call receives the normal payment challenge.
-    "TRIALS_ENABLED": "on",
+    "TRIALS_ENABLED": "off",
     // The capped free PDF try for browsers (src/lib/pdf-try.ts): 2 pages a read, 3 a visitor, 150 a day in total.
     // The owner, 14 Nov 2026: "Yes, switch it on". Remove the line to make PDF reading paid only again.
-    "PDF_TRY": "on",
+    "PDF_TRY": "off",
     // Only a private endpoint here changes anything: public ones keep their measured order (src/lib/rpc.ts EDGE_RPCS).
     "BASE_RPC_URL": "https://mainnet.base.org",
     // /search: at most this many Brave Search API requests per UTC day (src/routes/search.ts). Brave bills $5 per 1,000

@@ -18,8 +18,8 @@ import { FR } from "./home-fr";
 type Tour = readonly [kicker: string, title: string, lineHtml: string, goHtml: string];
 type Pair = readonly [string, string];
 
-/** What the copy may print; all of it computed by the page. */
-export interface HomeFacts { brand: string; voices: number; apiVoices: number; proPrice: string; proHours: number; ninetyPlus: boolean }
+/** What the copy may print; all of it computed by the page. `freeChars` is already formatted in the page's locale. */
+export interface HomeFacts { brand: string; voices: number; apiVoices: number; proPrice: string; proHours: number; ninetyPlus: boolean; freeChars: string; freeMinutes: number }
 
 /** The pricing cards in another language (the English page uses lib/voice-pro.ts offerLadder). */
 export interface LadderStrings {
@@ -57,7 +57,7 @@ export interface HomeStrings {
   mocks: { voice: readonly [string, string, string]; redo: string; transcript: readonly [string, string, string]; subtitles: string; download: string;
     before: string; after: string; clean: string; chapters: readonly [string, string, string]; chapter: string; voiceTag: string; narrator: string; dialogue: readonly [string, string, string]; app: readonly [string, string, string, string] };
   fair: readonly Pair[];
-  nav: { tts: string; transcribe: string; audiobooks: string; pro: string; pricing: string; guides: string; developers: string };
+  nav: { studio: string; tts: string; transcribe: string; audiobooks: string; pro: string; pricing: string; guides: string; developers: string };
   menu: { label: string; app: string; docs: string; freeKey: string; apiKey: string };
   annc: { badge: string; long: string; short: string; linkHtml: string };
   getPro: (price: string) => string;
@@ -69,12 +69,13 @@ export interface HomeStrings {
   trust: (voices: number) => readonly [string, string, string, string, string];
   make: { h2: string; sub: string; free: string };
   pro: { kicker: string; h2: string; h2Accent: string; sub: (hours: number, price: string) => string; cta: (price: string) => string; trial: string; packs: string; centsHtml: (cents: number) => string; payWithHtml: string; points: readonly Pair[] };
-  pricing: { h2: string; h2Accent: string; sub: string; freeName: (brand: string) => string; forever: string; freeItems: (voices: number) => readonly string[]; freeGo: string; compare: string };
+  pricing: { h2: string; h2Accent: string; sub: string; freeName: (brand: string) => string; forever: string; freeItems: (voices: number, freeChars: string) => readonly string[]; freeGo: string; compare: string };
   fairHead: { h2: string; h2Accent: string; sub: string };
   how: { h2: string; sub: (brand: string) => string; steps: (voices: number) => readonly Pair[]; goHtml: string };
   faqTitle: string;
-  /** The studio-voice plans under the pricing cards. */
-  voicePlans: { h3: string; voiceText: (chars: string) => string; bundleName: string; bundleText: (chars: string) => string; voiceGo: (price: string) => string; bundleGo: (price: string) => string; smallHtml: string };
+  /** The plan ladder under the pricing cards: Free plus the four paid steps of credits.ts PLAN_LADDER. */
+  voicePlans: { h3: string; freeName: string; freeText: (chars: string, minutes: number) => string; freeGo: string; popular: string;
+    stepText: (chars: string, hours: string) => string; stepGo: (name: string, price: string) => string; smallHtml: string };
   /** How numbers are written ("100,000" / "100.000" / "100 000"). */
   numberLocale: string;
   dev: { kicker: string; h2: string; sub: (trial: boolean) => string; key: string; freeKey: string; docs: string; more: string; stepsHtml: (trial: boolean) => readonly [string, string, string]; examples: string;
@@ -113,7 +114,7 @@ export const EN: HomeStrings = {
     fallback: "Plans and packs", monthLabel: (p) => `${p} a month`, onceLabel: (p) => `${p} once`,
   },
   faq: (f, languages) => [
-    ["Is it really free?", `Yes. Making speech and transcripts on this page, on voice.glyphcall.com and in the ${f.brand} app is free, with no account and no daily limit. You only pay if you want a long recording transcribed on our servers with Transcribe Pro, or if you build ${f.brand} into your own app or website.`],
+    ["Is it really free?", `Yes. Making speech and transcripts on this page, on voice.glyphcall.com and in the ${f.brand} app is free every month with no account: ${f.freeChars} characters of speech and ${f.freeMinutes} minutes of transcription on each device. You only pay if you want a long recording transcribed on our servers with Transcribe Pro, or if you build ${f.brand} into your own app or website.`],
     ["Do I need to sign up?", `No. Type your text or drop your file and press the button. There is nothing to fill in.`],
     ["Are my files private?", `The free tools run on your own device, so your text and recordings are never uploaded. The first time you press Play, your browser downloads the voice once; after that it is ready on that device.`],
     ["Which languages does it understand?", `${languages} Subtitles come as files for YouTube and most video apps (.srt) or for websites (.vtt).`],
@@ -148,14 +149,14 @@ export const EN: HomeStrings = {
     ["Packs never expire", "A one-off pack keeps its balance until you use it. No subscription needed."],
     ["Cancel in one click", "Stop a plan any time from the plan portal with the e-mail you paid with. Hours you don't use carry over."],
   ],
-  nav: { tts: "Text to speech", transcribe: "Transcribe", audiobooks: "Audiobooks", pro: "Pro", pricing: "Pricing", guides: "Guides", developers: "Developers" },
+  nav: { studio: "Studio", tts: "Text to speech", transcribe: "Transcribe", audiobooks: "Audiobooks", pro: "Pro", pricing: "Pricing", guides: "Guides", developers: "Developers" },
   menu: { label: "Menu", app: "Get the app", docs: "Docs", freeKey: "Get a free key", apiKey: "Get an API key" },
   annc: { badge: "New", long: "The free voice tool now also speaks Spanish, French, Italian, Portuguese and Hindi. ", short: "Five more languages in the free voice tool. ", linkHtml: "Try a voice &rarr;" },
   getPro: (p) => `Get Pro: ${p}`,
   tryFree: "Try it free",
   show: {
     label: "Hear our voices", hearHtml: "&#9654;&nbsp; Hear it now", stopHtml: "&#9632;&nbsp; Stop", makeOwn: "Make your own, free",
-    tag: (accent, gender) => `${accent} ${gender}`, play: (name, tag) => `Play ${name}, ${tag}`,
+    tag: (accent, gender) => `${accent === "British" ? "UK" : accent === "American" ? "US" : accent} ${gender === "female" ? "woman" : gender === "male" ? "man" : gender}`, play: (name, tag) => `Play ${name}, ${tag}`,
     note: "Tap a voice to hear it. Every voice here is free.", ready: "{name} is ready below. Type your words and press Play.", own: "Make your own",
   },
   hero: {
@@ -178,15 +179,15 @@ export const EN: HomeStrings = {
   },
   pricing: {
     h2: "Free stays free.", h2Accent: "Pro does the heavy lifting.", sub: "Everything you make on this page and in the app is free, on your own device. Pay only when you want the work done for you.",
-    freeName: (b) => `${b} Free`, forever: " forever", freeItems: (v) => ["Text to speech", "Transcripts and subtitles", `All ${v} browser voices`, "Every download", "No account, no limits"], freeGo: "Start for free", compare: "Compare Free and Transcribe Pro",
+    freeName: (b) => `${b} Free`, forever: " forever", freeItems: (v, chars) => ["Text to speech", "Transcripts and subtitles", `All ${v} browser voices`, "Every download", `${chars} characters free every month`, "No account needed"], freeGo: "Start for free", compare: "Compare Free and Transcribe Pro",
   },
   fairHead: { h2: "Fair by design.", h2Accent: "No surprises on your bill.", sub: "The things people dislike about voice tools, answered as promises we keep." },
   how: { h2: "As easy as 1, 2, 3", sub: (b) => `No learning curve. If you can type, you can use ${b}.`, steps: (v) => [["Type or drop", "Write some text, or drop in a recording."], ["Pick a voice", `Choose from ${v} voices and set the speed.`], ["Press Play", "Listen, then download it. Done."]], goHtml: "Start now, it&rsquo;s free" },
   faqTitle: "Questions",
   voicePlans: {
-    h3: "Want studio voices too?", voiceText: (c) => `50 studio voices made on our servers: about ${c} characters a month, on any device.`,
-    bundleName: "Voice and Transcribe Pro", bundleText: (c) => `One balance for both: about ${c} characters of studio voices, or transcription, or any mix.`,
-    voiceGo: (p) => `Get Voice Pro: ${p} a month`, bundleGo: (p) => `Get both: ${p} a month`, smallHtml: "Pay by card, Apple Pay, Google Pay or Link. Hours and characters you don't use carry over. Cancel any time.",
+    h3: "Plans for every size", freeName: "Free", freeText: (chars, minutes) => `${chars} characters of speech and ${minutes} minutes of transcription every month, in your browser. No account.`, freeGo: "Start free",
+    popular: "Most popular", stepText: (chars, hours) => `About ${chars} characters of studio voices, or about ${hours} hours of transcription, or any mix.`,
+    stepGo: (name, price) => `Start ${name}: ${price} a month`, smallHtml: "One balance for voices and transcription. Pay by card, Apple Pay, Google Pay or Link. Pro turns on as soon as you pay. Cancel any time.",
   },
   numberLocale: "en-US",
   dev: {

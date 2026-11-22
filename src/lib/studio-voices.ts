@@ -48,15 +48,46 @@ export function studioVoices(o: StudioVoicesOptions): string {
 <div class="sv-row"><label class="sr" for="sv-voice" style="position:absolute;left:-9999px">Studio voice</label><select id="sv-voice">${group("English", "en", o.voices.en)}${group("Spanish", "es", o.voices.es)}</select>
 <button type="button" class="go" id="sv-play" data-ev="studio_play">&#9654; Play with a studio voice</button></div>
 <audio id="sv-audio" controls hidden></audio>
-<p class="msg" id="sv-msg" role="status" aria-live="polite">Studio voices need a paid key. <a href="${esc(o.planUrl)}">Get Voice Pro for ${esc(o.planPrice)}</a>: ${esc(o.planPrice)} a month for ${o.planCharacters.toLocaleString("en-US")} characters${perPage(o.planPrice, o.planCharacters)}.</p>
+<p class="msg" id="sv-msg" role="status" aria-live="polite">Studio voices need a paid key. <a href="${esc(o.planUrl)}">Get Creator for ${esc(o.planPrice)}</a>: ${esc(o.planPrice)} a month for ${o.planCharacters.toLocaleString("en-US")} characters${perPage(o.planPrice, o.planCharacters)}.</p>
 <details class="key"><summary>I have a key</summary><div class="sv-row"><label class="sr" for="sv-key" style="position:absolute;left:-9999px">Your key</label><input id="sv-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key (it starts with adt_)"><button type="button" id="sv-save">Use this key</button><button type="button" id="sv-forget" hidden>Forget the key</button></div><details class="lost"><summary>Lost your key?</summary><p>Reopen the page you saw right after paying: the same address shows the same key again. Saved it with Download key? It is in that file. Still stuck? Write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> with the e-mail you paid with, and we will send you the way back to it.</p></details></details>
 <noscript><p>Studio voices need JavaScript. <a href="${esc(o.planUrl)}">Get a Pro key</a> or use the <a href="/text-to-speech-api">speech API</a>.</p></noscript>
 </div>`;
 }
 
+/**
+ * The exact shape of a paid key (lib/credits.ts newCreditKey/isCreditKey: "adt_" and 32 to 64 URL-safe base64
+ * characters). A code handed over in the URL fragment is accepted only when it matches this.
+ */
+export const STUDIO_KEY_PATTERN = "^adt_[A-Za-z0-9_-]{32,64}$";
+
+/**
+ * Reads a "Welcome to Pro" hand-off from a URL fragment ("#k=<key>&go=studio-voices"). Returns `handOff` true when the
+ * fragment is a hand-off at all (it must then be cleared, whatever its value), and `key` only when the value has the key's
+ * exact shape; anything else (too long, other characters, markup) gives no key. The page script runs the same steps.
+ */
+export function studioKeyFromHash(hash: string): { handOff: boolean; key: string | null; go: string | null } {
+  const h = String(hash || "").replace(/^#/, "");
+  if (!h || h.length > 400) return { handOff: h.length > 400 && /(^|&)(k|go)=/.test(h), key: null, go: null };
+  let k: string | null = null, go: string | null = null, handOff = false;
+  for (const part of h.split("&")) {
+    const i = part.indexOf("=");
+    if (i < 0) continue;
+    const name = part.slice(0, i), value = part.slice(i + 1);
+    if (name === "k") { handOff = true; k = value; }
+    else if (name === "go") { handOff = true; go = value; }
+  }
+  return { handOff, key: k !== null && new RegExp(STUDIO_KEY_PATTERN).test(k) ? k : null, go: go === "studio-voices" ? go : null };
+}
+
 /** The block's behaviour. Kept apart from the console's script: it only reads the console's text box. */
 export function studioVoicesScript(): string {
+  // The hand-off from the welcome page: steps of studioKeyFromHash, then the key is saved like "Use this key" saves it,
+  // the box is scrolled into view and the fragment removed. The key is never written into the page or the console.
+  const handOff = `function hand(){var h=String(location.hash||"").replace(/^#/,""),k=null,g=null,on=false;if(!h)return;var ps=h.length>400?[]:h.split("&");if(h.length>400&&/(^|&)(k|go)=/.test(h))on=true;for(var i=0;i<ps.length;i++){var j=ps[i].indexOf("=");if(j<0)continue;var nm=ps[i].slice(0,j),v=ps[i].slice(j+1);if(nm==="k"){on=true;k=v}else if(nm==="go"){on=true;g=v}}if(!on)return;
+try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+if(k===null||!new RegExp(${JSON.stringify(STUDIO_KEY_PATTERN)}).test(k))return;store.set(k);shown();say("Pro is on for this phone or computer. Pick a studio voice and press Play.");try{b.scrollIntoView({block:"start"})}catch(e){}}`;
   return `<script data-gc-studio>(function(){var b=document.getElementById("sv");if(!b)return;
+
 var $=function(i){return document.getElementById(i)},msg=$("sv-msg"),play=$("sv-play"),audio=$("sv-audio"),voice=$("sv-voice"),keyIn=$("sv-key"),save=$("sv-save"),forget=$("sv-forget");
 var MAX=Number(b.dataset.max)||2000,K="gc-studio-key",url=null;
 var store={get:function(){try{return localStorage.getItem(K)||""}catch(e){return ""}},set:function(v){try{if(v)localStorage.setItem(K,v);else localStorage.removeItem(K)}catch(e){}}};
@@ -74,5 +105,6 @@ return r.json().catch(function(){return {}}).then(function(j){var e=j&&j.error;v
 play.addEventListener("click",function(){var k=store.get();if(!k){say("Studio voices need a paid key. Paste yours under \\u201cI have a key\\u201d.",true);return}speak(k)});
 save.addEventListener("click",function(){var k=keyIn.value.trim();if(!/^adt_[A-Za-z0-9_-]{20,80}$/.test(k)){say("That does not look like a key. It starts with adt_.",true);return}store.set(k);keyIn.value="";shown();say("Key saved on this device. Press Play with a studio voice.")});
 forget.addEventListener("click",function(){store.set("");keyIn.placeholder="Paste your key (it starts with adt_)";shown();say("The key was removed from this device.")});
-shown()})();</script>`;
+${handOff}
+shown();hand()})();</script>`;
 }

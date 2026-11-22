@@ -2,9 +2,11 @@
 // (lib/credits.ts VOICE_PRO_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS), so billing, renewals and cancelling are the plan's. This file holds what is voice-specific: the landing page
 // at /transcribe-pro and the "how to use your key for transcription" part of /credits/claim when the checkout came from Voice Pro.
 // Hours are always computed from the live price of /transcribe/long, never written by hand.
-import { PLAN_PORTAL_URL, VOICE_BUNDLE_PLAN, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, VOICE_TOOLS_URL, WEB_PLANS, speechCharacters } from "./credits";
+import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_BUNDLE_PLAN, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, VOICE_TOOLS_URL, WEB_PLANS, speechCharacters } from "./credits";
 import { LOGO, OFFER_CSS, STYLE } from "./site-style";
 import { CONSOLE_LANGUAGES, CONSOLE_VOICES, STUDIO_SITE, VOICE_SITE } from "./voice-console";
+import qrcode from "qrcode-generator";
+import { SUPPORT_EMAIL } from "../endpoints";
 
 export const VOICE_PRO_PATH = "/transcribe-pro";
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -45,6 +47,9 @@ export function voiceKeyJson(origin: string, key: string, prices: VoicePrices, c
 export function voicePlanName(usdCents: number): string {
   if (usdCents === VOICE_STUDIO_PLAN.usdCents) return "Voice Pro";
   if (usdCents === VOICE_BUNDLE_PLAN.usdCents) return "Voice and Transcribe Pro";
+  // The ladder (21 Nov 2026): one balance for every tool.
+  const step = PLAN_LADDER.find((p) => p.id !== "starter" && p.usdCents === usdCents);
+  if (step) return step.name;
   return "Transcribe Pro";
 }
 
@@ -67,6 +72,189 @@ export function voiceKeyHtml(origin: string, key: string, prices: VoicePrices, c
 <li><b>From code:</b> <pre>curl -H "Authorization: Bearer ${esc(key)}" "${esc(origin)}/transcribe/long?url=https://example.com/episode.mp3&amp;subtitles=srt"</pre></li>
 <li><b>With the OpenAI SDK:</b> set the base URL to <code>${esc(origin)}/v1</code> and the API key to your key; <code>audio.transcriptions.create</code> works as before.</li></ol>
 <details class="lostkey"><summary>Lost your key?</summary><p>Open the page you came back to after paying (it shows the same key every time), or the key file you downloaded. Still stuck? E-mail support with the e-mail you paid with.</p></details>`;
+}
+
+// ---------- "Welcome to Pro": the page a voice plan buyer lands on after paying (21 Nov 2026) ----------
+// One page for the $3, $5 and $7 plans and the $1 pack, rendered from the same data the claim JSON carries
+// ({plan, hoursLeft, charsLeft, renewsOn, oneOff}). It celebrates, says what the buyer can do now, and folds the code
+// away under "Use Pro on another phone or computer". No credits, no "key", no "Details:" outside that fold. The code
+// travels to the voice and studio pages only in a URL fragment (#k=), which browsers never send to a server.
+
+export type WelcomePlan = "transcribe" | "voice" | "bundle" | "developer" | "pack";
+export interface WelcomeData { plan: WelcomePlan; hoursLeft: number; charsLeft: number; renewsOn: string | null; oneOff: boolean }
+
+/** Which plan a checkout bought. `monthly` is a subscription; `forVoice` is a checkout that returned with for=voice. */
+export function welcomePlan(usdCents: number, credits: number, monthly: boolean, forVoice: boolean): WelcomePlan {
+  if (!monthly) return "pack";
+  if (usdCents === VOICE_STUDIO_PLAN.usdCents && credits === VOICE_STUDIO_PLAN.credits) return "voice";
+  if (usdCents === VOICE_BUNDLE_PLAN.usdCents && credits === VOICE_BUNDLE_PLAN.credits) return "bundle";
+  // Creator, Pro and Scale share one balance for voices and transcription, like the bundle.
+  if (PLAN_LADDER.some((p) => p.id !== "starter" && p.usdCents === usdCents && p.credits === credits)) return "bundle";
+  return forVoice ? "transcribe" : "developer";
+}
+
+/** The claim JSON's welcome fields: hours and characters computed from the key's balance and the live prices. */
+export function welcomeData(plan: WelcomePlan, balanceCredits: number, prices: VoicePrices, renewsOn?: string | null): WelcomeData {
+  const credits = Math.max(0, Math.floor(balanceCredits));
+  return { plan, hoursLeft: voiceProHours(prices.long, credits), charsLeft: speechCharacters(credits), renewsOn: plan === "pack" ? null : renewsOn ?? null, oneOff: plan === "pack" };
+}
+
+/** Pages of text a number of studio voice characters reads (a page is about 1,800 characters). */
+export const welcomePages = (chars: number) => Math.floor(chars / 1800);
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "renews on 21 December" when the date is known, otherwise "renews every month". */
+export function renewsText(renewsOn: string | null): string {
+  const m = renewsOn ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(renewsOn) : null;
+  return m && Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `renews on ${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}` : "renews every month";
+}
+
+/** The page H1 for each plan, from the spec. */
+export function welcomeHeading(plan: WelcomePlan, topUp = false): string {
+  if (topUp) return "More Pro time added";
+  if (plan === "voice") return "Welcome to Voice Pro";
+  if (plan === "bundle") return "Welcome to Voice and Transcribe Pro";
+  if (plan === "pack") return "Welcome to Pro";
+  return "Welcome to Transcribe Pro";
+}
+
+const ICON: Record<string, string> = {
+  transcribe: `<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>`,
+  subtitles: `<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h10"/>`,
+  summary: `<path d="M10 6h10M10 12h10M10 18h10M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11"/>`,
+  phone: `<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>`,
+  studio: `<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>`,
+  audiobook: `<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>`,
+  podcast: `<circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/>`,
+};
+const icon = (name: string) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="url(#gcw-g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[name] ?? ""}</svg>`;
+
+interface Card { name: string; title: string; line: string; button: string; href?: string }
+
+/** The CSS of the welcome page: phone first, cards in a 2×2 grid from 340 px, no animation with reduced motion. */
+const WELCOME_CSS = `:root{--bg:#ffffff;--fg:#16161d;--muted:#55555f;--line:#e4e2dc;--card:#ffffff;--soft:#f6f5f2;--grad:linear-gradient(135deg,#0f766e 0%,#2563eb 55%,#7c3aed 100%);--link:#1d4ed8}
+@media (prefers-color-scheme:dark){:root{--bg:#121216;--fg:#f1f1f4;--muted:#b4b4bf;--line:#2c2c35;--card:#1a1a20;--soft:#202028;--link:#93c5fd}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+a{color:var(--link)}.gcw{max-width:760px;margin:0 auto;padding:20px 16px 32px}
+.hero{text-align:center;padding:12px 0 18px}.orb{position:relative;width:96px;height:96px;margin:0 auto 14px;border-radius:50%;background:var(--grad);overflow:hidden;box-shadow:0 10px 30px rgba(37,99,235,.25)}
+.orb svg{position:absolute;inset:0;margin:auto;width:46px;height:46px}.orb::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:gcw-shine 1s ease-out .2s 1 both}
+@keyframes gcw-shine{from{left:-60%}to{left:130%}}@media (prefers-reduced-motion:reduce){.orb::after{animation:none;display:none}}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;outline:none}.hero p{margin:2px 0;font-size:17px}.hero .l1{font-weight:650}.hero .l2{color:var(--muted)}
+h2{font-size:18px;margin:0 0 10px}section{margin:0 0 22px}
+.meter{border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--soft)}.meter p{margin:6px 0 0;font-size:15px}.meter .lbl{margin:8px 0 4px;font-size:15px;font-weight:600}
+.bar{height:12px;border-radius:999px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;border-radius:999px;background:var(--grad)}
+.cards{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:340px){.cards{grid-template-columns:1fr 1fr;gap:12px}}
+.card{display:flex;flex-direction:column;min-height:150px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:15px;min-width:0}
+.card h3{font-size:16px;line-height:1.25;margin:8px 0 4px}.card p{margin:0 0 10px;color:var(--muted);flex:1}.ic{width:30px;height:30px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;border:0;border-radius:999px;background:var(--grad);color:#ffffff;font:inherit;font-weight:650;text-align:center;text-decoration:none;cursor:pointer;width:100%}
+.more{font-size:15px;margin:12px 0 0}.linkish{font:inherit;color:var(--link);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+details.device{border:1px solid var(--line);border-radius:16px;padding:0 16px;margin:0 0 22px}details.device summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:15px;font-weight:600}
+details.device[open]{padding-bottom:14px}.opt{margin:12px 0}.opt .btn{width:auto;min-width:220px;max-width:100%}.help{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.qr{margin:10px 0 0;padding:12px;background:#ffffff;border-radius:12px;width:220px;max-width:100%}.qr svg{display:block;width:100%;height:auto}
+.code{font-size:14px;color:var(--muted);overflow-wrap:anywhere}.code code{background:var(--soft);padding:2px 6px;border-radius:6px}.lost{font-size:14px;color:var(--muted)}
+.welcome-footer{font-size:15px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}.welcome-footer a{display:inline-flex;min-height:44px;align-items:center}`;
+
+/** The hand-off link the sign-in file and the QR code open: the code only in the fragment. */
+export function welcomeHandOff(origin: string, plan: WelcomePlan, key: string): string {
+  const k = encodeURIComponent(key);
+  return plan === "voice" ? `${origin}/#k=${k}&go=studio-voices` : `${VOICE_SITE}/transcribe#k=${k}`;
+}
+
+/** A QR code of `text` as inline SVG, made here (qrcode-generator, MIT): nothing is sent to a QR service. */
+function qrSvg(text: string): string {
+  const qr = qrcode(0, "M");
+  qr.addData(text, "Byte");
+  qr.make();
+  return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
+
+export interface WelcomeOptions {
+  origin: string;
+  /** The buyer's code; absent on a top-up, where the device already has it and nothing is shown. */
+  key?: string;
+  data: WelcomeData;
+  /** Credits one month of the plan (or the pack) gives: the meter's full mark. */
+  planCredits: number;
+  prices: VoicePrices;
+  topUp?: boolean;
+  /** The pattern a code must match before the page stores it for the studio voices on this site. */
+  keyPattern?: string;
+}
+
+/** The whole "Welcome to Pro" page for a voice plan or the $1 pack. */
+export function welcomeProPage(o: WelcomeOptions): string {
+  const { data, key, origin, topUp } = o;
+  const plan = data.plan;
+  const voiceHref = key ? `${VOICE_SITE}/transcribe#k=${encodeURIComponent(key)}` : VOICE_TOOLS_URL;
+  const studioHref = key ? `${origin}/#k=${encodeURIComponent(key)}&go=studio-voices` : `${origin}/#sv`;
+  const C: Record<string, Card> = {
+    transcribe: { name: "transcribe", title: "Transcribe a long recording", line: "Interviews, lectures and meetings. Up to an hour each, and we split longer ones for you.", button: "Choose a recording", href: voiceHref },
+    subtitles: { name: "subtitles", title: "Get subtitles for a video", line: "Drop a video and get subtitles for YouTube and other video apps.", button: "Choose a video", href: voiceHref },
+    summary: { name: "summary", title: "Summary and action items", line: "Get a short summary and a to-do list from any recording.", button: "Make a summary", href: voiceHref },
+    phone: { name: "phone", title: "Use it on your phone", line: "Scan this with your phone's camera to turn Pro on there too.", button: "Show the code to scan" },
+    studio: { name: "studio", title: "Try the 50 studio voices", line: "Clear voices for videos, ads and lessons, in English and Spanish.", button: "Pick a studio voice", href: studioHref },
+    audiobook: { name: "audiobook", title: "Make an audiobook", line: "Turn a book or a long document into audio, chapter by chapter.", button: "Open the audiobook maker", href: `${STUDIO_SITE}/audiobook` },
+    podcast: { name: "podcast", title: "Make a podcast", line: "Write who says what, and each person gets a voice.", button: "Open the podcast maker", href: `${STUDIO_SITE}/dialogue` },
+  };
+  const phone = key ? ["phone"] : [];
+  const order = plan === "voice" ? ["studio", "audiobook", "podcast", ...phone]
+    : plan === "bundle" ? ["transcribe", "subtitles", "studio", "audiobook"]
+    : ["transcribe", "subtitles", "summary", ...phone];
+  const card = (c: Card) => `<div class="card">${icon(c.name)}<h3>${esc(c.title)}</h3><p>${esc(c.line)}</p>${c.href
+    ? `<a class="btn" href="${esc(c.href)}" data-ev="welcome_card_${c.name}">${esc(c.button)}</a>`
+    : `<button type="button" class="btn" data-gcw-phone data-ev="welcome_card_${c.name}">${esc(c.button)}</button>`}</div>`;
+  const more = plan === "bundle" ? `<p class="more">More: <a href="${esc(C.summary.href!)}" data-ev="welcome_card_summary">Summary and action items</a> · <a href="${esc(C.podcast.href!)}" data-ev="welcome_card_podcast">Make a podcast</a>${key ? ` · <button type="button" class="linkish" data-gcw-phone data-ev="welcome_card_phone">Use it on your phone</button>` : ""}</p>` : "";
+
+  // The meter: hours for transcription, pages for studio voices, both for the bundle. Full mark = one month of the plan.
+  const fullHours = Math.max(1, voiceProHours(o.prices.long, o.planCredits));
+  const fullPages = Math.max(1, welcomePages(speechCharacters(o.planCredits)));
+  const pages = welcomePages(data.charsLeft);
+  const bar = (left: number, full: number, label: string) => { const pct = Math.max(0, Math.min(100, Math.round(left / full * 100))); return `<div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(label)}"><span style="width:${pct}%"></span></div>`; };
+  const renews = renewsText(data.renewsOn);
+  let meter: string;
+  if (plan === "pack") meter = `<h2>Your Pro time</h2>${bar(data.hoursLeft, fullHours, "Pro time left")}<p>About ${data.hoursLeft} hours left · yours to keep</p>`;
+  else if (plan === "voice") meter = `<h2>Your studio voice time</h2>${bar(pages, fullPages, "Studio voice time left")}<p>About ${pages} pages of text this month · ${renews}</p>`;
+  else if (plan === "bundle") meter = `<h2>Your Pro time</h2><p class="lbl">Recordings to text: about ${data.hoursLeft} hours</p>${bar(data.hoursLeft, fullHours, "Recordings to text left")}<p class="lbl">Studio voices: about ${pages} pages</p>${bar(pages, fullPages, "Studio voices left")}<p>One balance pays for both · ${renews}</p>`;
+  else meter = `<h2>Your Pro time</h2>${bar(data.hoursLeft, fullHours, "Pro time left")}<p>About ${data.hoursLeft} hours this month · ${renews}</p>`;
+
+  const h1 = welcomeHeading(plan, topUp);
+  const line2 = topUp ? "" : plan === "voice" ? "The 50 studio voices are on for this phone or computer."
+    : plan === "bundle" ? "Both are on for this phone or computer."
+    : plan === "pack" ? `You have about ${data.hoursLeft} hours of recordings to turn into text. They never run out.`
+    : "Pro is on for this phone or computer.";
+
+  const link = key ? welcomeHandOff(origin, plan, key) : "";
+  const fold = key ? `<details class="device" id="gcw-device"><summary>Use Pro on another phone or computer</summary>
+<p>Pro is saved on this device. To use it somewhere else, pick one:</p>
+<div class="opt"><button type="button" class="btn" id="gc-save" data-ev="welcome_device_file" data-link="${esc(link)}">Download a sign-in file</button><p class="help">Open the file on your other device and Pro turns on.</p></div>
+<div class="opt"><button type="button" class="btn" id="gc-copy" data-ev="welcome_device_copy">Copy my Pro code</button><p class="help" id="gc-copied" aria-live="polite">Paste it on the other device under "Already have a Pro code?".</p></div>
+<div class="opt"><button type="button" class="btn" id="gc-qr-show" data-ev="welcome_device_qr">Show the code to scan</button><p class="help">Point your phone's camera at it.</p><div class="qr" id="gc-qr" hidden>${qrSvg(link)}</div></div>
+<p class="code">Your Pro code: <code id="gc-key">${esc(key)}</code></p>
+<p class="lost">Lost this page? Open it again from your browser history, or e-mail <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> with the e-mail you paid with.</p>
+</details>` : "";
+  const footer = data.oneOff
+    ? `<footer class="welcome-footer">Questions? <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></footer>`
+    : `<footer class="welcome-footer"><a href="${esc(PLAN_PORTAL_URL)}" data-ev="welcome_manage">Manage or cancel any time</a> · Questions?&nbsp;<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></footer>`;
+  const pattern = o.keyPattern ?? "^adt_[A-Za-z0-9_-]{32,64}$";
+  // The welcome_shown event is sent the way the page beacon sends its events (GET /e with the path only, never the
+  // query, which holds the checkout session). The copy, file and QR buttons read the code from the fold.
+  const script = `<script data-gc-key>(function(){var d=document,n=navigator;try{var h=d.getElementById("gcw-h");if(h)h.focus({preventScroll:true})}catch(e){}
+try{var u="/e?ev=welcome_shown&p="+encodeURIComponent(location.pathname);if(n.sendBeacon)n.sendBeacon(u);else(new Image).src=u}catch(e){}
+var ke=d.getElementById("gc-key"),k=ke?ke.textContent:"",f=d.getElementById("gcw-device");if(!k)return;
+try{if(new RegExp(${JSON.stringify(pattern)}).test(k))localStorage.setItem("gc-studio-key",k)}catch(e){}
+var qr=d.getElementById("gc-qr");function showQr(){if(f)f.open=true;if(qr){qr.hidden=false;if(qr.scrollIntoView)qr.scrollIntoView({block:"center"})}}
+var c=d.getElementById("gc-copy");if(c)c.onclick=function(){if(n.clipboard)n.clipboard.writeText(k).then(function(){var m=d.getElementById("gc-copied");if(m)m.textContent="Copied. Keep it private, like a password."})};
+var s=d.getElementById("gc-save");if(s)s.onclick=function(){var l=s.getAttribute("data-link")||"",e=l.replace(/[&<>"']/g,function(x){return"&#"+x.charCodeAt(0)+";"}),j=JSON.stringify(l).replace(/</g,"\\\\u003c"),t="Glyphcall Pro sign-in. Open this file in your web browser. Keep it private, like a password.",sc="scr"+"ipt",html="<!doctype html>\\n<!"+"-- "+t+" --"+">\\n<html lang='en'><head><meta charset='utf-8'><title>Glyphcall Pro sign-in</title><meta http-equiv='refresh' content='0;url="+e+"'></head><body><p>"+t+"</p><p><a href='"+e+"'>Turn Pro on</a></p><"+sc+">location.replace("+j+")</"+sc+"></body></html>\\n";var a=d.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download="glyphcall-pro-sign-in.html";d.body.appendChild(a);a.click();a.remove()};
+var q=d.getElementById("gc-qr-show");if(q)q.onclick=showQr;var p=d.querySelectorAll("[data-gcw-phone]");for(var i=0;i<p.length;i++)p[i].onclick=showQr})()</script>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(h1)}</title><meta name="robots" content="noindex"><meta name="description" content="${esc(h1)}"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>${WELCOME_CSS}</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="gcw-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset=".55" stop-color="#2563eb"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs></svg>
+<main class="gcw">
+<section class="hero" role="status"><div class="orb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+<h1 id="gcw-h" tabindex="-1">${esc(h1)}</h1><p class="l1">You're all set.</p>${line2 ? `<p class="l2">${esc(line2)}</p>` : ""}</section>
+<section class="meter" aria-label="${plan === "voice" ? "Your studio voice time" : "Your Pro time"}">${meter}</section>
+<section><h2>What you can do now</h2><div class="cards">${order.map((n) => card(C[n])).join("")}</div>${more}</section>
+${fold}${footer}
+</main>${script}</body></html>`;
 }
 
 /** Hours of audio that `credits` buy through /transcribe/long. */

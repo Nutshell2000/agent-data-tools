@@ -117,12 +117,34 @@ export const VOICE_BUNDLE_PLAN: CreditPlan = { usdCents: 700, credits: 7_000, ur
 // The five payment links on sale were created on 21 Nov 2026 (four rows: Transcribe Pro shares the entry plan's).
 // A $5 subscription (4,000 credits) and the $5 pack (5,000 credits, paid once) cannot be confused: the checkout's mode
 // picks the table, and the credits must match the amount within it.
+/**
+ * The plan ladder (21 Nov 2026, the owner: "aye switch"; "we want to be just like a budget elevenlabs"): one monthly
+ * credit balance shared by every tool. Studio speech costs SPEECH_CREDITS_PER_100 credits per 100 characters and a
+ * recording hour of /transcribe/long its price in credits, so characters and hours are two ways of spending the same
+ * balance ("or", never "and"). Payment links created 21 Nov 2026 with adt_credits metadata equal to `credits`; they
+ * return to /credits/claim?for=voice. Worst case (all credits on studio speech at $0.030 per 1,000 characters) stays
+ * under the price after card fees on every tier. Starter is the Transcribe Pro link and the entry plan's row.
+ */
+export const CREATOR_PLAN: CreditPlan = { usdCents: 900, credits: 4_000, url: "https://buy.stripe.com/aFabJ1g0O4Hl8tIgrrbII0k", kind: "voice" };
+export const PRO_PLAN: CreditPlan = { usdCents: 3_900, credits: 20_000, url: "https://buy.stripe.com/8x28wPcOCb5J25k5MNbII0l", kind: "voice" };
+export const SCALE_PLAN: CreditPlan = { usdCents: 12_900, credits: 80_000, url: "https://buy.stripe.com/3cIcN5aGu5Lph0e4IJbII0m", kind: "voice" };
+export interface LadderStep { id: "starter" | "creator" | "pro" | "scale"; name: string; usdCents: number; credits: number; url: string }
+/** The steps people choose between, cheapest first. Pages print characters with speechCharacters(credits) and hours with voiceProHours. */
+export const PLAN_LADDER: readonly LadderStep[] = [
+  { id: "starter", name: "Starter", usdCents: 300, credits: 3_000, url: "https://buy.stripe.com/5kQ8wP7uiflZcJYejjbII0h" },
+  { id: "creator", name: "Creator", ...CREATOR_PLAN },
+  { id: "pro", name: "Pro", ...PRO_PLAN },
+  { id: "scale", name: "Scale", ...SCALE_PLAN },
+];
 export const CREDIT_PLANS: readonly CreditPlan[] = [
   // The entry plan. First, so every "from $X a month" line quotes it.
   { usdCents: 300, credits: 3_000, url: "https://buy.stripe.com/28E28r4i6ddR5hwfnnbII0i", kind: "developer" },
   { usdCents: 1_900, credits: 19_000, url: "https://buy.stripe.com/eVq00j5ma0r511ggrrbII0j", kind: "developer" },
   VOICE_STUDIO_PLAN,
   VOICE_BUNDLE_PLAN,
+  CREATOR_PLAN,
+  PRO_PLAN,
+  SCALE_PLAN,
   // On sale until 21 Nov 2026 ($3 from 19 Nov, $9 and $19 from 11 Nov). Kept so a checkout through an old link still
   // verifies and is granted what it paid for.
   { usdCents: 300, credits: 15_000, url: "", kind: "retired" },
@@ -424,6 +446,23 @@ export class CheckoutError extends Error {
   constructor(public status: 400 | 402 | 404 | 502 | 503, message: string) { super(message); }
 }
 
+/**
+ * The end of a subscription's current period as an ISO date (YYYY-MM-DD), or undefined. Newer Stripe API versions keep
+ * current_period_end on the subscription's items, older ones on the subscription itself; both are read. Never throws.
+ */
+async function subscriptionPeriodEnd(read: (url: string) => Promise<Response>, subscriptionId: string): Promise<string | undefined> {
+  try {
+    const res = await read(`https://api.stripe.com/v1/subscriptions/${subscriptionId}`);
+    if (!res.ok) { await res.body?.cancel().catch(() => {}); return undefined; }
+    const sub = await res.json() as { current_period_end?: unknown; items?: { data?: { current_period_end?: unknown }[] } };
+    const end = typeof sub.current_period_end === "number" ? sub.current_period_end : sub.items?.data?.[0]?.current_period_end;
+    if (typeof end !== "number" || !Number.isFinite(end) || end <= 0) return undefined;
+    return new Date(end * 1000).toISOString().slice(0, 10);
+  } catch {
+    return undefined;
+  }
+}
+
 export async function verifyCheckout(stripeKey: string | undefined, sessionId: string, fetchImpl: typeof fetch = fetch) {
   if (!stripeKey) throw new CheckoutError(503, "card payments are being set up; your payment is safe and this link will work once they are. Keep this page's address.");
   if (!/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(sessionId)) throw new CheckoutError(400, "session_id is not a Stripe Checkout Session id");
@@ -461,7 +500,9 @@ export async function verifyCheckout(stripeKey: string | undefined, sessionId: s
     // The monthly plan: the checkout paid the subscription's first invoice. Renewals are read later (paidPlanInvoices).
     const plan = priced(CREDIT_PLANS);
     if (usdTotal === undefined || !plan || !isSubscriptionId(s.subscription) || !isInvoiceId(s.invoice)) throw new CheckoutError(400, "this checkout is not a credits plan");
-    return { usdCents: plan.usdCents, credits: plan.credits, topUpKeyHash, plan: { subscriptionId: s.subscription, invoiceId: s.invoice } };
+    // The date the plan renews, for the welcome page. Optional: a read that fails or a key without access leaves it out.
+    const renewsOn = await subscriptionPeriodEnd(read, s.subscription);
+    return { usdCents: plan.usdCents, credits: plan.credits, topUpKeyHash, plan: { subscriptionId: s.subscription, invoiceId: s.invoice }, ...(renewsOn ? { renewsOn } : {}) };
   }
   const pack = priced(CREDIT_PACKS);
   if (usdTotal === undefined || !pack) throw new CheckoutError(400, "this checkout is not a credits purchase");

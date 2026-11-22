@@ -15,7 +15,8 @@ export async function takeIssueSlot(env: Env, name: string, day: string, caller:
   const store = env.METRICS?.get(env.METRICS.idFromName("credits"));
   if (!store) return null;
   try {
-    return (await store.takeFreeCall(`issue:${name}:${day}:${caller}`, `issue:${name}:${day}`, limit)) !== null;
+    // null: issuing a slot runs nothing, so it charges nothing to the day's budget of free work (lib/free-budget.ts).
+    return (await store.takeFreeCall(`issue:${name}:${day}:${caller}`, `issue:${name}:${day}`, limit, null)) !== null;
   } catch (e) {
     console.error("issue gate: counter unavailable", e);
     return null;

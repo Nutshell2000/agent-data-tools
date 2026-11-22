@@ -36,6 +36,7 @@
 import { Hono, type Context, type Next } from "hono";
 import type { Env } from "./env";
 import { markUnpaidCall } from "./unpaid-call";
+import { markFreeBudgetCovered, type FreeCharge } from "./free-budget";
 import { takeIssueSlot } from "./issue-gate";
 import { VOICE_PRO_CENTS, VOICE_PRO_URL, hashCreditKey } from "./credits";
 import { FREE_CALLS_PER_DAY, addressBucket, callerHash, utcDay } from "./free-calls";
@@ -64,6 +65,11 @@ export const VOICE_TEST_KEY_HOURS = 24;
 export const TRIAL_MAX_SECONDS = 30 * 60;
 /** Audio minutes all trial keys together read per UTC day, unless CREDITS_TRIAL_MINUTES says otherwise. */
 export const TRIAL_MINUTES_PER_DAY = 200;
+/**
+ * What a trial file whose length cannot be measured first (at most 5 MB) is charged to the day's budget of all free work
+ * (lib/free-budget.ts) before it runs: 5 MB at the lowest common speech bitrate (about 6 kbit/s) is under two hours.
+ */
+export const TRIAL_UNMEASURED_MINUTES = 120;
 /** A trial key works this long, and never past the end of its UTC day. */
 export const TRIAL_KEY_HOURS = 2;
 /** Trial keys one address may ask for in a UTC day (a reloaded page asks again); still one file a day per address. */
@@ -262,7 +268,7 @@ export async function voiceKeyBalance(env: Env, key: string, origin: string): Pr
 /** What a front read from the request before forwarding it. `seconds` is null when the format cannot be measured. */
 export type VoiceUse = { what: "speech"; characters: number } | { what: "audio"; upload: boolean; seconds: number | null; bytes: number };
 export interface VoiceRefusal { status: 401 | 402 | 503; message: string; code: string; more: Record<string, unknown> }
-interface Grant { key: string; kind: VoiceKeyKind; counter: string; speech: boolean; minutes: number | null }
+interface Grant { key: string; kind: VoiceKeyKind; counter: string; speech: boolean; minutes: number | null; charge: FreeCharge }
 
 const GRANTS = new WeakMap<Request, Grant>();
 /** True when a front (or `admitTrialUpload`) has already admitted this request. */
@@ -293,7 +299,11 @@ export async function admitVoiceKey(env: Env, key: string, use: VoiceUse, inner:
     minutes = use.seconds === null ? null : Math.max(1, Math.ceil(use.seconds / 60));
   }
   // Test keys count per key; the trial counts per address and day, so a second key on the same day is the same one file.
-  GRANTS.set(inner, { key, kind, counter: test ? `voicetest:${record.keyHash}` : `voicetrial:${record.day}:${record.caller}`, speech: use.what === "speech", minutes });
+  // The worst case this call can cost, charged to the day's budget of all free work with the call (lib/free-budget.ts).
+  const charge: FreeCharge = !test ? { kind: "voice-trial-transcribe", units: minutes ?? TRIAL_UNMEASURED_MINUTES }
+    : use.what === "speech" ? { kind: "voice-test-speech", units: use.characters }
+    : { kind: "voice-test-transcribe", units: Math.max(1, Math.ceil(use.seconds! / 60)) };
+  GRANTS.set(inner, { key, kind, counter: test ? `voicetest:${record.keyHash}` : `voicetrial:${record.day}:${record.caller}`, speech: use.what === "speech", minutes, charge });
   return null;
 }
 
@@ -320,13 +330,14 @@ export async function chargeVoiceKey(c: C, key: string, next: Next) {
   // The free-call counter under its own names: `free:caller:<counter>` (never reset) and `free:day:<name>` (2,000 a day).
   const dayName = `${test ? "voicetest" : "voicetrial"}:${utcDay()}`;
   let left: number | null;
-  try { left = await store.takeFreeCall(grant.counter, dayName, limit); } catch (e) { console.error("voice key: counter unavailable", e); return refuse("This key cannot be checked right now; try again in a few minutes.", "unavailable", 503); }
+  // The same transaction charges the call's worst case to the day's budget of all free work; a full budget answers null.
+  try { left = await store.takeFreeCall(grant.counter, dayName, limit, grant.charge); } catch (e) { console.error("voice key: counter unavailable", e); return refuse("This key cannot be checked right now; try again in a few minutes.", "unavailable", 503); }
   if (left === null) {
     return refuse(test
-      ? `This free voice test key has used its ${VOICE_TEST_CALLS} calls, or today's ${FREE_CALLS_PER_DAY.toLocaleString("en-US")} free test calls are used up.`
+      ? `This free voice test key has used its ${VOICE_TEST_CALLS} calls, or today's ${FREE_CALLS_PER_DAY.toLocaleString("en-US")} free test calls (or today's budget for free use) are used up.`
       : "Today's free trial file for this network address has been used; the next one is free after 00:00 UTC.", test ? "test_key_used_up" : "trial_used_up");
   }
-  const giveCallBack = () => store.refundFreeCall(grant.counter, dayName).catch((e: unknown) => { console.error("voice key: giving a call back failed", e); });
+  const giveCallBack = () => store.refundFreeCall(grant.counter, dayName, grant.charge).catch((e: unknown) => { console.error("voice key: giving a call back failed", e); });
   const dayCounter = test ? "test-speech" : "trial-minutes";
   // Speech with a test key: one of the day's speech calls. A trial file of known length: its minutes of the day's minutes.
   // A trial file whose length is not known yet needs room for one minute and is counted after it ran.
@@ -339,6 +350,7 @@ export async function chargeVoiceKey(c: C, key: string, next: Next) {
   }
   const giveBack = async () => { await giveCallBack(); await giveBackOfDay(kv, dayCounter, amount).catch(() => {}); };
   markUnpaidCall();
+  markFreeBudgetCovered();
   try { await next(); } catch (err) { await giveBack(); throw err; }
   const failed = c.res.status >= 400;
   if (failed) await giveBack();

@@ -9,11 +9,12 @@ async function load(entry) {
   const m = new Module(entry, module); m.filename = entry; m.paths = Module._nodeModulePaths(process.cwd());
   m._compile(result.outputFiles[0].text, entry); return m.exports;
 }
-let credits, routes, keys, Hono;
+let credits, routes, keys, budget, Hono;
 before(async () => {
   credits = await load(require.resolve('../src/lib/credits.ts'));
   routes = await load(require.resolve('../src/lib/credit-routes.ts'));
   keys = await load(require.resolve('../src/lib/free-keys.ts'));
+  budget = await load(require.resolve('../src/lib/free-budget.ts'));
   ({ Hono } = require('hono'));
 });
 
@@ -36,6 +37,9 @@ function metricsFor(store) {
     refundCredits: (h, m, f) => credits.refundCredits(store, h, m, f),
     creditBalance: (h) => credits.creditBalance(store, h),
     rotateKey: (o, k, n) => credits.rotateKey(store, o, k, n),
+    // The day's budget for all free work (lib/free-budget.ts): each sign-up e-mail is charged to it first.
+    freeBudgetTake: (d, k, u) => budget.takeFreeBudgetIn(store, d, k, u),
+    freeBudgetGiveBack: (d, k, u) => budget.giveBackFreeBudgetIn(store, d, k, u),
   };
   return { idFromName: (name) => { assert.equal(name, 'credits'); return name; }, get: () => stub };
 }
