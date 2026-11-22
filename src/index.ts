@@ -61,6 +61,8 @@ import { measurement } from "./lib/beacon";
 import { activeTrace, isCatalogFile, isDiscoveryVisit, isHumanPage, markStage, referrerFamily, withRequestTrace } from "./lib/funnel";
 import { handleMcp } from "./mcp";
 import { Metrics } from "./metrics";
+import { Accounts } from "./accounts";
+import { account } from "./lib/account-routes";
 import { PRODUCTS } from "./store/catalog";
 import { buyAssetPreflight, BUY_PATHS, buyOpenApiPaths, store } from "./store/routes";
 import { ALIAS_OF, NO_INPUT, TOOLS } from "./tools";
@@ -888,6 +890,7 @@ app.on(["GET", "HEAD", "POST"], COHERE_EMBED_V2_PATH, (c) => cohereEmbed(c, (req
 for (const path of Object.keys(SEARCH_API_PATHS) as SearchApiPath[]) app.on(["GET", "HEAD", "POST"], path, (c) => searchApi(c, path, (req) => app.fetch(req, c.env, c.executionCtx)));
 
 app.route("/", credits);
+app.route("/", account);
 app.route("/", freeKeys);
 app.route("/", voiceKeys);
 // Privacy policy, terms and support.
@@ -1425,4 +1428,4 @@ export default {
     return app.fetch(request, full, ctx);
   },
 };
-export { Metrics };
+export { Metrics, Accounts };

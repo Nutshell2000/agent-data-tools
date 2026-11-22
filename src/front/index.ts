@@ -104,7 +104,7 @@ const PER_ANSWER = new Set(["www-authenticate", "x-request-id", "date", "content
 const CREDENTIAL_HEADERS = ["payment-signature", "x-payment", "authorization", "x-api-key", "x-rapidapi-proxy-secret", "x-fluxa-proxy-secret", "x-orthogonal-proxy-secret", "cookie", "origin"];
 const CONTROL_PARAMS = ["trial", "sample", "api_key", "apikey", "key"];
 /** Paths that are never a tool quote; they go straight to the core without a KV read. */
-const NEVER = /^\/(?:$|mcp|v1\/|\.well-known|tools|credits|guides|discovery|openapi|llms|sitemap|robots|favicon|og|metrics|revenue|status|health|e$|app|docs|from\/)/;
+const NEVER = /^\/(?:$|mcp|v1\/|\.well-known|tools|credits|account|guides|discovery|openapi|llms|sitemap|robots|favicon|og|metrics|revenue|status|health|e$|app|docs|from\/)/;
 /**
  * Paid tools whose path starts with one of the NEVER prefixes (21 Nov 2026). The prefixes are meant for /sitemap.xml,
  * /robots.txt, /openapi.json and the /mcp servers, but they also caught these four tools, so every probe of their

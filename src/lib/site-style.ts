@@ -17,6 +17,7 @@ header.nav .wrap{display:flex;align-items:center;gap:18px;height:64px}
 .home{display:flex;align-items:center;gap:10px}.logo{width:30px;height:30px;flex:none}a.brand{color:var(--fg);font-weight:800;font-size:1.15rem;letter-spacing:-.01em}a.brand:hover{text-decoration:none}
 header.nav nav{display:flex;gap:2px;margin-left:14px}header.nav nav a{color:var(--muted);padding:8px 12px;border-radius:999px;font-size:.95rem;white-space:nowrap}header.nav nav a:hover{color:var(--fg);background:rgba(22,22,29,0.042);text-decoration:none}
 .nav-cta{margin-left:auto;display:flex;gap:8px;align-items:center}
+.nav-cta .account-link{color:var(--fg);font-size:.9rem;font-weight:600;padding:8px 6px;white-space:nowrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 24px;border-radius:999px;font-weight:650;font-size:1rem;border:1px solid var(--line);color:var(--fg);background:rgba(22,22,29,0.028);transition:transform .15s,border-color .15s,background .15s;white-space:nowrap}
 .btn:hover{text-decoration:none;border-color:#cfc9bf;background:rgba(22,22,29,0.056);transform:translateY(-1px)}
 .btn.primary{border:0;color:#ffffff;background:#16161d;box-shadow:0 6px 18px -8px rgba(22,22,29,.45)}.btn.primary:hover{background:#2a2a33}

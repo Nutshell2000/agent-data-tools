@@ -340,7 +340,7 @@ ${webApplicationScript({ name: brand, url: self, description, brand, offers: off
 <p class="annc"><b>${esc(S.annc.badge)}</b><span class="long">${esc(S.annc.long)}</span><span class="short">${esc(S.annc.short)}</span><a href="${esc(anncHref)}">${S.annc.linkHtml}</a></p>
 <header class="nav"><div class="wrap"><div class="home"><a href="${homePath(lang)}" aria-hidden="true" tabindex="-1">${LOGO}</a><a class="brand" href="${homePath(lang)}">${esc(brand)}</a></div>
 <nav aria-label="Main">${navLinks}</nav>
-<div class="nav-cta"><a class="btn sm" href="${proHref}" data-ev="nav_pro">${esc(S.getPro(proPrice))}</a><a class="btn sm primary" href="#try">${esc(S.tryFree)}</a><details class="menu"><summary aria-label="${esc(S.menu.label)}">${esc(S.menu.label)}</summary><div>${navLinks}<a href="/app">${esc(S.menu.app)}</a><a href="/docs">${esc(S.menu.docs)}</a>${opts.freeKey ? `<a href="/keys/free">${esc(S.menu.freeKey)}</a>` : ""}<a href="/credits">${esc(S.menu.apiKey)}</a></div></details></div></div></header>
+<div class="nav-cta"><a class="account-link" href="/account">Sign in</a><a class="btn sm" href="${proHref}" data-ev="nav_pro">${esc(S.getPro(proPrice))}</a><a class="btn sm primary" href="#try">${esc(S.tryFree)}</a><details class="menu"><summary aria-label="${esc(S.menu.label)}">${esc(S.menu.label)}</summary><div>${navLinks}<a href="/app">${esc(S.menu.app)}</a><a href="/docs">${esc(S.menu.docs)}</a><a href="/account">Sign in / Register</a>${opts.freeKey ? `<a href="/keys/free">${esc(S.menu.freeKey)}</a>` : ""}<a href="/credits">${esc(S.menu.apiKey)}</a></div></details></div></div></header>
 <main>
 <section class="hero" id="try"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
 <p class="pill"><i></i>${S.hero.pillHtml}</p>

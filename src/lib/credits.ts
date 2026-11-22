@@ -204,6 +204,8 @@ interface Account { balanceMicros: number; purchasedMicros: number; spentMicros:
 export interface CheckoutPurchase {
   usdCents: number;
   topUpKeyHash?: string;
+  /** Opaque, signed account reference from the account's Stripe Payment Link redirect. */
+  accountReference?: string;
   plan?: { subscriptionId: string; invoiceId: string };
   renewsOn?: string;
 }
@@ -566,6 +568,7 @@ export function checkoutPurchase(s: StripeCheckoutSession, renewsOn?: string): C
     list.find((p) => p.usdCents === usdTotal && String(p.credits) === s.metadata?.adt_credits)
     ?? (typeof usdTotal === "number" && typeof usdSubtotal === "number" && usdTotal < usdSubtotal ? list.find((p) => p.usdCents === usdSubtotal && String(p.credits) === s.metadata?.adt_credits) : undefined);
   const topUpKeyHash = keyHashFromReference(s.client_reference_id);
+  const accountReference = typeof s.client_reference_id === "string" && /^gcacct_[A-Za-z0-9_-]{30,40}_[A-Za-z0-9_-]{40,50}$/.test(s.client_reference_id) ? s.client_reference_id : undefined;
   const email = typeof s.customer_details?.email === "string" ? s.customer_details.email : undefined;
   if (s.mode === "subscription") {
     const plan = priced(CREDIT_PLANS);
@@ -573,6 +576,7 @@ export function checkoutPurchase(s: StripeCheckoutSession, renewsOn?: string): C
     return {
       usdCents: plan.usdCents, credits: plan.credits,
       topUpKeyHash,
+      ...(accountReference ? { accountReference } : {}),
       plan: { subscriptionId: s.subscription, invoiceId: s.invoice },
       ...(renewsOn ? { renewsOn } : {}),
       ...(email ? { email } : {}),
@@ -584,6 +588,7 @@ export function checkoutPurchase(s: StripeCheckoutSession, renewsOn?: string): C
     usdCents: pack.usdCents,
     credits: pack.credits,
     topUpKeyHash,
+    ...(accountReference ? { accountReference } : {}),
     plan: undefined,
     ...(email ? { email } : {}),
   };

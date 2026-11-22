@@ -19,6 +19,7 @@ import { prefersHtml } from "./negotiate";
 import { freeKeysOn, normalEmail } from "./free-keys";
 import { buyCreditsWithMpp, mppEnabled } from "./mpp-credits";
 import { markStage } from "./funnel";
+import { accountIdFromReference, accountStore, sealAccountKey } from "./account-routes";
 import { voiceKeyJson, voicePrices, voiceProHours, welcomeData, welcomePlan, welcomeProPage } from "./voice-pro";
 import { STUDIO_KEY_PATTERN } from "./studio-voices";
 import { voiceKeyBalance, voiceKeyKind, voiceTestKeysOn } from "./voice-keys";
@@ -216,6 +217,11 @@ credits.post("/credits/webhook/stripe", async (c) => {
         throw error;
       }
       const issued = await fulfillStripeCheckout(store, session.id, purchase);
+      const accountId = await accountIdFromReference(c.env, purchase.accountReference);
+      if (accountId && issued.key) {
+        const accounts = accountStore(c.env);
+        if (accounts) await accounts.linkCredit(accountId, await hashCreditKey(issued.key), await sealAccountKey(c.env.ACCOUNT_AUTH_SECRET!, issued.key)).catch((e: unknown) => console.error("account: purchase link failed", e instanceof Error ? e.name : "unknown"));
+      }
       if (!issued.repeated) markStage("credits_bought");
       await sendRecoveryLink(c, store, session.id, purchase.email);
       return c.json({ received: true, fulfilled: true, repeated: issued.repeated });
@@ -309,6 +315,11 @@ credits.get("/credits/claim", async (c) => {
     // and those are answered above, so this cannot show a key that was never issued.
     const key = issued.key;
     if (!key) throw new CheckoutError(400, "the key from this purchase was replaced, or the purchase topped up an existing key: use your current key (check it at /credits/balance)");
+    const accountId = await accountIdFromReference(c.env, pack.accountReference);
+    if (accountId) {
+      const accounts = accountStore(c.env);
+      if (accounts) await accounts.linkCredit(accountId, await hashCreditKey(key), await sealAccountKey(c.env.ACCOUNT_AUTH_SECRET!, key)).catch((e: unknown) => console.error("account: purchase link failed", e instanceof Error ? e.name : "unknown"));
+    }
     const refill = topUpLinks(await hashCreditKey(key)).map((l) => `<a class="buy" href="${esc(l.buy)}">${l.price}: ${l.credits.toLocaleString("en-US")} credits</a>`).join("");
     // Glyphcall voice plans (lib/voice-pro.ts): a checkout that returns with for=voice. The voicePro JSON block stays for
     // the monthly plans as before; a $1 pack bought from the voice site gets the welcome page too.

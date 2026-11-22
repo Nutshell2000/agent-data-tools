@@ -120,6 +120,12 @@ export interface Env {
   /** Free payee claims per UTC day (default 300); each reads four outside sources. */
   PAYEE_CLAIM_DAILY_CAP?: string;
   EMAIL?: { send(message: { to: string; from: string; subject: string; text: string; html?: string }): Promise<{ messageId: string }> };
+  /** Durable storage for Glyphcall customer accounts (passkeys, e-mail challenges, sessions and credit links). */
+  ACCOUNTS?: DurableObjectNamespace<import("../accounts").Accounts>;
+  /** Secret used to hash account identifiers, seal e-mail addresses, and bind account checkout links. */
+  ACCOUNT_AUTH_SECRET?: string;
+  /** Sender address on a Cloudflare Email Service domain enabled for outbound mail. */
+  ACCOUNT_EMAIL_FROM?: string;
   // EU law search index (routes/law-search.ts): passages and their full-text index in D1 (EU jurisdiction), their
   // bge-m3 vectors in Vectorize. Built by scripts/law-index/build.mjs. Optional: without them /law/search answers 503.
   LAW_DB?: D1Database;

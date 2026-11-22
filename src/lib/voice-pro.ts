@@ -347,7 +347,7 @@ export function voiceProPage(origin: string, prices: VoicePrices, brand = "Glyph
 <style>${STYLE}${OFFER_CSS}.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}@media (max-width:720px){header.nav .btn.sm{min-height:44px;display:inline-flex;align-items:center}}@media (max-width:520px){header.nav .nav-cta>a.btn.sm:first-child{display:none}}</style></head><body>
 <header class="nav"><div class="wrap"><div class="home"><a href="/" aria-hidden="true" tabindex="-1">${LOGO}</a><a class="brand" href="/">${esc(brand)}</a></div>
 <nav aria-label="Main">${nav}</nav>
-<div class="nav-cta"><a class="btn sm" href="/#try">Try it free</a><a class="btn sm primary" href="${esc(VOICE_PRO_URL)}">Get Pro</a><details class="menu"><summary aria-label="Menu">Menu</summary><div>${nav}<a href="/app">Get the app</a><a href="/docs">Docs</a></div></details></div></div></header>
+<div class="nav-cta"><a class="account-link" href="/account">Sign in</a><a class="btn sm" href="/#try">Try it free</a><a class="btn sm primary" href="${esc(VOICE_PRO_URL)}">Get Pro</a><details class="menu"><summary aria-label="Menu">Menu</summary><div>${nav}<a href="/app">Get the app</a><a href="/docs">Docs</a><a href="/account">Sign in / Register</a></div></details></div></div></header>
 <main>
 <section class="hero"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
 <span class="kicker">${esc(brand)} Transcribe Pro</span>

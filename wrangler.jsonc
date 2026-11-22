@@ -38,10 +38,13 @@
   // The Worker cannot fetch its own workers.dev URL, so /x402/check reaches this service through itself.
   // FRONT_SECRETS: the production secrets live with the front's name; src/lib/front-secrets.ts reads them once per isolate.
   "services": [{ "binding": "SELF", "service": "agent-data-tools-core" }, { "binding": "FRONT_SECRETS", "service": "agent-data-tools", "entrypoint": "Secrets" }],
-  "durable_objects": { "bindings": [{ "name": "METRICS", "class_name": "Metrics" }] },
+  "durable_objects": { "bindings": [{ "name": "METRICS", "class_name": "Metrics" }, { "name": "ACCOUNTS", "class_name": "Accounts" }] },
   // The ledger, counters and replay state moved here from the single Worker "agent-data-tools" at the cut-over
   // (rehearsed 19 Nov there and back with every row). Never add new_sqlite_classes for Metrics again.
-  "migrations": [{ "tag": "v1", "transferred_classes": [{ "from": "Metrics", "from_script": "agent-data-tools", "to": "Metrics" }] }],
+  "migrations": [
+    { "tag": "v1", "transferred_classes": [{ "from": "Metrics", "from_script": "agent-data-tools", "to": "Metrics" }] },
+    { "tag": "v2", "new_sqlite_classes": ["Accounts"] }
+  ],
   // Cookieless measurement (src/lib/beacon.ts): page beacons (/e), MCP client names and AI-crawler reads are written to
   // Workers Analytics Engine, one non-blocking data point each: no Durable Object or KV write per request. Cloudflare
   // creates the dataset at the first write after a deploy with this binding; read it with the SQL API
@@ -54,6 +57,9 @@
     // the tools the free calls run. Anything but "on" switches the offer and its links off.
     "FREE_KEYS": "off",
     "FREE_KEY_FROM": "keys@tools.funwords.eu",
+    // Customer login codes use the already-onboarded Cloudflare Email Service sender. The HMAC/AES key is a secret
+    // configured on the front Worker; FRONT_SECRETS supplies it to the core and no code path logs it.
+    "ACCOUNT_EMAIL_FROM": "keys@tools.funwords.eu",
     // Free voice keys without e-mail (lib/voice-keys.ts, 16 Nov 2026). Both OFF since 21 Nov 2026 (the owner: a free
     // user must cost nothing metered; every call of such a key ran a speech or transcription model). Anything but
     // "on" refuses POST /keys/voice-test and POST /credits/trial without writing anything, stops issued keys at once,
