@@ -2,7 +2,7 @@
 // the country the user connects from"). Plan and the data behind the language choice: the operator's notes, i18n plan.
 //
 // Rules this module keeps:
-// - One URL per language: "/" is English (and x-default), "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/" are the others. Every version names all
+// - One URL per language: "/" is English (and x-default), "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/" are the others. Every version names all
 //   the others with hreflang links, so search engines show each person the right one.
 // - Nobody is redirected on a guess. A person whose browser asks for Spanish first sees a one-tap bar on "/" ("¿Ver
 //   esta página en español?"); only an explicit choice (a tap in the bar or the switcher, kept in the gc_lang cookie)
@@ -13,10 +13,10 @@
 import { aiCrawlerName } from "../ai-crawlers";
 import { CONSOLE_LANGUAGES } from "../voice-console";
 
-export const LANGS = ["en", "es", "de", "fr", "sv", "nl", "lt", "th", "pt", "ru", "zh", "uk"] as const;
+export const LANGS = ["en", "es", "de", "fr", "sv", "nl", "lt", "th", "pt", "ru", "zh", "uk", "hi"] as const;
 export type Lang = (typeof LANGS)[number];
 export type OtherLang = Exclude<Lang, "en">;
-export const OTHER_LANGS: readonly OtherLang[] = ["es", "de", "fr", "sv", "nl", "lt", "th", "pt", "ru", "zh", "uk"];
+export const OTHER_LANGS: readonly OtherLang[] = ["es", "de", "fr", "sv", "nl", "lt", "th", "pt", "ru", "zh", "uk", "hi"];
 export const LANG_COOKIE = "gc_lang";
 
 const isLang = (x: string | undefined): x is Lang => (LANGS as readonly string[]).includes(x ?? "");
@@ -36,6 +36,7 @@ export const LANG_INFO: Record<Lang, { name: string; label: string; ogLocale: st
   ru: { name: "Русский", label: "Язык", ogLocale: "ru_RU", ask: "Хотите посмотреть эту страницу на русском?", yes: "Посмотреть на русском", stay: "Остаться на английском" },
   zh: { name: "中文", label: "语言", ogLocale: "zh_CN", ask: "您希望用中文查看这个页面吗？", yes: "用中文查看", stay: "继续查看英文" },
   uk: { name: "Українська", label: "Мова", ogLocale: "uk_UA", ask: "Хочете побачити цю сторінку українською?", yes: "Переглянути українською", stay: "Залишитися англійською" },
+  hi: { name: "हिन्दी", label: "भाषा", ogLocale: "hi_IN", ask: "क्या आप यह पेज हिन्दी में देखना चाहेंगे?", yes: "हिन्दी में देखें", stay: "अंग्रेज़ी में रहें" },
 };
 
 /** Where the front page lives in each language. */
@@ -55,6 +56,7 @@ const COUNTRY_LANG: Readonly<Record<string, OtherLang>> = {
   RU: "ru", BY: "ru", KZ: "ru",
   CN: "zh",
   UA: "uk",
+  IN: "hi",
 };
 
 /** Accept-Language as a list of base languages, most wanted first (q=0 dropped, order kept between equal weights). */
@@ -202,6 +204,9 @@ export const VOICE_PAGES: Record<OtherLang, { tts: string; stt: string; srt: str
   // Kokoro has no Ukrainian voice: TTS points at the English voice page; transcription and subtitles are Ukrainian.
   // Ukrainian is already in the console's STT language dropdown, so the page opens on transcription with Ukrainian selected.
   uk: { tts: "/text-to-speech", stt: "/transcribe", srt: "/srt-generator", whisper: "ukrainian" },
+  // Kokoro reads Hindi (hf_alpha, hf_beta, hm_omega, hm_psi) and the voice site has a native Hindi TTS page, so the
+  // Hindi page offers full text to speech as well as transcription and subtitles; it opens on transcription.
+  hi: { tts: "/hindi-text-to-speech", stt: "/transcribe", srt: "/srt-generator", whisper: "hindi", voice: "hf_alpha" },
 };
 
 const WHISPER_ISO: Readonly<Record<string, string>> = {

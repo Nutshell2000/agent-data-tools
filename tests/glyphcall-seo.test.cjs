@@ -90,7 +90,7 @@ test("lex has its own sitemap, named in its robots.txt; the main site's /lexglyp
 test("the main sitemap: people's pages first, trust pages in, no lex page, no SKILL.md, one page per chain method", async () => {
   const xml = await (await ask(`${SITE}/sitemap.xml`)).text();
   const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
-  assert.deepEqual(paths.slice(0, 16), ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/app", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api"], "the front page in each language comes first (lib/i18n)");
+  assert.deepEqual(paths.slice(0, 17), ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/app", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api"], "the front page in each language comes first (lib/i18n)");
   for (const p of ["/about", "/faq", "/contact", "/terms", "/privacy", "/tools/eth-balance", "/tools/eth-call", "/vat-number-check"]) assert.ok(paths.includes(p), p);
   for (const p of ["/tools/base-balance", "/tools/gnosis-gas-history", "/lexglyph", "/skills/spellzcode-x402-reader/SKILL.md"]) assert.ok(!paths.includes(p), p);
   assert.equal(new Set(paths).size, paths.length, "no URL twice");
