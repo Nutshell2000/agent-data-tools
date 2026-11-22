@@ -219,11 +219,11 @@ function contentsOptions(q: Input, count: number): ContentsOptions {
 }
 
 const SEARCH_PARAMS: Record<string, Param> = {
-  includeDomains: { type: "string", description: "Only results from these domains: comma list or JSON array, up to 20 (example.com, github.com/org)", example: "x402.org" },
+  includeDomains: { type: "string", description: "Only results from these domains: comma list or JSON array, up to 20 (example.com, github.com/org)", example: "github.com" },
   excludeDomains: { type: "string", description: "Never results from these domains: comma list or JSON array", example: "pinterest.com" },
   startPublishedDate: { type: "string", description: "Only pages published on or after this date (ISO 8601, e.g. 2025-01-01)", example: "2025-01-01" },
   endPublishedDate: { type: "string", description: "Only pages published on or before this date (ISO 8601)", example: "2026-12-31" },
-  category: { type: "string", description: "news, research paper, github, pdf, tweet, linkedin profile, company, personal site or financial report", example: "news" },
+  category: { type: "string", description: "news, research paper, github, pdf, tweet, linkedin profile, company, personal site or financial report", example: "github" },
   includeText: { type: "string", description: "A phrase the results must contain (up to 5 words)", example: "payment" },
   excludeText: { type: "string", description: "A phrase the results must not contain", example: "casino" },
   country: { type: "string", description: "Localize results for this country: 2-letter code (SE, DE, FR, GB, US…)", example: "SE" },

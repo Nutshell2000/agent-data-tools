@@ -139,6 +139,16 @@ test('/ai/chat native mode: messages, tools and JSON mode passed to the model as
   assert.deepEqual(out.usage, { prompt_tokens: 120, completion_tokens: 18, total_tokens: 138 });
   const json = await nativeChat({ AI: { run: async () => ({ response: { capital: 'Stockholm' }, tool_calls: [], usage: {} }) } }, input, 200, 0);
   assert.equal(json.response, '{"capital":"Stockholm"}');
+  // 21 Nov 2026: a call written as JSON text (seen live on the published example) becomes a proper tool call.
+  const asText = (response) => nativeChat({ AI: { run: async () => ({ response, tool_calls: [], usage: {} }) } }, input, 200, 0);
+  const t1 = await asText('{"type": "function", "name": "get_weather", "parameters": {"city": "Stockholm"}}');
+  assert.deepEqual(t1.tool_calls, [{ id: 'call_0', type: 'function', function: { name: 'get_weather', arguments: '{"city":"Stockholm"}' } }]);
+  assert.equal(t1.finish_reason, 'tool_calls'); assert.equal(t1.response, '');
+  const t2 = await asText('```json\n[{"function": {"name": "get_weather", "arguments": "{\\"city\\":\\"Oslo\\"}"}}]\n```');
+  assert.equal(t2.tool_calls[0].function.arguments, '{"city":"Oslo"}');
+  const t3 = await asText('{"name": "delete_everything", "parameters": {}}');
+  assert.deepEqual(t3.tool_calls, [], 'a function the caller did not offer is never turned into a call');
+  assert.match(t3.response, /delete_everything/);
 });
 
 test('stream: true is answered as OpenAI server-sent events ending in [DONE]', () => {

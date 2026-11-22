@@ -15,6 +15,7 @@ const pages={
  odd:'<main><h2 id="a&amp;&quot;日">Odd ID</h2><p>ODD_BODY</p><h2>Next</h2><p>EXCLUDE_NEXT</p></main>',
  deep:'<main>'+'<div>'.repeat(140)+'<h2 id="deep">Deep</h2>'+'</div>'.repeat(140)+'</main>',
  headtext:'<main><h1>Guide</h1><h2 id="install">Install</h2><p>FIRST_INSTALL</p><h2 id="usage">Usage</h2><p>USAGE_BODY</p><h2 id="later">Install</h2><p>SECOND_INSTALL</p></main>',
+  bare:'<html><head><title>Example Domain</title></head><body><h1>Example Domain</h1><p>BARE_BODY for use in documentation examples.</p></body></html>',
   wordy:'<main><h2 id="setup-one">Quick setup guide</h2><p>FIRST_SETUP</p><h2 id="setup-two">Advanced setup steps</h2><p>SECOND_SETUP</p></main>'
 };
 before(async()=>{
@@ -34,6 +35,13 @@ test('a generic section name reads the primary content with a warning instead of
   assert.equal(v.section.id,'main');
   assert.match(v.text,/Introduction/);
   assert.doesNotMatch(v.text,/EXCLUDE/);
+  assert.equal(validateOutput(v),true,JSON.stringify(validateOutput.errors));
+});
+
+test('a generic section name on a page whose primary content is <body> itself reads it (21 Nov 2026)',async()=>{
+  const v=await result('bare','main');
+  assert.ok(v.warnings.includes('section_generic_ignored'));
+  assert.match(v.text,/BARE_BODY/);
   assert.equal(validateOutput(v),true,JSON.stringify(validateOutput.errors));
 });
 

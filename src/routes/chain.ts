@@ -2,7 +2,7 @@ import { createPublicClient, fallback, formatEther, formatGwei, formatUnits, htt
 import { mainnet } from "viem/chains";
 import { normalize } from "viem/ens";
 import { HttpError, isAddress, type Env } from "../lib/env";
-import { baseClient, erc20Abi, requestClient, rpcUrls } from "../lib/rpc";
+import { READ_TRANSPORT, baseClient, erc20Abi, requestClient, rpcUrls } from "../lib/rpc";
 
 const allowanceAbi = [
   {
@@ -92,7 +92,7 @@ export async function baseAllowance(env: Env, tokenInput: string, ownerInput: st
 
 /** ENS lives on Ethereum mainnet, so it needs its own client (per request, see requestClient). */
 function ethereumClient(): PublicClient {
-  const options = { timeout: 8_000, retryCount: 0 };
+  const options = READ_TRANSPORT;
   return requestClient("ens|eth", () => createPublicClient({
     chain: mainnet,
     transport: fallback(rpcUrls("eth").map((u) => http(u, options)), { rank: false }),

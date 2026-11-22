@@ -25,7 +25,10 @@ export function parseFormat(format: string | undefined | null, rate: string | nu
   const rawRate = rate === undefined || rate === null || rate === "" ? undefined : Number(rate);
   if (rawRate === undefined) return DEFAULT_RATE[f] ? { name: f, sampleRate: DEFAULT_RATE[f] } : { name: f };
   const allowed: readonly number[] | null = f === "wav" || f === "pcm" ? PCM_RATES : f === "ulaw" || f === "alaw" ? PHONE_RATES : null;
-  if (!allowed) return { error: `sample_rate applies to wav, pcm, ulaw and alaw only` };
+  // 21 Nov 2026: mp3, opus and flac have no selectable rate, so a sample_rate sent with them is ignored instead of refused.
+  // The published examples of /ai/speech and /text-to-speech send format=mp3 with sample_rate=24000, and an agent that
+  // copied them got "sample_rate applies to wav, pcm, ulaw and alaw only" and no audio.
+  if (!allowed) return { name: f };
   if (!allowed.includes(rawRate)) return { error: `sample_rate for ${f} must be one of ${allowed.join(", ")}` };
   return { name: f, sampleRate: rawRate };
 }

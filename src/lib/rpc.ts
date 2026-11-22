@@ -110,10 +110,19 @@ export function requestClient(key: string, make: () => PublicClient): PublicClie
   return client;
 }
 
+/**
+ * Transport for plain reads (balances, calls, blocks) on every chain (21 Nov 2026). Each node had 5-8 s, and the chain
+ * clients also retried the same node once, so one hanging node cost about 10 s before the next was tried: /op/balance,
+ * a single balance read, took 13 s in a paid staging sweep while the same read on other chains took about 4 s. A
+ * healthy public node answers a read or a multicall in well under a second, so 4 s per node with no same-node retry
+ * moves on to the next node quickly; the fallback still walks the whole list. Log scans keep logTransport().
+ */
+export const READ_TRANSPORT = { timeout: 4_000, retryCount: 0 } as const;
+
 /** Read-only Base client. Batches eth_calls through Multicall3; falls back across the measured RPC list. */
 export function baseClient(env: Env): PublicClient {
   const urls = rpcUrls("base", env);
-  const options = { timeout: 8_000, retryCount: 0 };
+  const options = READ_TRANSPORT;
   return requestClient(`base|${urls.join("|")}`, () => createPublicClient({
     chain: base,
     transport: fallback(urls.map((u) => http(u, options)), { rank: false }),

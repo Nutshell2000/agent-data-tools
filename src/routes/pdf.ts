@@ -102,6 +102,10 @@ export async function loadPdf(rawUrl: string | undefined) {
       if (e instanceof HttpError && e.status === 422 && /larger than/.test(e.message)) {
         file = await fetchFile(url, /^/, MAX_BYTES_RETRY, "a PDF", { cacheSeconds: 600, budgetMs: 20_000 });
         raised = true;
+      } else if (e instanceof HttpError && /connection broke while sending/.test(e.message)) {
+        // 21 Nov 2026: the most common /pdf/text failure in 7 days (14) was a host dropping the connection mid-file. A
+        // dropped transfer usually succeeds on a second try, and the archive rarely holds the copy, so retry once first.
+        file = await fetchFile(url, /^/, MAX_BYTES, "a PDF", { cacheSeconds: 600, budgetMs: 15_000 });
       } else throw e;
     }
     if (isPdf(file.bytes)) return { url: file.url, bytes: file.bytes, source: "origin" as const, snapshot: null, note: raised ? "The PDF was over the 10 MB default, so it was read once at the 20 MB ceiling." : undefined };
