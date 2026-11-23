@@ -173,6 +173,18 @@ test("round 7 doors (10 Nov 2026) carry the job in the name and the path, and an
   assert.deepEqual(endpoints.exampleParams(door("/timezone/convert").endpoint).map(([name]) => name), ["to"]);
 });
 
+test("honeypot door (23 Nov 2026): the $25.51/7d router job has an honest task-named door over /token-report", async () => {
+  const d = doors.ENTRY_PATHS.find((x) => x.endpoint.path === "/honeypot/check");
+  assert.ok(d, "the door exists");
+  assert.equal(doors.ENTRY_OF["/honeypot/check"], "/token-report", "it runs the existing tool, not a new one");
+  assert.equal(d.endpoint.price, "$0.01", "the price is the canonical tool's price");
+  assert.ok(d.endpoint.summary.length <= 32, "the listing name fits the 32-character x402 limit");
+  assert.ok(d.endpoint.tags.length >= 5, "five tags for the Bazaar");
+  assert.match(d.endpoint.description, /Use before/, "the description carries the buyer's job");
+  assert.equal(Object.entries(d.endpoint.params).find(([, p]) => p.required)?.[0], "address", "the only required input is the token address");
+  assert.ok(!/simulated buy|guaranteed safe|will not be hacked/i.test(d.endpoint.description), "no claim the handler cannot honour");
+});
+
 test("round 8 doors (10 Nov 2026): the Markdown door returns Markdown unless told otherwise, and each door runs its tool", async () => {
   const door = (p) => doors.ENTRY_PATHS.find((d) => d.endpoint.path === p);
   const name = (p) => door(p).endpoint.summary.split(":")[0];

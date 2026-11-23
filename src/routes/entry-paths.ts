@@ -60,6 +60,7 @@ import { PACKS_RESEARCH } from "./packs-research";
 import { GEO_MORE } from "./geo-more";
 import { ECON } from "./econ";
 import { FEEDS } from "./feeds";
+import { tokenReport } from "./token-report";
 
 /** The canonical tool each entry path runs (read by tests, the handover notes and the Zero registration check). */
 export const ENTRY_OF: Record<string, string> = {};
@@ -206,6 +207,17 @@ const CORE_TRANSCRIBE = core("/transcribe", "$0.01", {
   language: { type: "string", description: "Spoken language code such as en, sv or de (default: detected)", example: "en" },
 }, { url: "https://commons.wikimedia.org/wiki/Special:FilePath/En-us-hello.ogg", text: "Hello!", language: "en", durationSeconds: 0.487625, wordCount: 1, model: "@cf/openai/whisper-large-v3-turbo" },
 (env, q) => transcribe(env, q("url"), q(FILE_REF_INPUT), q("subtitles"), q("timestamps"), q("language")));
+/** /token-report is hand-written in endpoints.ts; the door below repeats its inputs and example (see `core`). */
+const CORE_TOKEN_REPORT = core("/token-report", "$0.01", {
+  address: { type: "string", description: "Token contract address on Base (0x...)", required: true, example: "0x4200000000000000000000000000000000000006" },
+}, {
+  chain: "base", address: "0x4200000000000000000000000000000000000006", marketDataSource: "DexScreener",
+  marketRetrievedAt: "2026-10-14T12:00:00.000Z", risk: "low",
+  summary: "low risk: 0 high and 0 medium flag(s). Heuristic screening, not a guarantee of safety.",
+  flags: [{ level: "info", code: "quote_asset", message: "This is a quote asset: DexScreener's pairs cover only markets where it is the base token, so volume and liquidity understate its real trading." }],
+  token: { chain: "base", chainId: 8453, address: "0x4200000000000000000000000000000000000006", name: "Wrapped Ether", symbol: "WETH", decimals: 18, owner: null, ownershipRenounced: null, paused: null, bytecodeSize: 2041 },
+  market: { priceUsd: 2432.15, liquidityUsdTotal: 4904163, pairCount: 2, trades24h: { buys: 32010, sells: 30694 } },
+}, (env, q) => tokenReport(env, q("address") ?? ""));
 
 export const ENTRY_PATHS: Entry[] = [
   door("/weather/forecast", "Weather forecast by city: current weather and hourly forecast for any city or coordinates",
@@ -787,4 +799,10 @@ export const ENTRY_PATHS: Entry[] = [
   door("/web/read", "Web read API: read web pages as clean text",
     "Web read API for agents: fetch a public web page URL and return the page's main content as clean text or Markdown, with headings, tables, links and code blocks kept, up to 100,000 characters. Static HTML, Markdown and text pages; bot walls and errors are never charged. Use when an agent asks to web read a page, article or documentation URL into its context or a RAG pipeline.",
     ["web-read", "web-read-api", "read-webpage", "url-to-text", "page-reader"], CORE_EXTRACT),
+
+  // 23 Nov 2026: the largest honest gap in the refreshed router radar — $25.51 in 7 days for honeypot checks with
+  // no door of ours in the top 10. Runs the existing /token-report handler unchanged; a door, not a new tool.
+  door("/honeypot/check", "Honeypot check for a Base token",
+    "Check whether a Base token is a honeypot before you swap: a risk tier and named red flags (paused transfers, blacklist, owner-set buy/sell/transfer tax, live mint selector, renounced ownership, thin liquidity, buys but no sells) plus live DEX price and liquidity. Heuristic screening, not a safety guarantee. Use before swapping into an unfamiliar token.",
+    ["honeypot-check", "token-safety", "rug-check", "token-risk", "base-token", "swap-check"], CORE_TOKEN_REPORT),
 ];
