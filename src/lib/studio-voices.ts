@@ -22,6 +22,7 @@ export interface StudioVoicesOptions {
   /** Where the plan is bought, and what it costs ("$3"). */
   planUrl: string;
   planPrice: string;
+  planName?: string;
   /** Characters of studio speech a month of the plan buys. */
   planCharacters: number;
   /** Longest text one call speaks. */
@@ -48,7 +49,7 @@ export function studioVoices(o: StudioVoicesOptions): string {
 <div class="sv-row"><label class="sr" for="sv-voice" style="position:absolute;left:-9999px">Studio voice</label><select id="sv-voice">${group("English", "en", o.voices.en)}${group("Spanish", "es", o.voices.es)}</select>
 <button type="button" class="go" id="sv-play" data-ev="studio_play">&#9654; Play with a studio voice</button></div>
 <audio id="sv-audio" controls hidden></audio>
-<p class="msg" id="sv-msg" role="status" aria-live="polite">Studio voices need a paid key. <a href="${esc(o.planUrl)}">Get Creator for ${esc(o.planPrice)}</a>: ${esc(o.planPrice)} a month for ${o.planCharacters.toLocaleString("en-US")} characters${perPage(o.planPrice, o.planCharacters)}.</p>
+<p class="msg" id="sv-msg" role="status" aria-live="polite">Studio voices need a paid key. <a href="${esc(o.planUrl)}">Get ${esc(o.planName ?? "Creator")} for ${esc(o.planPrice)} a month</a>. About ${o.planCharacters.toLocaleString("en-US")} characters when used for voice${perPage(o.planPrice, o.planCharacters)}.</p>
 <details class="key"><summary>I have a key</summary><div class="sv-row"><label class="sr" for="sv-key" style="position:absolute;left:-9999px">Your key</label><input id="sv-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key (it starts with adt_)"><button type="button" id="sv-save">Use this key</button><button type="button" id="sv-forget" hidden>Forget the key</button></div><details class="lost"><summary>Lost your key?</summary><p>Reopen the page you saw right after paying: the same address shows the same key again. Saved it with Download key? It is in that file. Still stuck? Write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> with the e-mail you paid with, and we will send you the way back to it.</p></details></details>
 <noscript><p>Studio voices need JavaScript. <a href="${esc(o.planUrl)}">Get a Pro key</a> or use the <a href="/text-to-speech-api">speech API</a>.</p></noscript>
 </div>`;
