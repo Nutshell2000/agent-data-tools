@@ -101,7 +101,9 @@ test('finder: a job named as buyers name it gets its tool first, and every job p
     // /pdf/text (415 on HTML). They now reach the URL-only tool that actually returns a result.
     'read a pdf': '/pdf/text', 'read a document': '/document/text', 'full text of webpage': '/extract',
     // 23 Nov 2026: three more job phrasings from the Mercator coverage audit.
-    'honeypot check': '/token-report', 'sec edgar search': '/sec/filings', 'qr code generator': '/qr' };
+    'honeypot check': '/token-report', 'sec edgar search': '/sec/filings', 'qr code generator': '/qr',
+    // 23 Nov 2026: three phrases Agent402 still ranked us absent on, now routed to the canonical tools.
+    'phishing report': '/phishing/check', 'webpage to markdown': '/extract', 'local time to utc': '/time' };
   for (const [need, tool] of Object.entries(first)) {
     const r = await recommend({}, need, 3, null);
     assert.equal(r.picks[0].tool, tool, `${need}: ${r.picks.map((p) => p.tool).join(' ')}`);

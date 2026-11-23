@@ -184,7 +184,10 @@ export const SEARCH_TAGS: Readonly<Record<string, readonly string[]>> = Object.f
   // Fourth pass, 23 Nov 2026: the exact phrases the 28-row Mercator job-coverage audit found us absent or below #3 on.
   // The Bazaar matches the first five tags, so these lead the listing; each names a job the handler really does.
   "/url/safety-check": ["link-safety-check", "is-this-link-safe", "pre-click-link-check"],
-  "/phishing/check": ["phishing-link-check", "scam-link-check", "pre-payment-link-check"],
+  "/phishing/check": ["phishing-link-check", "scam-link-check", "pre-payment-link-check", "phishing-report"],
+  // 23 Nov 2026: three phrases Agent402 still cannot match, though the tools exist.
+  "/page/markdown": ["webpage-to-markdown", "html-to-markdown", "page-text-extract"],
+  "/timezone/convert": ["local-time-to-utc", "utc-converter", "timezone-conversion"],
   "/pack/url-safety": ["url-risk-report", "pre-payment-url-check", "multi-signal-url-check"],
   "/qr": ["qr-code-generator", "qr-code-api"],
   // Third pass, 25 Oct 2026: the 28 tools that carried fewer than 5 tags (the Bazaar matches the first 5), with the phrase
@@ -302,6 +305,8 @@ export const LISTING_NAME_OF: Readonly<Record<string, string>> = Object.freeze({
   // Each name is the phrase the buyer used, <=32 ASCII characters, and only claims signals the handler returns.
   "/url/safety-check": "URL safety check before you pay",
   "/phishing/check": "Phishing and scam link check",
+  "/page/markdown": "Webpage to Markdown, clean text",
+  "/timezone/convert": "Local time to UTC converter",
   "/pack/url-safety": "URL safety and phishing report",
   "/qr": "QR code generator from text",
   "/sec/filings": "SEC filings by ticker or CIK",
@@ -335,6 +340,8 @@ export const DESCRIPTION_HEAD_OF: Readonly<Record<string, string>> = Object.free
   "/whale/transfers": LISTING_NAME_OF["/whale/transfers"],
   "/url/safety-check": LISTING_NAME_OF["/url/safety-check"],
   "/phishing/check": LISTING_NAME_OF["/phishing/check"],
+  "/page/markdown": LISTING_NAME_OF["/page/markdown"],
+  "/timezone/convert": LISTING_NAME_OF["/timezone/convert"],
   "/pack/url-safety": LISTING_NAME_OF["/pack/url-safety"],
   "/qr": LISTING_NAME_OF["/qr"],
   "/sec/filings": LISTING_NAME_OF["/sec/filings"],
