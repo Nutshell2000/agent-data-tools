@@ -153,7 +153,7 @@ export const EN: HomeStrings = {
   },
   fair: [
     ["No account for the free tools", "Type, play, download. No e-mail, no sign-up form, no trial that ends."],
-    ["Retries and previews are free", "Audition every voice and redo any sentence as often as you like. Nothing is counted on this page."],
+    ["Retries and previews are free", "Try voices and redo a sentence within your monthly browser allowance. Downloads are free; server jobs use your paid balance."],
     ["No CAPTCHA, no watermark", "MP3, WAV and subtitle files from the free tools download clean, with nothing to solve first."],
     ["A failed job costs nothing", "On paid plans and the API, only work that succeeds is counted. Errors and bad input are free."],
     ["Packs never expire", "A one-off pack keeps its balance until you use it. No subscription needed."],
@@ -174,7 +174,7 @@ export const EN: HomeStrings = {
     lede: "Type words. Hear them spoken. Free, right here.",
     upsellTtsHtml: (brand) => `Want it inside your own app? See <a href="#developers">${esc(brand)} for developers</a>.`,
     upsellSttHtml: `Long recording? <a href="/transcribe-pro">Transcribe Pro</a> does up to an hour for you.`,
-    promise: ["Free MP3 and WAV downloads", "Redo one sentence, keep the rest", "Unlimited previews and retries"],
+    promise: ["Free MP3 and WAV downloads", "Redo one sentence, keep the rest", "Voice previews and sentence editing"],
     afterHtml: (brand, _tts) => `Rather use an app? <a href="/app">Install ${esc(brand)} Voice</a>, free on your phone or computer.`,
   },
   trustLabel: "Why people like it",
@@ -188,7 +188,7 @@ export const EN: HomeStrings = {
     points: [["Long recordings", "Any length in the browser tool: it is compressed and sent in parts for you."], ["More than 90 languages", "Detected by itself, with SRT or VTT subtitles and word timings."], ["Any device", "The work is done on our servers, so a slow phone is as good as a fast computer."]],
   },
   pricing: {
-    h2: "Free stays free.", h2Accent: "Pro does the heavy lifting.", sub: "Everything you make on this page and in the app is free, on your own device. Pay only when you want the work done for you.",
+    h2: "Free stays free.", h2Accent: "Pro does the heavy lifting.", sub: "Start with your monthly browser allowance on your own device. Choose a paid balance for server voices and transcription.",
     freeName: (b) => `${b} Free`, forever: " forever", freeItems: (v, chars) => ["Text to speech", "Transcripts and subtitles", `All ${v} browser voices`, "Every download", `${chars} characters free every month`, "No account needed"], freeGo: "Start for free", compare: "Compare Free and Transcribe Pro",
   },
   fairHead: { h2: "Fair by design.", h2Accent: "No surprises on your bill.", sub: "The things people dislike about voice tools, answered as promises we keep." },
@@ -196,7 +196,7 @@ export const EN: HomeStrings = {
   faqTitle: "Questions",
   voicePlans: {
     h3: "Plans for every size", freeName: "Free", freeText: (chars, minutes) => `${chars} characters of speech and ${minutes} minutes of transcription every month, in your browser. No account.`, freeGo: "Start free",
-    popular: "Most popular", stepText: (chars, hours) => `About ${chars} characters of studio voices, or about ${hours} hours of transcription, or any mix.`,
+    popular: "For regular creators", stepText: (chars, hours) => `About ${chars} characters of studio voices, or about ${hours} hours of transcription, or any mix.`,
     stepGo: (name, price) => `Start ${name}: ${price} a month`, smallHtml: "One balance for voices and transcription. Pay by card, Apple Pay, Google Pay or Link. Pro turns on as soon as you pay. Cancel any time.",
   },
   numberLocale: "en-US",
