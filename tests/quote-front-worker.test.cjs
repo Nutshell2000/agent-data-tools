@@ -146,6 +146,7 @@ test("payments, keys, browsers, free calls, Origin requests, HEAD and pages alwa
     [p + "?sample=1", JSON_CLIENT],
     [p + "?api_key=adt_x", JSON_CLIENT],
     [O + "/", JSON_CLIENT],
+    [O + "/account", JSON_CLIENT],
     [O + "/tools", JSON_CLIENT],
     [O + "/.well-known/x402", JSON_CLIENT],
   ];

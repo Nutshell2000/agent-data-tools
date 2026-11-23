@@ -94,7 +94,7 @@ ${webApplicationScript({ name: `${brand} Voice`, url: `${origin}${APP_PATH}`, de
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(origin)}${APP_PATH}"><meta property="og:image" content="${esc(origin)}/og-glyphcall.png"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json" data-ld="faq">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: APP_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }).replace(/</g, "\\u003c")}</script>
 <style>${STYLE}\n${VOICE_CONSOLE_CSS}</style></head><body>
-<header class="bar"><a class="brand" href="/"><img src="/logo.png" alt="" width="30" height="30">${esc(brand)} Voice</a><button type="button" class="btn primary" id="install" hidden>Install app</button></header>
+<header class="bar"><a class="brand" href="/"><img src="/logo.png" alt="" width="30" height="30">${esc(brand)} Voice</a><a href="/account">Sign in</a><button type="button" class="btn primary" id="install" hidden>Install app</button></header>
 <main class="wrap">
 <h1>Your voice studio, on your own device.</h1>
 <p class="lede">Text to speech in ${voiceCount} voices (${CONSOLE_VOICE_LANGS.length} languages) and transcription of any recording, free and unlimited. Nothing is uploaded and there is no account.</p>

@@ -19,6 +19,7 @@ import { prefersHtml } from "./negotiate";
 import { freeKeysOn, normalEmail } from "./free-keys";
 import { buyCreditsWithMpp, mppEnabled } from "./mpp-credits";
 import { markStage } from "./funnel";
+import { accountIdFromReference, accountStore, sealAccountKey } from "./account-routes";
 import { voiceKeyJson, voicePrices, voiceProHours, welcomeData, welcomePlan, welcomeProPage } from "./voice-pro";
 import { STUDIO_KEY_PATTERN } from "./studio-voices";
 import { voiceKeyBalance, voiceKeyKind, voiceTestKeysOn } from "./voice-keys";
@@ -116,7 +117,7 @@ function page(title: string, body: string, indexable = false, description = `${t
   const seoTags = seo
     ? `<link rel="canonical" href="${esc(seo.origin + seo.path)}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(seo.origin + seo.path)}"><meta property="og:image" content="${esc(seo.origin)}/og-glyphcall.png"><meta name="twitter:card" content="summary_large_image">`
     : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${indexable ? "" : `<meta name="robots" content="noindex">`}${seoTags}<style>.crumbs{margin:0 0 .6rem;font-size:.95rem}.crumbs a{margin-right:.2rem}.paycard{font-size:1.05rem;margin:.2rem 0 1rem}.tiers{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:.4rem 0}.tiers .buy{display:block;min-height:48px}.beginner{border:1px solid #c9d8cf;border-radius:10px;padding:.7rem .9rem;margin:.4rem 0 1rem;background:rgba(31,122,77,.07)}body{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 16px;color:#1b1b1b;background:#fff}a{color:#0645ad}code,pre{background:#f2f2f2;padding:.1rem .3rem;border-radius:4px;overflow-wrap:anywhere}pre{padding:.75rem;white-space:pre-wrap}a.buy{display:inline-block;margin:.25rem .5rem .25rem 0;padding:.5rem .9rem;border:1px solid #1b1b1b;border-radius:6px;text-decoration:none;color:inherit}@media (prefers-color-scheme:dark){body{background:#151515;color:#eee}a{color:#8ecbff}code,pre{background:#262626}a.buy{border-color:#eee}}</style></head><body><main>${body}</main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${indexable ? "" : `<meta name="robots" content="noindex">`}${seoTags}<style>.crumbs{margin:0 0 .6rem;font-size:.95rem}.crumbs a{margin-right:.2rem}.paycard{font-size:1.05rem;margin:.2rem 0 1rem}.tiers{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:.4rem 0}.tiers .buy{display:block;min-height:48px}.beginner{border:1px solid #c9d8cf;border-radius:10px;padding:.7rem .9rem;margin:.4rem 0 1rem;background:rgba(31,122,77,.07)}body{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 16px;color:#1b1b1b;background:#fff}a{color:#0645ad}code,pre{background:#f2f2f2;padding:.1rem .3rem;border-radius:4px;overflow-wrap:anywhere}pre{padding:.75rem;white-space:pre-wrap}a.buy{display:inline-block;margin:.25rem .5rem .25rem 0;padding:.5rem .9rem;border:1px solid #1b1b1b;border-radius:6px;text-decoration:none;color:inherit}@media (prefers-color-scheme:dark){body{background:#151515;color:#eee}a{color:#8ecbff}code,pre{background:#262626}a.buy{border-color:#eee}}</style></head><body><header style="display:flex;justify-content:space-between;align-items:center;max-width:44rem;margin:0 auto;padding:12px 16px"><a href="/" style="color:inherit;font-weight:700">Glyphcall</a><a href="/account">Sign in / Register</a></header><main>${body}</main></body></html>`;
 }
 
 export const credits = new Hono<{ Bindings: Env }>();
@@ -216,6 +217,11 @@ credits.post("/credits/webhook/stripe", async (c) => {
         throw error;
       }
       const issued = await fulfillStripeCheckout(store, session.id, purchase);
+      const accountId = await accountIdFromReference(c.env, purchase.accountReference);
+      if (accountId && issued.key) {
+        const accounts = accountStore(c.env);
+        if (accounts) await accounts.linkCredit(accountId, await hashCreditKey(issued.key), await sealAccountKey(c.env.ACCOUNT_AUTH_SECRET!, issued.key)).catch((e: unknown) => console.error("account: purchase link failed", e instanceof Error ? e.name : "unknown"));
+      }
       if (!issued.repeated) markStage("credits_bought");
       await sendRecoveryLink(c, store, session.id, purchase.email);
       return c.json({ received: true, fulfilled: true, repeated: issued.repeated });
@@ -309,6 +315,11 @@ credits.get("/credits/claim", async (c) => {
     // and those are answered above, so this cannot show a key that was never issued.
     const key = issued.key;
     if (!key) throw new CheckoutError(400, "the key from this purchase was replaced, or the purchase topped up an existing key: use your current key (check it at /credits/balance)");
+    const accountId = await accountIdFromReference(c.env, pack.accountReference);
+    if (accountId) {
+      const accounts = accountStore(c.env);
+      if (accounts) await accounts.linkCredit(accountId, await hashCreditKey(key), await sealAccountKey(c.env.ACCOUNT_AUTH_SECRET!, key)).catch((e: unknown) => console.error("account: purchase link failed", e instanceof Error ? e.name : "unknown"));
+    }
     const refill = topUpLinks(await hashCreditKey(key)).map((l) => `<a class="buy" href="${esc(l.buy)}">${l.price}: ${l.credits.toLocaleString("en-US")} credits</a>`).join("");
     // Glyphcall voice plans (lib/voice-pro.ts): a checkout that returns with for=voice. The voicePro JSON block stays for
     // the monthly plans as before; a $1 pack bought from the voice site gets the welcome page too.

@@ -28,7 +28,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:8px;paddin
 table{border-collapse:collapse;width:100%;font-size:.94rem}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}.wrap{overflow-x:auto}
 ul{padding-left:20px}.small{color:var(--muted);font-size:.92rem}footer{max-width:980px;margin:0 auto;padding:24px 16px 48px;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}`;
 
-const top = (brand: string, freeKey = false) => `<header class="top"><a class="brand" href="/">${esc(brand)}</a><nav>${PRODUCTS.map((p) => `<a href="/${esc(p.slug)}">${esc(p.name.replace(/ API$/, ""))}</a>`).join("")}<a href="/credits">Pricing</a><a href="/docs">Docs</a>${freeKey ? `<a href="/keys/free">Get a free key</a>` : ""}</nav></header>`;
+const top = (brand: string, freeKey = false) => `<header class="top"><a class="brand" href="/">${esc(brand)}</a><nav>${PRODUCTS.map((p) => `<a href="/${esc(p.slug)}">${esc(p.name.replace(/ API$/, ""))}</a>`).join("")}<a href="/credits">Pricing</a><a href="/docs">Docs</a><a href="/account">Sign in</a>${freeKey ? `<a href="/keys/free">Get a free key</a>` : ""}</nav></header>`;
 const foot = () => `<footer>${PRODUCTS.map((p) => `<a href="/${esc(p.slug)}">${esc(p.name)}</a>`).join(" · ")} · <a href="/docs">Docs</a> · <a href="/credits">Pricing</a> · <a href="/agents">For AI agents</a> · <a href="/status">Status</a> · ${COMPANY_FOOTER}</footer>`;
 
 /** The front page lives in lib/home-page.ts (15 Nov 2026 redesign); re-exported so callers keep one import. */

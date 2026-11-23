@@ -69,6 +69,7 @@ test('/transcribe-pro shows the plan, the live hours and the checkout link', asy
   assert.ok(html.includes(lib.VOICE_PRO_URL));
   assert.ok(html.includes(lib.VOICE_HOURS_PACK_URL), 'the $1 pack for one-off files');
   assert.match(html, /Transcribe Pro/);
+  assert.match(html, /@media \(max-width:520px\)\{header\.nav \.nav-cta>a\.btn\.sm:not\(\.primary\)\{display:none\}\}/, 'mobile nav keeps Sign in while hiding the secondary CTA');
   assert.doesNotMatch(html, /Voice Pro/, 'one product, one name');
   assert.ok(html.includes('rel="canonical"'));
   assert.doesNotMatch(html, /cheapest|unlimited/i, 'no claims we cannot back');

@@ -93,14 +93,16 @@ function common(html, json) {
   const fold = /<details class="device"[\s\S]*?<\/details>/.exec(html)[0];
   assert.match(fold, /<summary>Use Pro on another phone or computer<\/summary>/);
   assert.ok(fold.includes(`<code id="gc-key">${key}</code>`));
-  for (const ev of ['welcome_device_file', 'welcome_device_copy', 'welcome_device_qr']) assert.ok(fold.includes(`data-ev="${ev}"`), ev);
+  for (const ev of ['welcome_device_file', 'welcome_device_copy', 'welcome_device_qr', 'welcome_account']) assert.ok(fold.includes(`data-ev="${ev}"`), ev);
   assert.match(fold, /Download a sign-in file/); assert.match(fold, /Copy my Pro code/); assert.match(fold, /<svg[^>]*>[\s\S]*<\/svg>/, 'the QR code is drawn on the page');
+  assert.match(fold, /Save this Pro code to an account/);
   // Beacon names: all of the receiver's shape; welcome_shown is sent on load.
   for (const [, ev] of html.matchAll(/data-ev="([^"]*)"/g)) assert.match(ev, /^[a-z0-9_-]{1,40}$/);
   assert.match(html, /\/e\?ev=welcome_shown&p="\+encodeURIComponent\(location\.pathname\)/, 'welcome_shown, with the path only');
   const script = /<script data-gc-key>([\s\S]*?)<\/script>/.exec(html)[1];
   assert.doesNotThrow(() => new Function(script), 'the page script parses');
   assert.ok(!script.includes(key), 'the code is read from the fold, not written into the script');
+  assert.match(script, /sessionStorage\.setItem\("gc-account-code",k\)/, 'account linking transfers the code without putting it in a URL');
   // Phone layout: 2×2 cards from 340 px, 28 px heading, 48 px buttons, 44 px fold and footer links.
   assert.match(html, /@media \(min-width:340px\)\{\.cards\{grid-template-columns:1fr 1fr;gap:12px\}\}/);
   assert.match(html, /h1\{font-size:28px/); assert.match(html, /min-height:48px/);

@@ -11,12 +11,12 @@ import { CHANGELOG } from "../data/changelog.generated";
 import { publicBrand } from "./public-brand";
 import { seoTitle } from "./seo-text";
 
-const UPDATED = "21 November 2026";
+const UPDATED = "23 November 2026";
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 // Each legal page names its one address on the product host, so search engines index one copy (21 Nov 2026).
 const LEGAL_PATHS: Record<string, string> = { "Privacy policy": "/privacy", "Terms of service": "/terms", Support: "/support", Contact: "/contact", Refunds: "/refunds", "Frequently asked questions": "/faq", About: "/about", Changelog: "/changelog" };
-const LEGAL_DESCRIPTIONS: Record<string, string> = { "Privacy policy": "What Glyphcall stores, for how long and why: hashed addresses, payment receipts, no accounts.", "Terms of service": "The terms for Glyphcall tools, keys and credits: prepaid, delivered at once, failed calls cost nothing.", Refunds: "Glyphcall purchases are delivered at once and are final; a purchase that was not delivered is put right.", "Frequently asked questions": "Answers about Glyphcall: what is free, how to pay, keys, credits and plans." };
+const LEGAL_DESCRIPTIONS: Record<string, string> = { "Privacy policy": "What Glyphcall stores, for how long and why: hashed addresses, payment receipts and optional accounts.", "Terms of service": "The terms for Glyphcall tools, keys and credits: prepaid, delivered at once, failed calls cost nothing.", Refunds: "Glyphcall purchases are delivered at once and are final; a purchase that was not delivered is put right.", "Frequently asked questions": "Answers about Glyphcall: what is free, how to pay, keys, credits and plans." };
 function page(title: string, body: string) {
   const path = Object.hasOwn(LEGAL_PATHS, title) ? LEGAL_PATHS[title] : "";
   const description = Object.hasOwn(LEGAL_DESCRIPTIONS, title) ? LEGAL_DESCRIPTIONS[title] : `Glyphcall: ${title}.`;
@@ -36,6 +36,7 @@ export const PRIVACY_HTML = page("Privacy policy", `<h1>Privacy policy</h1>
 <li><strong>Request processing logs.</strong> Our host, Cloudflare, records request logs (including IP address, user agent, URL and timing) for operations and debugging, kept for Cloudflare's standard retention period. Tool inputs passed in the URL appear in those logs.</li>
 <li><strong>Visit counts without cookies.</strong> Counted events, with no cookie, no identifier and no address in them: an event name and the page path (never its query string); the family of the site a visit came from (for example "google" or "direct", never the full referring address); the kind of software that asked (for example "browser", never the full user agent); the country Cloudflare reports for the request; and a campaign tag if the page address carried one. For AI crawlers that name themselves we count which crawler read which page per day, and for an app that connects over MCP the name of the software and the tag in its connection address. A page opened with a campaign tag passes that tag to its Stripe payment links, so a purchase can be attributed to the campaign; it names no person.</li>
 <li><strong>Your language choice.</strong> Only when you pick a language in the language bar or the language menu, your browser keeps one cookie, <code>gc_lang</code>, holding that choice and nothing else (for example "es"), for one year, so the front page opens in that language next time. It is a preference only: it carries no identifier, is not counted or logged by us, and is not used for tracking or advertising. You can delete it in your browser at any time; the site then shows English again, with a one-tap offer of your browser's language.</li>
+<li><strong>Glyphcall accounts (optional).</strong> If you sign in, we keep a keyed one-way hash of your email to find your account and an encrypted copy so the account page can show it back to you. We send one-time sign-in codes only when requested; each code expires after 10 minutes, and rate-limit hashes/counts expire within an hour. If you add a passkey, we store its public credential ID and public key (never the private key held by your device), plus its use counter. A random, opaque session cookie is held by your browser for up to 30 days; the server stores only its hash. If you connect a Pro code, we keep its one-way hash and an encrypted copy of the key in your account so you can retrieve it after signing in on another device. Delete your account from its page to remove the email, passkeys, sessions and these links; the paid credit record remains, but is no longer attached to the account.</li>
 <li><strong>Uploaded PDF files.</strong> A PDF you send in a request body is read in memory to answer that one request and then dropped. It is not written to any store, cache or log, and it is not fetched again. A payment quote for an upload names the file by a one-way hash, never by its content.</li>
 <li><strong>Free calls.</strong> A one-way hash of your IP address and a count of free calls used. The IP address itself is not stored for this.</li>
 <li><strong>Crypto payments (x402).</strong> For each settled payment: the paying wallet address, amount, network, transaction reference and tool. Blockchain payments are public by nature.</li>
@@ -51,12 +52,12 @@ export const PRIVACY_HTML = page("Privacy policy", `<h1>Privacy policy</h1>
 <ul>
 <li>Request logs: Cloudflare's standard retention (days, not months).</li>
 <li>Agent memory: until you delete it, at most 30 days.</li>
-<li>Sign-in tokens: until they expire.</li>
+<li>Account sessions: up to 30 days or until sign-out/deletion. One-time sign-in codes: at most 10 minutes; rate-limit records: at most one hour. Account email and passkey records: until you delete the account.</li>
 <li>Request counts, free-call counts, payment and card-credit records: while the service runs, because they are the accounting record. You can ask us to delete card-credit records (see below).</li>
 </ul>
 <h2>What we do not do</h2>
 <ul>
-<li>We do not sell or share data with advertisers, and we do not track you across other sites. The pages set no tracking cookies: the only cookie is the language choice above, and only after you pick a language.</li>
+<li>We do not sell or share data with advertisers, and we do not track you across other sites. The pages set no tracking cookies. The language cookie is optional; the account session cookie is set only if you sign in and is needed to keep you signed in.</li>
 <li>We do not keep the content you ask a tool to read or compute, beyond the request logs above and what you save with the memory tools.</li>
 <li>Tools that read the web fetch the public URL you give them; that site sees a request from our servers.</li>
 </ul>
