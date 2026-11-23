@@ -147,7 +147,7 @@ export const SEARCH_TAGS: Readonly<Record<string, readonly string[]>> = Object.f
   "/defi/chains": ["chain-tvl", "blockchain-tvl", "defi-tvl"],
   "/defi/yields": ["defi-yields", "best-apy", "yield-farming", "stablecoin-yield"],
   "/defi/yield-history": ["apy-history", "defi-yields", "yield-history"],
-  "/llm/prices": ["llm-pricing", "model-prices", "ai-model-comparison"],
+  "/llm/prices": ["llm-pricing", "model-prices", "ai-model-comparison", "ai-model-pricing-table"],
   "/options/price": ["option-pricing", "black-scholes", "option-greeks", "implied-volatility"],
   "/book/isbn": ["isbn-lookup", "book-lookup", "isbn"],
   "/book/search": ["book-search", "find-books"],
@@ -160,7 +160,7 @@ export const SEARCH_TAGS: Readonly<Record<string, readonly string[]>> = Object.f
   "/wallet/balances": ["wallet-balance", "usdc-balance", "multi-chain-wallet", "bulk-balance"], "/wallet-audit": ["wallet-risk"], "/extract/rendered": ["web-page-to-markdown"],
   "/extract": ["scrape-website", "web-scraping", "web-fetch", "read-webpage", "web-read"], "/email": ["email-validation", "email-verification"], "/company": ["company-data"],
   "/domain-report": ["domain-lookup", "trust-score", "domain-check"], "/domain": ["dns-lookup", "whois-lookup"], "/eth/gas": ["gas-price", "gas-fee-estimate"],
-  "/btc-fees": ["bitcoin-fees"], "/pdf/text": ["pdf-to-text"], "/geocode": ["geocoding", "forward-geocoding"], "/sec/filings": ["sec-filings"],
+  "/btc-fees": ["bitcoin-fees"], "/pdf/text": ["pdf-to-text"], "/geocode": ["geocoding", "forward-geocoding"], "/sec/filings": ["sec-filings", "sec-edgar-search"],
   "/token-report": ["honeypot-token-check", "token-security"], "/contract-risk": ["smart-contract-risk"], "/check/x402-seller": ["x402-audit"], "/x402/check": ["x402-endpoint", "x402-check"],
   "/ai/chat": ["chat-completions", "llm-chat-completion"], "/ai/embed": ["text-embeddings", "openai-compatible"],
   "/eth/balance": ["ethereum-balance"], "/hyperliquid/market": ["hyperliquid-funding"], "/airport/status": ["airport-delays"],
@@ -180,7 +180,13 @@ export const SEARCH_TAGS: Readonly<Record<string, readonly string[]>> = Object.f
   "/jwt/decode": ["jwt-decode"], "/random/password": ["password-generator"], "/sun": ["sunrise-sunset"],
   "/ai/classify": ["text-classification"], "/ai/keywords": ["keyword-extraction"], "/ai/extract-json": ["extract-json"],
   "/hyperliquid/orderbook": ["order-book"], "/hyperliquid/candles": ["ohlcv", "candles"], "/hyperliquid/funding-history": ["funding-history", "funding-rate"],
-  "/hyperliquid/prices": ["crypto-prices"], "/http/security-headers": ["security-headers", "http-headers"], "/url/meta": ["website-metadata", "link-preview"], "/cron/next": ["cron-expression"], "/case": ["case-converter"], "/image/metadata": ["exif"], "/text/language": ["language-detection"], "/useragent/parse": ["user-agent-parser"], "/pack/crypto-market": ["market-sentiment"], "/keccak": ["keccak256", "function-selector"], "/package-audit": ["dependency-audit", "package-audit", "npm-audit", "vulnerability-scan"], "/crypto/fear-greed": ["fear-greed-index", "fear-and-greed", "fear-greed"], "/ip/lookup": ["ip-lookup"], "/geo/distance": ["distance-between"], "/date/info": ["week-number"], "/hyperliquid/indicators": ["technical-indicators", "rsi", "macd"], "/news": ["news-headlines", "latest-news", "crypto-news"],
+  "/hyperliquid/prices": ["crypto-prices"], "/http/security-headers": ["security-headers", "http-headers", "hsts-check", "csp-check"], "/url/meta": ["website-metadata", "link-preview"], "/cron/next": ["cron-expression"], "/case": ["case-converter"], "/image/metadata": ["exif"], "/text/language": ["language-detection"], "/useragent/parse": ["user-agent-parser"], "/pack/crypto-market": ["market-sentiment"], "/keccak": ["keccak256", "function-selector"], "/package-audit": ["dependency-audit", "package-audit", "npm-audit", "vulnerability-scan"], "/crypto/fear-greed": ["fear-greed-index", "fear-and-greed", "fear-greed"], "/ip/lookup": ["ip-lookup"], "/geo/distance": ["distance-between"], "/date/info": ["week-number"], "/hyperliquid/indicators": ["technical-indicators", "rsi", "macd"], "/news": ["news-headlines", "latest-news", "crypto-news"],
+  // Fourth pass, 23 Nov 2026: the exact phrases the 28-row Mercator job-coverage audit found us absent or below #3 on.
+  // The Bazaar matches the first five tags, so these lead the listing; each names a job the handler really does.
+  "/url/safety-check": ["link-safety-check", "is-this-link-safe", "pre-click-link-check"],
+  "/phishing/check": ["phishing-link-check", "scam-link-check", "pre-payment-link-check"],
+  "/pack/url-safety": ["url-risk-report", "pre-payment-url-check", "multi-signal-url-check"],
+  "/qr": ["qr-code-generator", "qr-code-api"],
   // Third pass, 25 Oct 2026: the 28 tools that carried fewer than 5 tags (the Bazaar matches the first 5), with the phrase
   // the demand probe found buyers searching (business/agentic/base-bots/demand-probe.mjs; we sat #2-#13 or absent).
   "/json/validate": ["json-validator", "validate-json"], "/json/format": ["json-formatter", "pretty-print"], "/json/minify": ["json-minifier", "minify-json"],
@@ -292,6 +298,15 @@ export const LISTING_NAME_OF: Readonly<Record<string, string>> = Object.freeze({
   // implies labelled wallets, which the tool's own description rules out, and the name was 33 characters, over the 32
   // the x402 schema allows).
   "/whale/transfers": "Whale transfers, stablecoin flow",
+  // 23 Nov 2026: the Mercator job-coverage audit found these doors absent or below #3 even though we answer the job.
+  // Each name is the phrase the buyer used, <=32 ASCII characters, and only claims signals the handler returns.
+  "/url/safety-check": "URL safety check before you pay",
+  "/phishing/check": "Phishing and scam link check",
+  "/pack/url-safety": "URL safety and phishing report",
+  "/qr": "QR code generator from text",
+  "/sec/filings": "SEC filings by ticker or CIK",
+  "/http/security-headers": "Security headers, HSTS and CSP",
+  "/llm/prices": "LLM pricing, compare model cost",
 });
 /**
  * Paths whose listing description must open with the override name, not the summary's lead phrase (19 Nov 2026).
@@ -318,6 +333,13 @@ export const DESCRIPTION_HEAD_OF: Readonly<Record<string, string>> = Object.free
   "/domain/whois": LISTING_NAME_OF["/domain/whois"],
   "/ip/geolocate": LISTING_NAME_OF["/ip/geolocate"],
   "/whale/transfers": LISTING_NAME_OF["/whale/transfers"],
+  "/url/safety-check": LISTING_NAME_OF["/url/safety-check"],
+  "/phishing/check": LISTING_NAME_OF["/phishing/check"],
+  "/pack/url-safety": LISTING_NAME_OF["/pack/url-safety"],
+  "/qr": LISTING_NAME_OF["/qr"],
+  "/sec/filings": LISTING_NAME_OF["/sec/filings"],
+  "/http/security-headers": LISTING_NAME_OF["/http/security-headers"],
+  "/llm/prices": LISTING_NAME_OF["/llm/prices"],
 });
 /** The `serviceName` a listing carries: the override above, else `listingName(summary)`. */
 export function listingNameFor(e: { path: string; summary: string }): string {

@@ -20,7 +20,7 @@ import { salesOrdered } from "./lib/discovery-index";
 export * from "./endpoints";
 
 /** Version of the MCP tool catalog (server.json and serverInfo); raised when tools are added or changed. */
-export const MCP_SERVER_VERSION = "1.344.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
+export const MCP_SERVER_VERSION = "1.345.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
 export const READER_VERSION = "1.7.7";
 
 // Always carries at least one parameter so "path?query" stays well-formed.
@@ -269,6 +269,8 @@ const CATEGORY_OF_PATH: Readonly<Record<string, string>> = Object.freeze({
   // Mercator (19 Nov 2026): the new ranking doors keep their canonical's section.
   "/exa/search": "Web, documents and search", "/web/read": "Web, documents and search",
   "/chat/completions": "AI", "/token-price-api": "Prices and DeFi",
+  // 1.345.0 (23 Nov 2026): the honeypot door keeps /token-report's Prices and DeFi section.
+  "/honeypot/check": "Prices and DeFi",
   // 1.303.0 (19 Nov 2026): Agent402 task-worded doors keep their canonical chain-read section.
   "/erc20/balance": "Chain data", "/token/balance": "Chain data", "/block/number": "Chain data",
   // 1.304.0 (20 Nov 2026): big-paying-job doors keep their canonical section.
