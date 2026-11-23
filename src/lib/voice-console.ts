@@ -211,13 +211,13 @@ export function voiceConsole(opts: { id?: string; first?: "tts" | "stt"; voiceSi
 <label class="vc-gpu" id="${v("gpuw")}"><input type="checkbox" id="${v("gpu")}"> ${esc(L.gpu)}</label>
 <details class="vc-fix vc-pron"><summary>${esc(L.pron)}</summary><label class="vc-hint" for="${v("pron")}">${esc(L.pronHint)}</label><textarea id="${v("pron")}" rows="3" spellcheck="false" placeholder="Glyphcall = glif call"></textarea></details>
 <progress id="${v("tbar")}" max="1" hidden aria-label="Speech progress"></progress><p class="vc-status" id="${v("tstatus")}" role="status" aria-live="polite">${esc(L.ttsStatus)}</p><p class="vc-status vc-pct" id="${v("tpct")}" aria-live="off"></p><p class="vc-status vc-free" id="${v("free")}" hidden></p>
-<div class="vc-out" id="${v("tout")}" hidden><audio id="${v("player")}" controls></audio><details class="vc-fix"><summary>${esc(L.fixOne)}</summary><ol id="${v("sents")}"></ol></details><div class="vc-row"><a class="vc-sec" id="${v("wav")}" download="glyphcall-voice.wav" href="#">${esc(L.wav)}</a><button type="button" class="vc-sec" id="${v("mp3")}">${esc(L.mp3)}</button></div>${opts.upsellTts ? `<p class="vc-status">${opts.upsellTts}</p>` : ""}</div>
+<div class="vc-out" id="${v("tout")}" hidden><audio id="${v("player")}" controls></audio><details class="vc-fix"><summary>${esc(L.fixOne)}</summary><ol id="${v("sents")}"></ol></details><div class="vc-row"><a class="vc-sec" id="${v("wav")}" download="glyphcall-voice.wav" href="#">${esc(L.wav)}</a><button type="button" class="vc-sec" id="${v("mp3")}">${esc(L.mp3)}</button><a class="vc-sec" href="${VOICE_SITE}/studio#tts" target="_blank" rel="noopener">Glyphcall Studio</a></div>${opts.upsellTts ? `<p class="vc-status">${opts.upsellTts}</p>` : ""}</div>
 </div>
 <div class="vc-pane" id="${v("stt")}" role="tabpanel" aria-labelledby="${v("t-stt")}"${first === "stt" ? "" : " hidden"}>
 <label class="vc-drop" id="${v("drop")}"><input type="file" id="${v("file")}" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.webm,.mp4,.mov,.flac,.aac"><b>${esc(L.drop)}</b><span>${esc(L.dropNote)}</span></label>
 <div class="vc-opts"><button type="button" class="vc-sec vc-rec" id="${v("rec")}">${L.record}</button><label>${esc(L.spokenLanguage)} <select id="${v("lang")}">${langs}</select></label></div>
 <progress id="${v("sbar")}" max="1" hidden aria-label="Transcription progress"></progress><p class="vc-status" id="${v("sstatus")}" role="status" aria-live="polite">${esc(L.sttStatus)}</p>
-<div class="vc-out" id="${v("sout")}" hidden><textarea id="${v("transcript")}" aria-label="${esc(L.transcript)}" spellcheck="true"></textarea><div class="vc-row" style="margin-top:10px"><button type="button" class="vc-sec" id="${v("copy")}">${esc(L.copy)}</button><button type="button" class="vc-sec" data-fmt="txt">TXT</button><button type="button" class="vc-sec" data-fmt="srt">${esc(L.srt)}</button><button type="button" class="vc-sec" data-fmt="vtt">VTT</button></div>${opts.upsellStt ? `<p class="vc-status">${opts.upsellStt}</p>` : ""}</div>
+<div class="vc-out" id="${v("sout")}" hidden><textarea id="${v("transcript")}" aria-label="${esc(L.transcript)}" spellcheck="true"></textarea><details class="vc-fix" id="${v("subtitles")}" hidden><summary>${esc(L.srt)} / VTT</summary><ol id="${v("cues")}"></ol></details><div class="vc-row" style="margin-top:10px"><button type="button" class="vc-sec" id="${v("copy")}">${esc(L.copy)}</button><button type="button" class="vc-sec" data-fmt="txt">TXT</button><button type="button" class="vc-sec" data-fmt="srt">${esc(L.srt)}</button><button type="button" class="vc-sec" data-fmt="vtt">VTT</button><a class="vc-sec" href="${VOICE_SITE}/studio#stt" target="_blank" rel="noopener">Glyphcall Studio</a></div>${opts.upsellStt ? `<p class="vc-status">${opts.upsellStt}</p>` : ""}</div>
 </div>
 <div class="vc-foot">${L.foot.map((x) => `<span>${esc(x)}</span>`).join("")}</div>
 <noscript><p class="vc-pane">${L.noscriptHtml(opts.voiceSite)}</p></noscript>
@@ -271,9 +271,10 @@ function load(){if(asr)return Promise.resolve(asr);if(!loading)loading=pipeline(
 self.onmessage=async(e)=>{const m=e.data;try{const model=await load();self.postMessage({type:"ready",gpu});if(m.type!=="transcribe")return;
 const pcm=m.pcm,total=pcm.length/RATE,segs=[],o={chunk_length_s:30,stride_length_s:5,return_timestamps:true,task:"transcribe",language:m.language||"english"};
 for(let st=0;st<pcm.length;st+=BLOCK){const b=pcm.subarray(st,Math.min(pcm.length,st+BLOCK)),off=st/RATE,out=await model(b,o),ch=(out&&out.chunks)||[];
-if(!ch.length&&out&&out.text)segs.push({start:off,end:off+b.length/RATE,text:out.text.trim()});
-for(const c of ch){const t=(c.text||"").trim();if(!t)continue;const s=(c.timestamp&&c.timestamp[0])||0;let en=c.timestamp&&c.timestamp[1];if(en==null||en<s)en=Math.min(b.length/RATE,s+5);segs.push({start:off+s,end:off+en,text:t});}
-self.postMessage({type:"progress",done:Math.min(total,off+b.length/RATE),total,segments:segs});}
+const duration=b.length/RATE;
+if(!ch.length&&out&&out.text&&out.text.trim())segs.push({start:off,end:off+duration,text:out.text.trim()});
+for(const c of ch){const t=(c.text||"").trim();if(!t)continue;const [start,end]=c.timestamp||[];const s=Number.isFinite(start)?Math.max(0,Math.min(duration,start)):0;const en=Math.min(duration,Number.isFinite(end)&&end>s?end:s+5);if(en>s)segs.push({start:off+s,end:off+en,text:t});}
+self.postMessage({type:"progress",done:Math.min(total,off+duration),total});}
 self.postMessage({type:"result",segments:segs,seconds:total});}catch(err){self.postMessage({type:"error",message:String((err&&err.message)||err)});}};`;
 
 /**
@@ -311,7 +312,7 @@ function show(k){for(const [n,b] of Object.entries(tabs)){const on=n===k;b.setAt
 tabs.tts.onclick=()=>show("tts");tabs.stt.onclick=()=>show("stt");
 root.querySelector(".vc-tabs").addEventListener("keydown",(e)=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){const k=tabs.tts.getAttribute("aria-selected")==="true"?"stt":"tts";show(k);tabs[k].focus();}});
 // Text to speech
-const fname=(ext)=>"glyphcall-"+String(voice).replace(/^[a-z]{2}_/,"")+"-"+(String(text.value).trim().split(/\s+/).slice(0,4).join(" ").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"audio")+"."+ext;
+const fname=(output,ext)=>"glyphcall-"+output.voice.replace(/^[a-z]{2}_/,"")+"-"+(output.text.trim().split(/\\s+/).slice(0,4).join(" ").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"audio")+"."+ext;
 const text=$("text"),count=$("count"),speak=$("speak"),stop=$("stop"),speed=$("speed"),tbar=$("tbar"),tst=$("tstatus"),tout=$("tout"),player=$("player"),wav=$("wav");
 const saved=store.get("gc-vc-text");if(saved)text.value=saved.slice(0,MAX);
 const upd=()=>{count.textContent=text.value.length.toLocaleString()+" characters (up to "+MAX.toLocaleString()+")";};upd();
@@ -328,7 +329,7 @@ const gpuw=$("gpuw"),gpu=navigator.gpu?$("gpu"):null;if(gpu){gpuw.classList.add(
 let voice=store.get("gc-vc-voice")||${JSON.stringify(defaultVoice)};const chips=root.querySelectorAll("[data-voice]");
 const mark=()=>chips.forEach((c)=>c.setAttribute("aria-pressed",String(c.dataset.voice===voice)));if(![...chips].some((c)=>c.dataset.voice===voice))voice="af_heart";mark();
 // mode: "main" builds the result sentence by sentence, "redo" replaces one sentence of it, "preview" only plays.
-let tw=null,ready=false,job=0,ctx=null,next=0,sents=[],mode="main",redoAt=-1,redoBuf=[],redoText="",rate=24000,last=null,t0=0,first=0;const tdl=dl();
+let tw=null,ready=false,job=0,ctx=null,next=0,sents=[],draft=[],settings=null,mode="main",redoAt=-1,redoBuf=[],redoText="",rate=24000,last=null,first=0;const tdl=dl();
 const sentList=$("sents"),attr=(s)=>s.replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 // Pauses: 0.12 s between sentences, 0.5 s after a paragraph (a blank line in the text).
 const GAP=0.12,PARA=0.5;
@@ -343,17 +344,18 @@ else if(m.type==="ready"){if(gpu&&m.device!=="webgpu")gpu.checked=false;if(!read
 // The installed app asks the browser to keep the saved model (it may still say no); other pages leave it to the browser.
 if(root.dataset.persist&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(!busy())say(tst,"Voice ready. Press Play to hear your text.","ok");}}
-else if(m.type==="para"&&m.id===job){if(mode==="main"&&sents.length)sents[sents.length-1].para=true;if(ctx)next+=PARA-GAP;}
-else if(m.type==="chunk"&&m.id===job){rate=m.rate;if(mode==="main")sents.push({text:m.text,pcm:[m.pcm]});else if(mode==="redo")redoBuf.push(m.pcm);
+else if(m.type==="para"&&m.id===job){if(mode==="main"&&draft.length)draft[draft.length-1].para=true;if(ctx)next+=PARA-GAP;}
+else if(m.type==="chunk"&&m.id===job){rate=m.rate;if(mode==="main")draft.push({text:m.text,pcm:[m.pcm]});else if(mode==="redo")redoBuf.push(m.pcm);
 if(ctx){const b=ctx.createBuffer(1,m.pcm.length,rate);b.copyToChannel(m.pcm,0);const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=1;s.connect(ctx.destination);next=Math.max(next,ctx.currentTime+0.05);s.start(next);next+=b.duration+GAP;}
 // The running percentage goes to a line screen readers do not announce; the status line keeps the milestones.
-if(!first){first=performance.now();say(tst,"Speaking while the rest is made.");}tbar.hidden=false;tbar.value=Math.min(1,m.done/m.total);pct.textContent=Math.round(100*Math.min(1,m.done/m.total))+"% made";}
+if(!first){first=performance.now();say(tst,ctx?"Speaking while the rest is made.":"Generating audio.");}tbar.hidden=false;tbar.value=Math.min(1,m.done/m.total);pct.textContent=Math.round(100*Math.min(1,m.done/m.total))+"% made";}
 else if(m.type==="end"&&m.id===job){pct.textContent="";finish();}
-else if(m.type==="error"){fail("That did not work: "+m.message+".");}};
+else if(m.type==="error"&&(m.id===job||m.id===0&&!busy())){fail("That did not work: "+m.message+".");}};
 tw.onerror=(e)=>{fail("The voice could not be loaded"+(e.message?": "+e.message:"")+". Check your connection.");};return tw;}
 // A failed load or run drops the worker, so the next Play starts a fresh one (the worker also forgets a failed load).
 const pct=$("tpct");
-function fail(msg){if(tw){tw.terminate();tw=null;}ready=false;mode="main";tbar.hidden=true;pct.textContent="";speak.disabled=false;stop.hidden=true;say(tst,msg+" Press Play to try again.","err");}
+function silenceStream(){if(ctx){const previous=ctx;ctx=null;previous.close().catch(()=>{});}}
+function fail(msg){if(tw){tw.terminate();tw=null;}silenceStream();draft=[];redoBuf=[];ready=false;mode="main";tbar.hidden=true;pct.textContent="";speak.disabled=false;stop.hidden=true;say(tst,msg+" Press Play to try again.","err");}
 const busy=()=>speak.disabled;
 // 21 Nov 2026 (owner: "Yes, add limits"): free every month on each device, 10,000 characters, counted only in this browser
 // (same rule and wording as voice.glyphcall.com free-allowance.js). A job that starts always finishes; then the calm offer shows.
@@ -374,19 +376,20 @@ function warm(){if(!tw){tworker().postMessage({type:"load",id:0,device:dev()});i
 function finish(cancelled){speak.disabled=false;stop.hidden=true;tbar.hidden=true;const was=mode;mode="main";
 if(was==="preview"){if(!cancelled)say(tst,"That was "+preview+". Press Play to hear your own text in this voice.","ok");return;}
 if(was==="redo"){const ok=!cancelled&&redoBuf.length;if(ok){sents[redoAt].pcm=redoBuf;sents[redoAt].text=redoText;}redoBuf=[];if(!ok)return;}
-if(!sents.length)return;const audio=flat();
-last={parts:audio,rate};const blob=toWav(audio,rate);if(wav.href.startsWith("blob:"))URL.revokeObjectURL(wav.href);const url=URL.createObjectURL(blob);wav.href=url;player.src=url;tout.hidden=false;listSents();
+if(was==="main"){if(!draft.length)return;sents=draft;draft=[];}
+const audio=flat();
+last={...(was==="redo"?last:settings),parts:audio,rate};const blob=toWav(audio,rate);if(wav.href.startsWith("blob:"))URL.revokeObjectURL(wav.href);const url=URL.createObjectURL(blob);wav.href=url;wav.download=fname(last,"wav");player.src=url;tout.hidden=false;listSents();
 freeShow();let secs=0;for(const p of audio)secs+=p.length;say(tst,was==="redo"?"Sentence "+(redoAt+1)+" redone; the download has the new take.":"Done: "+(secs/rate).toFixed(1)+" seconds of audio. Edit the text and press Play to make it again, or fix one sentence below. Free.","ok");}
 let preview="";
-function redoOne(i,t){mode="redo";redoAt=i;redoBuf=[];redoText=t;run(respell(t),voice);}
-function go(str,v,who){if(!(str||"").trim()){say(tst,"Type something to hear first.","err");text.focus();return;}if(!who){if(!hasPlan()&&freeLeft()<=0){freeShow();if(freeEl)freeEl.scrollIntoView({block:"center"});return;}freeUse(str.length);}preview=who||"";mode=who?"preview":"main";if(!who)sents=[];run(who?str:respell(str),v);}
-function run(str,v){const s=str.trim();
+function redoOne(i,t){if(!last||!sents[i])return;mode="redo";redoAt=i;redoBuf=[];redoText=t;run(respell(t),last.voice,last.speed);}
+function go(str,v,who){if(!(str||"").trim()){say(tst,"Type something to hear first.","err");text.focus();return;}if(!who){if(!hasPlan()&&freeLeft()<=0){freeShow();if(freeEl)freeEl.scrollIntoView({block:"center"});return;}freeUse(str.length);}preview=who||"";mode=who?"preview":"main";settings={voice:v||voice,speed:Number(speed.value),text:str};draft=[];run(who?str:respell(str),settings.voice,settings.speed);}
+function run(str,v,pace){const s=str.trim();
 clip.pause();player.pause();document.dispatchEvent(new Event("gc-console-audio"));
-const C=window.AudioContext||window.webkitAudioContext;if(ctx)ctx.close().catch(()=>{});ctx=C?new C():null;next=0;first=0;t0=performance.now();
+const C=window.AudioContext||window.webkitAudioContext;silenceStream();ctx=C?new C():null;next=0;first=0;
 job++;speak.disabled=true;stop.hidden=false;tbar.hidden=false;tbar.removeAttribute("value");if(ready)say(tst,"Making the first sentence...");else say(tst,"Fetching the voice (first time only)...");
-tworker().postMessage({type:"speak",id:job,text:s,voice:v||voice,speed:Number(speed.value),device:dev()});}
+tworker().postMessage({type:"speak",id:job,text:s,voice:v,speed:pace,device:dev()});}
 speak.onclick=()=>go(text.value);
-stop.onclick=()=>{const j=job;job++;if(tw)tw.postMessage({type:"cancel",id:j});if(ctx){ctx.close().catch(()=>{});ctx=null;}finish(mode!=="main");say(tst,"Stopped. Press Play to start again.");};
+stop.onclick=()=>{const j=job;job++;if(tw)tw.postMessage({type:"cancel",id:j});silenceStream();pct.textContent="";finish(mode!=="main");say(tst,"Stopped. Press Play to start again.");};
 text.addEventListener("keydown",(e)=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();if(!speak.disabled)go(text.value);}});
 // A chip plays the voice's recorded sample from voice.glyphcall.com/samples/ at once, through one reused audio element
 // (a plain play, before and without the 90 MB voice); a voice without a clip simply stays silent. Play still makes the
@@ -394,32 +397,35 @@ text.addEventListener("keydown",(e)=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"
 const clip=new Audio();clip.preload="none";clip.onerror=()=>{};
 function selectVoice(c){voice=c.dataset.voice;store.set("gc-vc-voice",voice);mark();
 const sm=SAMPLES[LANG_OF[voice]];if(sm&&(text.value===SAMPLE0||Object.values(SAMPLES).includes(text.value))){text.value=sm;upd();}}
-document.addEventListener("gc-showcase-start",()=>clip.pause());
-player.addEventListener("play",()=>{clip.pause();document.dispatchEvent(new Event("gc-console-audio"));});
+document.addEventListener("gc-showcase-start",()=>{clip.pause();player.pause();silenceStream();});
+player.addEventListener("play",()=>{clip.pause();silenceStream();document.dispatchEvent(new Event("gc-console-audio"));});
 chips.forEach((c)=>{
 c.addEventListener("gc-select-voice",()=>selectVoice(c));
-c.onclick=()=>{selectVoice(c);document.dispatchEvent(new Event("gc-console-audio"));player.pause();
+c.onclick=()=>{selectVoice(c);document.dispatchEvent(new Event("gc-console-audio"));player.pause();silenceStream();
 try{clip.pause();clip.src=SAMPLE_BASE+encodeURIComponent(voice)+".mp3";const p=clip.play();if(p&&p.catch)p.catch(()=>{});}catch{}};
 });
 // Warm-up (fetching the ~90 MB voice ahead of Play) starts on the first keystroke, not on focus, and never on a
 // metered or slow connection (Save-Data, or anything below 4G): there the download waits for Play.
 const thrifty=()=>{const c=navigator.connection;return !!c&&(!!c.saveData||(!!c.effectiveType&&c.effectiveType!=="4g"));};
 text.addEventListener("input",()=>{if(!thrifty())warm();},{once:true});
-$("mp3").onclick=async(e)=>{if(!last)return;const b=e.currentTarget;b.disabled=true;b.textContent="Encoding...";try{save(await toMp3(last.parts,last.rate),fname("mp3"));}catch(err){say(tst,String(err.message||err),"err");}b.disabled=false;b.textContent="Download MP3";};
+$("mp3").onclick=async(e)=>{if(!last)return;const output=last,b=e.currentTarget;b.disabled=true;b.textContent="Encoding...";try{save(await toMp3(output.parts,output.rate),fname(output,"mp3"));}catch(err){say(tst,String(err.message||err),"err");}b.disabled=false;b.textContent="Download MP3";};
 // Speech to text
 const drop=$("drop"),file=$("file"),rec=$("rec"),lang=$("lang"),sbar=$("sbar"),sst=$("sstatus"),sout=$("sout"),tr=$("transcript");
 const lg=store.get("gc-vc-lang");if(lg)lang.value=lg;lang.onchange=()=>store.set("gc-vc-lang",lang.value);
-let sw=null,segs=[],sdl=dl(),sbusy=false,tl=0,base="recording";
+let sw=null,segs=[],sdl=dl(),sbusy=false,tl=0,base="recording",pendingBase=base;
+const cues=$("cues"),subtitleDetails=$("subtitles");
+function listCues(){subtitleDetails.hidden=!segs.length;cues.innerHTML=segs.map((s,i)=>{const time=stamp(s.start,".")+" – "+stamp(s.end,".");return '<li><label>'+time+'<textarea data-cue="'+i+'" rows="2">'+attr(s.text)+'</textarea></label></li>';}).join("");}
+cues.addEventListener("input",(e)=>{const s=segs[Number(e.target.dataset.cue)];if(!s)return;const linked=tr.value===fmt.txt(segs);s.text=e.target.value;if(linked)tr.value=fmt.txt(segs);});
 function sworker(){if(sw)return sw;sw=mk(STT_SRC);sw.onmessage=(e)=>{const m=e.data;
 if(m.type==="download"){const {l,t}=sdl(m);sbar.value=t?l/t:0;say(sst,"Fetching the listening model (first time only): "+mb(l)+" of "+mb(t)+" MB");}
 else if(m.type==="ready"){sbar.removeAttribute("value");say(sst,"Listening...");tl=performance.now();}
-else if(m.type==="progress"){segs=m.segments;tr.value=fmt.txt(segs);sout.hidden=false;const f=m.done/m.total;sbar.value=f;const left=f>0.03?((performance.now()-tl)/1000)*(1-f)/f:0;say(sst,"Listening: "+Math.round(100*f)+"%"+(left>90?" (about "+Math.round(left/60)+" min left)":""));}
-else if(m.type==="result"){segs=m.segments;tr.value=fmt.txt(segs);sout.hidden=false;sbar.hidden=true;sbusy=false;say(sst,segs.length?"Done: "+Math.round(m.seconds)+" seconds of audio. Edit the text, copy it or download it.":"Done, but no speech was found. Is the right language chosen?",segs.length?"ok":"err");}
+else if(m.type==="progress"){const f=m.done/m.total;sbar.value=f;const left=f>0.03?((performance.now()-tl)/1000)*(1-f)/f:0;say(sst,"Listening: "+Math.round(100*f)+"%"+(left>90?" (about "+Math.round(left/60)+" min left)":""));}
+else if(m.type==="result"){sbar.hidden=true;sbusy=false;if(!m.segments.length){say(sst,"No speech was found. Check the spoken language and try again.","err");return;}segs=m.segments;base=pendingBase;tr.value=fmt.txt(segs);listCues();sout.hidden=false;say(sst,"Done: "+Math.round(m.seconds)+" seconds of audio. Edit the transcript or open SRT / VTT to edit subtitles.","ok");}
 else if(m.type==="error"){sbar.hidden=true;sbusy=false;say(sst,"That did not work: "+m.message,"err");}};
-sw.onerror=(e)=>{sbar.hidden=true;sbusy=false;say(sst,"The listening model could not be loaded"+(e.message?": "+e.message:"")+".","err");};return sw;}
+sw.onerror=(e)=>{sw.terminate();sw=null;sbar.hidden=true;sbusy=false;say(sst,"The listening model could not be loaded"+(e.message?": "+e.message:"")+".","err");};return sw;}
 async function decode(f){const buf=await f.arrayBuffer(),C=window.AudioContext||window.webkitAudioContext,c=new C({sampleRate:16000});try{const a=await c.decodeAudioData(buf),n=a.length,mono=new Float32Array(n),ch=a.numberOfChannels;for(let k=0;k<ch;k++){const d=a.getChannelData(k);for(let i=0;i<n;i++)mono[i]+=d[i]/ch;}return mono;}finally{c.close();}}
-async function take(f){if(!f)return;if(sbusy){say(sst,"Still listening to the last file; one at a time.","err");return;}show("stt");base=(f.name||"recording").replace(/\\.[^.]+$/,"")||"recording";
-sbusy=true;segs=[];tr.value="";sbar.hidden=false;sbar.removeAttribute("value");say(sst,"Reading "+(f.name||"the recording")+"...");let pcm;
+async function take(f){if(!f)return;if(sbusy){say(sst,"Still listening to the last file; one at a time.","err");return;}show("stt");pendingBase=(f.name||"recording").replace(/\\.[^.]+$/,"")||"recording";
+sbusy=true;sbar.hidden=false;sbar.removeAttribute("value");say(sst,"Reading "+(f.name||"the recording")+"...");let pcm;
 try{pcm=await decode(f);}catch{sbar.hidden=true;sbusy=false;say(sst,"This file could not be read as audio. Try MP3, M4A, WAV or a video file.","err");return;}
 if(!pcm.length){sbar.hidden=true;sbusy=false;say(sst,"This file has no audio.","err");return;}
 sworker().postMessage({type:"transcribe",pcm,language:lang.value},[pcm.buffer]);}
@@ -434,6 +440,6 @@ r.onstop=()=>{clearInterval(tick);st.getTracks().forEach((t)=>t.stop());rec.clas
 r.start(1000);began=Date.now();rec.classList.add("on");rec.textContent="\\u25A0 Stop and transcribe";tick=setInterval(()=>{const s=Math.round((Date.now()-began)/1000);say(sst,"Recording "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+". Press Stop when you are done.");},500);}
 catch(err){say(sst,"The microphone could not be used: "+(err&&err.message?err.message:err)+". Allow microphone access for this site and try again.","err");}};}else rec.hidden=true;
 $("copy").onclick=async(e)=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(tr.value);b.textContent="Copied";}catch{tr.select();document.execCommand("copy");b.textContent="Copied";}setTimeout(()=>{b.textContent="Copy text";},1800);};
-root.querySelectorAll("[data-fmt]").forEach((b)=>b.onclick=()=>{const k=b.dataset.fmt;if(!segs.length&&!tr.value)return;const body=k==="txt"?tr.value:fmt[k](segs);save(new Blob([body],{type:k==="vtt"?"text/vtt":"text/plain"}),base+"."+k);});
+root.querySelectorAll("[data-fmt]").forEach((b)=>b.onclick=()=>{const k=b.dataset.fmt;const visible=segs.filter((s)=>s.text.trim());if(k==="txt"?!tr.value:!visible.length)return;const body=k==="txt"?tr.value:fmt[k](visible);save(new Blob([body],{type:k==="vtt"?"text/vtt":"text/plain"}),base+"."+k);});
 });})();</script>`;
 }

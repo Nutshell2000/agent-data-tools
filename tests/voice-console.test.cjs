@@ -171,6 +171,100 @@ test("a voice chip plays its recorded sample through one reused audio element, b
   assert.doesNotMatch(js, /300 hours|commercial use|voice-test/i);
 });
 
+test("preview silences streamed speech while export and sentence repair keep the original take", () => {
+  const vm = require("node:vm");
+  class Element extends EventTarget {
+    value = "";
+    href = "";
+    dataset = {};
+    setAttribute() {}
+    removeAttribute() {}
+    pause() {}
+    play() { return Promise.resolve(); }
+  }
+  const fields = new Map();
+  const get = (id) => {
+    if (!fields.has(id)) fields.set(id, new Element());
+    return fields.get(id);
+  };
+  const primary = new Element();
+  const other = new Element();
+  primary.dataset.voice = "af_heart";
+  other.dataset.voice = "am_michael";
+  const root = new Element();
+  root.id = "test";
+  root.querySelector = () => new Element();
+  root.querySelectorAll = (selector) => selector === "[data-voice]" ? [primary, other] : [];
+  const document = Object.assign(new EventTarget(), {
+    querySelectorAll: () => [root],
+    getElementById: (id) => id === "test-free" ? null : get(id),
+  });
+  const requests = [];
+  let worker;
+  let closes = 0;
+  let plays = 0;
+  class Worker {
+    constructor() { worker = this; }
+    postMessage(message) { requests.push(message); }
+    terminate() {}
+  }
+  class AudioContext {
+    currentTime = 0;
+    createBuffer() { return { duration: 0.1, copyToChannel() {} }; }
+    createBufferSource() { return { playbackRate: {}, connect() {}, start() { plays++; } }; }
+    close() { closes++; return Promise.resolve(); }
+  }
+  vm.runInNewContext(VC.voiceConsoleScript().slice(8, -9), {
+    document, Event, Audio: Element, Worker, window: { AudioContext }, navigator: {},
+    URL, Blob, performance, localStorage: { getItem: () => null, setItem() {} },
+  });
+  const message = (id, type, data = {}) => worker.onmessage({ data: { type, id, ...data } });
+  const chunk = (id) => message(id, "chunk", { pcm: new Float32Array(100), rate: 24000, text: "Original sentence.", done: 1, total: 1 });
+  get("test-text").value = "Original sentence.";
+  get("test-speed").value = "0.9";
+  get("test-speak").onclick();
+  const original = requests.at(-1);
+  chunk(original.id);
+  other.onclick();
+  chunk(original.id);
+  message(original.id, "end");
+  assert.equal(closes, 1);
+  assert.equal(plays, 1);
+  assert.equal(get("test-wav").download, "glyphcall-heart-original-sentence.wav");
+
+  get("test-text").value = "A failed new take.";
+  get("test-speed").value = "1.2";
+  get("test-speak").onclick();
+  message(requests.at(-1).id, "error", { message: "offline" });
+  const redo = new Event("click");
+  Object.defineProperty(redo, "target", { value: { closest: () => ({ dataset: { redo: "0" }, previousElementSibling: { value: "Revised." } }) } });
+  get("test-sents").dispatchEvent(redo);
+  const repair = requests.at(-1);
+  assert.equal(repair.voice, original.voice);
+  assert.equal(repair.speed, original.speed);
+  assert.equal(repair.text, "Revised.");
+});
+
+test("transcription keeps subtitle timestamps within the recording across worker blocks", async () => {
+  const vm = require("node:vm");
+  const script = VC.voiceConsoleScript();
+  const worker = JSON.parse(script.match(/STT_SRC=("(?:[^"\\]|\\.)*"),HELLO=/)[1]);
+  const messages = [];
+  const responses = [
+    { chunks: [{ text: "First", timestamp: [-1, 4] }, { text: "At the split", timestamp: [88, 110] }] },
+    { chunks: [{ text: "Final", timestamp: [0, null] }, { text: "Outside the recording", timestamp: [3, 5] }] },
+  ];
+  const self = { postMessage: (message) => messages.push(message) };
+  vm.runInNewContext(worker.slice(worker.indexOf("\n")), { self, pipeline: async () => () => responses.shift() });
+  await self.onmessage({ data: { type: "transcribe", pcm: new Float32Array(92 * 16000) } });
+  assert.equal(JSON.stringify(messages.at(-1).segments), JSON.stringify([
+    { start: 0, end: 4, text: "First" },
+    { start: 88, end: 90, text: "At the split" },
+    { start: 90, end: 92, text: "Final" },
+  ]));
+  assert.ok(messages.filter((message) => message.type === "progress").every((message) => !message.segments));
+});
+
 test("free every month: the console counts characters per device, offers Starter at the limit, and parses", () => {
   const vm = require("node:vm");
   const html = VC.voiceConsole({ voiceSite: "https://voice.x.test" });
