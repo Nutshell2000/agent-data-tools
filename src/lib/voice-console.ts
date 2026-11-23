@@ -220,7 +220,7 @@ export function voiceConsole(opts: { id?: string; first?: "tts" | "stt"; voiceSi
 <label class="vc-drop" id="${v("drop")}"><input type="file" id="${v("file")}" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.webm,.mp4,.mov,.flac,.aac"><b>${esc(L.drop)}</b><span>${esc(L.dropNote)}</span></label>
 <div class="vc-opts"><button type="button" class="vc-sec vc-rec" id="${v("rec")}">${L.record}</button><label>${esc(L.spokenLanguage)} <select id="${v("lang")}">${langs}</select></label></div>
 <progress id="${v("sbar")}" max="1" hidden aria-label="Transcription progress"></progress><p class="vc-status" id="${v("sstatus")}" role="status" aria-live="polite">${esc(L.sttStatus)}</p>
-<div class="vc-out" id="${v("sout")}" hidden><audio id="${v("source-audio")}" controls preload="metadata" hidden></audio><textarea id="${v("transcript")}" aria-label="${esc(L.transcript)}" spellcheck="true"></textarea><details class="vc-fix" id="${v("subtitles")}" hidden><summary>${esc(L.srt)} / VTT</summary><ol id="${v("cues")}"></ol></details><div class="vc-row" style="margin-top:10px"><button type="button" class="vc-sec" id="${v("copy")}">${esc(L.copy)}</button><button type="button" class="vc-sec" data-fmt="txt">TXT</button><button type="button" class="vc-sec" data-fmt="srt">${esc(L.srt)}</button><button type="button" class="vc-sec" data-fmt="vtt">VTT</button><a class="vc-sec vc-studio" data-ev="studio_captions_click" href="${VOICE_SITE}/studio#stt" target="_blank" rel="noopener">Glyphcall Studio</a></div>${opts.upsellStt ? `<p class="vc-status">${opts.upsellStt}</p>` : ""}</div>
+<div class="vc-out" id="${v("sout")}" hidden><audio id="${v("source-audio")}" controls preload="metadata" hidden></audio><textarea id="${v("transcript")}" aria-label="${esc(L.transcript)}" spellcheck="true"></textarea><details class="vc-fix" id="${v("subtitles")}" hidden><summary>${esc(L.srt)} / VTT</summary><button type="button" class="vc-sec" id="${v("cue-undo")}" hidden>Undo subtitle edit</button><ol id="${v("cues")}"></ol></details><div class="vc-row" style="margin-top:10px"><button type="button" class="vc-sec" id="${v("copy")}">${esc(L.copy)}</button><button type="button" class="vc-sec" data-fmt="txt">TXT</button><button type="button" class="vc-sec" data-fmt="srt">${esc(L.srt)}</button><button type="button" class="vc-sec" data-fmt="vtt">VTT</button><a class="vc-sec vc-studio" data-ev="studio_captions_click" href="${VOICE_SITE}/studio#stt" target="_blank" rel="noopener">Glyphcall Studio</a></div>${opts.upsellStt ? `<p class="vc-status">${opts.upsellStt}</p>` : ""}</div>
 </div>
 <div class="vc-foot">${L.foot.map((x) => `<span>${esc(x)}</span>`).join("")}</div>
 <noscript><p class="vc-pane">${L.noscriptHtml(opts.voiceSite)}</p></noscript>
@@ -447,22 +447,53 @@ $("mp3").onclick=async(e)=>{if(!last)return;const output=last,b=e.currentTarget;
 const drop=$("drop"),file=$("file"),rec=$("rec"),lang=$("lang"),sbar=$("sbar"),sst=$("sstatus"),sout=$("sout"),tr=$("transcript");
 const lg=store.get("gc-vc-lang");if(lg)lang.value=lg;lang.onchange=()=>store.set("gc-vc-lang",lang.value);
 let sw=null,segs=[],sdl=dl(),sbusy=false,tl=0,base="recording",pendingFile=null,duration=0;
-const cues=$("cues"),subtitleDetails=$("subtitles"),sourceAudio=$("source-audio");
+const cues=$("cues"),subtitleDetails=$("subtitles"),sourceAudio=$("source-audio"),cueUndo=$("cue-undo");
+let previousCues=null;
+function clearCueUndo(){previousCues=null;cueUndo.hidden=true;}
+function replaceCues(next){const linked=tr.value===fmt.txt(segs);segs=next;if(linked)tr.value=fmt.txt(segs);listCues();}
+cueUndo.onclick=()=>{if(!previousCues)return;replaceCues(previousCues);clearCueUndo();say(sst,"Subtitle edit undone.","ok");};
 sourceAudio.addEventListener("play",()=>{clip.pause();player.pause();silenceStream();document.dispatchEvent(new Event("gc-console-audio"));});
 sourceAudio.addEventListener("error",()=>{sourceAudio.hidden=true;});
 const seconds=(value)=>{const match=value.trim().match(/^(\\d{2,}):([0-5]\\d):([0-5]\\d)\\.(\\d{3})$/);return match?Number(match[1])*3600+Number(match[2])*60+Number(match[3])+Number(match[4])/1000:NaN;};
-function listCues(){subtitleDetails.hidden=!segs.length;cues.innerHTML=segs.map((s,i)=>'<li><div><button type="button" class="vc-sec" data-seek="'+i+'">Play from cue '+(i+1)+'</button><label>Start <input data-time="start" data-index="'+i+'" value="'+stamp(s.start,".")+'" spellcheck="false"></label><label>End <input data-time="end" data-index="'+i+'" value="'+stamp(s.end,".")+'" spellcheck="false"></label></div><label>Subtitle '+(i+1)+'<textarea data-cue="'+i+'" rows="2">'+attr(s.text)+'</textarea></label></li>').join("");}
-cues.addEventListener("input",(e)=>{const s=segs[Number(e.target.dataset.cue)];if(!s)return;const linked=tr.value===fmt.txt(segs);s.text=e.target.value;if(linked)tr.value=fmt.txt(segs);});
+function listCues(){subtitleDetails.hidden=!segs.length;cues.innerHTML=segs.map((s,i)=>'<li><div><button type="button" class="vc-sec" data-seek="'+i+'">Play from cue '+(i+1)+'</button><label>Start <input data-time="start" data-index="'+i+'" value="'+stamp(s.start,".")+'" spellcheck="false"></label><label>End <input data-time="end" data-index="'+i+'" value="'+stamp(s.end,".")+'" spellcheck="false"></label></div><label>Subtitle '+(i+1)+'<textarea data-cue="'+i+'" rows="2">'+attr(s.text)+'</textarea></label><div><button type="button" class="vc-sec" data-split="'+i+'">Split at cursor</button>'+(i+1<segs.length?'<button type="button" class="vc-sec" data-merge="'+i+'">Merge with next</button>':"")+'</div></li>').join("");}
+cues.addEventListener("input",(e)=>{const s=segs[Number(e.target.dataset.cue)];if(!s)return;clearCueUndo();const linked=tr.value===fmt.txt(segs);s.text=e.target.value;if(linked)tr.value=fmt.txt(segs);});
 cues.addEventListener("change",(e)=>{const field=e.target,key=field.dataset.time;if(key!=="start"&&key!=="end")return;const i=Number(field.dataset.index),s=segs[i],t=seconds(field.value);if(!s)return;
 const minimum=key==="start"?(segs[i-1]?.end??0):s.start+0.001,maximum=key==="end"?(segs[i+1]?.start??duration):s.end-0.001;
 if(!Number.isFinite(t)||t<minimum-0.0005||t>maximum+0.0005){field.value=stamp(s[key],".");say(sst,"Enter a time as HH:MM:SS.mmm within the recording and between adjacent subtitles.","err");return;}
-s[key]=Math.max(minimum,Math.min(maximum,t));field.value=stamp(s[key],".");say(sst,"Subtitle timing saved.","ok");});
-cues.addEventListener("click",(e)=>{const button=e.target.closest("[data-seek]");if(!button)return;const s=segs[Number(button.dataset.seek)];if(!s||sourceAudio.hidden)return;sourceAudio.currentTime=s.start;sourceAudio.play().catch(()=>say(sst,"This recording could not be played in your browser.","err"));});
+clearCueUndo();s[key]=Math.max(minimum,Math.min(maximum,t));field.value=stamp(s[key],".");say(sst,"Subtitle timing saved.","ok");});
+cues.addEventListener("click",(e)=>{
+const action=e.target.closest("[data-split],[data-merge]");
+if(action){
+  const splitting=action.dataset.split!==undefined;
+  const i=Number(splitting?action.dataset.split:action.dataset.merge),cue=segs[i];
+  if(!cue)return;
+  const next=segs.slice();
+  if(splitting){
+    const field=cues.querySelector('[data-cue="'+i+'"]'), at=field?.selectionStart;
+    const left=cue.text.slice(0,at).trim(),right=cue.text.slice(at).trim();
+    const first=Math.round(cue.start*1000),last=Math.round(cue.end*1000);
+    if(!Number.isInteger(at)||!left||!right||last-first<2){say(sst,"Place the cursor between two parts of a subtitle with room for both cues.","err");return;}
+    const playhead=sourceAudio.hidden?NaN:Math.round(sourceAudio.currentTime*1000);
+    const estimate=Math.round(first+(last-first)*at/cue.text.length);
+    const boundary=(playhead>first&&playhead<last?playhead:Math.max(first+1,Math.min(last-1,estimate)))/1000;
+    next.splice(i,1,{start:cue.start,end:boundary,text:left},{start:boundary,end:cue.end,text:right});
+  }else{
+    const following=segs[i+1];
+    if(!following)return;
+    next.splice(i,2,{start:cue.start,end:Math.max(cue.end,following.end),text:[cue.text.trim(),following.text.trim()].filter(Boolean).join(" ")});
+  }
+  previousCues=segs;
+  replaceCues(next);cueUndo.hidden=false;
+  cues.querySelector('[data-cue="'+i+'"]')?.focus();
+  say(sst,splitting?"Subtitle split. Review the new timing.":"Subtitles merged.","ok");
+  return;
+}
+const button=e.target.closest("[data-seek]");if(!button)return;const s=segs[Number(button.dataset.seek)];if(!s||sourceAudio.hidden)return;sourceAudio.currentTime=s.start;sourceAudio.play().catch(()=>say(sst,"This recording could not be played in your browser.","err"));});
 function sworker(){if(sw)return sw;sw=mk(STT_SRC);sw.onmessage=(e)=>{const m=e.data;
 if(m.type==="download"){const {l,t}=sdl(m);sbar.value=t?l/t:0;say(sst,"Fetching the listening model (first time only): "+mb(l)+" of "+mb(t)+" MB");}
 else if(m.type==="ready"){sbar.removeAttribute("value");say(sst,"Listening...");tl=performance.now();}
 else if(m.type==="progress"){const f=m.done/m.total;sbar.value=f;const left=f>0.03?((performance.now()-tl)/1000)*(1-f)/f:0;say(sst,"Listening: "+Math.round(100*f)+"%"+(left>90?" (about "+Math.round(left/60)+" min left)":""));}
-else if(m.type==="result"){sbar.hidden=true;sbusy=false;const file=pendingFile;pendingFile=null;if(!m.segments.length){say(sst,"No speech was found. Check the spoken language and try again.","err");return;}segs=m.segments;duration=m.seconds;base=(file.name||"recording").replace(/\\.[^.]+$/,"")||"recording";tr.value=fmt.txt(segs);if(sourceAudio.src.startsWith("blob:"))URL.revokeObjectURL(sourceAudio.src);sourceAudio.src=URL.createObjectURL(file);sourceAudio.hidden=false;listCues();sout.hidden=false;measure("transcript_ready");say(sst,"Done: "+Math.round(m.seconds)+" seconds of audio. Edit the transcript or open SRT / VTT to edit subtitles.","ok");}
+else if(m.type==="result"){sbar.hidden=true;sbusy=false;const file=pendingFile;pendingFile=null;if(!m.segments.length){say(sst,"No speech was found. Check the spoken language and try again.","err");return;}clearCueUndo();segs=m.segments;duration=m.seconds;base=(file.name||"recording").replace(/\\.[^.]+$/,"")||"recording";tr.value=fmt.txt(segs);if(sourceAudio.src.startsWith("blob:"))URL.revokeObjectURL(sourceAudio.src);sourceAudio.src=URL.createObjectURL(file);sourceAudio.hidden=false;listCues();sout.hidden=false;measure("transcript_ready");say(sst,"Done: "+Math.round(m.seconds)+" seconds of audio. Edit the transcript or open SRT / VTT to edit subtitles.","ok");}
 else if(m.type==="error"){pendingFile=null;sbar.hidden=true;sbusy=false;say(sst,"That did not work: "+m.message,"err");}};
 sw.onerror=(e)=>{sw.terminate();sw=null;pendingFile=null;sbar.hidden=true;sbusy=false;say(sst,"The listening model could not be loaded"+(e.message?": "+e.message:"")+".","err");};return sw;}
 async function decode(f){const buf=await f.arrayBuffer(),C=window.AudioContext||window.webkitAudioContext,c=new C({sampleRate:16000});try{const a=await c.decodeAudioData(buf),n=a.length,mono=new Float32Array(n),ch=a.numberOfChannels;for(let k=0;k<ch;k++){const d=a.getChannelData(k);for(let i=0;i<n;i++)mono[i]+=d[i]/ch;}return mono;}finally{c.close();}}

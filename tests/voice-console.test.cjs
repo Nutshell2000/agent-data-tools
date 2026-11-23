@@ -288,8 +288,27 @@ test("the console keeps speech takes intact and lets creators review subtitle ti
   end.value = "00:00:02.750";
   cueEvent("change", end);
   assert.equal(segments[0].end, 2.75);
-  cueEvent("click", { closest: () => ({ dataset: { seek: "1" } }) });
+  cueEvent("click", { closest: (selector) => selector === "[data-seek]" ? { dataset: { seek: "1" } } : null });
   assert.equal(get("test-source-audio").currentTime, 3);
+  const cues = get("test-cues");
+  const firstCue = { dataset: { cue: "0" }, value: "First caption", selectionStart: 6, focus() {} };
+  cues.querySelector = () => firstCue;
+  cueEvent("input", firstCue);
+  get("test-source-audio").currentTime = 1.8;
+  const edit = (dataset) => cueEvent("click", { closest: (selector) => selector === "[data-split],[data-merge]" ? { dataset } : null });
+  edit({ split: "0" });
+  assert.match(cues.innerHTML, /00:00:01\.800/);
+  assert.match(cues.innerHTML, /data-cue="0" rows="2">First</);
+  assert.match(cues.innerHTML, /data-cue="1" rows="2">caption</);
+  assert.equal(get("test-transcript").value, "First caption Second");
+  get("test-transcript").value = "Independent transcript edit";
+  edit({ merge: "0" });
+  assert.match(cues.innerHTML, /data-cue="0" rows="2">First caption</);
+  assert.equal(get("test-transcript").value, "Independent transcript edit");
+  get("test-cue-undo").onclick();
+  assert.match(cues.innerHTML, /data-cue="1" rows="2">caption</);
+  assert.equal(get("test-transcript").value, "Independent transcript edit");
+
 });
 
 test("transcription keeps subtitle timestamps within the recording across worker blocks", async () => {
