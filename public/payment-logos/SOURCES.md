@@ -1,0 +1,1 @@
+Payment brand SVG assets in this directory are copied from payrexx/payment-logos (https://github.com/payrexx/payment-logos), licensed CC0-1.0. Brand marks remain the property of their respective owners.
