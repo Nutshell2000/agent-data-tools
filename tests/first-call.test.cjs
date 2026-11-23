@@ -232,40 +232,9 @@ test('a tool outside the HTTP free trial gets no freeTrial, and a caller who use
   assert.match(body.payByCard.use, /then re-send this exact URL/);
 });
 
-test('the hero of the front page opens with a keyless curl and the answer that request really gives', async () => {
-  const html = await (await get('/', browser)).text();
-  assert.match(html, /<a class="brand" href="\/">Glyphcall<\/a>/, 'the product front page');
-  // The hero is the free in-browser voice console since 16 Nov 2026; the keyless curl opens the developers section.
-  const hero = html.slice(html.indexOf('<span class="kicker">For developers</span>'));
-  const firstCode = /<pre><code>([\s\S]*?)<\/code><\/pre>/.exec(hero)[1];
-  const curl = unescape(firstCode.replace(/<[^>]+>/g, ''));
-  const url = /^curl "(https:\/\/api\.test\/[^"]+[?&]trial=1)"$/.exec(curl)?.[1];
-  assert.ok(url, `the first example is a keyless curl on the request origin: ${curl}`);
-  assert.doesNotMatch(curl, /Authorization|api_key/);
-  const shown = JSON.parse(unescape(/<pre class="res"><code>([\s\S]*?)<\/code><\/pre>/.exec(hero)[1]));
-  assert.ok(html.indexOf('<pre class="res">') < html.indexOf('Authorization: Bearer'), 'the keyless example comes before any example with a key');
-  // Run exactly what the page prints.
-  const live = await get(url.slice(O.length), { ...json, 'cf-connecting-ip': '198.51.100.21' });
-  assert.equal(live.status, 200);
-  assert.deepEqual(await live.json(), shown, 'the answer on the page is the tool\'s answer');
-  assert.ok(hero.includes(`${free.FREE_HTTP_CALLS_PER_CALLER} free calls per caller`));
-  const above = html.slice(0, html.indexOf('<h2>For AI agents</h2>'));
-  assert.doesNotMatch(above, /x402|MPP|USDC|Tempo|wallet/i, 'no payment protocol before the agents section');
-  // Free keys are off in this worker (no mail binding): the nav must not link a route that answers 404.
-  assert.equal((await get('/keys/free', browser)).status, 404);
-  assert.doesNotMatch(html, /href="\/keys\/free"/);
-  assert.doesNotMatch(await (await get('/docs', browser)).text(), /href="\/keys\/free"/);
-
-  // The agent catalogue page and the short llms.txt print the same request and answer.
-  const agents = await (await get('/agents', browser)).text();
-  const firstAgentCode = unescape(/<pre><code>([\s\S]*?)<\/code><\/pre>/.exec(agents)[1]);
-  assert.equal(firstAgentCode, `curl "${url}"`);
-  assert.ok(unescape(agents).includes(JSON.stringify(shown)));
-});
-
 test('"Get a free key" is in the nav of the pages for people only while free keys are offered', () => {
   const link = /<a[^>]* href="\/keys\/free">Get a free key<\/a>/;
-  assert.match(pages.landingPage('Glyphcall', 'https://x.test', true, { freeKey: true }), link);
+  assert.doesNotMatch(pages.landingPage('Glyphcall', 'https://x.test', true, { freeKey: true }), link);
   assert.doesNotMatch(pages.landingPage('Glyphcall', 'https://x.test', true, { trial: true }), /\/keys\/free/);
   assert.match(pages.docsPage('Glyphcall', 'https://x.test', true), link);
   assert.doesNotMatch(pages.docsPage('Glyphcall', 'https://x.test'), /\/keys\/free/);

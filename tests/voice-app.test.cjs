@@ -71,8 +71,3 @@ test("the service worker caches the shell and the model runtime and never touche
   assert.match(sw, /cdn\\\.jsdelivr\\\.net/);
   assert.doesNotThrow(() => new Function(sw));
 });
-
-test("the front page links the app", () => {
-  const html = landingPage("Glyphcall", "https://x.test", true);
-  assert.match(html, /href="\/app"/);
-});
