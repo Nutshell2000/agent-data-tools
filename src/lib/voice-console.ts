@@ -214,7 +214,7 @@ export function voiceConsole(opts: { id?: string; first?: "tts" | "stt"; voiceSi
 <label class="vc-gpu" id="${v("gpuw")}"><input type="checkbox" id="${v("gpu")}"> ${esc(L.gpu)}</label>
 <details class="vc-fix vc-pron"><summary>${esc(L.pron)}</summary><label class="vc-hint" for="${v("pron")}">${esc(L.pronHint)}</label><textarea id="${v("pron")}" rows="3" spellcheck="false" placeholder="Glyphcall = glif call"></textarea></details>
 <progress id="${v("tbar")}" max="1" hidden aria-label="Speech progress"></progress><p class="vc-status" id="${v("tstatus")}" role="status" aria-live="polite">${esc(L.ttsStatus)}</p><p class="vc-status vc-pct" id="${v("tpct")}" aria-live="off"></p><p class="vc-status vc-free" id="${v("free")}" hidden></p>
-<div class="vc-out" id="${v("tout")}" hidden><audio id="${v("player")}" controls></audio><details class="vc-fix"><summary>${esc(L.fixOne)}</summary><ol id="${v("sents")}"></ol></details><div class="vc-row"><a class="vc-sec" id="${v("wav")}" download="glyphcall-voice.wav" href="#">${esc(L.wav)}</a><button type="button" class="vc-sec" id="${v("mp3")}">${esc(L.mp3)}</button><a class="vc-sec vc-studio" data-ev="studio_voiceover_click" href="${VOICE_SITE}/studio#tts" target="_blank" rel="noopener">Glyphcall Studio</a></div>${opts.upsellTts ? `<p class="vc-status">${opts.upsellTts}</p>` : ""}</div>
+<div class="vc-out" id="${v("tout")}" hidden><audio id="${v("player")}" controls></audio><details class="vc-fix"><summary>${esc(L.fixOne)}</summary><ol id="${v("sents")}"></ol></details><div class="vc-row"><a class="vc-sec" id="${v("wav")}" download="glyphcall-voice.wav" href="#">${esc(L.wav)}</a><button type="button" class="vc-sec" id="${v("mp3")}">${esc(L.mp3)}</button><a class="vc-sec vc-studio" data-studio-draft data-ev="studio_voiceover_click" href="${VOICE_SITE}/studio#tts">Glyphcall Studio</a></div>${opts.upsellTts ? `<p class="vc-status">${opts.upsellTts}</p>` : ""}</div>
 </div>
 <div class="vc-pane" id="${v("stt")}" role="tabpanel" aria-labelledby="${v("t-stt")}"${first === "stt" ? "" : " hidden"}>
 <label class="vc-drop" id="${v("drop")}"><input type="file" id="${v("file")}" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.webm,.mp4,.mov,.flac,.aac"><b>${esc(L.drop)}</b><span>${esc(L.dropNote)}</span></label>
@@ -412,6 +412,35 @@ try{clip.pause();clip.src=SAMPLE_BASE+encodeURIComponent(voice)+".mp3";const p=c
 // metered or slow connection (Save-Data, or anything below 4G): there the download waits for Play.
 const thrifty=()=>{const c=navigator.connection;return !!c&&(!!c.saveData||(!!c.effectiveType&&c.effectiveType!=="4g"));};
 text.addEventListener("input",()=>{if(!thrifty())warm();},{once:true});
+const draftLink=root.querySelector("[data-studio-draft]");
+let sendingDraft=false;
+draftLink?.addEventListener("click",(e)=>{
+if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!text.value.trim()||!crypto.randomUUID)return;
+if(location.origin!=="https://glyphcall.com"&&location.origin!=="https://www.glyphcall.com")return;
+e.preventDefault();
+if(sendingDraft)return;
+sendingDraft=true;
+store.set("gc-vc-text",text.value);
+const target=new URL(draftLink.href),id=crypto.randomUUID();
+const draft={type:"glyphcall-draft",id,text:text.value,voice,speed:Number(speed.value)};
+const bridge=document.createElement("iframe");
+bridge.hidden=true;bridge.title="Glyphcall Studio draft handoff";
+const timer=setTimeout(()=>finishHandoff(false),2500);
+function finishHandoff(saved){
+clearTimeout(timer);window.removeEventListener("message",received);bridge.remove();sendingDraft=false;
+if(saved)target.hash="tts&draft="+id;
+location.assign(target.href);
+}
+function received(event){
+if(event.origin!==target.origin||event.source!==bridge.contentWindow||
+event.data?.type!=="glyphcall-draft-saved"||event.data.id!==id)return;
+finishHandoff(event.data.saved===true);
+}
+window.addEventListener("message",received);
+bridge.addEventListener("load",()=>bridge.contentWindow?.postMessage(draft,target.origin),{once:true});
+bridge.src=new URL("/studio-draft",target.origin).href;
+document.body.appendChild(bridge);
+});
 wav.addEventListener("click",()=>{if(last)measure("voiceover_export");});
 $("mp3").onclick=async(e)=>{if(!last)return;const output=last,b=e.currentTarget;b.disabled=true;b.textContent="Encoding...";try{save(await toMp3(output.parts,output.rate),fname(output,"mp3"));measure("voiceover_export");}catch(err){say(tst,String(err.message||err),"err");}b.disabled=false;b.textContent="Download MP3";};
 // Speech to text
