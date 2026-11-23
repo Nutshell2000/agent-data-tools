@@ -24,7 +24,7 @@
 import { ENDPOINTS, exampleParams, type Endpoint } from "../endpoints";
 import { TOOL_COUNT } from "../endpoints";
 import { CONSOLE_LANGUAGES, CONSOLE_VOICES, STUDIO_SITE, VOICE_CONSOLE_CSS, VOICE_SITE, voiceConsole, voiceConsoleScript } from "./voice-console";
-import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, CREATOR_PLAN, speechCharacters } from "./credits";
+import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, speechCharacters } from "./credits";
 import { firstCall } from "./first-call";
 import { FREE_CALLS_PER_CALLER, FREE_HTTP_CALLS_PER_CALLER } from "./free-calls";
 import { COMPANY_FOOTER } from "./legal";
@@ -375,7 +375,7 @@ ${S.trust(voices).map((t, i) => `<li>${icon(["check", "user", "lock", "download"
 <div class="ctas"><a class="btn primary" href="${proHref}">${esc(S.pro.cta(proPrice))}</a>${cardReady ? tryLink(voicePrices(), opts.creditsTrial ?? false, S.pro.trial, "btn") : `<a class="btn" href="/credits">${esc(S.pro.packs)}</a>`}</div>
 <p class="paywith">${S.pro.payWithHtml}</p></div>
 <ul>${S.pro.points.map(([b, s]) => `<li><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join("")}</ul>
-</div><div class="svwrap">${cardReady ? studioVoices({ textId: "hero-vc-text", voices: SPEECH_VOICES, planUrl: CREATOR_PLAN.url, planPrice: `$${CREATOR_PLAN.usdCents / 100}`, planCharacters: speechCharacters(CREATOR_PLAN.credits), maxCharacters: SPEECH_INPUT_LIMIT, testCharacters: VOICE_TEST_SPEECH_CHARS, freeTry: false }) : ""}</div></div></section>
+</div><div class="svwrap">${cardReady ? studioVoices({ textId: "hero-vc-text", voices: SPEECH_VOICES, planUrl: PLAN_LADDER[0].url, planName: PLAN_LADDER[0].name, planPrice: `$${PLAN_LADDER[0].usdCents / 100}`, planCharacters: speechCharacters(PLAN_LADDER[0].credits), maxCharacters: SPEECH_INPUT_LIMIT, testCharacters: VOICE_TEST_SPEECH_CHARS, freeTry: false }) : ""}</div></div></section>
 
 <section class="sec center" id="pricing"><div class="wrap">
 <h2>${esc(S.pricing.h2)} <span class="gt">${esc(S.pricing.h2Accent)}</span></h2>

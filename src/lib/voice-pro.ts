@@ -282,6 +282,15 @@ export function tryLink(prices: VoicePrices, trial: boolean | undefined, label =
     : `<a${c} href="${VOICE_SITE}/transcribe#fast" data-ev="trial_click">${label}</a>`;
 }
 
+function transcriptionCheckout(url: string, placement: string): string {
+  const link = new URL(url);
+  link.searchParams.set("utm_source", "glyphcall");
+  link.searchParams.set("utm_medium", "website");
+  link.searchParams.set("utm_campaign", "transcription");
+  link.searchParams.set("utm_content", placement);
+  return esc(link.href);
+}
+
 export function offerLadder(prices: VoicePrices, opts: { brand?: string; browserVoices: number; freeHref: string; trial?: boolean }): string {
   const brand = opts.brand ?? "Glyphcall";
   const price = `$${VOICE_PRO_CENTS / 100}`;
@@ -291,12 +300,12 @@ export function offerLadder(prices: VoicePrices, opts: { brand?: string; browser
   const free = `<div class="tier"><h3>${esc(brand)} Free</h3><p class="for">Start on your own device with a free monthly allowance.</p><div class="p">$0<small> forever</small></div>
 <ul><li>Text to speech: <b>${opts.browserVoices} voices</b> here, 41 in 7 languages in the free voice tools</li><li>10,000 speech characters and 30 minutes of browser transcription per month</li><li>Every download: MP3, WAV, SRT, VTT</li><li>Monthly browser allowance; no account required; nothing uploaded</li></ul>
 <a class="btn" href="${esc(opts.freeHref)}" data-ev="free_start">Start free</a></div>`;
-  const once = `<div class="tier"><h3>One job</h3><p class="for">A long recording, done for you once. No subscription.</p><div class="p">$1<small> once</small></div>
-<ul><li><b>${pack} hours</b> of transcription on our servers</li><li>${LIMITS_SENTENCE}</li><li>Subtitles for YouTube and video apps, in <b>90+ languages</b></li><li>The hours never expire</li></ul>
-<a class="btn primary" href="${esc(VOICE_HOURS_PACK_URL)}" data-ev="pack_click">Get ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours: $1 once</a><p class="fine">Pay by card, Apple Pay, Google Pay or Link. One payment, no renewal. Also usable for studio voices from the same balance.</p></div>`;
+  const once = `<div class="tier"><h3>One-time pack</h3><p class="for">Transcribe a recording now and use any remaining balance later.</p><div class="p">$1<small> once</small></div>
+<ul><li>About <b>${pack} hours</b> when used for full-hour jobs</li><li>${LIMITS_SENTENCE}</li><li>Subtitles for YouTube and video apps, in <b>90+ languages</b></li><li>The hours never expire</li></ul>
+<a class="btn primary" href="${transcriptionCheckout(VOICE_HOURS_PACK_URL, "plan-pack")}" data-ev="pack_click">Get ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours: $1 once</a><p class="fine">Pay by card, Apple Pay, Google Pay or Link. One payment, no renewal. Also usable for studio voices from the same balance.</p></div>`;
   const pro = `<div class="tier hot"><span class="tag">For regulars</span><h3>Transcribe Pro</h3><p class="for">Long recordings every week, done for you on our servers.</p><div class="p">${price}<small> / month</small></div>
-<ul><li><b>About ${hours} hours</b> of transcription a month, about ${Math.round(VOICE_PRO_CENTS / Math.max(1, hours))} cents an hour</li><li>Everything in One job</li><li>Works the same on a slow phone or laptop</li><li>Also unlocks the 50 studio voices</li><li>Hours you don't use carry over. Cancel any time.</li></ul>
-<a class="btn primary" href="${esc(VOICE_PRO_URL)}">Start Pro: ${price} a month</a><p class="fine">Pay by card, Apple Pay, Google Pay or Link. Your key appears right after payment, with no account. ${opts.trial ? ` ${tryLink(prices, true)} first.` : ""}</p></div>`;
+<ul><li><b>About ${hours} hours</b> of transcription a month, about ${Math.round(VOICE_PRO_CENTS / Math.max(1, hours))} cents an hour</li><li>The same transcript and subtitle exports</li><li>Works the same on a slow phone or laptop</li><li>Also unlocks the 50 studio voices</li><li>Hours you don't use carry over. Cancel any time.</li></ul>
+<a class="btn primary" href="${transcriptionCheckout(VOICE_PRO_URL, "plan-monthly")}">Start Pro: ${price} a month</a><p class="fine">Pay by card, Apple Pay, Google Pay or Link. Your key appears right after payment, with no account. ${opts.trial ? ` ${tryLink(prices, true)} first.` : ""}</p></div>`;
   return `<div class="ladder">${free}${once}${pro}</div><p class="fine" style="text-align:center">Already paid? <a href="/account">Sign in to connect or retrieve your Pro code</a>. Prefer no account? Save your Pro code after checkout: it is how you access your balance. All paid balances work with voices and transcription; using one reduces what remains for the other.</p>
 <p class="packs" style="justify-content:center">${more ? `<span>Building an app?</span><a href="/credits">$${more.usdCents / 100} a month for developers</a>` : ""}<a href="/credits">Building an app? API pricing</a></p>`;
 }
@@ -334,7 +343,7 @@ export function voiceProPage(origin: string, prices: VoicePrices, brand = "Glyph
     ["Which files work?", "MP3 or WAV up to 25 MB and 60 minutes in one call; OGG, M4A, MP4 and other common formats up to 5 MB. A public link to the file works too. The browser tool splits longer recordings for you."],
     ["Which languages?", "More than 90, detected by itself or set by you (Whisper large-v3-turbo). Swedish, Norwegian, Danish, Finnish and German work as well as English."],
     ["Do I need an account?", "No. You pay with a card through Stripe and get a key. Keep the key private: anyone with it can use your credits."],
-    ["Can I try it first?", `Yes, within the monthly browser allowance on your own device: ${brand} Voice transcribes in your browser and the file never leaves it. For one long recording done on our servers, One job is $1 once for ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours.`],
+    ["Can I try it first?", `Yes, within the monthly browser allowance on your own device: ${brand} Voice transcribes in your browser and the file never leaves it. For hosted processing, the $1 pack covers about ${hoursPack} hours when used for full-hour jobs. Shorter clips use different rates.`],
     ["Can I cancel?", "Yes, any time, in Stripe's customer portal with the e-mail you paid with. Credits already added stay."],
     ["What else can the credits pay for?", `Summaries of a recording (${prices.summary}), text to speech, and every other tool in the catalog.`],
   ];
@@ -348,15 +357,26 @@ export function voiceProPage(origin: string, prices: VoicePrices, brand = "Glyph
 <style>${STYLE}${OFFER_CSS}.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}@media (max-width:720px){header.nav .btn.sm{min-height:44px;display:inline-flex;align-items:center}}@media (max-width:520px){header.nav .nav-cta>a.btn.sm:not(.primary){display:none}}</style></head><body>
 <header class="nav"><div class="wrap"><div class="home"><a href="/" aria-hidden="true" tabindex="-1">${LOGO}</a><a class="brand" href="/">${esc(brand)}</a></div>
 <nav aria-label="Main">${nav}</nav>
-<div class="nav-cta"><a class="account-link" href="/account">Sign in</a><a class="btn sm" href="/#try">Try it free</a><a class="btn sm primary" href="${esc(VOICE_PRO_URL)}">Get Pro</a><details class="menu"><summary aria-label="Menu">Menu</summary><div>${nav}<a href="/app">Get the app</a><a href="/docs">Docs</a><a href="/account">Sign in / Register</a></div></details></div></div></header>
+<div class="nav-cta"><a class="account-link" href="/account">Sign in</a><a class="btn sm" href="/#try">Try it free</a><a class="btn sm primary" href="${transcriptionCheckout(VOICE_HOURS_PACK_URL, "navigation-pack")}" data-ev="pack_click">Get the $1 pack</a><details class="menu"><summary aria-label="Menu">Menu</summary><div>${nav}<a href="/app">Get the app</a><a href="/docs">Docs</a><a href="/account">Sign in / Register</a></div></details></div></div></header>
 <main>
 <section class="hero"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
 <span class="kicker">${esc(brand)} Transcribe Pro</span>
 <h1>Any recording, turned into text.<br><span class="gt">Done for you.</span></h1>
 <p class="lede"><strong>About ${hours} hours of transcription a month for ${price}.</strong> Audio and video to text on our servers, with SRT and VTT subtitles and word timings, in more than 90 languages.</p>
-<div class="ctas" style="justify-content:center"><a class="btn primary" href="${esc(VOICE_PRO_URL)}">Start Pro: ${price} a month</a>${tryLink(prices, trial, "Try Pro free on one file", "btn")}</div><p class="after" style="text-align:center">Pay by card, Apple Pay, Google Pay or Link.</p>
-<p class="after">Just one file?</p><p style="text-align:center;margin:8px 0 0"><a class="btn ghost" href="${esc(VOICE_HOURS_PACK_URL)}" data-ev="pack_click">Get ${hoursPack} hours: $1 once</a></p>
-<p class="after">Pay with card, Apple Pay, Google Pay or Link. No account. Cancel any time. A failed job costs nothing.</p>
+<div class="ctas" style="justify-content:center">
+<a class="btn primary" href="${transcriptionCheckout(VOICE_HOURS_PACK_URL, "hero-pack")}" data-ev="pack_click">Get the $1 one-time pack</a>
+<a class="btn" href="#pricing">Compare monthly plans</a>
+</div>
+<p class="after">One payment with no renewal. About ${hoursPack} hours when used for full-hour jobs. Unused balance never expires.</p>
+<p class="after">Pay by card, Apple Pay, Google Pay or Link. After Stripe confirms the payment, save your Pro code or connect it to a Glyphcall account.</p>
+</div></section>
+
+<section class="sec" id="output"><div class="wrap">
+<h2>What you can export</h2>
+<p>Download plain text for notes or an SRT or VTT file for captions. Here is an example of the subtitle format.</p>
+<pre aria-label="Example SRT subtitle"><code>1
+00:00:00,000 --> 00:00:03,200
+Thanks for joining. Let's start with the release schedule.</code></pre>
 </div></section>
 
 <section class="sec center" id="how"><div class="wrap">
@@ -385,7 +405,7 @@ ${offerCompare(prices, CONSOLE_LANGUAGES.length)}
 <p class="small" style="margin-top:22px">For developers: the same account works from code. See the developer pages. <a href="/speech-to-text-api">Speech to text API</a> · <a href="/credits">all credit packs and plans</a> · <a href="${esc(PLAN_PORTAL_URL)}">manage or cancel a plan</a></p>
 </div></section>
 
-<section class="final"><h2>Drop a recording. <span class="gt">Get every word back.</span></h2><p>About ${hours} hours a month for ${price}. No account.</p><div class="ctas"><a class="btn primary" href="${esc(VOICE_PRO_URL)}">Start Pro: ${price} a month</a>${tryLink(prices, trial, "Try it free on one file", "btn")}</div></section>
+<section class="final"><h2>Drop a recording. <span class="gt">Get every word back.</span></h2><p>Get text and subtitles from your recording. The $1 pack has no renewal.</p><div class="ctas"><a class="btn primary" href="${transcriptionCheckout(VOICE_HOURS_PACK_URL, "final-pack")}" data-ev="pack_click">Get the $1 one-time pack</a><a class="btn" href="#pricing">Compare monthly plans</a></div></section>
 </main>
 <footer><div class="wrap"><p class="legal"><a href="/">Home</a> · <a href="/docs">Docs</a> · <a href="/credits">Pricing</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refunds">Refunds</a></p></div></footer></body></html>`;
 }
