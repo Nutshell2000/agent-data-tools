@@ -7,7 +7,6 @@ import { LOGO, OFFER_CSS, STYLE } from "./site-style";
 import { CONSOLE_LANGUAGES, CONSOLE_VOICES, STUDIO_SITE, VOICE_SITE } from "./voice-console";
 import qrcode from "qrcode-generator";
 import { SUPPORT_EMAIL } from "../endpoints";
-import { STRIPE_CHECKOUT_METHODS_LINE } from "./payment-methods";
 
 export const VOICE_PRO_PATH = "/transcribe-pro";
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -303,10 +302,10 @@ export function offerLadder(prices: VoicePrices, opts: { brand?: string; browser
 <a class="btn" href="${esc(opts.freeHref)}" data-ev="free_start">Start free</a></div>`;
   const once = `<div class="tier"><h3>One-time pack</h3><p class="for">Transcribe a recording now and use any remaining balance later.</p><div class="p">$1<small> once</small></div>
 <ul><li>About <b>${pack} hours</b> when used for full-hour jobs</li><li>${LIMITS_SENTENCE}</li><li>Subtitles for YouTube and video apps, in <b>90+ languages</b></li><li>The hours never expire</li></ul>
-<a class="btn primary" href="${transcriptionCheckout(VOICE_HOURS_PACK_URL, "plan-pack")}" data-ev="pack_click">Get ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours: $1 once</a><p class="fine">${STRIPE_CHECKOUT_METHODS_LINE} One payment, no renewal. Also usable for studio voices from the same balance.</p></div>`;
+<a class="btn primary" href="${transcriptionCheckout(VOICE_HOURS_PACK_URL, "plan-pack")}" data-ev="pack_click">Get ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours: $1 once</a><p class="fine">Secure checkout with Stripe. One payment, no renewal. Also usable for studio voices from the same balance.</p></div>`;
   const pro = `<div class="tier hot"><span class="tag">For regulars</span><h3>Transcribe Pro</h3><p class="for">Long recordings every week, done for you on our servers.</p><div class="p">${price}<small> / month</small></div>
 <ul><li><b>About ${hours} hours</b> of transcription a month, about ${Math.round(VOICE_PRO_CENTS / Math.max(1, hours))} cents an hour</li><li>The same transcript and subtitle exports</li><li>Works the same on a slow phone or laptop</li><li>Also unlocks the 50 studio voices</li><li>Hours you don't use carry over. Cancel any time.</li></ul>
-<a class="btn primary" href="${transcriptionCheckout(VOICE_PRO_URL, "plan-monthly")}">Start Pro: ${price} a month</a><p class="fine">${STRIPE_CHECKOUT_METHODS_LINE} Your key appears right after payment, with no account. ${opts.trial ? ` ${tryLink(prices, true)} first.` : ""}</p></div>`;
+<a class="btn primary" href="${transcriptionCheckout(VOICE_PRO_URL, "plan-monthly")}">Start Pro: ${price} a month</a><p class="fine">Secure checkout with Stripe. Your key appears right after payment, with no account. ${opts.trial ? ` ${tryLink(prices, true)} first.` : ""}</p></div>`;
   return `<div class="ladder">${free}${once}${pro}</div><p class="fine" style="text-align:center">Already paid? <a href="/account">Sign in to connect or retrieve your Pro code</a>. Prefer no account? Save your Pro code after checkout: it is how you access your balance. All paid balances work with voices and transcription; using one reduces what remains for the other.</p>
 <p class="packs" style="justify-content:center">${more ? `<span>Building an app?</span><a href="/credits">$${more.usdCents / 100} a month for developers</a>` : ""}<a href="/credits">Building an app? API pricing</a></p>`;
 }
@@ -369,7 +368,7 @@ export function voiceProPage(origin: string, prices: VoicePrices, brand = "Glyph
 <a class="btn" href="#pricing">Compare monthly plans</a>
 </div>
 <p class="after">One payment with no renewal. About ${hoursPack} hours when used for full-hour jobs. Unused balance never expires.</p>
-<p class="after">${STRIPE_CHECKOUT_METHODS_LINE} After Stripe confirms the payment, save your Pro code or connect it to a Glyphcall account.</p>
+<p class="after">After Stripe confirms the payment, save your Pro code or connect it to a Glyphcall account.</p>
 </div></section>
 
 <section class="sec" id="output"><div class="wrap">

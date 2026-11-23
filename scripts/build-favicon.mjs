@@ -1,25 +1,17 @@
-// Generates src/lib/favicon.ts: a 32x32 icon (green square, white braces) as a BMP-based .ico,
+// Generates src/lib/favicon.ts: a 32x32 Glyphcall waveform icon as a BMP-based .ico,
 // embedded as base64 so the Worker serves /favicon.ico without a static asset.
 //   node scripts/build-favicon.mjs
 import { writeFileSync } from "node:fs";
 
 const N = 32;
-const px = Array.from({ length: N }, () => Array(N).fill([0x1f, 0x7a, 0x4d, 255])); // RGBA green
+const px = Array.from({ length: N }, () => Array(N).fill([0x4f, 0x46, 0xe5, 255]));
 const white = [255, 255, 255, 255], clear = [0, 0, 0, 0];
 // Rounded corners.
 for (const [y, x] of [[0, 0], [0, 1], [1, 0], [0, 31], [0, 30], [1, 31], [31, 0], [31, 1], [30, 0], [31, 31], [31, 30], [30, 31]]) px[y][x] = clear;
-// Braces "{ }" drawn with 2-pixel strokes.
-const set = (x, y) => { for (const dx of [0, 1]) px[y][x + dx] = white; };
-function brace(x0, dir) {
-  for (let y = 8; y <= 23; y++) {
-    const mid = y >= 15 && y <= 16;
-    const x = mid ? x0 - 3 * dir : (y === 8 || y === 23) ? x0 + 2 * dir : x0;
-    set(x, y);
-    if (y === 8 || y === 23) set(x0, y);
-  }
+// Four rounded waveform bars, matching the Glyphcall site mark.
+for (const [x, top, bottom] of [[7, 13, 18], [12, 9, 22], [17, 5, 26], [22, 11, 20]]) {
+  for (let y = top; y <= bottom; y++) for (let dx = 0; dx < 3; dx++) px[y][x + dx] = white;
 }
-brace(10, 1);
-brace(20, -1);
 
 // BMP DIB (bottom-up BGRA) + AND mask, inside an ICO container.
 const dib = Buffer.alloc(40 + N * N * 4 + N * 4);

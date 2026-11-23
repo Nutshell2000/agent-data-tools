@@ -1,16 +1,13 @@
-/** Methods enabled in Stripe's dynamic Checkout and Payment Links configuration. */
-export const STRIPE_CHECKOUT_METHODS = [
-  "Card",
-  "Apple Pay",
-  "Google Pay",
-  "Link",
-  "PayPal",
-  "Amazon Pay",
-  "Klarna",
-  "Revolut Pay",
-  "MobilePay",
-  "Local payment methods",
+/** A quiet sample of payment marks for the homepage footer; Stripe Checkout lists the methods available to each buyer. */
+export const PAYMENT_LOGOS = [
+  ["Visa", "visa.svg"],
+  ["Mastercard", "mastercard.svg"],
+  ["American Express", "amex.svg"],
+  ["Apple Pay", "apple-pay.svg"],
+  ["Google Pay", "google-pay.svg"],
+  ["PayPal", "paypal.svg"],
+  ["Amazon Pay", "amazon-pay.png"],
+  ["Klarna", "klarna.svg"],
+  ["Samsung Pay", "samsung-pay.svg"],
+  ["WeChat Pay", "wechat-pay.svg"],
 ] as const;
-
-export const STRIPE_CHECKOUT_METHODS_LINE =
-  "Pay by card, Apple Pay, Google Pay, Link, PayPal, Amazon Pay, Klarna, Revolut Pay, MobilePay or other local payment methods.";
