@@ -123,7 +123,7 @@ export async function tempoChallenge(c: C, endpoint: Endpoint): Promise<string> 
 /** A 402 that offers a fresh challenge and says why the credential was not accepted. Never charged. */
 async function refusal(c: C, endpoint: Endpoint, error: string) {
   const challenge = await tempoChallenge(c, endpoint).catch(() => undefined);
-  return c.json({ error, method: "tempo", intent: "charge", hint: "Pay with a fresh Tempo charge credential (mppx client, pull mode), or with x402 (PAYMENT-REQUIRED header)." }, 402,
+  return c.json({ error, method: "tempo", intent: "charge", hint: "Request a fresh challenge from THIS host — a challenge issued by another seller or an earlier call is refused. Pay with a fresh Tempo charge credential (mppx client, pull mode); if the error names v/yParity, fix the signature encoding. x402 is also offered in PAYMENT-REQUIRED. Nothing was charged." }, 402,
     challenge ? { "WWW-Authenticate": challenge, "Cache-Control": "no-store" } : { "Cache-Control": "no-store" });
 }
 
