@@ -288,16 +288,16 @@ export function offerLadder(prices: VoicePrices, opts: { brand?: string; browser
   const hours = voiceProHours(prices.long);
   const more = largerPlan();
   const pack = hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long);
-  const free = `<div class="tier"><h3>${esc(brand)} Free</h3><p class="for">Everything you make on your own device.</p><div class="p">$0<small> forever</small></div>
-<ul><li>Text to speech: <b>${opts.browserVoices} voices</b> here, 41 in 7 languages in the free voice tools</li><li>Transcripts and subtitles</li><li>Every download: MP3, WAV, SRT, VTT</li><li>No account, no limit, nothing uploaded</li></ul>
+  const free = `<div class="tier"><h3>${esc(brand)} Free</h3><p class="for">Start on your own device with a free monthly allowance.</p><div class="p">$0<small> forever</small></div>
+<ul><li>Text to speech: <b>${opts.browserVoices} voices</b> here, 41 in 7 languages in the free voice tools</li><li>10,000 speech characters and 30 minutes of browser transcription per month</li><li>Every download: MP3, WAV, SRT, VTT</li><li>Monthly browser allowance; no account required; nothing uploaded</li></ul>
 <a class="btn" href="${esc(opts.freeHref)}" data-ev="free_start">Start free</a></div>`;
   const once = `<div class="tier"><h3>One job</h3><p class="for">A long recording, done for you once. No subscription.</p><div class="p">$1<small> once</small></div>
 <ul><li><b>${pack} hours</b> of transcription on our servers</li><li>${LIMITS_SENTENCE}</li><li>Subtitles for YouTube and video apps, in <b>90+ languages</b></li><li>The hours never expire</li></ul>
-<a class="btn primary" href="${esc(VOICE_HOURS_PACK_URL)}" data-ev="pack_click">Get ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours: $1 once</a><p class="fine">Pay by card, Apple Pay, Google Pay or Link.</p></div>`;
+<a class="btn primary" href="${esc(VOICE_HOURS_PACK_URL)}" data-ev="pack_click">Get ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours: $1 once</a><p class="fine">Pay by card, Apple Pay, Google Pay or Link. One payment, no renewal. Also usable for studio voices from the same balance.</p></div>`;
   const pro = `<div class="tier hot"><span class="tag">For regulars</span><h3>Transcribe Pro</h3><p class="for">Long recordings every week, done for you on our servers.</p><div class="p">${price}<small> / month</small></div>
 <ul><li><b>About ${hours} hours</b> of transcription a month, about ${Math.round(VOICE_PRO_CENTS / Math.max(1, hours))} cents an hour</li><li>Everything in One job</li><li>Works the same on a slow phone or laptop</li><li>Also unlocks the 50 studio voices</li><li>Hours you don't use carry over. Cancel any time.</li></ul>
 <a class="btn primary" href="${esc(VOICE_PRO_URL)}">Start Pro: ${price} a month</a><p class="fine">Pay by card, Apple Pay, Google Pay or Link. Your key appears right after payment, with no account. ${opts.trial ? ` ${tryLink(prices, true)} first.` : ""}</p></div>`;
-  return `<div class="ladder">${free}${once}${pro}</div>
+  return `<div class="ladder">${free}${once}${pro}</div><p class="fine" style="text-align:center">Already paid? <a href="/account">Sign in to connect or retrieve your Pro code</a>. Prefer no account? Save your Pro code after checkout: it is how you access your balance. All paid balances work with voices and transcription; using one reduces what remains for the other.</p>
 <p class="packs" style="justify-content:center">${more ? `<span>Building an app?</span><a href="/credits">$${more.usdCents / 100} a month for developers</a>` : ""}<a href="/credits">Building an app? API pricing</a></p>`;
 }
 
@@ -334,7 +334,7 @@ export function voiceProPage(origin: string, prices: VoicePrices, brand = "Glyph
     ["Which files work?", "MP3 or WAV up to 25 MB and 60 minutes in one call; OGG, M4A, MP4 and other common formats up to 5 MB. A public link to the file works too. The browser tool splits longer recordings for you."],
     ["Which languages?", "More than 90, detected by itself or set by you (Whisper large-v3-turbo). Swedish, Norwegian, Danish, Finnish and German work as well as English."],
     ["Do I need an account?", "No. You pay with a card through Stripe and get a key. Keep the key private: anyone with it can use your credits."],
-    ["Can I try it first?", `Yes, free and with no limit on your own device: ${brand} Voice transcribes in your browser and the file never leaves it. For one long recording done on our servers, One job is $1 once for ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours.`],
+    ["Can I try it first?", `Yes, within the monthly browser allowance on your own device: ${brand} Voice transcribes in your browser and the file never leaves it. For one long recording done on our servers, One job is $1 once for ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours.`],
     ["Can I cancel?", "Yes, any time, in Stripe's customer portal with the e-mail you paid with. Credits already added stay."],
     ["What else can the credits pay for?", `Summaries of a recording (${prices.summary}), text to speech, and every other tool in the catalog.`],
   ];
