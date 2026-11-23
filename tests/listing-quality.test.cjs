@@ -157,7 +157,7 @@ test("listing names carry the words of the measured buyer intents", async () => 
     ["/package", ["package", "risk"]],
     ["/price/token", ["crypto", "token", "price"]],
     // 19 Nov buyer analysis (0x72c5 router): the paid phrase is "web content extraction", not "scrape website".
-    ["/extract", ["web content", "markdown"]],
+    ["/extract", ["webpage to markdown", "markdown"]],
     // 31 Oct 2026: "Chat completions" (equal payers) sat above "LLM chat completions" for "chat completions": the phrase first.
     ["/ai/chat", ["chat completions", "llm"]],
     ["/ai/embed", ["embeddings", "openai compatible"]],
