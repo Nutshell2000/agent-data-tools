@@ -154,6 +154,7 @@ export const VOICE_CONSOLE_CSS = `.vc{--vc-card:#11111c;--vc-card2:#0b0b13;--vc-
 .vc-foot{border-top:1px solid var(--vc-line);padding:10px 16px;color:var(--vc-muted);font-size:.8rem;display:flex;flex-wrap:wrap;gap:4px 16px}.vc-foot span::before{content:"\\2713";color:var(--vc-ok);font-weight:800;margin-right:6px}
 .vc-fix{margin:0 0 10px}.vc-fix summary{cursor:pointer;color:var(--vc-accent);font-size:.88rem;font-weight:600}.vc-fix ol{margin:8px 0 0;padding-left:22px;display:grid;gap:6px;max-height:260px;overflow:auto}
 .vc-fix li{color:var(--vc-muted);font-size:.85rem}.vc-fix li div{display:flex;gap:6px}.vc-fix input{flex:1;min-width:0;font:inherit;font-size:.9rem;border-radius:8px;border:1px solid var(--vc-line);background:var(--vc-card);color:var(--vc-fg);padding:6px 8px}.vc-fix button{padding:6px 10px}
+.vc-fix li div:has([data-time]){flex-wrap:wrap;align-items:end;margin:6px 0}.vc-fix [data-time]{width:9ch;box-sizing:content-box;font-variant-numeric:tabular-nums}.vc-fix [data-cue]{margin-top:4px}
 .vc kbd{font:inherit;font-size:.75rem;border:1px solid var(--vc-line);border-bottom-width:2px;border-radius:5px;padding:0 5px}
 @media (max-width:520px){.vc-speed{margin-left:0;width:100%}.vc-go{flex:1}}`;
 
@@ -217,7 +218,7 @@ export function voiceConsole(opts: { id?: string; first?: "tts" | "stt"; voiceSi
 <label class="vc-drop" id="${v("drop")}"><input type="file" id="${v("file")}" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.opus,.webm,.mp4,.mov,.flac,.aac"><b>${esc(L.drop)}</b><span>${esc(L.dropNote)}</span></label>
 <div class="vc-opts"><button type="button" class="vc-sec vc-rec" id="${v("rec")}">${L.record}</button><label>${esc(L.spokenLanguage)} <select id="${v("lang")}">${langs}</select></label></div>
 <progress id="${v("sbar")}" max="1" hidden aria-label="Transcription progress"></progress><p class="vc-status" id="${v("sstatus")}" role="status" aria-live="polite">${esc(L.sttStatus)}</p>
-<div class="vc-out" id="${v("sout")}" hidden><textarea id="${v("transcript")}" aria-label="${esc(L.transcript)}" spellcheck="true"></textarea><details class="vc-fix" id="${v("subtitles")}" hidden><summary>${esc(L.srt)} / VTT</summary><ol id="${v("cues")}"></ol></details><div class="vc-row" style="margin-top:10px"><button type="button" class="vc-sec" id="${v("copy")}">${esc(L.copy)}</button><button type="button" class="vc-sec" data-fmt="txt">TXT</button><button type="button" class="vc-sec" data-fmt="srt">${esc(L.srt)}</button><button type="button" class="vc-sec" data-fmt="vtt">VTT</button><a class="vc-sec" href="${VOICE_SITE}/studio#stt" target="_blank" rel="noopener">Glyphcall Studio</a></div>${opts.upsellStt ? `<p class="vc-status">${opts.upsellStt}</p>` : ""}</div>
+<div class="vc-out" id="${v("sout")}" hidden><audio id="${v("source-audio")}" controls preload="metadata" hidden></audio><textarea id="${v("transcript")}" aria-label="${esc(L.transcript)}" spellcheck="true"></textarea><details class="vc-fix" id="${v("subtitles")}" hidden><summary>${esc(L.srt)} / VTT</summary><ol id="${v("cues")}"></ol></details><div class="vc-row" style="margin-top:10px"><button type="button" class="vc-sec" id="${v("copy")}">${esc(L.copy)}</button><button type="button" class="vc-sec" data-fmt="txt">TXT</button><button type="button" class="vc-sec" data-fmt="srt">${esc(L.srt)}</button><button type="button" class="vc-sec" data-fmt="vtt">VTT</button><a class="vc-sec" href="${VOICE_SITE}/studio#stt" target="_blank" rel="noopener">Glyphcall Studio</a></div>${opts.upsellStt ? `<p class="vc-status">${opts.upsellStt}</p>` : ""}</div>
 </div>
 <div class="vc-foot">${L.foot.map((x) => `<span>${esc(x)}</span>`).join("")}</div>
 <noscript><p class="vc-pane">${L.noscriptHtml(opts.voiceSite)}</p></noscript>
@@ -385,7 +386,7 @@ let preview="";
 function redoOne(i,t){if(!last||!sents[i])return;mode="redo";redoAt=i;redoBuf=[];redoText=t;run(respell(t),last.voice,last.speed);}
 function go(str,v,who){if(!(str||"").trim()){say(tst,"Type something to hear first.","err");text.focus();return;}if(!who){if(!hasPlan()&&freeLeft()<=0){freeShow();if(freeEl)freeEl.scrollIntoView({block:"center"});return;}freeUse(str.length);}preview=who||"";mode=who?"preview":"main";settings={voice:v||voice,speed:Number(speed.value),text:str};draft=[];run(who?str:respell(str),settings.voice,settings.speed);}
 function run(str,v,pace){const s=str.trim();
-clip.pause();player.pause();document.dispatchEvent(new Event("gc-console-audio"));
+clip.pause();player.pause();sourceAudio.pause();document.dispatchEvent(new Event("gc-console-audio"));
 const C=window.AudioContext||window.webkitAudioContext;silenceStream();ctx=C?new C():null;next=0;first=0;
 job++;speak.disabled=true;stop.hidden=false;tbar.hidden=false;tbar.removeAttribute("value");if(ready)say(tst,"Making the first sentence...");else say(tst,"Fetching the voice (first time only)...");
 tworker().postMessage({type:"speak",id:job,text:s,voice:v,speed:pace,device:dev()});}
@@ -398,11 +399,11 @@ text.addEventListener("keydown",(e)=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"
 const clip=new Audio();clip.preload="none";clip.onerror=()=>{};
 function selectVoice(c){voice=c.dataset.voice;store.set("gc-vc-voice",voice);mark();
 const sm=SAMPLES[LANG_OF[voice]];if(sm&&(text.value===SAMPLE0||Object.values(SAMPLES).includes(text.value))){text.value=sm;upd();}}
-document.addEventListener("gc-showcase-start",()=>{clip.pause();player.pause();silenceStream();});
-player.addEventListener("play",()=>{clip.pause();silenceStream();document.dispatchEvent(new Event("gc-console-audio"));});
+document.addEventListener("gc-showcase-start",()=>{clip.pause();player.pause();sourceAudio.pause();silenceStream();});
+player.addEventListener("play",()=>{clip.pause();sourceAudio.pause();silenceStream();document.dispatchEvent(new Event("gc-console-audio"));});
 chips.forEach((c)=>{
 c.addEventListener("gc-select-voice",()=>selectVoice(c));
-c.onclick=()=>{selectVoice(c);document.dispatchEvent(new Event("gc-console-audio"));player.pause();silenceStream();
+c.onclick=()=>{selectVoice(c);document.dispatchEvent(new Event("gc-console-audio"));player.pause();sourceAudio.pause();silenceStream();
 try{clip.pause();clip.src=SAMPLE_BASE+encodeURIComponent(voice)+".mp3";const p=clip.play();if(p&&p.catch)p.catch(()=>{});}catch{}};
 });
 // Warm-up (fetching the ~90 MB voice ahead of Play) starts on the first keystroke, not on focus, and never on a
@@ -414,23 +415,31 @@ $("mp3").onclick=async(e)=>{if(!last)return;const output=last,b=e.currentTarget;
 // Speech to text
 const drop=$("drop"),file=$("file"),rec=$("rec"),lang=$("lang"),sbar=$("sbar"),sst=$("sstatus"),sout=$("sout"),tr=$("transcript");
 const lg=store.get("gc-vc-lang");if(lg)lang.value=lg;lang.onchange=()=>store.set("gc-vc-lang",lang.value);
-let sw=null,segs=[],sdl=dl(),sbusy=false,tl=0,base="recording",pendingBase=base;
-const cues=$("cues"),subtitleDetails=$("subtitles");
-function listCues(){subtitleDetails.hidden=!segs.length;cues.innerHTML=segs.map((s,i)=>{const time=stamp(s.start,".")+" – "+stamp(s.end,".");return '<li><label>'+time+'<textarea data-cue="'+i+'" rows="2">'+attr(s.text)+'</textarea></label></li>';}).join("");}
+let sw=null,segs=[],sdl=dl(),sbusy=false,tl=0,base="recording",pendingFile=null,duration=0;
+const cues=$("cues"),subtitleDetails=$("subtitles"),sourceAudio=$("source-audio");
+sourceAudio.addEventListener("play",()=>{clip.pause();player.pause();silenceStream();document.dispatchEvent(new Event("gc-console-audio"));});
+sourceAudio.addEventListener("error",()=>{sourceAudio.hidden=true;});
+const seconds=(value)=>{const match=value.trim().match(/^(\\d{2,}):([0-5]\\d):([0-5]\\d)\\.(\\d{3})$/);return match?Number(match[1])*3600+Number(match[2])*60+Number(match[3])+Number(match[4])/1000:NaN;};
+function listCues(){subtitleDetails.hidden=!segs.length;cues.innerHTML=segs.map((s,i)=>'<li><div><button type="button" class="vc-sec" data-seek="'+i+'">Play from cue '+(i+1)+'</button><label>Start <input data-time="start" data-index="'+i+'" value="'+stamp(s.start,".")+'" spellcheck="false"></label><label>End <input data-time="end" data-index="'+i+'" value="'+stamp(s.end,".")+'" spellcheck="false"></label></div><label>Subtitle '+(i+1)+'<textarea data-cue="'+i+'" rows="2">'+attr(s.text)+'</textarea></label></li>').join("");}
 cues.addEventListener("input",(e)=>{const s=segs[Number(e.target.dataset.cue)];if(!s)return;const linked=tr.value===fmt.txt(segs);s.text=e.target.value;if(linked)tr.value=fmt.txt(segs);});
+cues.addEventListener("change",(e)=>{const field=e.target,key=field.dataset.time;if(key!=="start"&&key!=="end")return;const i=Number(field.dataset.index),s=segs[i],t=seconds(field.value);if(!s)return;
+const minimum=key==="start"?(segs[i-1]?.end??0):s.start+0.001,maximum=key==="end"?(segs[i+1]?.start??duration):s.end-0.001;
+if(!Number.isFinite(t)||t<minimum-0.0005||t>maximum+0.0005){field.value=stamp(s[key],".");say(sst,"Enter a time as HH:MM:SS.mmm within the recording and between adjacent subtitles.","err");return;}
+s[key]=Math.max(minimum,Math.min(maximum,t));field.value=stamp(s[key],".");say(sst,"Subtitle timing saved.","ok");});
+cues.addEventListener("click",(e)=>{const button=e.target.closest("[data-seek]");if(!button)return;const s=segs[Number(button.dataset.seek)];if(!s||sourceAudio.hidden)return;sourceAudio.currentTime=s.start;sourceAudio.play().catch(()=>say(sst,"This recording could not be played in your browser.","err"));});
 function sworker(){if(sw)return sw;sw=mk(STT_SRC);sw.onmessage=(e)=>{const m=e.data;
 if(m.type==="download"){const {l,t}=sdl(m);sbar.value=t?l/t:0;say(sst,"Fetching the listening model (first time only): "+mb(l)+" of "+mb(t)+" MB");}
 else if(m.type==="ready"){sbar.removeAttribute("value");say(sst,"Listening...");tl=performance.now();}
 else if(m.type==="progress"){const f=m.done/m.total;sbar.value=f;const left=f>0.03?((performance.now()-tl)/1000)*(1-f)/f:0;say(sst,"Listening: "+Math.round(100*f)+"%"+(left>90?" (about "+Math.round(left/60)+" min left)":""));}
-else if(m.type==="result"){sbar.hidden=true;sbusy=false;if(!m.segments.length){say(sst,"No speech was found. Check the spoken language and try again.","err");return;}segs=m.segments;base=pendingBase;tr.value=fmt.txt(segs);listCues();sout.hidden=false;measure("transcript_ready");say(sst,"Done: "+Math.round(m.seconds)+" seconds of audio. Edit the transcript or open SRT / VTT to edit subtitles.","ok");}
-else if(m.type==="error"){sbar.hidden=true;sbusy=false;say(sst,"That did not work: "+m.message,"err");}};
-sw.onerror=(e)=>{sw.terminate();sw=null;sbar.hidden=true;sbusy=false;say(sst,"The listening model could not be loaded"+(e.message?": "+e.message:"")+".","err");};return sw;}
+else if(m.type==="result"){sbar.hidden=true;sbusy=false;const file=pendingFile;pendingFile=null;if(!m.segments.length){say(sst,"No speech was found. Check the spoken language and try again.","err");return;}segs=m.segments;duration=m.seconds;base=(file.name||"recording").replace(/\\.[^.]+$/,"")||"recording";tr.value=fmt.txt(segs);if(sourceAudio.src.startsWith("blob:"))URL.revokeObjectURL(sourceAudio.src);sourceAudio.src=URL.createObjectURL(file);sourceAudio.hidden=false;listCues();sout.hidden=false;measure("transcript_ready");say(sst,"Done: "+Math.round(m.seconds)+" seconds of audio. Edit the transcript or open SRT / VTT to edit subtitles.","ok");}
+else if(m.type==="error"){pendingFile=null;sbar.hidden=true;sbusy=false;say(sst,"That did not work: "+m.message,"err");}};
+sw.onerror=(e)=>{sw.terminate();sw=null;pendingFile=null;sbar.hidden=true;sbusy=false;say(sst,"The listening model could not be loaded"+(e.message?": "+e.message:"")+".","err");};return sw;}
 async function decode(f){const buf=await f.arrayBuffer(),C=window.AudioContext||window.webkitAudioContext,c=new C({sampleRate:16000});try{const a=await c.decodeAudioData(buf),n=a.length,mono=new Float32Array(n),ch=a.numberOfChannels;for(let k=0;k<ch;k++){const d=a.getChannelData(k);for(let i=0;i<n;i++)mono[i]+=d[i]/ch;}return mono;}finally{c.close();}}
-async function take(f){if(!f)return;if(sbusy){say(sst,"Still listening to the last file; one at a time.","err");return;}show("stt");pendingBase=(f.name||"recording").replace(/\\.[^.]+$/,"")||"recording";
+async function take(f){if(!f)return;if(sbusy){say(sst,"Still listening to the last file; one at a time.","err");return;}show("stt");
 sbusy=true;sbar.hidden=false;sbar.removeAttribute("value");say(sst,"Reading "+(f.name||"the recording")+"...");let pcm;
 try{pcm=await decode(f);}catch{sbar.hidden=true;sbusy=false;say(sst,"This file could not be read as audio. Try MP3, M4A, WAV or a video file.","err");return;}
 if(!pcm.length){sbar.hidden=true;sbusy=false;say(sst,"This file has no audio.","err");return;}
-sworker().postMessage({type:"transcribe",pcm,language:lang.value},[pcm.buffer]);}
+pendingFile=f;sworker().postMessage({type:"transcribe",pcm,language:lang.value},[pcm.buffer]);}
 file.onchange=()=>{take(file.files[0]);file.value="";};
 ["dragenter","dragover"].forEach((t)=>root.addEventListener(t,(e)=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")){e.preventDefault();root.classList.add("over");}}));
 ["dragleave","drop"].forEach((t)=>root.addEventListener(t,(e)=>{if(t==="dragleave"&&root.contains(e.relatedTarget))return;root.classList.remove("over");}));

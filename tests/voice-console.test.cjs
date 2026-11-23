@@ -188,11 +188,12 @@ test("a voice chip plays its recorded sample through one reused audio element, b
   assert.doesNotMatch(js, /300 hours|commercial use|voice-test/i);
 });
 
-test("preview silences streamed speech while export and sentence repair keep the original take", () => {
+test("the console keeps speech takes intact and lets creators review subtitle timing against the source", async () => {
   const vm = require("node:vm");
   class Element extends EventTarget {
     value = "";
     href = "";
+    src = "";
     dataset = {};
     setAttribute() {}
     removeAttribute() {}
@@ -230,6 +231,7 @@ test("preview silences streamed speech while export and sentence repair keep the
     currentTime = 0;
     createBuffer() { return { duration: 0.1, copyToChannel() {} }; }
     createBufferSource() { return { playbackRate: {}, connect() {}, start() { plays++; } }; }
+    async decodeAudioData() { return { length: 2, numberOfChannels: 1, getChannelData: () => new Float32Array(2) }; }
     close() { closes++; return Promise.resolve(); }
   }
   vm.runInNewContext(VC.voiceConsoleScript().slice(8, -9), {
@@ -265,6 +267,29 @@ test("preview silences streamed speech while export and sentence repair keep the
   assert.equal(repair.speed, original.speed);
   assert.equal(repair.text, "Revised.");
   assert.equal(beacons.length, 2);
+
+  const recording = new Blob(["fake audio"], { type: "audio/wav" });
+  Object.defineProperty(recording, "name", { value: "Interview.wav" });
+  get("test-file").files = [recording];
+  get("test-file").onchange();
+  await new Promise(setImmediate);
+  const segments = [{ start: 1, end: 2, text: "First" }, { start: 3, end: 4, text: "Second" }];
+  message(0, "result", { segments, seconds: 5 });
+  assert.match(get("test-source-audio").src, /^blob:/);
+  assert.equal(get("test-source-audio").hidden, false);
+  const cueEvent = (type, target) => {
+    const event = new Event(type);
+    Object.defineProperty(event, "target", { value: target });
+    get("test-cues").dispatchEvent(event);
+  };
+  const end = { dataset: { index: "0", time: "end" }, value: "00:00:04.000" };
+  cueEvent("change", end);
+  assert.equal(end.value, "00:00:02.000");
+  end.value = "00:00:02.750";
+  cueEvent("change", end);
+  assert.equal(segments[0].end, 2.75);
+  cueEvent("click", { closest: () => ({ dataset: { seek: "1" } }) });
+  assert.equal(get("test-source-audio").currentTime, 3);
 });
 
 test("transcription keeps subtitle timestamps within the recording across worker blocks", async () => {
