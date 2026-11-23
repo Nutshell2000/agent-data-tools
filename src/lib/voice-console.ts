@@ -291,6 +291,7 @@ export function voiceConsoleScript(starterUrl = "/credits", defaultVoice = "af_h
   return `<script>(()=>{"use strict";
 const TTS_SRC=${JSON.stringify(TTS_WORKER)},STT_SRC=${JSON.stringify(STT_WORKER)},HELLO=${voices.replace(/</g, "\\u003c")},SAMPLES=${JSON.stringify(CONSOLE_SAMPLES).replace(/</g, "\\u003c")},SAMPLE0=${JSON.stringify(CONSOLE_SAMPLE)},LANG_OF=${JSON.stringify(Object.fromEntries(CONSOLE_VOICES.map((x) => [x.id, x.lang])))},MAX=${CONSOLE_MAX_CHARS},SAMPLE_BASE=${JSON.stringify(`${VOICE_SITE}/samples/`)},PRESETS=${JSON.stringify(CONSOLE_PRESETS.map((p) => p.text)).replace(/</g, "\u003c")};
 const mk=(src)=>new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})),{type:"module"});
+const measure=(ev)=>{try{navigator.sendBeacon("/e?"+new URLSearchParams({ev,p:location.pathname}));}catch{}};
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const mb=(n)=>Math.round(n/1048576);
 function dl(){const files={};return(m)=>{files[m.file]=m;let l=0,t=0;for(const f of Object.values(files)){l+=f.loaded;t+=f.total;}return{l,t};};}
@@ -378,7 +379,7 @@ if(was==="preview"){if(!cancelled)say(tst,"That was "+preview+". Press Play to h
 if(was==="redo"){const ok=!cancelled&&redoBuf.length;if(ok){sents[redoAt].pcm=redoBuf;sents[redoAt].text=redoText;}redoBuf=[];if(!ok)return;}
 if(was==="main"){if(!draft.length)return;sents=draft;draft=[];}
 const audio=flat();
-last={...(was==="redo"?last:settings),parts:audio,rate};const blob=toWav(audio,rate);if(wav.href.startsWith("blob:"))URL.revokeObjectURL(wav.href);const url=URL.createObjectURL(blob);wav.href=url;wav.download=fname(last,"wav");player.src=url;tout.hidden=false;listSents();
+last={...(was==="redo"?last:settings),parts:audio,rate};const blob=toWav(audio,rate);if(wav.href.startsWith("blob:"))URL.revokeObjectURL(wav.href);const url=URL.createObjectURL(blob);wav.href=url;wav.download=fname(last,"wav");player.src=url;tout.hidden=false;listSents();if(was==="main"&&!cancelled)measure("voiceover_ready");
 freeShow();let secs=0;for(const p of audio)secs+=p.length;say(tst,was==="redo"?"Sentence "+(redoAt+1)+" redone; the download has the new take.":"Done: "+(secs/rate).toFixed(1)+" seconds of audio. Edit the text and press Play to make it again, or fix one sentence below. Free.","ok");}
 let preview="";
 function redoOne(i,t){if(!last||!sents[i])return;mode="redo";redoAt=i;redoBuf=[];redoText=t;run(respell(t),last.voice,last.speed);}
@@ -389,7 +390,7 @@ const C=window.AudioContext||window.webkitAudioContext;silenceStream();ctx=C?new
 job++;speak.disabled=true;stop.hidden=false;tbar.hidden=false;tbar.removeAttribute("value");if(ready)say(tst,"Making the first sentence...");else say(tst,"Fetching the voice (first time only)...");
 tworker().postMessage({type:"speak",id:job,text:s,voice:v,speed:pace,device:dev()});}
 speak.onclick=()=>go(text.value);
-stop.onclick=()=>{const j=job;job++;if(tw)tw.postMessage({type:"cancel",id:j});silenceStream();pct.textContent="";finish(mode!=="main");say(tst,"Stopped. Press Play to start again.");};
+stop.onclick=()=>{const j=job;job++;if(tw)tw.postMessage({type:"cancel",id:j});silenceStream();pct.textContent="";finish(true);say(tst,"Stopped. Press Play to start again.");};
 text.addEventListener("keydown",(e)=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();if(!speak.disabled)go(text.value);}});
 // A chip plays the voice's recorded sample from voice.glyphcall.com/samples/ at once, through one reused audio element
 // (a plain play, before and without the 90 MB voice); a voice without a clip simply stays silent. Play still makes the
@@ -408,7 +409,8 @@ try{clip.pause();clip.src=SAMPLE_BASE+encodeURIComponent(voice)+".mp3";const p=c
 // metered or slow connection (Save-Data, or anything below 4G): there the download waits for Play.
 const thrifty=()=>{const c=navigator.connection;return !!c&&(!!c.saveData||(!!c.effectiveType&&c.effectiveType!=="4g"));};
 text.addEventListener("input",()=>{if(!thrifty())warm();},{once:true});
-$("mp3").onclick=async(e)=>{if(!last)return;const output=last,b=e.currentTarget;b.disabled=true;b.textContent="Encoding...";try{save(await toMp3(output.parts,output.rate),fname(output,"mp3"));}catch(err){say(tst,String(err.message||err),"err");}b.disabled=false;b.textContent="Download MP3";};
+wav.addEventListener("click",()=>{if(last)measure("voiceover_export");});
+$("mp3").onclick=async(e)=>{if(!last)return;const output=last,b=e.currentTarget;b.disabled=true;b.textContent="Encoding...";try{save(await toMp3(output.parts,output.rate),fname(output,"mp3"));measure("voiceover_export");}catch(err){say(tst,String(err.message||err),"err");}b.disabled=false;b.textContent="Download MP3";};
 // Speech to text
 const drop=$("drop"),file=$("file"),rec=$("rec"),lang=$("lang"),sbar=$("sbar"),sst=$("sstatus"),sout=$("sout"),tr=$("transcript");
 const lg=store.get("gc-vc-lang");if(lg)lang.value=lg;lang.onchange=()=>store.set("gc-vc-lang",lang.value);
@@ -420,7 +422,7 @@ function sworker(){if(sw)return sw;sw=mk(STT_SRC);sw.onmessage=(e)=>{const m=e.d
 if(m.type==="download"){const {l,t}=sdl(m);sbar.value=t?l/t:0;say(sst,"Fetching the listening model (first time only): "+mb(l)+" of "+mb(t)+" MB");}
 else if(m.type==="ready"){sbar.removeAttribute("value");say(sst,"Listening...");tl=performance.now();}
 else if(m.type==="progress"){const f=m.done/m.total;sbar.value=f;const left=f>0.03?((performance.now()-tl)/1000)*(1-f)/f:0;say(sst,"Listening: "+Math.round(100*f)+"%"+(left>90?" (about "+Math.round(left/60)+" min left)":""));}
-else if(m.type==="result"){sbar.hidden=true;sbusy=false;if(!m.segments.length){say(sst,"No speech was found. Check the spoken language and try again.","err");return;}segs=m.segments;base=pendingBase;tr.value=fmt.txt(segs);listCues();sout.hidden=false;say(sst,"Done: "+Math.round(m.seconds)+" seconds of audio. Edit the transcript or open SRT / VTT to edit subtitles.","ok");}
+else if(m.type==="result"){sbar.hidden=true;sbusy=false;if(!m.segments.length){say(sst,"No speech was found. Check the spoken language and try again.","err");return;}segs=m.segments;base=pendingBase;tr.value=fmt.txt(segs);listCues();sout.hidden=false;measure("transcript_ready");say(sst,"Done: "+Math.round(m.seconds)+" seconds of audio. Edit the transcript or open SRT / VTT to edit subtitles.","ok");}
 else if(m.type==="error"){sbar.hidden=true;sbusy=false;say(sst,"That did not work: "+m.message,"err");}};
 sw.onerror=(e)=>{sw.terminate();sw=null;sbar.hidden=true;sbusy=false;say(sst,"The listening model could not be loaded"+(e.message?": "+e.message:"")+".","err");};return sw;}
 async function decode(f){const buf=await f.arrayBuffer(),C=window.AudioContext||window.webkitAudioContext,c=new C({sampleRate:16000});try{const a=await c.decodeAudioData(buf),n=a.length,mono=new Float32Array(n),ch=a.numberOfChannels;for(let k=0;k<ch;k++){const d=a.getChannelData(k);for(let i=0;i<n;i++)mono[i]+=d[i]/ch;}return mono;}finally{c.close();}}
@@ -440,6 +442,6 @@ r.onstop=()=>{clearInterval(tick);st.getTracks().forEach((t)=>t.stop());rec.clas
 r.start(1000);began=Date.now();rec.classList.add("on");rec.textContent="\\u25A0 Stop and transcribe";tick=setInterval(()=>{const s=Math.round((Date.now()-began)/1000);say(sst,"Recording "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+". Press Stop when you are done.");},500);}
 catch(err){say(sst,"The microphone could not be used: "+(err&&err.message?err.message:err)+". Allow microphone access for this site and try again.","err");}};}else rec.hidden=true;
 $("copy").onclick=async(e)=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(tr.value);b.textContent="Copied";}catch{tr.select();document.execCommand("copy");b.textContent="Copied";}setTimeout(()=>{b.textContent="Copy text";},1800);};
-root.querySelectorAll("[data-fmt]").forEach((b)=>b.onclick=()=>{const k=b.dataset.fmt;const visible=segs.filter((s)=>s.text.trim());if(k==="txt"?!tr.value:!visible.length)return;const body=k==="txt"?tr.value:fmt[k](visible);save(new Blob([body],{type:k==="vtt"?"text/vtt":"text/plain"}),base+"."+k);});
+root.querySelectorAll("[data-fmt]").forEach((b)=>b.onclick=()=>{const k=b.dataset.fmt;const visible=segs.filter((s)=>s.text.trim());if(k==="txt"?!tr.value:!visible.length)return;const body=k==="txt"?tr.value:fmt[k](visible);save(new Blob([body],{type:k==="vtt"?"text/vtt":"text/plain"}),base+"."+k);measure("transcript_export");});
 });})();</script>`;
 }
