@@ -123,7 +123,10 @@ const HOME_LAYOUT_CSS = `.devmore{margin:26px 0 0;border:1px solid var(--line);b
 // - a "Fair by design" block: the billing and privacy complaints people have about voice tools, answered as promises
 //   the code keeps (free retries, failed calls cost nothing, packs never expire, cancel from the portal, no account).
 // Still: no rival named, no speed claim, no AI label, every number computed.
-const REDESIGN_CSS = `@media (max-width:480px){header.nav .wrap{gap:8px}header.nav .nav-cta>a.btn.primary[href="#try"]{display:none}}
+const REDESIGN_CSS = `html{scroll-padding-top:76px}
+@media (max-width:720px){html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}}
+header.nav .menu>div{max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px);overflow-y:auto;overscroll-behavior:contain}
+@media (max-width:480px){header.nav .wrap{gap:8px}header.nav .nav-cta>a.btn.primary[href="#try"]{display:none}}
 @media (max-width:720px){.vcard{min-height:72px}.vcard .vn b{font-size:16px}.vcard .vn small{font-size:14px}.stickbar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}body:has(textarea:focus,input[type=text]:focus) .stickbar{display:none}}
 @media (max-width:720px){.hero .vc-more>summary{min-height:44px;display:flex;align-items:center}.hero .vc-presets button{font-size:15px;min-height:44px}.hero .vc-speed input{height:32px}.hero .vc-gpu{min-height:44px;display:flex;align-items:center;gap:8px}.hero .vc-gpu input{width:22px;height:22px}.hero .vc-long a{display:inline-block;padding:10px 0}.vcard .vn small{font-size:13px}header.nav a.brand{padding:10px 0}.tabs label{padding:12px 14px}.cards h4 a,.small a,.devmore p a{display:inline-block;padding:10px 0}}
 .vplan-row.ladder{grid-template-columns:repeat(5,minmax(0,1fr))}.vplan.top{border-color:var(--c);box-shadow:0 0 0 3px rgba(15,118,110,.12);position:relative}.vplan .tag{position:absolute;top:-11px;left:16px;background:var(--c);color:#fff;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px}@media (max-width:1000px){.vplan-row.ladder{grid-template-columns:1fr 1fr}}@media (max-width:560px){.vplan-row.ladder{grid-template-columns:1fr}}.vplans{margin:26px auto 0;max-width:1100px;text-align:left}.vplans h3{text-align:center;margin:0 0 12px}.vplan-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.vplan{padding:22px;border-radius:20px;border:1px solid var(--line);background:var(--card)}.vplan .p{font-size:2rem;font-weight:850;letter-spacing:-.03em}.vplan .p small{font-size:.95rem;color:var(--muted);font-weight:500}.vplan p{color:var(--muted);margin:6px 0 14px}.vplan .btn{width:100%}@media (max-width:720px){.vplan-row{grid-template-columns:1fr}}
@@ -179,9 +182,25 @@ const glow=()=>{if(!an||!cur)return;const d=new Uint8Array(an.frequencyBinCount)
 const stop=()=>{cancelAnimationFrame(raf);if(a){a.pause();a=null}if(cur){cur.classList.remove("on");cur.setAttribute("aria-pressed","false");const o=cur.querySelector(".av");if(o)o.style.transform=""}if(hear)hear.innerHTML=label;cur=null};
 document.querySelectorAll("[data-sample]").forEach(b=>b.addEventListener("click",()=>{const same=cur===b;stop();if(same)return;a=new Audio();a.crossOrigin="anonymous";a.src=b.dataset.sample;cur=b;b.classList.add("on");b.setAttribute("aria-pressed","true");if(b===hear)b.innerHTML=${JSON.stringify(stopHtml)};
 try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaElementSource(a);an=ctx.createAnalyser();an.fftSize=64;src.connect(an);an.connect(ctx.destination);ctx.resume&&ctx.resume();raf=requestAnimationFrame(glow)}}catch(e){}
-a.onended=stop;a.onerror=stop;a.play().catch(stop);played();
+const clip=a;
+const finish=()=>{if(a===clip)stop()};
+clip.onended=finish;clip.onerror=finish;
+clip.play().then(()=>{if(a===clip)played()},finish);
 const id=b.dataset.voicePick;if(id){const pick=document.querySelector('#hero-vc [data-voice="'+id+'"]');if(pick)pick.click();if(note)note.textContent=${note}}}))})();</script>`;
 };
+const CLOSE_NAV_MENU = `<script data-gc-menu>(() => {
+  const menu = document.querySelector("header.nav details.menu");
+  if (!menu) return;
+  menu.addEventListener("click", (event) => {
+    if (event.target.closest("a[href]")) menu.open = false;
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !menu.open) return;
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  });
+})();</script>`;
+
 const OPEN_FOLDED_TARGET = `<script data-gc-fold>(()=>{const open=()=>{const t=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));const d=t&&t.closest&&t.closest("details.devmore");if(d&&!d.open){d.open=true;t.scrollIntoView();}};addEventListener("hashchange",open);open();})();</script>`;
 
 /** The plan ladder under the pricing cards: Free plus the four steps of credits.ts PLAN_LADDER, in the page's language. */
@@ -428,7 +447,7 @@ ${S.dev.stepsHtml(Boolean(opts.trial)).map((x) => `<li>${x}</li>`).join("\n")}
 </div></div></section>
 
 <section class="final"><h2>${esc(S.final.h2)} <span class="gt">${esc(S.final.h2Accent)}</span></h2><p>${esc(S.final.sub)}</p><div class="ctas"><a class="btn primary" href="#try">${esc(S.final.go)}</a><a class="btn" href="/app">${esc(S.final.app)}</a></div></section>
-</main><div class="stickbar"><a class="btn primary" id="stick-main" href="#try" data-ev="sticky_try">${esc(S.sticky.tryFree)}</a><a class="btn" href="${proHref}" data-ev="sticky_pro">${esc(S.sticky.pro(proPrice))}</a></div>${voiceConsoleScript(cardReady ? VOICE_PRO_URL : "/credits", native?.voice, S.console)}${cardReady ? studioVoicesScript() : ""}${OPEN_FOLDED_TARGET}${showcaseScript(S.show.stopHtml, S.show.ready, S.show.hearHtml, `${esc(S.show.own)} &darr;`)}
+</main><div class="stickbar"><a class="btn primary" id="stick-main" href="#try" data-ev="sticky_try">${esc(S.sticky.tryFree)}</a><a class="btn" href="${proHref}" data-ev="sticky_pro">${esc(S.sticky.pro(proPrice))}</a></div>${voiceConsoleScript(cardReady ? VOICE_PRO_URL : "/credits", native?.voice, S.console)}${cardReady ? studioVoicesScript() : ""}${CLOSE_NAV_MENU}${OPEN_FOLDED_TARGET}${showcaseScript(S.show.stopHtml, S.show.ready, S.show.hearHtml, `${esc(S.show.own)} &darr;`)}
 <footer><div class="wrap"><div class="cols">
 <div><div class="home" style="margin-bottom:10px">${LOGO.replace(/gc-logo/g, "gc-logo-f")}<strong style="color:var(--fg)">${esc(brand)}</strong></div><p>${esc(S.footer.blurb)}</p><p><a href="${esc(`${VOICE_SITE}${native ? native.tts : "/text-to-speech"}`)}">${esc(S.footer.tts)}</a> · <a href="${esc(`${VOICE_SITE}${native ? native.stt : "/transcribe"}`)}">${esc(S.footer.transcribe)}</a> · <a href="${STUDIO_SITE}/audiobook">${esc(S.footer.studio)}</a> · <a href="/app">${esc(S.footer.app)}</a>${S.footerExtraHtml ? ` · ${S.footerExtraHtml}` : ""}</p></div>
 ${SHELVES.map((s) => `<div><h3>${esc(S.apis(S.shelves[s.id]))}</h3><ul>${PRODUCTS.filter((p) => shelfOf(p) === s).map((p) => `<li><a href="/${esc(p.slug)}">${esc(p.name.replace(/ API( for .*)?$/, ""))}</a></li>`).join("")}</ul></div>`).join("")}
