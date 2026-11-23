@@ -381,6 +381,7 @@ let preview="";
 function redoOne(i,t){mode="redo";redoAt=i;redoBuf=[];redoText=t;run(respell(t),voice);}
 function go(str,v,who){if(!(str||"").trim()){say(tst,"Type something to hear first.","err");text.focus();return;}if(!who){if(!hasPlan()&&freeLeft()<=0){freeShow();if(freeEl)freeEl.scrollIntoView({block:"center"});return;}freeUse(str.length);}preview=who||"";mode=who?"preview":"main";if(!who)sents=[];run(who?str:respell(str),v);}
 function run(str,v){const s=str.trim();
+clip.pause();player.pause();document.dispatchEvent(new Event("gc-console-audio"));
 const C=window.AudioContext||window.webkitAudioContext;if(ctx)ctx.close().catch(()=>{});ctx=C?new C():null;next=0;first=0;t0=performance.now();
 job++;speak.disabled=true;stop.hidden=false;tbar.hidden=false;tbar.removeAttribute("value");if(ready)say(tst,"Making the first sentence...");else say(tst,"Fetching the voice (first time only)...");
 tworker().postMessage({type:"speak",id:job,text:s,voice:v||voice,speed:Number(speed.value),device:dev()});}
@@ -391,9 +392,15 @@ text.addEventListener("keydown",(e)=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"
 // (a plain play, before and without the 90 MB voice); a voice without a clip simply stays silent. Play still makes the
 // visitor's own text.
 const clip=new Audio();clip.preload="none";clip.onerror=()=>{};
-chips.forEach((c)=>c.onclick=()=>{voice=c.dataset.voice;store.set("gc-vc-voice",voice);mark();
-const sm=SAMPLES[LANG_OF[voice]];if(sm&&(text.value===SAMPLE0||Object.values(SAMPLES).includes(text.value))){text.value=sm;upd();}
-try{clip.pause();clip.src=SAMPLE_BASE+encodeURIComponent(voice)+".mp3";const p=clip.play();if(p&&p.catch)p.catch(()=>{});}catch{}});
+function selectVoice(c){voice=c.dataset.voice;store.set("gc-vc-voice",voice);mark();
+const sm=SAMPLES[LANG_OF[voice]];if(sm&&(text.value===SAMPLE0||Object.values(SAMPLES).includes(text.value))){text.value=sm;upd();}}
+document.addEventListener("gc-showcase-start",()=>clip.pause());
+player.addEventListener("play",()=>{clip.pause();document.dispatchEvent(new Event("gc-console-audio"));});
+chips.forEach((c)=>{
+c.addEventListener("gc-select-voice",()=>selectVoice(c));
+c.onclick=()=>{selectVoice(c);document.dispatchEvent(new Event("gc-console-audio"));player.pause();
+try{clip.pause();clip.src=SAMPLE_BASE+encodeURIComponent(voice)+".mp3";const p=clip.play();if(p&&p.catch)p.catch(()=>{});}catch{}};
+});
 // Warm-up (fetching the ~90 MB voice ahead of Play) starts on the first keystroke, not on focus, and never on a
 // metered or slow connection (Save-Data, or anything below 4G): there the download waits for Play.
 const thrifty=()=>{const c=navigator.connection;return !!c&&(!!c.saveData||(!!c.effectiveType&&c.effectiveType!=="4g"));};
