@@ -29,6 +29,17 @@ test("homepage voiceover and caption actions open the matching Studio editors", 
   assert.match(html, /href="https:\/\/voice\.glyphcall\.com\/studio#stt" data-ev="studio_captions_click">Caption a video/);
 });
 
+test("creator listening fixtures cover every browser voice group", () => {
+  const scripts = require("./fixtures/glyphcall-creator-scripts.json");
+  const groups = new Set(scripts.map(({ language, voice, script }) => {
+    const listed = VC.CONSOLE_VOICES.find(({ id }) => id === voice);
+    assert.equal(listed?.lang, language.toLowerCase());
+    assert.ok(script.includes("\n\n"), language);
+    return listed.lang;
+  }));
+  assert.deepEqual(groups, new Set(VC.CONSOLE_VOICES.map(({ lang }) => lang)));
+});
+
 test("the front page opens on the console, with text already in it and a voice chosen", () => {
   const html = landingPage("Glyphcall", "https://x.test", true);
   const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="stats"'));

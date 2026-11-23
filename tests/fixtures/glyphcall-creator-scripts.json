@@ -1,0 +1,37 @@
+[
+  {
+    "language": "en-US",
+    "voice": "af_sarah",
+    "script": "Maya opened Glyphcall at 7:05 a.m. She had 12 clips, a $9 budget, and one hour before the upload. Could the intro be ready in time?\n\nYes. First, she recorded the hook. Then she changed one line and exported the voiceover."
+  },
+  {
+    "language": "en-GB",
+    "voice": "bm_george",
+    "script": "James left Edinburgh at half past eight. The return ticket cost £12.50, and the platform would close in two minutes. Was he on the right train?\n\nHe checked the sign and took a seat. The next stop was York."
+  },
+  {
+    "language": "es",
+    "voice": "ef_dora",
+    "script": "Lucía llegó a Madrid a las 7:05 con doce clips y un presupuesto de 9,50 euros. ¿Podría publicar el vídeo antes de las ocho?\n\nPrimero grabó la introducción. Después corrigió una frase y exportó la narración."
+  },
+  {
+    "language": "fr",
+    "voice": "ff_siwis",
+    "script": "À 7 h 05, Camille avait douze extraits et un budget de 9,50 euros. Pourrait-elle publier sa vidéo avant huit heures ?\n\nElle a enregistré l’introduction, corrigé une phrase, puis exporté la voix off."
+  },
+  {
+    "language": "it",
+    "voice": "if_sara",
+    "script": "Alle 7:05, Sofia aveva dodici clip e un budget di 9,50 euro. Sarebbe riuscita a pubblicare il video prima delle otto?\n\nHa registrato l’introduzione, corretto una frase ed esportato la voce fuori campo."
+  },
+  {
+    "language": "pt-BR",
+    "voice": "pf_dora",
+    "script": "Às 7h05, Ana tinha doze clipes e um orçamento de R$ 9,50. Será que ela conseguiria publicar o vídeo antes das oito?\n\nPrimeiro, gravou a abertura. Depois, corrigiu uma frase e exportou a narração."
+  },
+  {
+    "language": "hi",
+    "voice": "hf_alpha",
+    "script": "सुबह ७ बजकर ५ मिनट पर मीरा के पास बारह क्लिप और नौ सौ रुपये थे। क्या वह आठ बजे से पहले वीडियो प्रकाशित कर पाएगी?\n\nउसने पहले परिचय रिकॉर्ड किया, फिर एक वाक्य सुधारा और तैयार आवाज़ की फ़ाइल डाउनलोड की।"
+  }
+]
