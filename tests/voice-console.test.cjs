@@ -311,6 +311,30 @@ test("the console keeps speech takes intact and lets creators review subtitle ti
 
 });
 
+test("synthesis keeps clean chunks and reduces gain before an over-range waveform can clip", async () => {
+  const vm = require("node:vm");
+  const worker = JSON.parse(VC.voiceConsoleScript().match(/TTS_SRC=("(?:[^"\\]|\\.)*"),STT_SRC=/)[1]);
+  const messages = [];
+  const self = { postMessage: (message) => messages.push(message) };
+  let signals = [[0.2, -0.5], [0.4, -1.2, 1.1]];
+  const model = { async *stream() {
+    for (const signal of signals) yield { text: "Test.", audio: { audio: Float32Array.from(signal), sampling_rate: 24000 } };
+  } };
+  const KokoroTTS = { from_pretrained: async () => model };
+  class TextSplitterStream { push() {} close() {} }
+  vm.runInNewContext(worker.split("\n").filter((line) => !line.startsWith("import ")).join("\n"), { self, KokoroTTS, TextSplitterStream });
+  const speak = (id) => self.onmessage({ data: { type: "speak", id, text: "Test.", voice: "af_heart", speed: 1 } });
+  await speak(1);
+  const [clean, protectedChunk] = messages.filter((message) => message.type === "chunk");
+  assert.deepEqual([...clean.pcm], [...Float32Array.from(signals[0])]);
+  assert.ok(Math.abs(protectedChunk.pcm[1] + 0.89) < 0.0001);
+  assert.ok(Math.abs(protectedChunk.pcm[0] / protectedChunk.pcm[1] + 1 / 3) < 0.0001);
+  signals = [[NaN]];
+  await speak(2);
+  assert.equal(messages.at(-1).type, "error");
+  assert.match(messages.at(-1).message, /invalid audio/);
+});
+
 test("transcription keeps subtitle timestamps within the recording across worker blocks", async () => {
   const vm = require("node:vm");
   const script = VC.voiceConsoleScript();

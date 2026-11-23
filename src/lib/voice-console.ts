@@ -255,6 +255,19 @@ const PUNCT=/([,.;:!?\u00a1\u00bf\u0964\u2014\u2026"\u00ab\u00bb()]+)/,ONLY=/^[,
 async function phonemizeOther(s,lang){let out="";for(const p of s.split(PUNCT)){if(!p)continue;if(ONLY.test(p)){out+=p.replace(/[\u00ab\u00bb()"]/g,"").replace(/[\u00a1\u00bf]/g,"").replace(/\u0964/g,".")+" ";continue;}if(p.trim())out+=(await espeakIpa(p.trim(),lang))+" ";}return out.replace(/\\s+([,.;:!?])/g,"$1").trim();}
 async function* speakOther(model,text,voice,speed,id){const lang=ESPEAK[voice[0]];for(const s of sentences(text)){if(cancelled===id)return;const ps=toKokoro(await phonemizeOther(s,lang));if(!ps)continue;const {input_ids}=model.tokenizer(ps,{truncation:true});const audio=await model.generate_from_ids(input_ids,{voice,speed});yield {text:s,audio};}}
 async function* speakEnglish(model,text,voice,speed){const sp=new TextSplitterStream();sp.push(text);sp.close();for await(const piece of model.stream(sp,{voice,speed}))yield piece;}
+// Preserve the waveform when the model overshoots. WAV and MP3 encoding would otherwise hard-clip it.
+function protectPeaks(pcm){
+  let peak=0;
+  for(const sample of pcm){
+    if(!Number.isFinite(sample))throw new Error("The voice produced invalid audio");
+    peak=Math.max(peak,Math.abs(sample));
+  }
+  if(peak>1){
+    const gain=0.89/peak;
+    for(let i=0;i<pcm.length;i++)pcm[i]*=gain;
+  }
+  return pcm;
+}
 self.onmessage=async(e)=>{const m=e.data;if(m.type==="cancel"){cancelled=m.id;return;}
 try{const model=await load(m.device);self.postMessage({type:"ready",id:m.id,device});if(m.type!=="speak")return;
 // Paragraph by paragraph (a blank line). Each sentence is posted as soon as it is made; after every paragraph but the
@@ -263,7 +276,7 @@ async function* speakAll(model,text,voice,speed,id){const paras=text.split(/\\n\
 for(let k=0;k<paras.length;k++){const g=ESPEAK[voice[0]]?speakOther(model,paras[k],voice,speed,id):speakEnglish(model,paras[k],voice,speed);
 for await(const piece of g)yield piece;if(k<paras.length-1)yield {paraEnd:true};}}
 const gen=speakAll(model,m.text,m.voice,m.speed,m.id);let done=0;
-for await(const piece of gen){if(cancelled===m.id)return;if(piece.paraEnd){self.postMessage({type:"para",id:m.id});continue;}const a=piece.audio;done+=(piece.text||"").length;const pcm=a.audio;self.postMessage({type:"chunk",id:m.id,pcm,text:piece.text||"",rate:a.sampling_rate,done,total:m.text.length},[pcm.buffer]);}
+for await(const piece of gen){if(cancelled===m.id)return;if(piece.paraEnd){self.postMessage({type:"para",id:m.id});continue;}const a=piece.audio;done+=(piece.text||"").length;const pcm=protectPeaks(a.audio);self.postMessage({type:"chunk",id:m.id,pcm,text:piece.text||"",rate:a.sampling_rate,done,total:m.text.length},[pcm.buffer]);}
 self.postMessage({type:"end",id:m.id});}catch(err){self.postMessage({type:"error",id:m.id,message:String((err&&err.message)||err)});}};`;
 
 const STT_WORKER = `import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1";
