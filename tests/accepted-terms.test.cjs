@@ -1,4 +1,5 @@
 // src/lib/accepted-terms.ts: a v2 payment's `accepted` that means one of our terms is aligned to it; anything that
+// 23 Nov 2026: a missing `accepted` is synthesized only when the signed authorization names one unambiguous term.
 // changes the money (amount, recipient, token, network) is not, and the refusal says which field differed.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
@@ -72,4 +73,21 @@ test('an exact match, a missing accepted and unreadable headers give no aligned 
   assert.deepEqual(alignAccepted('not base64 json', required).differs, ['unreadable']);
   assert.deepEqual(alignAccepted(pay(OURS), null).differs, ['unreadable']);
   assert.equal(differsNote(alignAccepted(pay({ ...OURS, maxTimeoutSeconds: 60, weird$field: 1 }), required)), ' (differs: maxTimeoutSeconds, added fields weirdfield)');
+});
+
+test('a missing accepted is synthesized when the signed authorization identifies exactly one term, never guessed', async () => {
+  const { alignAccepted } = await load();
+  const one = b64({ x402Version: 2, error: 'No matching payment requirements', resource: { url: 'https://x.test/contents' }, accepts: [OURS] });
+  const authorization = { to: OURS.payTo, value: '10000', nonce: '0x01' };
+  const header = b64({ x402Version: 2, resource: { url: 'https://x.test/contents' }, payload: { signature: '0xabc', authorization } });
+  const out = alignAccepted(header, one);
+  assert.ok(out.header, 'one unambiguous term: aligned');
+  assert.ok(out.differs.includes('accepted missing (synthesized)'), out.differs.join(','));
+  assert.deepEqual(un(out.header).accepted, OURS);
+  assert.deepEqual(un(out.header).payload, { signature: '0xabc', authorization }, 'signature untouched');
+  // Two terms match the same payTo and amount — we cannot know which chain the buyer signed for.
+  assert.equal(alignAccepted(header, required).header, undefined, 'ambiguous: no guess');
+  // Money fields that do not match are never rewritten.
+  const wrong = b64({ x402Version: 2, resource: { url: 'https://x.test/contents' }, payload: { signature: '0xabc', authorization: { ...authorization, value: '9999' } } });
+  assert.equal(alignAccepted(wrong, one).header, undefined, 'wrong amount: no synthesis');
 });

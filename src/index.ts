@@ -46,7 +46,7 @@ import { prefersHtml } from "./lib/negotiate";
 import { OTHER_LANGS, decideHome, homePath, withLanguages } from "./lib/i18n/locales";
 import { HSTS, NEGOTIATED_PATHS, setHtmlHeaders, varyOnAccept, withSocialTags } from "./lib/page-headers";
 import { decodedChallengeError, requestMetricsMiddleware } from "./lib/request-metrics";
-import { smartWalletHint } from "./lib/smart-wallet-hint";
+import { paymentHintFor } from "./lib/smart-wallet-hint";
 import { alignAccepted, differsNote, retryHeader, RETRY_HEADER, retryFollows } from "./lib/accepted-terms";
 import { parseBody, unwrapBody } from "./lib/post-body";
 import { claimV2Payment } from "./lib/v2-claim";
@@ -437,10 +437,20 @@ app.use(async (c, next) => {
 // to pay that need no wallet change (lib/smart-wallet-hint.ts): X-Payment-Hint, and `paymentHint` in a JSON body (its
 // general `hint` stays).
 app.use(async (c, next) => {
-  if (!c.req.header("payment-signature") || !PAID_PATHS.has(c.req.path)) return next();
+  // A v1 buyer sends X-PAYMENT (not PAYMENT-SIGNATURE); a bad-base64 v1 header is the most common undecodable case.
+  if (!(c.req.header("payment-signature") || c.req.header("x-payment")) || !PAID_PATHS.has(c.req.path)) return next();
   await next();
   if (c.res.status !== 402) return;
-  const hint = smartWalletHint(decodedChallengeError(c.res.headers.get("payment-required")), origin(c.req.url));
+  let reason = decodedChallengeError(c.res.headers.get("payment-required"));
+  if (!reason || reason === "payment refused" || reason === "no PAYMENT-REQUIRED header") {
+    // v1 refusals put the reason in the JSON body (src/lib/x402-v1.ts refuse()), not in a PAYMENT-REQUIRED header.
+    try {
+      const body: unknown = await c.res.clone().json();
+      if (body && typeof body === "object" && typeof (body as { error?: unknown }).error === "string")
+        reason = String((body as { error: string }).error).slice(0, 160);
+    } catch { /* header reason stays */ }
+  }
+  const hint = paymentHintFor(reason, origin(c.req.url));
   if (!hint) return;
   const type = c.res.headers.get("content-type") ?? "";
   let body: string | null = null;

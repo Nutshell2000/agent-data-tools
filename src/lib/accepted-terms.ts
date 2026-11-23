@@ -31,6 +31,23 @@ export interface Alignment {
 }
 
 /**
+ * 23 Nov 2026: two refusals had no `accepted` at all. When the signed authorization already names our payTo and exactly
+ * the quoted amount, and only one of our terms matches both, writing that term into `accepted` changes nothing about
+ * the money — the facilitator still checks the signature against OUR terms. Where several terms match (the same price
+ * is quoted on four chains) we cannot know which chain the client signed for, so we refuse as before rather than guess.
+ */
+function synthesizeFromAuthorization(payload: Record<string, unknown>, ours: Terms[]): Terms | undefined {
+  const inner = payload.payload;
+  const auth = inner && typeof inner === "object" && !Array.isArray(inner) ? (inner as Terms).authorization : undefined;
+  if (!auth || typeof auth !== "object" || Array.isArray(auth)) return undefined;
+  const a = auth as Terms;
+  const to = text(a.to), value = atomic(a.value);
+  if (!to || value === null) return undefined;
+  const matches = ours.filter((o) => same(o.payTo, to) && atomic(o.amount) === value);
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+/**
  * Compares a v2 payment's `accepted` with the terms of the 402 it was answered with. Never throws; an unreadable header
  * gives `{ differs: ["unreadable"] }`.
  */
@@ -41,7 +58,11 @@ export function alignAccepted(paymentHeader: string | null | undefined, required
     ours = (decodePaymentRequiredHeader(requiredHeader ?? "").accepts ?? []) as unknown as Terms[];
   } catch { return { differs: ["unreadable"] }; }
   const theirs = payload?.accepted;
-  if (!theirs || typeof theirs !== "object" || Array.isArray(theirs)) return { differs: ["accepted missing"] };
+  if (!theirs || typeof theirs !== "object" || Array.isArray(theirs)) {
+    const term = synthesizeFromAuthorization(payload, ours);
+    if (term) return { header: encodePaymentSignatureHeader({ ...payload, x402Version: 2, accepted: term } as never), differs: ["accepted missing (synthesized)"] };
+    return { differs: ["accepted missing"] };
+  }
   const t = theirs as Terms;
   const scheme = text(t.scheme) || "exact";
   const network = networkOf(t.network);

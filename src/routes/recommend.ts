@@ -87,6 +87,12 @@ const CITY_META: Readonly<Record<string, { city: string; zone: string }>> = {
   stockholm: { city: "Stockholm", zone: "Europe/Stockholm" }, oslo: { city: "Oslo", zone: "Europe/Oslo" },
   helsinki: { city: "Helsinki", zone: "Europe/Helsinki" }, copenhagen: { city: "Copenhagen", zone: "Europe/Copenhagen" },
 };
+/** Zone names buyers say after "to", mapped to what /time's `to` accepts (23 Nov 2026 finder audit). */
+const ZONE_TARGETS: Readonly<Record<string, string>> = Object.freeze({
+  utc: "UTC", gmt: "UTC", z: "UTC", zulu: "UTC",
+  ...Object.fromEntries(Object.entries(CITY_META).map(([name, meta]) => [name, meta.zone])),
+});
+
 export function namedArgs(need: string): Record<string, string> {
   const out: Record<string, string> = {};
   const s = need.toLowerCase();
@@ -96,6 +102,14 @@ export function namedArgs(need: string): Record<string, string> {
   // "time/weather in <known city>" fills zone (for /time) and city (for /weather); both keys set, each tool uses its own.
   for (const [name, meta] of Object.entries(CITY_META)) {
     if (new RegExp(`\\bin\\s+${name}\\b`).test(s)) { out.zone = meta.zone; out.city = meta.city; break; }
+  }
+  // 23 Nov 2026: "convert local time to utc" picked the right tool (/time) but the example call held only
+  // zone=Europe/Stockholm, so a buyer who followed it got the current time, not a conversion. A named target
+  // zone is safe to lift; an unspoken source time is not (it needs an offset), so `at` is left alone.
+  const written = asWritten(s);
+  for (const [name, zone] of Object.entries(ZONE_TARGETS).sort((a, b) => b[0].length - a[0].length)) {
+    const pattern = name.replace(/\s+/g, "\\s+");
+    if (new RegExp(`\\b(?:to|into)\\s+${pattern}\\b`).test(written)) { out.to = zone; break; }
   }
   return out;
 }
@@ -154,7 +168,7 @@ export const JOBS: Readonly<Record<string, string>> = Object.freeze({
   "screenshot": "/screenshot", "status check": "/url/uptime", "uptime": "/url/uptime", "is it down": "/url/uptime",
   "image generation": "/image", "generate image": "/image", "image gen": "/image",
   "chat completion": "/ai/chat", "chat completions": "/ai/chat", "chat with an ai": "/ai/chat", "chat with ai": "/ai/chat", "llm": "/ai/chat",
-  "rug check": "/token/verdict", "honeypot": "/token/verdict", "token preflight": "/token/verdict", "token verdict": "/token/verdict",
+  "rug check": "/token/verdict", "honeypot": "/token/verdict", "honeypot check": "/token-report", "token preflight": "/token/verdict", "token verdict": "/token/verdict",
   "wallet screen": "/sanctions/check", "sanctions check": "/sanctions/check", "ofac": "/sanctions/check",
   "company lookup": "/company", "company enrich": "/pack/domain-intel", "company enrichment": "/pack/domain-intel",
   // 12 Nov 2026: the national registers, by the names buyers use for them and their company numbers.
@@ -179,6 +193,9 @@ export const JOBS: Readonly<Record<string, string>> = Object.freeze({
   "prediction markets": "/polymarket/markets", "polymarket": "/polymarket/markets",
   "stock price": "/stock/quote", "stock quote": "/stock/quote", "share price": "/stock/quote", "shares price": "/stock/quote", "equity price": "/stock/quote", "price of a stock": "/stock/quote", "price of a share": "/stock/quote", "company share price": "/stock/quote", "stock history": "/stock/history", "ohlcv": "/hyperliquid/candles",
   "github repo": "/github/repo", "github repository": "/github/repo",
+  // 23 Nov 2026: three more jobs from the Mercator coverage audit where the tool exists but the buyer's wording
+  // was not a whole-word phrase the finder knew.
+  "sec edgar search": "/sec/filings", "qr code generator": "/qr", "qr for a url": "/qr",
   "contract call": "/base/call", "eth call": "/base/call", "read contract": "/base/call",
   "vat number": "/vat/validate", "vat validation": "/vat/validate", "validate vat": "/vat/validate", "lei": "/lei/lookup",
   // 19 Nov 2026: four jobs that "validate iban", "llm pricing" and "block explorer" used to route to the wrong (and
@@ -265,7 +282,11 @@ export async function recommend(env: Env, needText: string, count: number, reran
   const named = namedArgs(needText);
   const picks = order.slice(0, count).map(({ d, s }) => {
     const params = example(d.path);
-    const query = new URLSearchParams(params.filter(([, p]) => p.example !== undefined && p.example !== "").map(([n, p]) => [n, String(named[n] ?? p.example)])).toString();
+    const pairs = params.filter(([, p]) => p.example !== undefined && p.example !== "").map(([n, p]) => [n, String(named[n] ?? p.example)] as [string, string]);
+    // A named argument may not be in this tool's canned example: "/time" shows only zone, so "to UTC" never
+    // reached the call URL (23 Nov 2026). namedArgs emits only zone/to/city, all safe to add to any example.
+    for (const [n, v] of Object.entries(named)) if (v && !pairs.some(([p]) => p === n)) pairs.push([n, v]);
+    const query = new URLSearchParams(pairs).toString();
     return {
       tool: d.path,
       name: d.name,
