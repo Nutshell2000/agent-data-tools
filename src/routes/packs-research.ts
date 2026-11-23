@@ -234,7 +234,7 @@ export const PACKS_RESEARCH: Entry[] = [
   // 18 Nov 2026 (1.222.0): an agent routed by Mercator checked ~460 URLs and paid six URL-safety providers per URL; the five
   // others answer from phishing blocklists. /phishing/check is the blocklist alone (no request to the link, so it is safe on
   // a live phishing URL, and fast), at the entry price; the pack adds the same lists to its redirect and domain checks.
-  entry("/phishing/check", "Phishing check: is this domain or link safe",
+  entry("/phishing/check", "Phishing report: is this domain or link safe",
     "Phishing check: is this domain or link safe? Without opening it, looks the host and its parent domains up in two public phishing blocklists (Phishing.Database active phishing domains, about 390,000; MetaMask eth-phishing-detect, about 120,000 crypto scam domains), flags look-alikes of brands MetaMask watches, and returns block, warn or not_listed with the source and list date. Use before an agent opens, signs or pays at a URL.",
     ["phishing-check", "is-this-domain-safe", "phishing-domain", "scam-url", "url-safety", "blocklist"], {
       url: { type: "string", description: "The link or domain to check (https://… or example.com); it is never requested", required: true, example: "https://github.com" },

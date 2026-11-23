@@ -35,7 +35,7 @@ test('/discovery/resources lists every tool in the Bazaar item shape, with exact
   assert.equal(time.type, 'http');
   assert.equal(time.x402Version, 2);
   assert.match(time.lastUpdated, /^\d{4}-\d{2}-\d{2}T/);
-  assert.equal(time.metadata.serviceName, 'Timezone, current time converter', 'per-tool name, not the shared brand');
+  assert.equal(time.metadata.serviceName, 'Timezone current time, local', 'per-tool name, not the shared brand');
   assert.ok(time.metadata.description.length > 20 && time.metadata.description.length <= 500);
   // 20 Nov 2026 conformance: a Bazaar discovery client reads these at the top level and uses extensions.bazaar.info.input
   // to construct the call, before it ever hits a 402. Nested-only metadata forced a fallback to /find.
