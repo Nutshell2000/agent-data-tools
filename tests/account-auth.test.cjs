@@ -55,7 +55,9 @@ test('email code creates an account, sets a protected parent-domain cookie, and 
   const h = harness();
   const page = await request(h.env, '/account');
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /Sign in or create an account/);
+  const pageHtml = await page.text();
+  assert.match(pageHtml, /Sign in or create an account/);
+  assert.match(pageHtml, /sessionStorage\.getItem\('gc-account-code'\)/);
   assert.match(page.headers.get('cache-control'), /no-store/);
 
   const started = await request(h.env, '/account/email/start', { email: 'Buyer@Example.com' });
