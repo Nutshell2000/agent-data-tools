@@ -4,6 +4,7 @@ import { HOME_STRINGS } from "./i18n/home-strings";
 import { homePath, type Lang } from "./i18n/locales";
 import { LOGO, STYLE } from "./site-style";
 import { VOICE_SITE, STUDIO_SITE } from "./voice-console";
+import { STRIPE_CHECKOUT_METHODS } from "./payment-methods";
 
 export { VOICE_SITE, STUDIO_SITE };
 
@@ -73,7 +74,7 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <footer><div class="wrap">
 <div lang="en">
 <h2>Payment options</h2>
-${cardReady ? '<ul class="payment-methods" aria-label="Stripe payment methods"><li>Card</li><li>Apple Pay</li><li>Google Pay</li><li>Link</li></ul><p>Available methods appear at checkout.</p>' : ""}
+${cardReady ? `<ul class="payment-methods" aria-label="Stripe payment methods">${STRIPE_CHECKOUT_METHODS.map((method) => `<li>${method}</li>`).join("")}</ul>` : ""}
 <p>Developers can also pay with USDC for eligible API calls. <a href="/agents">Explore developer tools</a></p>
 </div>
 <p class="legal"><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a> · <a href="/docs">${escapeHtml(labels.footer.docs)}</a> · ${COMPANY_FOOTER}</p>
