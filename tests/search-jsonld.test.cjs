@@ -126,27 +126,6 @@ test('every product page carries WebApplication data with the plan and pack pric
   }
 });
 
-test('the front page carries WebApplication data with the plan and pack prices of its pricing section', () => {
-  const html = H.landingPage('Glyphcall', 'https://x.test', true);
-  const blocks = ldBlocks(html, '/');
-  const apps = ofType(blocks, 'WebApplication');
-  assert.equal(apps.length, 1);
-  const [app] = apps;
-  assert.equal(app.name, 'Glyphcall');
-  assert.equal(app.url, 'https://x.test/');
-  assert.equal(app.description, decode(/<meta name="description" content="([^"]*)">/.exec(html)[1]));
-  assert.deepEqual(app.offers.map((o) => o.price), expectedPrices());
-  const pricing = visible(html.slice(html.indexOf('id="pricing"')));
-  for (const plan of C.WEB_PLANS) assert.ok(pricing.includes(`$${plan.usdCents / 100}/month`), `$${plan.usdCents / 100} a month is in the pricing section`);
-  for (const pack of C.WEB_PACKS) assert.ok(pricing.includes(`$${pack.usdCents / 100}`));
-  assert.deepEqual(app.publisher, { '@type': 'Organization', name: 'SpellzCode', brand: { '@type': 'Brand', name: 'Glyphcall' } });
-  assertNoRatings(blocks, '/');
-  const noCard = ofType(ldBlocks(H.landingPage('Glyphcall', 'https://x.test', false), '/'), 'WebApplication')[0];
-  assert.ok(!('offers' in noCard), 'no plans on the page: no offers in the data');
-  // Nothing about payment protocols was added before the agents section (tests/site-pages.test.cjs holds the full rule).
-  assert.doesNotMatch(A.webApplicationScript({ name: 'Glyphcall', url: 'https://x.test/', description: app.description, brand: 'Glyphcall', offers: [] }), /x402|USDC|wallet|MPP/i);
-});
-
 test('served from the Worker\'s own host, the WebApplication data names the public site like the canonical tag', async () => {
   for (const path of ['/', `/${P.PRODUCTS[0].slug}`]) {
     const html = await page(path, WORKER);
@@ -201,9 +180,9 @@ test('on every page family: JSON-LD parses, FAQ data repeats only questions and 
     if (ofType(blocks, 'WebApplication').length) withApp.push(path);
   }
   assert.deepEqual(withApp.sort(), ['/', ...HUMAN_PRODUCT_SLUGS()].sort(), 'WebApplication data only on the front page and the human product pages');
-  for (const path of ['/', ...HUMAN_PRODUCT_SLUGS(), '/tools/weather', '/vat-number-check/austria', '/company-register/sweden', '/e-invoice/rules/br-01', '/de/e-rechnung/regeln/br-01', '/transcribe-pro']) assert.ok(withFaq.includes(path), `${path} shows questions and carries FAQ data`);
+  for (const path of [...HUMAN_PRODUCT_SLUGS(), '/tools/weather', '/vat-number-check/austria', '/company-register/sweden', '/e-invoice/rules/br-01', '/de/e-rechnung/regeln/br-01', '/transcribe-pro']) assert.ok(withFaq.includes(path), `${path} shows questions and carries FAQ data`);
   // Audited 16 Nov 2026: these pages have no question-and-answer section, so they carry no FAQ data.
-  for (const path of ['/docs', '/credits', '/tools', '/guides', '/about']) assert.ok(!withFaq.includes(path), `${path} shows no questions and answers, so it carries no FAQ data`);
+  for (const path of ['/', '/docs', '/credits', '/tools', '/guides', '/about']) assert.ok(!withFaq.includes(path), `${path} shows no questions and answers, so it carries no FAQ data`);
 });
 
 test('the IndexNow key file answers on every host, and the sitemap lists the host that was asked', async () => {

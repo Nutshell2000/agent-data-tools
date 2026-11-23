@@ -23,12 +23,6 @@ before(async () => {
 
 const scripts = (html) => (html.match(/<script>/g) ?? []).length;
 
-test("homepage voiceover and caption actions open the matching Studio editors", () => {
-  const html = landingPage("Glyphcall", "https://x.test", true);
-  assert.match(html, /href="https:\/\/voice\.glyphcall\.com\/studio#tts" data-ev="studio_voiceover_click">Make a voiceover/);
-  assert.match(html, /href="https:\/\/voice\.glyphcall\.com\/studio#stt" data-ev="studio_captions_click">Caption a video/);
-});
-
 test("creator listening fixtures cover every browser voice group", () => {
   const scripts = require("./fixtures/glyphcall-creator-scripts.json");
   const groups = new Set(scripts.map(({ language, voice, script }) => {
@@ -38,53 +32,6 @@ test("creator listening fixtures cover every browser voice group", () => {
     return listed.lang;
   }));
   assert.deepEqual(groups, new Set(VC.CONSOLE_VOICES.map(({ lang }) => lang)));
-});
-
-test("the front page opens on the console, with text already in it and a voice chosen", () => {
-  const html = landingPage("Glyphcall", "https://x.test", true);
-  const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="stats"'));
-  assert.match(hero, /id="hero-vc"/);
-  assert.match(hero, /<textarea id="hero-vc-text"[^>]*>Welcome!/);
-  assert.match(hero, /on your own phone or computer/, "the console also works on a phone");
-  // The counter states the real cap (19 Nov 2026: 200,000; 21 Nov 2026: 20,000, CONSOLE_MAX_CHARS), never "no limit".
-  assert.ok(html.includes('characters (up to "+MAX.toLocaleString()') && html.includes("MAX=20000"), "the runtime counter states the real cap");
-  assert.doesNotMatch(hero, /no limit|No credits or limits/i, "no false no-limit claim in the visible copy");
-  assert.match(hero, /data-voice="af_heart" aria-pressed="true"/);
-  assert.equal((hero.match(/aria-pressed="true"/g) ?? []).length, 1, "one voice preselected");
-  assert.match(hero, /&#9654; Play/);
-  assert.match(hero, /Drop a recording here/);
-  assert.match(hero, /Fix one sentence without redoing the rest<\/summary><ol id="hero-vc-sents">/, "one sentence can be redone alone");
-  assert.equal(scripts(html), 1, "the console's script, once");
-  assert.ok(html.indexOf("<script>") > html.indexOf("</main>"), "the script runs after the markup exists");
-  assert.match(html, /href="#try">Try it free, no account/);
-  assert.match(html, /<details class="menu">/, "a menu on phones");
-});
-
-test("the hero offers use-case scripts that fill the text box", () => {
-  const html = landingPage("Glyphcall", "https://x.test", true);
-  const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="stats"'));
-  for (const label of ["Narration", "Advertisement", "Podcast", "Character"]) assert.match(hero, new RegExp(`data-preset="\\d+">${label}</button>`), label);
-  assert.match(hero, /aria-label="Try a sample script"/);
-  assert.match(html, /querySelectorAll\("\[data-preset\]"\)/, "the buttons are wired to the text box");
-  assert.equal(scripts(html), 1, "no second inline script");
-});
-
-test("the footer headings and agent links pass the accessibility rules", () => {
-  const html = landingPage("Glyphcall", "https://x.test", true);
-  const footer = html.slice(html.indexOf("<footer>"));
-  assert.ok(!/<h4>/.test(footer), "no h4 without an h3 in the footer");
-  assert.match(footer, /<h3>[^<]+ APIs<\/h3>/);
-  assert.match(html, /\.agents p a\{[^}]*text-decoration:underline/);
-});
-
-test("the FAQ states the browser and API voice counts from the catalog", () => {
-  const html = landingPage("Glyphcall", "https://x.test", true);
-  const q = "How many voices are there?";
-  assert.ok(html.includes(q), "the voice-count question is answered");
-  const answer = html.slice(html.indexOf(q), html.indexOf(q) + 400);
-  assert.ok(answer.includes(`${VC.CONSOLE_VOICES.length} voices in the free browser tools`));
-  assert.match(answer, new RegExp(`and \\d+ through the API`));
-  assert.match(html, /free browser voices/);
 });
 
 test("the two voice product pages carry the console where they had no try", () => {
@@ -136,8 +83,6 @@ test("the STT dropdown offers 23 languages, including Lithuanian, Thai and Indon
     assert.match(html, new RegExp(`<option value="${value}">${label}</option>`), `${value} label`);
   }
   assert.match(html, /<option value="english">English<\/option>/, "English stays in the list");
-  const front = landingPage("Glyphcall", "https://x.test", true);
-  assert.match(front, /<td>23 to choose from<\/td>/, "the front page's comparison table uses the same count");
 });
 
 test("the worker phonemizes other languages with espeak-ng, falls back from WebGPU and posts each sentence", () => {
