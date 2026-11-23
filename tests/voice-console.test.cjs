@@ -23,6 +23,12 @@ before(async () => {
 
 const scripts = (html) => (html.match(/<script>/g) ?? []).length;
 
+test("homepage voiceover and caption actions open the matching Studio editors", () => {
+  const html = landingPage("Glyphcall", "https://x.test", true);
+  assert.match(html, /href="https:\/\/voice\.glyphcall\.com\/studio#tts" data-ev="studio_voiceover_click">Make a voiceover/);
+  assert.match(html, /href="https:\/\/voice\.glyphcall\.com\/studio#stt" data-ev="studio_captions_click">Caption a video/);
+});
+
 test("the front page opens on the console, with text already in it and a voice chosen", () => {
   const html = landingPage("Glyphcall", "https://x.test", true);
   const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="stats"'));
@@ -200,6 +206,7 @@ test("preview silences streamed speech while export and sentence repair keep the
     getElementById: (id) => id === "test-free" ? null : get(id),
   });
   const requests = [];
+  const beacons = [];
   let worker;
   let closes = 0;
   let plays = 0;
@@ -215,8 +222,9 @@ test("preview silences streamed speech while export and sentence repair keep the
     close() { closes++; return Promise.resolve(); }
   }
   vm.runInNewContext(VC.voiceConsoleScript().slice(8, -9), {
-    document, Event, Audio: Element, Worker, window: { AudioContext }, navigator: {},
-    URL, Blob, performance, localStorage: { getItem: () => null, setItem() {} },
+    document, Event, Audio: Element, Worker, window: { AudioContext },
+    navigator: { sendBeacon: (url) => beacons.push(url) }, location: { pathname: "/" },
+    URL, URLSearchParams, Blob, performance, localStorage: { getItem: () => null, setItem() {} },
   });
   const message = (id, type, data = {}) => worker.onmessage({ data: { type, id, ...data } });
   const chunk = (id) => message(id, "chunk", { pcm: new Float32Array(100), rate: 24000, text: "Original sentence.", done: 1, total: 1 });
@@ -231,6 +239,8 @@ test("preview silences streamed speech while export and sentence repair keep the
   assert.equal(closes, 1);
   assert.equal(plays, 1);
   assert.equal(get("test-wav").download, "glyphcall-heart-original-sentence.wav");
+  get("test-wav").dispatchEvent(new Event("click"));
+  assert.deepEqual(beacons, ["/e?ev=voiceover_ready&p=%2F", "/e?ev=voiceover_export&p=%2F"]);
 
   get("test-text").value = "A failed new take.";
   get("test-speed").value = "1.2";
@@ -243,6 +253,7 @@ test("preview silences streamed speech while export and sentence repair keep the
   assert.equal(repair.voice, original.voice);
   assert.equal(repair.speed, original.speed);
   assert.equal(repair.text, "Revised.");
+  assert.equal(beacons.length, 2);
 });
 
 test("transcription keeps subtitle timestamps within the recording across worker blocks", async () => {
