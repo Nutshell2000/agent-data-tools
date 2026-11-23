@@ -35,6 +35,7 @@ test("the front page leads with the products and their plans, under the brand", 
   assert.match(html, /<link rel="canonical" href="https:\/\/x\.test\/">/);
   assert.match(html, /href="\/docs"/);
   assert.match(html, /href="\/agents"/);
+  assert.match(html, /href="https:\/\/voice\.glyphcall\.com\/guides\/">Guides<\/a>/, "the voice navigation goes to voice guides");
   assert.match(html, /Long recording\? <a href="\/transcribe-pro">Transcribe Pro<\/a>/, "the long-recording upsell links to the paid plan, not the free browser tool");
   // 19 Nov 2026: the page no longer tells a consumer with a long recording that there is nothing to pay for.
   assert.match(html, /want a long recording transcribed on our servers with Transcribe Pro/, "the FAQ names the paid server-side option");
@@ -49,9 +50,9 @@ test("the front page leads with the products and their plans, under the brand", 
   assert.doesNotMatch(html, /data-ev="trial_click"/, "no link to the free server trial");
   const prices = html.slice(html.indexOf('id="pricing"'), html.indexOf('id="developers"'));
   // 21 Nov 2026 offer ladder: Free, one job paid once, the monthly plan; the larger plan is a line under the cards.
-  for (const plan of ["Glyphcall Free", "One job", "Transcribe Pro"]) assert.ok(prices.includes(`<h3>${plan}</h3>`), `${plan} is a plan card`);
+  for (const plan of ["Glyphcall Free", "One-time pack", "Transcribe Pro"]) assert.ok(prices.includes(`<h3>${plan}</h3>`), `${plan} is a plan card`);
   assert.ok(!prices.includes("<h3>Transcribe Pro Plus</h3>"), "the larger plan is no longer a card of its own");
-  assert.match(prices, /data-ev="pack_click">Get \d+ hours: \$1 once</, "the one-job button buys the $1 pack");
+  assert.match(prices, /data-ev="pack_click">Get \d+ hours: \$1 once</, "the one-time pack button shows the price");
   assert.match(prices, /Building an app\?[\s\S]*?\$19 a month for developers/, "the developer plan is offered as a small link under the cards");
   assert.match(prices, /About \d+ hours<\/b> of transcription a month/, "the plan says what it buys in hours");
   assert.match(prices, /Compare Free and Transcribe Pro/, "Free and Pro side by side");
