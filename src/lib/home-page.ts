@@ -180,13 +180,14 @@ if(sm){sm.innerHTML=${JSON.stringify(hearHtml)};sm.addEventListener("click",e=>{
 let a=null,cur=null,ctx=null,an=null,raf=0;const note=document.getElementById("show-note"),hear=document.querySelector(".show-cta [data-sample]");const label=hear?hear.innerHTML:"";
 const glow=()=>{if(!an||!cur)return;const d=new Uint8Array(an.frequencyBinCount);an.getByteFrequencyData(d);let m=0;for(const v of d)m+=v;m=m/d.length/255;const o=cur.querySelector(".av");if(o)o.style.transform="scale("+(1+m*0.5).toFixed(3)+")";raf=requestAnimationFrame(glow)};
 const stop=()=>{cancelAnimationFrame(raf);if(a){a.pause();a=null}if(cur){cur.classList.remove("on");cur.setAttribute("aria-pressed","false");const o=cur.querySelector(".av");if(o)o.style.transform=""}if(hear)hear.innerHTML=label;cur=null};
-document.querySelectorAll("[data-sample]").forEach(b=>b.addEventListener("click",()=>{const same=cur===b;stop();if(same)return;a=new Audio();a.crossOrigin="anonymous";a.src=b.dataset.sample;cur=b;b.classList.add("on");b.setAttribute("aria-pressed","true");if(b===hear)b.innerHTML=${JSON.stringify(stopHtml)};
+document.addEventListener("gc-console-audio",stop);
+document.querySelectorAll("[data-sample]").forEach(b=>b.addEventListener("click",()=>{const same=cur===b;stop();if(same)return;document.dispatchEvent(new Event("gc-showcase-start"));a=new Audio();a.crossOrigin="anonymous";a.src=b.dataset.sample;cur=b;b.classList.add("on");b.setAttribute("aria-pressed","true");if(b===hear)b.innerHTML=${JSON.stringify(stopHtml)};
 try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaElementSource(a);an=ctx.createAnalyser();an.fftSize=64;src.connect(an);an.connect(ctx.destination);ctx.resume&&ctx.resume();raf=requestAnimationFrame(glow)}}catch(e){}
 const clip=a;
 const finish=()=>{if(a===clip)stop()};
 clip.onended=finish;clip.onerror=finish;
 clip.play().then(()=>{if(a===clip)played()},finish);
-const id=b.dataset.voicePick;if(id){const pick=document.querySelector('#hero-vc [data-voice="'+id+'"]');if(pick)pick.click();if(note)note.textContent=${note}}}))})();</script>`;
+const id=b.dataset.voicePick;if(id){const pick=document.querySelector('#hero-vc [data-voice="'+id+'"]');if(pick)pick.dispatchEvent(new Event("gc-select-voice"));if(note)note.textContent=${note}}}))})();</script>`;
 };
 const CLOSE_NAV_MENU = `<script data-gc-menu>(() => {
   const menu = document.querySelector("header.nav details.menu");
