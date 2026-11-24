@@ -32,7 +32,8 @@ export const PINS = {
     [/(assert\.equal\(all\.length, )(\d+)(,)/, "toolCount", 1],
     [/(new Set\(all\)\.size, )(\d+)(\))/, "toolCount", 1],
   ],
-  // The full list, /mcp/all, leaves out the extra networks' chain reads (1.82.0) and the entry paths: "mcpCount".
+  // 24 Nov 2026: /mcp/all is the advertised full list and now includes the extra-network chain reads; only the
+  // entry paths (second names) stay out. "mcpCount" is therefore the canonical tool count.
   "tests/payment-delivery-runtime.test.cjs": [[/(assert\.equal\(listed\.length,)(\d+)(\))/, "mcpCount", 1]],
   "README.md": [
     [/(^|\n)(\d+)( pay-per-call tools for AI agents over MCP)/, "toolCount", 1],
@@ -71,10 +72,10 @@ export function currentPins(files) {
 }
 
 async function liveCounts() {
-  const built = await build({ stdin: { contents: 'export { ENDPOINTS, TOOL_COUNT } from "./src/endpoints"; export { EXTRA_CHAIN_PATHS } from "./src/routes/chain-reads"; export { ENTRY_OF } from "./src/routes/entry-paths";', resolveDir: process.cwd(), sourcefile: "bump-entry.ts", loader: "ts" }, bundle: true, platform: "node", format: "esm", write: false });
-  const { ENDPOINTS, EXTRA_CHAIN_PATHS, ENTRY_OF, TOOL_COUNT } = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
+  const built = await build({ stdin: { contents: 'export { ENDPOINTS, TOOL_COUNT } from "./src/endpoints"; export { ENTRY_OF } from "./src/routes/entry-paths";', resolveDir: process.cwd(), sourcefile: "bump-entry.ts", loader: "ts" }, bundle: true, platform: "node", format: "esm", write: false });
+  const { ENDPOINTS, ENTRY_OF, TOOL_COUNT } = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
   const count = ENDPOINTS.length;
-  return { count, toolCount: TOOL_COUNT, mcpCount: ENDPOINTS.filter((e) => !EXTRA_CHAIN_PATHS?.has(e.path) && !Object.hasOwn(ENTRY_OF, e.path)).length };
+  return { count, toolCount: TOOL_COUNT, mcpCount: ENDPOINTS.filter((e) => !Object.hasOwn(ENTRY_OF, e.path)).length };
 }
 
 async function main() {
