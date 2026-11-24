@@ -31,10 +31,6 @@ const styles = `
 .studio-home .director-promo p{margin:0;color:var(--muted)}
 .studio-home .director-promo .btn{flex:0 0 auto}
 .studio-home .studio-guides{margin:16px 0 0;text-align:center;color:var(--muted)}
-.studio-home .proof{max-width:620px;margin:24px auto 0;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:left}
-.studio-home .proof h2{font-size:1rem;margin:0 0 8px}
-.studio-home .proof p{margin:0 0 10px;color:var(--muted)}
-.studio-home .proof audio{display:block;width:100%;height:40px}
 .studio-home .home-faq{padding:0 0 64px}
 .studio-home .home-faq details{max-width:760px;margin:10px auto;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .studio-home .home-faq summary{font-weight:700;cursor:pointer}
@@ -86,7 +82,6 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <p class="sub">Create voiceovers, build chaptered audiobooks, give podcast speakers their own voices, transcribe recordings, edit subtitles and clean audio—all in one Studio.</p>
 <div class="ctas"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
 <p class="after">Start without an account. Free browser tools run on your device.</p>
-<div class="proof"><h2>Hear a voice before you start</h2><p>A short sample from Glyphcall’s voice library. Press play when you’re ready.</p><audio controls preload="none" src="${VOICE_SITE}/samples/af_heart.mp3">Your browser does not support audio playback.</audio></div>
 </div></section>
 <section class="studio-work wrap" id="studio-work" aria-labelledby="studio-work-title">
 <h2 id="studio-work-title">One Studio for the whole audio job.</h2>
