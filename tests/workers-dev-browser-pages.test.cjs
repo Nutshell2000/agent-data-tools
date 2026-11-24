@@ -278,10 +278,11 @@ test("no loop: www goes to the apex in one step, the apex and the staging host n
 test("robots.txt on workers.dev names the public site's sitemap and keeps its rules; glyphcall.com names its own", async () => {
   const there = await (await ask(moved, `${W}/robots.txt`, { headers: CURL })).text();
   assert.match(there, /^Sitemap: https:\/\/glyphcall\.com\/sitemap\.xml$/m);
-  assert.ok(!there.includes("workers.dev"));
+  // 24 Nov 2026: also publish the worker's own /sitemap.xml, which lists the tool pages the marketing sitemap lacks.
+  assert.match(there, /^Sitemap: https:\/\/agent-data-tools\.revmesh2074\.workers\.dev\/sitemap\.xml$/m);
   for (const line of ["User-agent: *", "Allow: /", "Disallow: /*trial=1"]) assert.ok(there.split("\n").includes(line), line);
   const home = await (await ask(moved, `${SITE}/robots.txt`, { headers: CURL })).text();
-  assert.equal(home, there, "one robots.txt, one sitemap");
+  assert.equal(home, there.split("\n").filter((l) => !l.includes("workers.dev")).join("\n"), "the canonical host lists only its own sitemap");
   const map = await ask(moved, `${SITE}/sitemap.xml`, { headers: CURL });
   assert.equal(map.status, 200);
   assert.match(await map.text(), /<loc>https:\/\/glyphcall\.com\/docs<\/loc>/);

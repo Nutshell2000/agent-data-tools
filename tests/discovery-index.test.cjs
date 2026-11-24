@@ -91,7 +91,13 @@ test('paging and the manifest aliases', async () => {
   assert.equal(bad.pagination.offset, 0);
   const json = await (await mf.dispatchFetch('https://api.test/.well-known/x402.json')).json();
   const plain = await (await mf.dispatchFetch('https://api.test/.well-known/x402')).json();
-  assert.deepEqual(json, plain);
+  // 24 Nov 2026: lastUpdated is computed per response (the old module-load value was 1970 in production), so compare
+  // the two aliases without it and assert both carry a current stamp.
+  const withoutStamp = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k === "lastUpdated" ? undefined : v)));
+  assert.deepEqual(withoutStamp(json), withoutStamp(plain));
+  for (const doc of [json, plain]) {
+    for (const r of doc.resourcesV2) assert.ok(Math.abs(Date.now() - Date.parse(r.lastUpdated)) < 60_000);
+  }
   assert.equal(json.discovery, 'https://api.test/discovery/resources');
   // 20 Nov 2026: the manifest promised "every tool with its terms" but gave only URLs. A v2 client should get the
   // full accepts[] here without issuing one GET per tool. The legacy v1 `resources`/`version` stay intact.
