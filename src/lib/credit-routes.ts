@@ -4,7 +4,7 @@ import { SUPPORT_EMAIL } from "../endpoints";
 import { Hono, type Context, type Next } from "hono";
 import { trialsEnabled, type Env } from "./env";
 import { switchedOff } from "./switches";
-import { FREE_CALLS_PER_CALLER, FREE_HTTP_CALLS_PER_CALLER, FREE_KEY_CALLS_PER_MONTH as FREE_KEY_CALLS, FREE_NOT_FOR, FREE_REST_PAID, FREE_TOOLS_KIND, callerHash, utcDay } from "./free-calls";
+import { FREE_CALLS_PER_CALLER, FREE_CALLS_PER_DAY, FREE_HTTP_CALLS_PER_CALLER, FREE_KEY_CALLS_PER_MONTH as FREE_KEY_CALLS, FREE_NOT_FOR, FREE_REST_PAID, FREE_TOOLS_KIND, callerHash, utcDay } from "./free-calls";
 
 
 
@@ -506,6 +506,25 @@ export async function chargeCredits(c: C, price: string, key: string, next: Next
   c.res.headers.set("X-Credits-Remaining", String(creditsFromMicros(remaining)));
 }
 
+/** Read-only view of the HTTP free-trial allowance, for a 402 that must not spend a call. */
+export type FreeCallStatus = "available" | "exhausted" | "unavailable" | "off";
+export async function freeCallStatus(env: Env, ip: string | undefined, limit = FREE_HTTP_CALLS_PER_CALLER): Promise<FreeCallStatus> {
+  if (!trialsEnabled(env)) return "off";
+  if (await switchedOff(env, "free")) return "unavailable";
+  const store = ledger(env);
+  if (!store) return "off";
+  const address = `http:${await callerHash(ip ?? "unknown")}`;
+  try {
+    const state = await store.freeTrialStatus(address, utcDay(), limit);
+    return state === "global" ? "unavailable" : state;
+  } catch (e) {
+    // A read-only status failure is not proof of a capacity pause: the trial path itself sets freePaused when it
+    // cannot count the call. Do not add an "unavailable" claim to an ordinary 402 we know nothing about.
+    console.error(`free calls: status unreadable (${e instanceof Error ? e.message : e})`);
+    return "off";
+  }
+}
+
 /** One free call for this caller, or null. The returned refund gives it back when the tool fails. */
 export async function useFreeCall(env: Env, ip: string | undefined, onUnavailable?: () => void, limit: number = FREE_CALLS_PER_CALLER, session?: string, surface?: string) {
   const store = ledger(env);
@@ -524,7 +543,15 @@ export async function useFreeCall(env: Env, ip: string | undefined, onUnavailabl
     .catch((err: unknown) => { console.error(`free calls: unavailable (${err instanceof Error ? err.message : err})`); return undefined; });
   if (taken === undefined) { onUnavailable?.(); return null; }
   const { left, caller } = taken;
-  if (left === null) markStage("free_exhausted"); else markUnpaidCall();
+  if (left === null) {
+    // The single null return covers two very different cases (free-calls.ts:57): this caller spent its allowance,
+    // or everybody hit the shared 500/day ceiling. Tell the caller which, so a capacity pause is not sold back as
+    // "you used your 3 free calls" (the audit of 24 Nov 2026).
+    const why = await store.freeTrialStatus(caller, day, limit).catch(() => "exhausted" as const);
+    if (why === "global") onUnavailable?.(); else markStage("free_exhausted");
+    return null;
+  }
+  markUnpaidCall();
   // The refund must never reject: a KV write failure during a refund must not turn the caller's failed call into a
   // 500, and every caller of refund() should be able to await it without its own catch.
   return left === null ? null : { left, refund: () => store.refundFreeCall(caller, day).catch((e: unknown) => console.error("free call: refund failed; reconcile", e)) };

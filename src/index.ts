@@ -78,7 +78,7 @@ import { paymentOptions, priceOn } from "./lib/networks";
 import { DISCOVERY_PAGE_LIMIT, discoveryResources, salesOrdered } from "./lib/discovery-index";
 import { USDC_PACKS, apiKeyFrom, usdcPackPath } from "./lib/credits";
 import { keyPrice } from "./lib/key-prices";
-import { chargeCredits, credits, useFreeCall } from "./lib/credit-routes";
+import { chargeCredits, credits, freeCallStatus, useFreeCall } from "./lib/credit-routes";
 import { freeKeys, freeKeysOn } from "./lib/free-keys";
 import { freeEligible, httpFree } from "./lib/capacity";
 import { quoteCacheKey, quoteFingerprint, readQuote, writeQuote } from "./lib/quote-cache";
@@ -766,9 +766,16 @@ app.use(async (c, next) => {
     }
   }
   if (!(result instanceof Response)) return result;
-  const usedFreeCalls = Boolean(activeTrace()?.stages.has("free_exhausted"));
+  const tracedExhausted = Boolean(activeTrace()?.stages.has("free_exhausted"));
+  // 24 Nov 2026: a plain unpaid 402 used to offer "Try it free" even after all three calls were gone, because only a
+  // trial=1 request ever read the counter. Read it once here (no write) so the buy path comes first for a spent caller.
+  const trialState = !tracedExhausted && endpoint && trialsEnabled(c.env) && (httpFree(c.req.path) || pdfTryFor(c.env, c.req.path, c.req.header("accept"), c.req.header("user-agent")))
+    ? await freeCallStatus(c.env, c.req.header("cf-connecting-ip")) : "off";
+  const usedFreeCalls = tracedExhausted || trialState === "exhausted";
+  const globalPause = freePaused || trialState === "unavailable";
+  if (globalPause) freePaused = true;
   const mppReady = tempoEnabled(c.env) || evmEnabled(c.env);
-  answer = await readable402(result, origin(c.req.url), Boolean(endpoint) && trialsEnabled(c.env) && (httpFree(c.req.path) || pdfTryFor(c.env, c.req.path, c.req.header("accept"), c.req.header("user-agent"))) && !usedFreeCalls, endpoint && wantsV1Body(c.req.query("x402"), c.env) ? v1Requirements(c.env, endpoint, c.req.url) : [], endpoint ? { endpoint, url: c.req.url } : undefined, Boolean(c.env.STRIPE_READ_KEY), usedFreeCalls, mppReady);
+  answer = await readable402(result, origin(c.req.url), Boolean(endpoint) && trialsEnabled(c.env) && (httpFree(c.req.path) || pdfTryFor(c.env, c.req.path, c.req.header("accept"), c.req.header("user-agent"))) && !usedFreeCalls && !globalPause, endpoint && wantsV1Body(c.req.query("x402"), c.env) ? v1Requirements(c.env, endpoint, c.req.url) : [], endpoint ? { endpoint, url: c.req.url } : undefined, Boolean(c.env.STRIPE_READ_KEY), usedFreeCalls ? (globalPause ? "global" : true) : false, mppReady);
   if (quoteKey && answer.status === 402 && !freePaused) {
     const copy = answer.clone();
     c.executionCtx.waitUntil(writeQuote(quoteKey, copy));

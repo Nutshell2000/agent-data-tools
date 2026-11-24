@@ -62,6 +62,17 @@ export async function takeFreeCall(storage: FreeCallStorage, callerHash: string,
   });
 }
 
+/** The day's shared counter and one caller's counter, read together without writing. Used to explain why a free call was refused. */
+export type FreeTrialState = "available" | "exhausted" | "global";
+export async function readFreeTrialState(storage: FreeCallStorage, callerHash: string, day: string, limit = FREE_HTTP_CALLS_PER_CALLER): Promise<FreeTrialState> {
+  return storage.transaction(async (txn) => {
+    const today = (await txn.get<number>(dayKey(day))) ?? 0;
+    if (today >= FREE_CALLS_PER_DAY) return "global";
+    const used = (await txn.get<number>(callerKey(callerHash))) ?? 0;
+    return used >= limit ? "exhausted" : "available";
+  });
+}
+
 /** Gives back a free call whose tool failed, so only successful calls use the allowance. */
 export async function refundFreeCall(storage: FreeCallStorage, callerHash: string, day: string, charge: FreeCharge | null = FREE_CALL_CHARGE): Promise<void> {
   await storage.transaction(async (txn) => {
