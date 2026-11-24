@@ -56,8 +56,8 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <body class="studio-home">
 <header class="nav"><div class="wrap">
 <a class="home brand" href="${homePath(lang)}">${LOGO}${name}</a>
-<nav aria-label="Main"><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a><a href="/agents">${escapeHtml(labels.nav.developers)}</a></nav>
-<div class="nav-cta"><a class="account-link" href="/account">Sign in</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a><a href="/account">Sign in</a><a href="/agents">${escapeHtml(labels.nav.developers)}</a></div></details></div>
+<nav aria-label="Main"><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a><a href="/developers">${escapeHtml(labels.nav.developers)}</a></nav>
+<div class="nav-cta"><a class="account-link" href="/account">Sign in</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a><a href="/account">Sign in</a><a href="/developers">${escapeHtml(labels.nav.developers)}</a></div></details></div>
 </div></header>
 <main lang="en">
 <section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">

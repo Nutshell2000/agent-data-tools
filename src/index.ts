@@ -29,7 +29,7 @@ import { liveAnswer } from "./lib/live-pages";
 import { movedBrowserPageUrl, movedPageUrl, serviceIconUrl, withPublicCanonical, withPublicSitemap } from "./lib/public-site";
 import { categoryHostOf, ttsHostAnswer } from "./lib/tts-host";
 import { publicBrand, SERVICE_BRAND } from "./lib/public-brand";
-import { docsPage, landingPage } from "./lib/site-pages";
+import { docsPage, developersPage, landingPage } from "./lib/site-pages";
 import { demoPage } from "./lib/demo-page";
 import { TOOL_COUNT } from "./endpoints";
 import { asV2Header, payV1, v1Requirements } from "./lib/x402-v1";
@@ -951,6 +951,7 @@ function firstCallFacts(env: Env): FirstCallFacts {
 app.get("/agents", async (c) => c.html(homePage(origin(c.req.url), c.env.PAY_TO, trialsEnabled(c.env), await loadReaderDemo(c.env.ASSETS, origin(c.req.url)))));
 // Quick-start docs for people who call the APIs with a key (lib/site-pages.ts); /pricing is the card page.
 app.get("/docs", (c) => c.html(docsPage(publicBrand(c.env, SERVICE_NAME), origin(c.req.url), freeKeysOn(c.env))));
+app.get("/developers", (c) => c.html(developersPage(publicBrand(c.env, SERVICE_NAME), origin(c.req.url))));
 // 21 Nov 2026: people who type /pricing want the plans for people (free tools, Transcribe Pro), which the front page
 // shows at #pricing; it used to send them to the developer card page. Without a public brand "/" is the agent
 // catalogue, so the card page stays the answer there. The query is kept.

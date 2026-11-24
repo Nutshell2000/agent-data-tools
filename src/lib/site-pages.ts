@@ -34,6 +34,13 @@ const foot = () => `<footer>${PRODUCTS.map((p) => `<a href="/${esc(p.slug)}">${e
 /** The front page lives in lib/home-page.ts (15 Nov 2026 redesign); re-exported so callers keep one import. */
 export { landingPage } from "./home-page";
 
+/** Glyphcall developer landing page, distinct from the machine/agent catalog at /agents. */
+export function developersPage(brand: string, origin: string): string {
+  const title = `${brand} for developers: APIs and integrations`;
+  const description = `Build with ${brand}: documented HTTP APIs, MCP integrations, predictable per-call pricing, and clear payment requirements.`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(origin)}/developers"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(origin)}/developers"><link rel="icon" href="/favicon.svg"><style>${STYLE}</style></head><body>${top(brand)}<main><h1>Build with ${esc(brand)}.</h1><p class="tag">Add voice, audio and language workflows to your product with simple APIs and integrations made for developers.</p><section class="grid"><article class="card"><h2>HTTP APIs</h2><p>Call focused tools over HTTPS and get structured responses. Explore speech, transcription, audio utilities and more.</p><a class="btn primary" href="/docs">Read API docs</a><a href="/tools">Browse API tools</a></article><article class="card"><h2>MCP integrations</h2><p>Connect ${esc(brand)} to compatible AI clients using the remote MCP server.</p><pre><code>${esc(origin)}/mcp</code></pre><a class="btn" href="/agents">Agent catalog and connection options</a></article><article class="card"><h2>Clear pricing</h2><p>Review available plans and per-call pricing before integrating. Failed calls are not charged.</p><a class="btn" href="/credits">View developer pricing</a></article></section><h2>Start building</h2><ol><li>Browse the <a href="/tools">API reference</a> and choose a workflow.</li><li>Follow the <a href="/docs">quick-start documentation</a>.</li><li>Connect your client or server and review <a href="/credits">pricing</a>.</li></ol><p>Prefer creating audio directly? <a href="/studio">Open Glyphcall Studio</a>.</p></main>${foot()}</body></html>`;
+}
+
 /** /docs: how to call any of the APIs with a key. Only what the service does today. */
 export function docsPage(brand: string, origin: string, freeKey = false): string {
   const pdf = BY_PATH.get("/pdf/text");
