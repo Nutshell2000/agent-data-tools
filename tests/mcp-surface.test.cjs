@@ -192,15 +192,20 @@ test('on /mcp find_tool, describe_tool and call_tool work as on the compact serv
   }, { path: '/mcp/compact', ip: '203.0.113.28' });
 });
 
-test('/mcp/all is the former full list without the entry paths; entry paths are listed nowhere and run everywhere they ran', async () => {
+test('/mcp/all is the full list including extra-network reads, without the entry paths; entry paths are listed nowhere and run everywhere they ran', async () => {
   const { contract, ENDPOINTS, ENTRY_OF, EXTRA_CHAIN_PATHS, MCP_BUNDLES, mcpBundleTools } = catalog;
   const alias = (e) => Object.hasOwn(ENTRY_OF, e.path);
-  const formerList = ENDPOINTS.filter((e) => !EXTRA_CHAIN_PATHS.has(e.path));
+  // 24 Nov 2026: the server card advertises /mcp/all as "every tool as its own definition", so it must include the
+  // extra-network chain reads that used to be omitted. They stay out of the small /mcp and the directory servers.
+  const formerList = ENDPOINTS;
   await withClient(async (client) => {
     const { tools } = await client.listTools();
     const expected = formerList.filter((e) => !alias(e)).map((e) => contract.toolName(e));
     assert.deepEqual([...names(tools)].sort(), [...expected].sort());
     assert.ok(tools.length > 400);
+    for (const path of EXTRA_CHAIN_PATHS) {
+      if (!alias({ path })) assert.ok(names(tools).includes(contract.mcpName(path)), `${path} missing from the advertised full list`);
+    }
     for (const e of formerList.filter(alias)) assert.ok(!names(tools).includes(contract.toolName(e)), `${e.path} is an entry path and is listed`);
     assert.match(client.getInstructions(), new RegExp(`^Agent Data Tools: ${tools.length} pay-per-call tools`));
     // /scrape is the entry path of /extract: not listed, and it still answers by name (here: its own input refusal, uncharged).

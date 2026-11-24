@@ -64,6 +64,11 @@ export function mcpServerCard(origin: string, networks: readonly string[] = ["ba
     // /mcp lists a small surface (find, describe, call and the most used tools) and runs every tool by name; the list
     // with every tool as its own definition is /mcp/all. toolCount is TOOL_COUNT, the one count (endpoints.ts).
     toolCount: TOOL_COUNT,
+    // 24 Nov 2026: `tools` below lists every callable path (781), including names that are aliases of another tool,
+    // while toolCount is the canonical count (673). Publish both names so a client validating the card does not
+    // conclude the catalog is inconsistent.
+    canonicalToolCount: TOOL_COUNT,
+    callablePathCount: ENDPOINTS.length,
     fullList: { endpoint: `${origin}/mcp/all` },
     bundles: Object.entries(MCP_BUNDLES).map(([slug, title]) => ({ title, endpoint: `${origin}/mcp/${slug}`, tools: mcpListed(mcpBundleTools(slug)!).length })),
     // 19 Nov 2026: the focused task servers (documents, company-check, voice) existed at /mcp/<slug> but were not named
