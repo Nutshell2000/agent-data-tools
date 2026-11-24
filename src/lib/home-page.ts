@@ -13,14 +13,19 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) =>
 
 const studio = VOICE_SITE + "/studio";
 const styles = `
+.studio-home .skip{position:absolute;left:-9999px;top:0;z-index:100;background:var(--card);color:var(--fg);padding:10px 16px;border-radius:8px}
+.studio-home .skip:focus{left:12px;top:12px}
+.studio-home [id]{scroll-margin-top:84px}
 .studio-home .hero{padding-bottom:48px}
 .studio-home .hero .sub{max-width:62ch;margin:0 auto 28px;text-align:center}
 .studio-home .hero .ctas{justify-content:center}
 .studio-home .hero .after{margin-top:18px}
 .studio-home .studio-work{padding:0 0 64px}
-.studio-home .studio-work .tiles{gap:14px}
-.studio-home .studio-work .tile{min-height:0;text-decoration:none}
+.studio-home .studio-work .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.studio-home .studio-work .tile{min-height:0;color:var(--fg);text-decoration:none}
+.studio-home .studio-work .tile:hover{text-decoration:none}
 .studio-home .studio-work .tile:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.studio-home .studio-work .tile .go{display:block;margin-top:14px;color:var(--c);font-weight:650;font-size:.95rem}
 .studio-home .studio-work h2{margin-bottom:22px}
 .studio-home .studio-note{padding:0 0 60px;text-align:center}
 .studio-home .studio-note h2{max-width:760px;margin:0 auto 14px;font-size:clamp(1.7rem,3vw,2.35rem)}
@@ -38,10 +43,10 @@ const styles = `
 .studio-home .payment-methods{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
 .studio-home .payment-methods li{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 11px;font-weight:650}
 .studio-home .payment-marks{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:18px;margin:26px auto 0;padding:0;list-style:none;opacity:.72}
-.studio-home .payment-marks img{display:block;width:auto;max-width:64px;height:22px;object-fit:contain}
+.studio-home .payment-marks img{display:block;width:64px;height:22px;object-fit:contain}
 .studio-home footer .legal{margin-top:24px}
 @media(max-width:960px){.studio-home .nav .account-link{display:none}}
-@media(max-width:620px){.studio-home .studio-work{padding-bottom:48px}.studio-home .studio-work-cta{margin-top:22px}.studio-home .director-promo{align-items:flex-start;flex-direction:column}}
+@media(max-width:620px){.studio-home .studio-work{padding-bottom:48px}.studio-home .studio-work-cta{margin-top:22px}.studio-home .director-promo{align-items:flex-start;flex-direction:column}.studio-home header.nav nav a,.studio-home .nav-cta a{min-height:44px;display:inline-flex;align-items:center}.studio-home .studio-work .tiles{grid-template-columns:1fr}}
 `;
 
 export function landingPage(brand: string, origin: string, cardReady: boolean, opts: {
@@ -61,6 +66,7 @@ export function landingPage(brand: string, origin: string, cardReady: boolean, o
 <title>${escapeHtml(title)}</title><meta name="description" content="${description}">
 <link rel="canonical" href="${self}"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico?v=2"><link rel="apple-touch-icon" href="/favicon.png?v=2">
 <meta name="theme-color" content="#fbfaf7">
+<link rel="preconnect" href="${VOICE_SITE}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${escapeHtml(origin)}/og-glyphcall.png">
 <meta property="og:site_name" content="${name}">
@@ -71,12 +77,13 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <style>${STYLE}${styles}</style>
 </head>
 <body class="studio-home">
+<a class="skip" href="#studio-intro">Skip to content</a>
 <header class="nav"><div class="wrap">
 <a class="home brand" href="${homePath(lang)}">${LOGO}${name}</a>
 <nav aria-label="Main"><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a><a href="/agents">${escapeHtml(labels.nav.developers)}</a></nav>
 <div class="nav-cta"><a class="account-link" href="/account">Sign in</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a><a href="/account">Sign in</a><a href="/agents">${escapeHtml(labels.nav.developers)}</a></div></details></div>
 </div></header>
-<main lang="en">
+<main lang="${lang}">
 <section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
 <h1>Turn words into sound.<br><span class="gt">Make it in Studio.</span></h1>
 <p class="sub">Create voiceovers, build chaptered audiobooks, give podcast speakers their own voices, transcribe recordings, edit subtitles and clean audio—all in one Studio.</p>
@@ -111,7 +118,7 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 </main>
 <footer><div class="wrap">
 <p class="legal"><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a> · <a href="/docs">${escapeHtml(labels.footer.docs)}</a> · ${COMPANY_FOOTER}</p>
-${cardReady ? `<ul class="payment-marks" aria-label="Payment methods available at checkout">${PAYMENT_LOGOS.map(([alt, file]) => `<li><img src="/payment-logos/${file}" alt="${alt}" loading="lazy" decoding="async"></li>`).join("")}</ul>` : ""}
+${cardReady ? `<ul class="payment-marks" aria-label="Payment methods available at checkout">${PAYMENT_LOGOS.map(([alt, file]) => `<li><img src="/payment-logos/${file}" alt="${alt}" width="64" height="22" loading="lazy" decoding="async"></li>`).join("")}</ul>` : ""}
 </div></footer>
 <script>(()=>{document.addEventListener("click",e=>{const a=e.target.closest('a[data-ev="nav_studio"]');if(!a)return;try{navigator.sendBeacon("/e?"+new URLSearchParams({ev:"studio_home_click",p:location.pathname,src:a.closest(".tile")?"home_tool_card":a.closest(".nav")?"home_nav":"home_cta"}))}catch{}})})();</script>
 </body></html>`;
