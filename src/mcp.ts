@@ -351,7 +351,9 @@ export async function handleMcp(c: Context<{ Bindings: Env }>, bundle = "", urlK
   // The extra networks' ~200 chain reads (chain-reads.ts EXTRA_CHAINS) are served over HTTP and in the /mcp/chain bundle only:
   // the main and signed-in servers would otherwise list over 500 tools, more than MCP clients handle well.
   // The compact server lists none of them, so it can reach all of them.
-  const sized = bundle === "chain" || compact ? catalog : catalog.filter((e) => !EXTRA_CHAIN_PATHS.has(e.path));
+  // 24 Nov 2026: /mcp/all advertises itself as the full list, so it must actually include the extra-network reads.
+  // They remain out of the small /mcp surface and the signed-in directory servers (the reason for the filter).
+  const sized = full || bundle === "chain" || compact ? catalog : catalog.filter((e) => !EXTRA_CHAIN_PATHS.has(e.path));
   // Both directory servers (Claude's /mcp/account, ChatGPT's /mcp/chatgpt) leave out the tools OpenAI's scan flagged: the
   // same rules (third-party API rights, payment-card data, hard-to-reverse writes) are in Anthropic's directory review (27 Oct 2026).
   // The ChatGPT plugin server has its own fixed list (lib/chatgpt-tools.ts): the tools OpenAI's rules allow and that cost
