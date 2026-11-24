@@ -22,6 +22,9 @@ const styles = `
 .studio-home .studio-work .tile{min-height:0;text-decoration:none}
 .studio-home .studio-work .tile:focus-visible{outline:3px solid var(--c);outline-offset:3px}
 .studio-home .studio-work h2{margin-bottom:22px}
+.studio-home .studio-note{padding:0 0 60px;text-align:center}
+.studio-home .studio-note h2{max-width:760px;margin:0 auto 14px;font-size:clamp(1.7rem,3vw,2.35rem)}
+.studio-home .studio-note p{max-width:720px;margin:0 auto 22px;color:var(--muted);font-size:1.05rem;line-height:1.75}
 .studio-home .studio-work-cta{justify-content:center;margin-top:28px}
 .studio-home .director-promo{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:28px auto 0;padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .studio-home .director-promo h3{margin:0 0 6px}
@@ -51,7 +54,7 @@ export function landingPage(brand: string, origin: string, cardReady: boolean, o
   const lang = opts.lang ?? "en";
   const labels = HOME_STRINGS[lang];
   const name = escapeHtml(brand);
-  const title = name + " Studio: Voiceovers, Audiobooks & Audio Tools";
+  const title = name + " Studio: Create voice online | Glyphcall";
   const description = "Create voiceovers and audiobooks, make multi-voice podcasts, transcribe recordings, edit subtitles and clean audio in Glyphcall Studio. Start free.";
   const self = escapeHtml(origin + homePath(lang));
   const open = `<a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(labels.nav.studio)}</a>`;
@@ -60,7 +63,7 @@ export function landingPage(brand: string, origin: string, cardReady: boolean, o
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title><meta name="description" content="${description}">
-<link rel="canonical" href="${self}"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="${self}"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico?v=2"><link rel="apple-touch-icon" href="/favicon.png?v=2">
 <meta name="theme-color" content="#fbfaf7">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${escapeHtml(origin)}/og-glyphcall.png">
@@ -98,6 +101,10 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <aside class="director-promo"><div><h3>Making something from scratch?</h3><p>Studio Director helps turn a creative brief into a production plan and script. Save drafts, refine them and restore earlier versions. Pro feature.</p></div><a class="btn" href="${studio}#director" data-ev="nav_studio">Explore Studio Director</a></aside>
 <div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
 <p class="studio-guides">Need a walkthrough? <a href="${VOICE_SITE}/how-to/">Browse the voice and audio how-to guides</a>.</p>
+</section>
+<section class="studio-note wrap" aria-labelledby="studio-note-title">
+<h2 id="studio-note-title">A creative workspace for everything you want to say.</h2>
+<p>Turn a book into chaptered audio, shape a script into a multi-voice conversation, or add subtitles to a recording. Create, listen and export in one focused Studio, with free processing right in your browser.</p>
 </section>
 <section class="home-faq wrap" aria-labelledby="home-faq-title">
 <h2 id="home-faq-title">Getting started</h2>
