@@ -28,7 +28,7 @@ function trialBase(endpoint: Endpoint, url: URL): URL {
   return next;
 }
 
-export function browserToolPage(endpoint: Endpoint, requestUrl: string, freeCalls: boolean): string {
+export function browserToolPage(endpoint: Endpoint, requestUrl: string, freeCalls: boolean, opts: { exhausted?: boolean; retryWithKey?: string | null; paused?: boolean } = {}): string {
   const url = new URL(requestUrl);
   const origin = url.origin;
   const example = JSON.stringify(endpoint.outputExample, null, 2);
@@ -39,8 +39,9 @@ export function browserToolPage(endpoint: Endpoint, requestUrl: string, freeCall
 <title>${esc(endpoint.summary)} · Agent Data Tools</title>
 <meta name="description" content="${esc(endpoint.description.slice(0, 300))}">
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--card:#f6f7f9;--line:#e3e5e8;--accent:#0b57d0;--accent-fg:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e8eaed;--muted:#a3a8ae;--card:#1c1f24;--line:#2c3036;--accent:#8ab4f8;--accent-fg:#0b1a33}}
+:root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--card:#f6f7f9;--line:#e3e5e8;--accent:#0b57d0;--accent-fg:#fff;--warn:#fdecea;--warn-fg:#8a1c12}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e8eaed;--muted:#a3a8ae;--card:#1c1f24;--line:#2c3036;--accent:#8ab4f8;--accent-fg:#0b1a33;--warn:#3b1f1c;--warn-fg:#f6b8b0}}
+.err{background:var(--warn);color:var(--warn-fg);border-radius:8px;padding:12px 14px;margin:0 0 18px}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
 main{max-width:760px;margin:0 auto;padding:32px 16px 48px}h1{font-size:1.6rem;line-height:1.25;margin:0 0 8px}
 .meta{color:var(--muted);margin:0 0 20px}.price{font-weight:600;color:var(--fg)}
@@ -55,16 +56,18 @@ ${freeCalls ? TRY_FORM_CSS : ""}
 <h1>${esc(endpoint.summary)}</h1>
 <p class="meta"><span class="price">${esc(endpoint.price)} per call</span> · failed calls are never charged · no account needed</p>${keyOffer(endpoint.path, endpoint.price)}
 <p>${esc(endpoint.description)}</p>
+${opts.paused ? `<p class="err">${esc(freeCallsPausedNote())} Paid calls keep working.</p>` : ""}
+${opts.exhausted ? `<p class="err">You've used your ${FREE_HTTP_CALLS_PER_CALLER} free calls here. Buy a $1 key, then open <code>${esc(opts.retryWithKey ?? `${origin}${endpoint.path}?api_key=adt_…`)}</code> to continue. The same key works on every tool.</p>` : ""}
 <div class="actions">
-${freeCalls ? `<a class="btn primary" rel="nofollow" href="${esc(withParam(trialBase(endpoint, url), "trial"))}">Run it free (${FREE_HTTP_CALLS_PER_CALLER} free calls)</a>` : ""}
-${WEB_PACKS[0] ? `<a class="btn${freeCalls ? "" : " primary"}" href="${esc(WEB_PACKS[0].url)}">Buy credits by card (from $${WEB_PACKS[0].usdCents / 100})</a>` : `<a class="btn${freeCalls ? "" : " primary"}" href="/credits">Buy credits by card</a>`}
+${freeCalls && !opts.exhausted && !opts.paused ? `<a class="btn primary" rel="nofollow" href="${esc(withParam(trialBase(endpoint, url), "trial"))}">Run it free (${FREE_HTTP_CALLS_PER_CALLER} free calls)</a>` : ""}
+${WEB_PACKS[0] ? `<a class="btn${freeCalls && !opts.exhausted && !opts.paused ? "" : " primary"}" href="${esc(WEB_PACKS[0].url)}">Buy credits by card (from $${WEB_PACKS[0].usdCents / 100})</a>` : `<a class="btn${freeCalls && !opts.exhausted && !opts.paused ? "" : " primary"}" href="/credits">Buy credits by card</a>`}
 <a class="btn" href="${esc(withParam(url, "sample"))}">See an example result</a>
 </div>
 ${freeCalls ? tryForm(endpoint, url.searchParams) : ""}
 <h2>Example result</h2>
 <pre><code>${esc(shown)}</code></pre>
 <h2>Use it from an AI agent</h2>
-<p>Add this MCP server to Claude, Cursor or any MCP client. The tool is <code>${esc(mcpName)}</code>${freeEligible(endpoint.path) ? `, and the first ${FREE_CALLS_PER_CALLER} successful calls are free` : ", paid from the first call"}:</p>
+<p>Add this MCP server to Claude, Cursor or any MCP client. The tool is <code>${esc(mcpName)}</code>${freeEligible(endpoint.path) ? `, and the first ${FREE_CALLS_PER_CALLER} successful calls over MCP are free` : ", paid from the first call"}:</p>
 <pre><code>${esc(origin)}/mcp</code></pre>
 <p>Agents with a wallet pay per call over HTTP: x402 (USDC on Base, Polygon, Arbitrum or Solana) or MPP (Tempo). A card key from <a href="/credits">/credits</a> works over both HTTP (<code>Authorization: Bearer adt_…</code>, or <code>api_key=adt_…</code> in the URL for clients that can only fetch a URL) and MCP. An agent with an MPP client can buy a credit pack without a checkout page: <a href="/credits/buy/1">GET /credits/buy/1</a> answers 402 with payment terms and returns a key on settlement.</p>
 <footer><a href="/">All tools</a> · <a href="/llms.txt">Docs for agents</a> · ${COMPANY_FOOTER}</footer>
@@ -148,8 +151,9 @@ export function browserTrialResultPage(endpoint: Endpoint, json: string, left: n
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(endpoint.summary)}: result · Agent Data Tools</title>
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--card:#f6f7f9;--line:#e3e5e8;--accent:#0b57d0;--accent-fg:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e8eaed;--muted:#a3a8ae;--card:#1c1f24;--line:#2c3036;--accent:#8ab4f8;--accent-fg:#0b1a33}}
+:root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--card:#f6f7f9;--line:#e3e5e8;--accent:#0b57d0;--accent-fg:#fff;--warn:#fdecea;--warn-fg:#8a1c12}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e8eaed;--muted:#a3a8ae;--card:#1c1f24;--line:#2c3036;--accent:#8ab4f8;--accent-fg:#0b1a33;--warn:#3b1f1c;--warn-fg:#f6b8b0}}
+.err{background:var(--warn);color:var(--warn-fg);border-radius:8px;padding:12px 14px;margin:0 0 18px}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
 main{max-width:760px;margin:0 auto;padding:32px 16px 48px}h1{font-size:1.4rem;line-height:1.25;margin:0 0 8px}
 .meta{color:var(--muted);margin:0 0 18px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
