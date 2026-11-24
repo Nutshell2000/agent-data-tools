@@ -1400,6 +1400,8 @@ app.get("/find", async (c) => {
 
 // A2A v1.0: SendMessage finds the paid calls for a job and returns their terms. Free, like /find.
 app.post("/a2a", (c) => handleA2a(c.req.raw, c.env, origin(c.req.url)));
+// Keep the homepage payment marks reachable when the Worker-first asset config sends requests through Hono.
+app.on(["GET", "HEAD"], "/payment-logos/*", (c) => c.env.ASSETS.fetch(c.req.raw));
 // A guessed URL gets the closest tools and every catalog instead of a dead end.
 app.notFound((c) => {
   const o = origin(c.req.url);
