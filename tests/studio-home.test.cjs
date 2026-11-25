@@ -37,3 +37,40 @@ test("the public homepage sends creators to Studio and keeps checkout logos disc
   assert.equal(png.readUInt32BE(16), 512);
 });
 
+
+const loadTs = (entry) => {
+  const out = esbuild.buildSync({ entryPoints: [entry], bundle: true, platform: "node", format: "cjs", write: false });
+  const mod = { exports: {} };
+  new Function("module", "exports", "require", out.outputFiles[0].text)(mod, mod.exports, require);
+  return mod.exports;
+};
+
+test("the Studio homepage never links people to the developer tool catalog", () => {
+  const { landingPage } = loadTs("src/lib/home-page.ts");
+  for (const lang of ["en", "sv", "de", "es"]) {
+    const html = landingPage("Glyphcall", "https://glyphcall.com", true, { lang });
+    const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    for (const banned of ["/agents", "/tools", "/docs", "/guides", "/about", "/faq", "/terms", "/privacy", "/refunds", "/changelog", "/status", "/credits", "/llms.txt", "/openapi.json"]) {
+      assert.ok(!hrefs.includes(banned), `${lang}: ${banned} is a developer/tool-call page`);
+    }
+    assert.doesNotMatch(html, />(?:Developers|Utvecklare|Entwickler|Desarrolladores)</, `${lang}: no developer nav item`);
+    assert.match(html, /href="https:\/\/voice\.glyphcall\.com\/terms">Terms</);
+    assert.match(html, /href="https:\/\/voice\.glyphcall\.com\/privacy">Privacy</);
+  }
+});
+
+test("a dead link opened in a browser gets a Glyphcall page; agents keep the JSON answer", () => {
+  const { wantsHtml, notFoundPage } = loadTs("src/lib/not-found-page.ts");
+  const chrome = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8";
+  assert.equal(wantsHtml(chrome, "navigate"), true);
+  assert.equal(wantsHtml(chrome, null), true);
+  assert.equal(wantsHtml("*/*", null), false, "fetch/curl default stays JSON");
+  assert.equal(wantsHtml("application/json", null), false);
+  assert.equal(wantsHtml("application/json, text/html", null), false);
+  assert.equal(wantsHtml(chrome, "cors"), false, "a script fetch is not a page visit");
+  assert.equal(wantsHtml(undefined, undefined), false);
+  const html = notFoundPage();
+  assert.match(html, /<meta name="robots" content="noindex">/);
+  assert.match(html, /href="https:\/\/voice\.glyphcall\.com\/studio"/);
+  assert.doesNotMatch(html, /\/agents|\/tools|x402|USDC|llms\.txt|openapi/);
+});

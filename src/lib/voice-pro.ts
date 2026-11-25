@@ -67,7 +67,7 @@ export function voiceKeyHtml(origin: string, key: string, prices: VoicePrices, c
   const speech = usdCents === VOICE_STUDIO_PLAN.usdCents || usdCents === VOICE_BUNDLE_PLAN.usdCents;
   return `<h2>Use it for ${usdCents === VOICE_STUDIO_PLAN.usdCents ? "studio voices" : speech ? "voices and transcription" : "transcription"}</h2>
 <p>Your plan adds ${credits.toLocaleString("en-US")} credits each month: ${esc(voiceAllowance(usdCents, credits, prices))}.</p>${speech ? `
-<p><b>Studio voices:</b> open <a href="${esc(origin)}/#try">the voice console</a>, paste the key above under the studio voices and press Play. From code: <code>POST ${esc(origin)}/v1/audio/speech</code> with the key as the Bearer token.</p>` : ""}
+<p><b>Studio voices:</b> open <a href="${VOICE_SITE}/studio#tts">Glyphcall Studio</a>, paste the key above under the studio voices and press Play. From code: <code>POST ${esc(origin)}/v1/audio/speech</code> with the key as the Bearer token.</p>` : ""}
 <ol><li><b>In your browser:</b> open <a href="${esc(VOICE_TOOLS_URL)}">Glyphcall Voice Transcribe</a>, paste the key above under <b>Already have an access key?</b> in the Pro section, then press <b>Transcribe with Pro</b>. Your files are then transcribed on our servers, with SRT or VTT subtitles.</li>
 <li><b>From code:</b> <pre>curl -H "Authorization: Bearer ${esc(key)}" "${esc(origin)}/transcribe/long?url=https://example.com/episode.mp3&amp;subtitles=srt"</pre></li>
 <li><b>With the OpenAI SDK:</b> set the base URL to <code>${esc(origin)}/v1</code> and the API key to your key; <code>audio.transcriptions.create</code> works as before.</li></ol>
@@ -157,7 +157,7 @@ details.device[open]{padding-bottom:14px}.opt{margin:12px 0}.opt .btn{width:auto
 /** The hand-off link the sign-in file and the QR code open: the code only in the fragment. */
 export function welcomeHandOff(origin: string, plan: WelcomePlan, key: string): string {
   const k = encodeURIComponent(key);
-  return plan === "voice" ? `${origin}/#k=${k}&go=studio-voices` : `${VOICE_SITE}/transcribe#k=${k}`;
+  return plan === "voice" ? `${VOICE_SITE}/studio#k=${k}&go=studio-voices` : `${VOICE_SITE}/transcribe#k=${k}`;
 }
 
 /** A QR code of `text` as inline SVG, made here (qrcode-generator, MIT): nothing is sent to a QR service. */
@@ -186,7 +186,7 @@ export function welcomeProPage(o: WelcomeOptions): string {
   const { data, key, origin, topUp } = o;
   const plan = data.plan;
   const voiceHref = key ? `${VOICE_SITE}/transcribe#k=${encodeURIComponent(key)}` : VOICE_TOOLS_URL;
-  const studioHref = key ? `${origin}/#k=${encodeURIComponent(key)}&go=studio-voices` : `${origin}/#sv`;
+  const studioHref = key ? `${VOICE_SITE}/studio#k=${encodeURIComponent(key)}&go=studio-voices` : `${VOICE_SITE}/studio#studiovoices`;
   const C: Record<string, Card> = {
     transcribe: { name: "transcribe", title: "Transcribe a long recording", line: "Interviews, lectures and meetings. Up to an hour each, and we split longer ones for you.", button: "Choose a recording", href: voiceHref },
     subtitles: { name: "subtitles", title: "Get subtitles for a video", line: "Drop a video and get subtitles for YouTube and other video apps.", button: "Choose a video", href: voiceHref },
@@ -349,7 +349,7 @@ export function voiceProPage(origin: string, prices: VoicePrices, brand = "Glyph
   ];
   const ld = { "@context": "https://schema.org", "@type": "Product", name: `${brand} Transcribe Pro`, description, offers: { "@type": "Offer", price: (VOICE_PRO_CENTS / 100).toFixed(2), priceCurrency: "USD", url: VOICE_PRO_URL } };
   const faqLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) };
-  const nav = `<a href="/#try">Text to speech</a><a href="${VOICE_SITE}/transcribe">Transcribe</a><a href="${STUDIO_SITE}/audiobook">Audiobooks</a><a href="/#pricing">Pricing</a><a href="/#developers">Developers</a>`;
+  const nav = `<a href="${VOICE_SITE}/studio#tts">Text to speech</a><a href="${VOICE_SITE}/transcribe">Transcribe</a><a href="${STUDIO_SITE}/audiobook">Audiobooks</a><a href="${VOICE_SITE}/studio#plans">Pricing</a>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><meta name="theme-color" content="#ffffff"><link rel="canonical" href="${esc(origin)}${VOICE_PRO_PATH}">
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(origin)}${VOICE_PRO_PATH}"><meta property="og:image" content="${esc(origin)}/og-glyphcall.png"><meta property="og:price:amount" content="${(VOICE_PRO_CENTS / 100).toFixed(2)}"><meta property="og:price:currency" content="USD"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico">
@@ -357,7 +357,7 @@ export function voiceProPage(origin: string, prices: VoicePrices, brand = "Glyph
 <style>${STYLE}${OFFER_CSS}.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}@media (max-width:720px){header.nav .btn.sm{min-height:44px;display:inline-flex;align-items:center}}@media (max-width:520px){header.nav .nav-cta>a.btn.sm:not(.primary){display:none}}</style></head><body>
 <header class="nav"><div class="wrap"><div class="home"><a href="/" aria-hidden="true" tabindex="-1">${LOGO}</a><a class="brand" href="/">${esc(brand)}</a></div>
 <nav aria-label="Main">${nav}</nav>
-<div class="nav-cta"><a class="account-link" href="/account">Sign in</a><a class="btn sm" href="/#try">Try it free</a><a class="btn sm primary" href="${transcriptionCheckout(VOICE_HOURS_PACK_URL, "navigation-pack")}" data-ev="pack_click">Get the $1 pack</a><details class="menu"><summary aria-label="Menu">Menu</summary><div>${nav}<a href="/app">Get the app</a><a href="/docs">Docs</a><a href="/account">Sign in / Register</a></div></details></div></div></header>
+<div class="nav-cta"><a class="account-link" href="/account">Sign in</a><a class="btn sm" href="${VOICE_SITE}/studio#tts">Try it free</a><a class="btn sm primary" href="${transcriptionCheckout(VOICE_HOURS_PACK_URL, "navigation-pack")}" data-ev="pack_click">Get the $1 pack</a><details class="menu"><summary aria-label="Menu">Menu</summary><div>${nav}<a href="/app">Get the app</a><a href="/account">Sign in / Register</a></div></details></div></div></header>
 <main>
 <section class="hero"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
 <span class="kicker">${esc(brand)} Transcribe Pro</span>
@@ -391,7 +391,7 @@ Thanks for joining. Let's start with the release schedule.</code></pre>
 <section class="sec center" id="pricing"><div class="wrap">
 <h2>Pick what fits</h2>
 <p class="sub">Free stays free. Pay only when you want the work done for you.</p>
-${offerLadder(prices, { brand, browserVoices: CONSOLE_VOICES.length, freeHref: "/#try" })}
+${offerLadder(prices, { brand, browserVoices: CONSOLE_VOICES.length, freeHref: `${VOICE_SITE}/studio#tts` })}
 </div></section>
 
 <section class="sec" id="compare"><div class="wrap">

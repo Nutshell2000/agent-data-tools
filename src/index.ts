@@ -78,7 +78,7 @@ import { paymentOptions, priceOn } from "./lib/networks";
 import { DISCOVERY_PAGE_LIMIT, discoveryResources, salesOrdered } from "./lib/discovery-index";
 import { USDC_PACKS, apiKeyFrom, usdcPackPath } from "./lib/credits";
 import { keyPrice } from "./lib/key-prices";
-import { chargeCredits, credits, useFreeCall } from "./lib/credit-routes";
+import { chargeCredits, credits, freeCallStatus, useFreeCall } from "./lib/credit-routes";
 import { freeKeys, freeKeysOn } from "./lib/free-keys";
 import { freeEligible, httpFree } from "./lib/capacity";
 import { quoteCacheKey, quoteFingerprint, readQuote, writeQuote } from "./lib/quote-cache";
@@ -129,6 +129,7 @@ import { withSafetyHeaders } from "./lib/response-headers";
 import { loggable } from "./lib/url-keys";
 import { beaconed } from "./lib/page-beacon";
 import { readUpTo } from "./lib/fetch";
+import { notFoundPage, wantsHtml } from "./lib/not-found-page";
 
 const app = new Hono<{ Bindings: Env }>();
 const PAID_PATHS = new Set([...ENDPOINTS.map((e) => e.path), ...BUY_PATHS]);
@@ -766,9 +767,16 @@ app.use(async (c, next) => {
     }
   }
   if (!(result instanceof Response)) return result;
-  const usedFreeCalls = Boolean(activeTrace()?.stages.has("free_exhausted"));
+  const tracedExhausted = Boolean(activeTrace()?.stages.has("free_exhausted"));
+  // 24 Nov 2026: a plain unpaid 402 used to offer "Try it free" even after all three calls were gone, because only a
+  // trial=1 request ever read the counter. Read it once here (no write) so the buy path comes first for a spent caller.
+  const trialState = !tracedExhausted && endpoint && trialsEnabled(c.env) && (httpFree(c.req.path) || pdfTryFor(c.env, c.req.path, c.req.header("accept"), c.req.header("user-agent")))
+    ? await freeCallStatus(c.env, c.req.header("cf-connecting-ip")) : "off";
+  const usedFreeCalls = tracedExhausted || trialState === "exhausted";
+  const globalPause = freePaused || trialState === "unavailable";
+  if (globalPause) freePaused = true;
   const mppReady = tempoEnabled(c.env) || evmEnabled(c.env);
-  answer = await readable402(result, origin(c.req.url), Boolean(endpoint) && trialsEnabled(c.env) && (httpFree(c.req.path) || pdfTryFor(c.env, c.req.path, c.req.header("accept"), c.req.header("user-agent"))) && !usedFreeCalls, endpoint && wantsV1Body(c.req.query("x402"), c.env) ? v1Requirements(c.env, endpoint, c.req.url) : [], endpoint ? { endpoint, url: c.req.url } : undefined, Boolean(c.env.STRIPE_READ_KEY), usedFreeCalls, mppReady);
+  answer = await readable402(result, origin(c.req.url), Boolean(endpoint) && trialsEnabled(c.env) && (httpFree(c.req.path) || pdfTryFor(c.env, c.req.path, c.req.header("accept"), c.req.header("user-agent"))) && !usedFreeCalls && !globalPause, endpoint && wantsV1Body(c.req.query("x402"), c.env) ? v1Requirements(c.env, endpoint, c.req.url) : [], endpoint ? { endpoint, url: c.req.url } : undefined, Boolean(c.env.STRIPE_READ_KEY), usedFreeCalls ? (globalPause ? "global" : true) : false, mppReady);
   if (quoteKey && answer.status === 402 && !freePaused) {
     const copy = answer.clone();
     c.executionCtx.waitUntil(writeQuote(quoteKey, copy));
@@ -992,8 +1000,8 @@ app.get("/guides/local-mcp", c => c.html(localMcpHtml(origin(c.req.url), READER_
 app.get("/guides/local-mcp.md", c => c.text(localMcpMarkdown(origin(c.req.url), READER_VERSION)));
 app.get("/guides/ai-sdk", c => c.html(aiSdkHtml(origin(c.req.url))));
 app.get("/guides/ai-sdk.md", c => c.text(aiSdkMarkdown(origin(c.req.url))));
-app.get("/guides/sitemap", c => c.html(sitemapGuideHtml(origin(c.req.url))));
-app.get("/guides/sitemap.md", c => c.text(sitemapGuideMarkdown(origin(c.req.url))));
+app.get("/guides/sitemap", c => c.html(sitemapGuideHtml(origin(c.req.url), trialsEnabled(c.env) && httpFree("/sitemap"))));
+app.get("/guides/sitemap.md", c => c.text(sitemapGuideMarkdown(origin(c.req.url), trialsEnabled(c.env) && httpFree("/sitemap"))));
 app.get("/guides/dependency-audit", (c) => c.html(auditGuideHtml(origin(c.req.url), c.env.PAY_TO)));
 app.get("/guides/dependency-audit.md", (c) => c.text(auditGuideMarkdown(origin(c.req.url), c.env.PAY_TO)));
 for (const kind of ["web-reading", "bitcoin-fees"] as const) {
@@ -1393,8 +1401,14 @@ app.get("/find", async (c) => {
 
 // A2A v1.0: SendMessage finds the paid calls for a job and returns their terms. Free, like /find.
 app.post("/a2a", (c) => handleA2a(c.req.raw, c.env, origin(c.req.url)));
+// Keep the homepage payment marks reachable when the Worker-first asset config sends requests through Hono.
+app.on(["GET", "HEAD"], "/payment-logos/*", (c) => c.env.ASSETS.fetch(c.req.raw));
 // A guessed URL gets the closest tools and every catalog instead of a dead end.
 app.notFound((c) => {
+  // A person following a dead link in a browser gets a Glyphcall page; every other client keeps the JSON below.
+  if (wantsHtml(c.req.header("accept"), c.req.header("sec-fetch-mode"))) {
+    return c.html(notFoundPage(), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+  }
   const o = origin(c.req.url);
   const suggestions = suggestTools(c.req.path);
   return c.json({

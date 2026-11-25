@@ -65,14 +65,18 @@ function payByCard(origin: string, cardReady: boolean) {
 /** v1 terms in the 402 body only when the caller asks (x402=1) or the switch QUOTE_BODY=v1 is set; see readable402. */
 export const wantsV1Body = (param: string | undefined, env: { QUOTE_BODY?: string }) => param?.trim() === "1" || env.QUOTE_BODY === "v1";
 
-export async function readable402(res: Response, origin: string, freeCalls = false, v1Accepts: RequirementsV1[] = [], page?: { endpoint: Endpoint; url: string }, cardReady = false, freeExhausted = false, mppReady = false): Promise<Response> {
+export async function readable402(res: Response, origin: string, freeCalls = false, v1Accepts: RequirementsV1[] = [], page?: { endpoint: Endpoint; url: string }, cardReady = false, freeExhausted: boolean | "global" = false, mppReady = false): Promise<Response> {
   const header = res.headers.get("payment-required");
   // A person in a browser gets the library's developer page; show them the tool and the ways to use it instead.
   if (res.status === 402 && header && page && (res.headers.get("content-type") ?? "").includes("text/html")) {
     const headers = new Headers(res.headers);
     headers.delete("content-length");
     headers.set("content-type", "text/html; charset=utf-8");
-    return new Response(browserToolPage(page.endpoint, page.url, freeCalls), { status: 402, headers });
+    return new Response(browserToolPage(page.endpoint, page.url, freeCalls, {
+      exhausted: freeExhausted === true,
+      paused: freeExhausted === "global",
+      retryWithKey: page ? retryUrlWithKey(page.url) : null,
+    }), { status: 402, headers });
   }
   if (res.status !== 402 || !header || !(res.headers.get("content-type") ?? "").includes("application/json")) return res;
   const text = await res.clone().text();
@@ -97,8 +101,13 @@ export async function readable402(res: Response, origin: string, freeCalls = fal
   const mppStep = mppReady
     ? ` An agent with an MPP client and a Link agent wallet can get a key without a browser: GET ${origin}/credits/buy/1, pay the 402, then use the key it returns.`
     : "";
-  const resume = freeExhausted && starter
+  const resume = freeExhausted === true && starter
     ? `You've used your ${FREE_HTTP_CALLS_PER_CALLER} free calls here. To continue: ${cardStep}${retryWithKey ? `repeat this exact URL with the key: ${retryWithKey}` : "add api_key=adt_… to this URL and re-send it"} — the same key works on every tool.${mppStep} `
+    : "";
+  // 24 Nov 2026: the shared 500/day ceiling is NOT the caller's personal allowance. Saying "you used your 3 free
+  // calls" and offering a card there was a false upsell; say when free calls come back instead.
+  const capacityNote = freeExhausted === "global"
+    ? `Free calls are paused until 00:00 UTC because today's shared capacity is used up; they come back then. Paid calls keep working. `
     : "";
   // MPP is offered in the body for buying a pack (cardHint); say how to settle THIS call too. Docs already teach it.
   // The WWW-Authenticate header is appended by the MPP middleware AFTER this function, so read it from the flag
@@ -106,7 +115,7 @@ export async function readable402(res: Response, origin: string, freeCalls = fal
   const mppCall = mppReady
     ? " MPP clients: this 402 also carries WWW-Authenticate: Payment; answer it in Authorization: Payment to settle this call, then repeat the request. "
     : "";
-  const hint = `${resume}${freeCalls ? `Try it free: add trial=1 to this request (${FREE_HTTP_CALLS_PER_CALLER} free successful calls per caller). ` : ""}Paid x402 tool. x402 v2 clients: terms in the PAYMENT-REQUIRED header, pay with PAYMENT-SIGNATURE (for example @x402/fetch or AgentCash). ${v1Accepts.length ? "x402 v1 clients: terms in this body, pay with X-PAYMENT." : "The same terms are in this body. x402 v1 clients: add x402=1 to this request for v1 terms, then pay with X-PAYMENT."}${mppCall} ${cardHint(origin, cardReady, page?.endpoint.price, page ? keyPrice(page.endpoint.path, page.endpoint.price) : undefined, mppReady, page && new URL(page.url).search ? "&" : "?")} Free example output: add sample=1. Free docs: ${origin}/llms.txt`;
+  const hint = `${capacityNote}${resume}${freeCalls && !freeExhausted ? `Try it free: add trial=1 to this request (${FREE_HTTP_CALLS_PER_CALLER} free successful calls per caller). ` : ""}Paid x402 tool. x402 v2 clients: terms in the PAYMENT-REQUIRED header, pay with PAYMENT-SIGNATURE (for example @x402/fetch or AgentCash). ${v1Accepts.length ? "x402 v1 clients: terms in this body, pay with X-PAYMENT." : "The same terms are in this body. x402 v1 clients: add x402=1 to this request for v1 terms, then pay with X-PAYMENT."}${mppCall} ${cardHint(origin, cardReady, page?.endpoint.price, page ? keyPrice(page.endpoint.path, page.endpoint.price) : undefined, mppReady, page && new URL(page.url).search ? "&" : "?")} Free example output: add sample=1. Free docs: ${origin}/llms.txt`;
   // The body mirrors the v2 header (1.117.0, 10 Nov 2026). Until then it was a v1 PaymentRequired on every tool, and
   // vAPI Call's listing check read that as "header and body declare different x402 versions" and found no input
   // description, because the Bazaar extension only exists in v2 terms; seven of nine sellers its monitor calls healthy
@@ -122,7 +131,7 @@ export async function readable402(res: Response, origin: string, freeCalls = fal
   // are long. Key order only; the x402 fields below keep their names and values, and the header is untouched.
   const first = {
     hint,
-    ...(freeExhausted && starter ? { resume: {
+    ...(freeExhausted === true && starter ? { resume: {
       usedFreeCalls: FREE_HTTP_CALLS_PER_CALLER,
       buy: starter.url,
       ...(cardReady ? { cardBuy: starter.url, claim: `Stripe returns to ${origin}/credits/claim?session_id=… where the key is shown; no manual claim call` } : {}),
@@ -133,7 +142,7 @@ export async function readable402(res: Response, origin: string, freeCalls = fal
       retry: retryWithKey,
       retryWithKey, // actionable: the same call with trial removed and the key placeholder set
     } } : {}),
-    freeTrial: freeCalls && page ? freeTrialOffer(page) : undefined,
+    freeTrial: freeCalls && !freeExhausted && page ? freeTrialOffer(page) : undefined,
     payByCard: payByCard(origin, cardReady),
     prepay,
   };

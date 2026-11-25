@@ -15,8 +15,9 @@ import type { Env } from "./env";
 import { CDP_SOLANA_FEE_PAYER, paymentOptions, SOLANA_NETWORK, SOLANA_USDC, USDC_BY_NETWORK, USDC_DOMAIN } from "./networks";
 import { usdMicros } from "./revenue";
 
-/** When this isolate started; the catalog changes only with a deploy. */
-const LAST_UPDATED = new Date().toISOString();
+// 24 Nov 2026: a module-load timestamp is 1970 in the deployed isolate, so every discovery item looked stale to
+// crawlers that rank by freshness. Compute one timestamp per response instead.
+const lastUpdatedNow = () => new Date().toISOString();
 // 1,000 since 1.82.0 (564 tools): crawlers that read only the first page must still see the whole catalog.
 export const DISCOVERY_PAGE_LIMIT = 1000;
 
@@ -80,12 +81,13 @@ export function salesOrdered<T extends { path: string }>(list: readonly T[]): T[
  *  holds the whole catalog, so a crawler that reads only the first page still sees every tool. */
 /** `only`: a category host's paths (lib/tts-host.ts); the index then lists just those tools. */
 export function discoveryResources(env: Env, origin: string, limit = DISCOVERY_PAGE_LIMIT, offset = 0, only?: ReadonlySet<string>) {
+  const lastUpdated = lastUpdatedNow();
   const items = salesOrdered(ENDPOINTS).filter((e) => !only || only.has(e.path)).map((e) => ({
     resource: origin + e.path,
     type: "http",
     x402Version: 2,
     accepts: usdcRequirements(env, e.price),
-    lastUpdated: LAST_UPDATED,
+    lastUpdated,
     // 20 Nov 2026 conformance: the @x402/extensions DiscoveryResource type declares description/mimeType/
     // serviceName/tags at the TOP level, not nested under metadata, and a Bazaar discovery client that wants to
     // construct a call reads extensions.bazaar.info.input before any 402. Publish both (keep metadata for compatibility).

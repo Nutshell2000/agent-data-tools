@@ -79,7 +79,9 @@ export function movedBrowserPageUrl(
 export function withPublicSitemap(robots: string, here: string, site: string | undefined): string {
   const target = site?.trim().replace(/\/+$/, "");
   if (!target || !/^https:\/\/[a-z0-9.-]+$/i.test(target) || target === here) return robots;
-  return robots.replace(`Sitemap: ${here}/sitemap.xml`, `Sitemap: ${target}/sitemap.xml`);
+  // 24 Nov 2026: the public site's sitemap lists marketing pages but no /tools URLs. Keep it for the pages that live
+  // there, and also publish this worker's tool sitemap so search engines can index the catalog itself.
+  return robots.replace(`Sitemap: ${here}/sitemap.xml`, `Sitemap: ${target}/sitemap.xml\nSitemap: ${here}/sitemap.xml`);
 }
 
 /** The service icon in payment terms and service cards: on the public site when one is set, else `fallback`. */

@@ -3,7 +3,7 @@ import { reserveAmount, claimTransfer, type AmountReservation, type TransferClai
 import { saveSettlement, ledgerSummary, type SettlementRecord } from "./lib/settlement-ledger";
 import { saveFunnel, funnelSummary, assertFunnelEvent, funnelLabel, COUNTED_ONLY, type FunnelEvent } from "./lib/funnel";
 import { creditSession, finishRecoveryEmail, grantPlanInvoices, grantSubscriptionInvoice, issueCredits, issueFreeKey, reserveRecoveryEmail, spendCredits, refundCredits, rebateCredits, creditBalance, creditSummary, rotateKey } from "./lib/credits";
-import { takeFreeCall, refundFreeCall, takeDailyCall, refundDailyCall } from "./lib/free-calls";
+import { takeFreeCall, refundFreeCall, readFreeTrialState, takeDailyCall, refundDailyCall } from "./lib/free-calls";
 import { freeSessionSecret, takeSessionFreeCall } from "./lib/free-calls";
 import { giveBackFreeBudgetIn, takeFreeBudgetIn, type FreeCharge } from "./lib/free-budget";
 import { claimReplay, swapReplay } from "./lib/mpp-store";
@@ -300,6 +300,7 @@ export class Metrics extends DurableObject {
   // call; null charges nothing (the issue gate). Called on "credits".
   async takeFreeCall(caller: string, day: string, limit?: number, charge?: FreeCharge | null) { return takeFreeCall(this.ctx.storage, caller, day, limit, charge); }
   async refundFreeCall(caller: string, day: string, charge?: FreeCharge | null) { return refundFreeCall(this.ctx.storage, caller, day, charge); }
+  async freeTrialStatus(caller: string, day: string, limit?: number) { return readFreeTrialState(this.ctx.storage, caller, day, limit); }
   // The day's budget for all free work, for free paths that have no counter of their own here. Called on "credits".
   async freeBudgetTake(day: string, kind: string, units: number) { return takeFreeBudgetIn(this.ctx.storage, day, kind, units); }
   async freeBudgetGiveBack(day: string, kind: string, units: number) { return giveBackFreeBudgetIn(this.ctx.storage, day, kind, units); }

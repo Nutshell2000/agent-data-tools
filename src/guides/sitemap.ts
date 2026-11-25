@@ -1,5 +1,6 @@
 import { readerDownloadMarkdown } from "./reader-download";
 import { READER_VERSION } from "../discovery";
+import { FREE_HTTP_CALLS_PER_CALLER, FREE_TOOLS_KIND, FREE_NOT_FOR } from "../lib/free-calls";
 const esc = (s: string) =>
   s.replace(
     /[&<>"']/g,
@@ -8,15 +9,18 @@ const esc = (s: string) =>
         ch
       ]!,
   );
-export function sitemapGuideMarkdown(origin: string) {
+export function sitemapGuideMarkdown(origin: string, trials = false) {
   const sample = `${origin}/examples/sitemap/source.xml`;
+  const trialSentence = trials
+    ? `Arbitrary live requests can be tried free: add \`trial=1\` to a GET for up to ${FREE_HTTP_CALLS_PER_CALLER} successful calls per caller on ${FREE_TOOLS_KIND} (${FREE_NOT_FOR}); later calls are paid.`
+    : "Arbitrary live requests remain paid; trials are disabled.";
   return `# Find documentation URLs before reading pages
 
 Read one public XML sitemap for $0.002 native USDC on Base. Use the returned URLs to choose pages for an existing research task. This is URL discovery, not search ranking, a crawler or a guarantee that a URL is reachable.
 
 ## Inspect real output
 
-${origin}/examples/sitemap/ contains actual cached output from owned XML, its source and hashes. It is a build-time demonstration, not a payment receipt. Arbitrary live requests remain paid; trials are disabled.
+${origin}/examples/sitemap/ contains actual cached output from owned XML, its source and hashes. It is a build-time demonstration, not a payment receipt. ${trialSentence}
 
 ## Quote, then choose whether to buy
 
@@ -56,8 +60,8 @@ The same sitemap tool is available over HTTP GET /sitemap and the existing x402-
 Preserve request ID, route, time and available transaction receipt. Stop before retrying an uncertain purchase. Use the repository's existing issue channel for a payment problem; never include keys, signatures or private URLs. Funded production delivery is unverified until a genuine external purchase supplies evidence.
 `;
 }
-export function sitemapGuideHtml(origin: string) {
-  const parts = sitemapGuideMarkdown(origin).split(/```(?:sh|powershell)\n|```/);
+export function sitemapGuideHtml(origin: string, trials = false) {
+  const parts = sitemapGuideMarkdown(origin, trials).split(/```(?:sh|powershell)\n|```/);
   const body = parts
     .map((part, i) =>
       i % 2
