@@ -127,7 +127,7 @@ export const NL: HomeStrings = {
   },
   ladder: {
     freeName: (b) => `${b} Gratis`, freeFor: "Alles wat je op je eigen apparaat doet.", forever: "voor altijd",
-    freeItemsHtml: (v) => [`Voorlezen: <b>${v} stemmen</b> hier, 41 in 7 talen in de gratis spraaktools (nog geen Nederlands)`, "Transcripts en ondertiteling, ook in het Nederlands", "Elke download: MP3, WAV, SRT, VTT", "Geen account, geen limiet, niets wordt geüpload"], freeGo: "Begin gratis",
+    freeItemsHtml: (v) => [`Voorlezen: <b>${v} stemmen</b> hier, 54 in 9 talen in de gratis spraaktools (nog geen Nederlands)`, "Transcripts en ondertiteling, ook in het Nederlands", "Elke download: MP3, WAV, SRT, VTT", "Geen account, geen limiet, niets wordt geüpload"], freeGo: "Begin gratis",
     onceName: "Eén opdracht", onceFor: "Een lange opname, eenmalig voor je getranscribeerd. Geen abonnement.", once: "eenmalig",
     onceItemsHtml: (h) => [`<b>${h} uur</b> transcriptie op onze servers`, "In de browser-tool elke lengte. Via code tot 60 minuten of 25 MB per verzoek.", "Ondertiteling als SRT of VTT, in <b>meer dan 90 talen</b>", "De uren verlopen niet"],
     onceGo: (h) => `${h} uur voor $1`, onceFine: "Eenmalig betalen met kaart, Apple Pay, Google Pay of Link. Geen account.",

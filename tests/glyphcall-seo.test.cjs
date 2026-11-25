@@ -189,10 +189,16 @@ test("sitemapPaths keeps the people-first order and drops each per-chain copy", 
   assert.ok(!paths.some((p) => p.endsWith(".md")));
 });
 
-test("/pricing sends people to the plans on the front page; /de goes to the German pages", async () => {
+test("/pricing sends people to the real plans door (Studio#plans) and keeps the query; /de goes to the German pages", async () => {
   const p = await ask(`${SITE}/pricing?ref=x`);
   assert.equal(p.status, 301);
-  assert.equal(p.headers.get("location"), "/?ref=x#pricing");
+  // 25 Nov 2026: the front page no longer carries a #pricing anchor (Phase 0 moved the plans door to Studio),
+  // and /pricing used to land an English buyer on the Swedish locale home with a dead anchor. People go to the
+  // plans on the voice host now, with the query preserved.
+  assert.equal(p.headers.get("location"), `https://voice.glyphcall.com/studio#plans?ref=x`);
+  const s = await ask(`${SITE}/studio`);
+  assert.equal(s.status, 301, "/studio used to 404 while every surface says 'Open Studio'");
+  assert.equal(s.headers.get("location"), "https://voice.glyphcall.com/studio");
   const d = await ask(`${SITE}/de`);
   assert.equal(d.status, 301);
   assert.equal(d.headers.get("location"), "/de/", "the German front page (lib/i18n), which links the e-Rechnung section");

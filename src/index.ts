@@ -1,6 +1,7 @@
 import { sitemapGuideHtml, sitemapGuideMarkdown } from "./guides/sitemap";
 import { sendBatchNow } from "./lib/metrics-batch";
 import { localMcpHtml, localMcpMarkdown } from "./guides/local-mcp";
+import { VOICE_SITE } from "./lib/voice-console";
 import { aiSdkHtml, aiSdkMarkdown } from "./guides/ai-sdk";
 import { readerSkillMarkdown, readerSkillIndex, READER_SKILL_NAME, READER_SKILL_DESCRIPTION } from "./guides/reader-skill";
 import { agentSkillsIndex, catalogSkillMarkdown, CATALOG_SKILL_NAME } from "./guides/catalog-skill";
@@ -959,10 +960,14 @@ function firstCallFacts(env: Env): FirstCallFacts {
 app.get("/agents", async (c) => c.html(homePage(origin(c.req.url), c.env.PAY_TO, trialsEnabled(c.env), await loadReaderDemo(c.env.ASSETS, origin(c.req.url)))));
 // Quick-start docs for people who call the APIs with a key (lib/site-pages.ts); /pricing is the card page.
 app.get("/docs", (c) => c.html(docsPage(publicBrand(c.env, SERVICE_NAME), origin(c.req.url), freeKeysOn(c.env))));
-// 21 Nov 2026: people who type /pricing want the plans for people (free tools, Transcribe Pro), which the front page
-// shows at #pricing; it used to send them to the developer card page. Without a public brand "/" is the agent
-// catalogue, so the card page stays the answer there. The query is kept.
-app.get("/pricing", (c) => c.redirect(`${c.env.PUBLIC_BRAND?.trim() ? "/" : "/credits"}${new URL(c.req.url).search}${c.env.PUBLIC_BRAND?.trim() ? "#pricing" : ""}`, 301));
+// 21 Nov 2026: people who type /pricing want the plans for people (free tools, Transcribe Pro). Since Phase 0 the
+// front page no longer carries a #pricing anchor (its Pricing nav link goes to Studio#plans), so an English buyer
+// who typed /pricing landed on a dead anchor - and, worse, on the Swedish locale home. 25 Nov fix: send people to
+// the real pricing door, Studio's plans, and keep the query. Without a public brand "/" is the agent catalogue, so
+// the developer card page stays the answer there.
+app.get("/pricing", (c) => c.redirect(`${c.env.PUBLIC_BRAND?.trim() ? `${VOICE_SITE}/studio#plans` : "/credits"}${new URL(c.req.url).search}`, 301));
+// 25 Nov 2026: /studio used to 404 while every other surface says "Open Studio" - the Studio lives on the voice host.
+app.get("/studio", (c) => c.redirect(`${VOICE_SITE}/studio`, 301));
 /** The cards list what a buyer can really pay with, not just Base: every x402 network, then MPP (Tempo first). */
 function paymentRails(env: Env) {
   return {

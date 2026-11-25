@@ -128,7 +128,7 @@ export const DE: HomeStrings = {
   },
   ladder: {
     freeName: (b) => `${b} Kostenlos`, freeFor: "Alles, was du auf deinem eigenen Gerät machst.", forever: "für immer",
-    freeItemsHtml: (v) => [`Vorlesen: <b>${v} Stimmen</b> hier, 41 in 7 Sprachen in den kostenlosen Voice-Tools (noch ohne Deutsch)`, "Transkripte und Untertitel, auch auf Deutsch", "Jeder Download: MP3, WAV, SRT, VTT", "Kein Konto, kein Limit, nichts wird hochgeladen"], freeGo: "Kostenlos starten",
+    freeItemsHtml: (v) => [`Vorlesen: <b>${v} Stimmen</b> hier, 54 in 9 Sprachen in den kostenlosen Voice-Tools (noch ohne Deutsch)`, "Transkripte und Untertitel, auch auf Deutsch", "Jeder Download: MP3, WAV, SRT, VTT", "Kein Konto, kein Limit, nichts wird hochgeladen"], freeGo: "Kostenlos starten",
     onceName: "Ein Auftrag", onceFor: "Eine lange Aufnahme, einmal für dich transkribiert. Kein Abo.", once: "einmalig",
     onceItemsHtml: (h) => [`<b>${h} Stunden</b> Transkription auf unseren Servern`, "Im Browser-Tool jede Länge. Per Code bis zu 60 Minuten oder 25 MB pro Aufruf.", "Untertitel als SRT oder VTT, in <b>mehr als 90 Sprachen</b>", "Die Stunden verfallen nicht"],
     onceGo: (h) => `${h} Stunden für $1`, onceFine: "Einmal bezahlt mit Karte, Apple Pay, Google Pay oder Link. Kein Konto.",
