@@ -1,4 +1,3 @@
-import { COMPANY_FOOTER } from "./legal";
 import { webApplicationScript } from "./app-jsonld";
 import { HOME_STRINGS } from "./i18n/home-strings";
 import { homePath, type Lang } from "./i18n/locales";
@@ -12,6 +11,18 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
 
 const studio = VOICE_SITE + "/studio";
+
+// The homepage sells Glyphcall Studio only. Its footer points at the voice product's own
+// pages (terms, privacy, refunds on the voice site) and never at the developer tool catalog.
+const STUDIO_FOOTER = (pricing: string, guides: string) => [
+  `<a href="${studio}#plans">${escapeHtml(pricing)}</a>`,
+  `<a href="${VOICE_SITE}/how-to/">${escapeHtml(guides)}</a>`,
+  `<a href="/contact">Contact</a>`,
+  `<a href="${VOICE_SITE}/terms">Terms</a>`,
+  `<a href="${VOICE_SITE}/privacy">Privacy</a>`,
+  `<a href="${VOICE_SITE}/refunds">Refunds</a>`,
+  `Glyphcall is made by SpellzCode`,
+].join(" · ");
 const styles = `
 .studio-home .skip{position:absolute;left:-9999px;top:0;z-index:100;background:var(--card);color:var(--fg);padding:10px 16px;border-radius:8px}
 .studio-home .skip:focus{left:12px;top:12px}
@@ -80,8 +91,8 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <a class="skip" href="#studio-intro">Skip to content</a>
 <header class="nav"><div class="wrap">
 <a class="home brand" href="${homePath(lang)}">${LOGO}${name}</a>
-<nav aria-label="Main"><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a><a href="/agents">${escapeHtml(labels.nav.developers)}</a></nav>
-<div class="nav-cta"><a class="account-link" href="/account">Sign in</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a><a href="/account">Sign in</a><a href="/agents">${escapeHtml(labels.nav.developers)}</a></div></details></div>
+<nav aria-label="Main"><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a></nav>
+<div class="nav-cta"><a class="account-link" href="/account">Sign in</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a><a href="/account">Sign in</a></div></details></div>
 </div></header>
 <main lang="${lang}">
 <section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
@@ -113,12 +124,12 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <h2 id="home-faq-title">Getting started</h2>
 <details><summary>Can I explore Studio without making an account?</summary><p>Yes. Open Studio and explore the available tools. Some hosted voice and Pro features are paid; Studio shows the relevant price before a paid action.</p></details>
 <details><summary>What can I make in Studio?</summary><p>Create voiceovers, prepare audiobook chapters, draft multi-speaker podcast dialogue, transcribe recordings, edit subtitles and clean audio. Workflows and availability vary by feature.</p></details>
-<details><summary>Where do I find setup help?</summary><p>Browse the <a href="${VOICE_SITE}/how-to/">voice and audio how-to guides</a> for practical walkthroughs, or explore <a href="/agents">developer setup guides</a> for API integrations.</p></details>
+<details><summary>Where do I find setup help?</summary><p>Browse the <a href="${VOICE_SITE}/how-to/">voice and audio how-to guides</a> for practical walkthroughs, or <a href="/contact">contact support</a> if you get stuck.</p></details>
 <div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
 </section>
 </main>
 <footer><div class="wrap">
-<p class="legal"><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a> · <a href="/docs">${escapeHtml(labels.footer.docs)}</a> · ${COMPANY_FOOTER}</p>
+<p class="legal">${STUDIO_FOOTER(labels.nav.pricing, labels.nav.guides)}</p>
 ${cardReady ? `<ul class="payment-marks" aria-label="Payment methods available at checkout">${PAYMENT_LOGOS.map(([alt, file]) => `<li><img src="/payment-logos/${file}" alt="${alt}" width="64" height="22" loading="lazy" decoding="async"></li>`).join("")}</ul>` : ""}
 </div></footer>
 <script>(()=>{document.addEventListener("click",e=>{const a=e.target.closest('a[data-ev="nav_studio"]');if(!a)return;try{navigator.sendBeacon("/e?"+new URLSearchParams({ev:"studio_home_click",p:location.pathname,src:a.closest(".tile")?"home_tool_card":a.closest(".nav")?"home_nav":"home_cta"}))}catch{}})})();</script>

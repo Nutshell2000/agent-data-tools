@@ -129,6 +129,7 @@ import { withSafetyHeaders } from "./lib/response-headers";
 import { loggable } from "./lib/url-keys";
 import { beaconed } from "./lib/page-beacon";
 import { readUpTo } from "./lib/fetch";
+import { notFoundPage, wantsHtml } from "./lib/not-found-page";
 
 const app = new Hono<{ Bindings: Env }>();
 const PAID_PATHS = new Set([...ENDPOINTS.map((e) => e.path), ...BUY_PATHS]);
@@ -1404,6 +1405,10 @@ app.post("/a2a", (c) => handleA2a(c.req.raw, c.env, origin(c.req.url)));
 app.on(["GET", "HEAD"], "/payment-logos/*", (c) => c.env.ASSETS.fetch(c.req.raw));
 // A guessed URL gets the closest tools and every catalog instead of a dead end.
 app.notFound((c) => {
+  // A person following a dead link in a browser gets a Glyphcall page; every other client keeps the JSON below.
+  if (wantsHtml(c.req.header("accept"), c.req.header("sec-fetch-mode"))) {
+    return c.html(notFoundPage(), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+  }
   const o = origin(c.req.url);
   const suggestions = suggestTools(c.req.path);
   return c.json({

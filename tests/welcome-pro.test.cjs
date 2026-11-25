@@ -135,12 +135,12 @@ test('$5 Voice Pro: studio voices on this origin by fragment, audiobook and podc
   assert.match(seen, /The 50 studio voices are on for this phone or computer\./);
   assert.match(seen, /Your studio voice time/);
   assert.match(seen, /About 55 pages of text this month · renews on 21 December/);
-  assert.equal(cardHref(html, 'studio'), `https://glyphcall.test/#k=${key}&go=studio-voices`, 'the request origin, fragment only');
+  assert.equal(cardHref(html, 'studio'), `https://voice.glyphcall.com/studio#k=${key}&go=studio-voices`, 'Glyphcall Studio reads the code from the fragment only');
   assert.equal(cardHref(html, 'audiobook'), 'https://studio.glyphcall.com/audiobook');
   assert.equal(cardHref(html, 'podcast'), 'https://studio.glyphcall.com/dialogue');
   assert.match(seen, /Try the 50 studio voices/); assert.match(seen, /Make an audiobook/); assert.match(seen, /Make a podcast/);
   assert.doesNotMatch(seen, /with studio voices/, 'cards 2 and 3 promise no studio voices');
-  assert.match(html, /data-link="https:\/\/glyphcall\.test\/#k=[^"]+&#38;go=studio-voices"/, 'the sign-in file opens the studio voices');
+  assert.match(html, /data-link="https:\/\/voice\.glyphcall\.com\/studio#k=[^"]+&#38;go=studio-voices"/, 'the sign-in file opens the studio voices');
   assert.deepEqual([json.plan, json.hoursLeft, json.charsLeft, json.renewsOn, json.oneOff], ['voice', 80, 100000, '2026-12-21', false]);
 });
 
@@ -154,7 +154,7 @@ test('$7 bundle: four cards, the More line, two meters, and "renews every month"
   assert.match(seen, /renews every month/);
   assert.equal(cardHref(html, 'transcribe'), `https://voice.glyphcall.com/transcribe#k=${key}`);
   assert.equal(cardHref(html, 'subtitles'), `https://voice.glyphcall.com/transcribe#k=${key}`);
-  assert.equal(cardHref(html, 'studio'), `https://glyphcall.test/#k=${key}&go=studio-voices`);
+  assert.equal(cardHref(html, 'studio'), `https://voice.glyphcall.com/studio#k=${key}&go=studio-voices`);
   assert.equal(cardHref(html, 'audiobook'), 'https://studio.glyphcall.com/audiobook');
   assert.match(seen, /More: Summary and action items · Make a podcast · Use it on your phone/);
   assert.match(html, /Manage or cancel any time/);
