@@ -107,6 +107,7 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <section class="studio-note wrap" aria-labelledby="studio-note-title">
 <h2 id="studio-note-title">A creative workspace for everything you want to say.</h2>
 <p>Turn a book into chaptered audio, shape a script into a multi-voice conversation, or add subtitles to a recording. Create, listen and export in one focused Studio, with free processing right in your browser.</p>
+<a class="btn primary" href="${studio}" data-ev="nav_studio">Create in Studio</a>
 </section>
 <section class="home-faq wrap" aria-labelledby="home-faq-title">
 <h2 id="home-faq-title">Getting started</h2>
