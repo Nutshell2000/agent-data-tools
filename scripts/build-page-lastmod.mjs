@@ -90,6 +90,7 @@ export function sourcesFor(page, site) {
   // 20 Nov 2026: the installable voice app and the transcription plan page were added to the sitemap (SEO batch).
   if (page === "/app") return ["src/lib/voice-app.ts", "src/lib/voice-console.ts", "src/lib/app-jsonld.ts"];
   if (page === "/transcribe-pro") return ["src/lib/voice-pro.ts"];
+  if (page === "/pricing") return ["src/lib/pricing-page.ts", "src/lib/credits.ts"];
   if (site.productPaths.has(page)) return ["src/lib/product-pages.ts"];
   if (page === "/lexglyph") return ["src/lib/lexglyph-page.ts", "src/lib/lexglyph-i18n.ts"];
   // 21 Nov 2026: the trust pages linked from every footer joined the sitemap (lib/legal.ts renders them).

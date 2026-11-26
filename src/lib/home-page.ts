@@ -15,7 +15,7 @@ const studio = VOICE_SITE + "/studio";
 // The homepage sells Glyphcall Studio only. Its footer points at the voice product's own
 // pages (terms, privacy, refunds on the voice site) and never at the developer tool catalog.
 const STUDIO_FOOTER = (pricing: string, guides: string) => [
-  `<a href="${studio}#plans">${escapeHtml(pricing)}</a>`,
+  `<a href="/pricing">${escapeHtml(pricing)}</a>`,
   `<a href="${VOICE_SITE}/how-to/">${escapeHtml(guides)}</a>`,
   `<a href="/contact">Contact</a>`,
   `<a href="${VOICE_SITE}/terms">Terms</a>`,
@@ -91,8 +91,8 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <a class="skip" href="#studio-intro">Skip to content</a>
 <header class="nav"><div class="wrap">
 <a class="home brand" href="${homePath(lang)}">${LOGO}${name}</a>
-<nav aria-label="Main"><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a></nav>
-<div class="nav-cta"><a class="account-link" href="/account">Sign in</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="${studio}#plans">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a><a href="/account">Sign in</a></div></details></div>
+<nav aria-label="Main"><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a></nav>
+<div class="nav-cta"><a class="account-link" href="/account">Sign in</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a><a href="/account">Sign in</a></div></details></div>
 </div></header>
 <main lang="${lang}">
 <section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">

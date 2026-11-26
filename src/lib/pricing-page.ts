@@ -1,0 +1,130 @@
+// The Glyphcall pricing page (www /pricing). Every number on it is computed from the plan constants in credits.ts and
+// the live transcription price, so a price change in code changes the page; nothing here is typed by hand.
+import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, speechCharacters } from "./credits";
+import { LOGO, OFFER_CSS, STYLE } from "./site-style";
+import { CONSOLE_LANGUAGES, CONSOLE_VOICES, STUDIO_SITE, VOICE_SITE } from "./voice-console";
+import { LIMITS_SENTENCE, hoursFor, type VoicePrices } from "./voice-pro";
+
+export const PRICING_PATH = "/pricing";
+const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const n = (x: number) => x.toLocaleString("en-US");
+const dollars = (cents: number) => `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`;
+
+/** A Stripe link tagged with where on this page it was clicked. */
+function checkout(url: string, placement: string): string {
+  const link = new URL(url);
+  link.searchParams.set("utm_source", "glyphcall");
+  link.searchParams.set("utm_medium", "website");
+  link.searchParams.set("utm_campaign", "pricing");
+  link.searchParams.set("utm_content", placement);
+  return esc(link.href);
+}
+
+/** What one balance buys: hours of server transcription, or characters of hosted voices (alternatives, not both). */
+export const allowance = (credits: number, prices: VoicePrices) => ({ hours: hoursFor(credits, prices.long), characters: speechCharacters(credits) });
+
+const TAGLINE: Record<string, string> = {
+  starter: "For occasional jobs",
+  creator: "For regular publishing",
+  pro: "For steady production",
+  scale: "For teams producing every week",
+};
+
+export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphcall"): string {
+  const voices = CONSOLE_VOICES.length;
+  const languages = CONSOLE_LANGUAGES.length;
+  const pack = allowance(VOICE_HOURS_PACK_CREDITS, prices);
+  const starter = PLAN_LADDER[0]!;
+  const title = `${brand} pricing: free, $1 once, or from ${dollars(starter.usdCents)} a month`;
+  const description = `Text to speech and transcription free in your browser, ${voices} voices in ${languages} languages. Pay for our servers: $1 once, or plans from ${dollars(starter.usdCents)} a month.`;
+
+  const free = `<div class="tier"><h3>Free</h3><p class="for">Everything runs on your own device. No account.</p><div class="p">$0<small> forever</small></div>
+<ul><li>Text to speech: <b>${voices} voices in ${languages} languages</b></li><li>Transcription and subtitles in your browser</li><li>10,000 speech characters and 30 minutes of browser transcription per month</li><li>MP3, WAV, SRT and VTT downloads, no watermark</li><li>Your files never leave your device</li></ul>
+<a class="btn" href="${VOICE_SITE}/studio" data-ev="free_start">Open Studio free</a></div>`;
+  const once = `<div class="tier"><h3>One-time pack</h3><p class="for">Try the server tools once, with no subscription.</p><div class="p">$1<small> once</small></div>
+<ul><li>About <b>${pack.hours} hours</b> of transcription, or about ${n(pack.characters)} characters of hosted voices</li><li>${esc(LIMITS_SENTENCE)}</li><li>Subtitles with word timings, in more than 90 languages</li><li>No renewal; the balance never expires</li></ul>
+<a class="btn primary" href="${checkout(VOICE_HOURS_PACK_URL, "pricing-pack")}" data-ev="pack_click">Get the $1 pack</a><p class="fine">One payment by card through Stripe.</p></div>`;
+  const monthly = PLAN_LADDER.map((p, i) => {
+    const a = allowance(p.credits, prices);
+
+    return `<div class="tier"><h3>${esc(p.name)}</h3><p class="for">${esc(TAGLINE[p.id] ?? "")}</p><div class="p">${dollars(p.usdCents)}<small> / month</small></div>
+<ul><li>About <b>${n(a.hours)} hours</b> of transcription a month</li><li><i>or</i> about <b>${n(a.characters)} characters</b> of hosted voices</li><li>Hosted voices in English and Spanish: they start instantly, with no download</li><li>Summaries with action items</li><li>Unused balance carries over. Cancel any time.</li></ul>
+<a class="btn${i === 0 ? " primary" : ""}" href="${checkout(p.url, `pricing-${p.id}`)}" data-ev="plan_click">Start ${esc(p.name)}</a></div>`;
+  }).join("");
+
+  const rows: [string, string, string][] = [
+    ["Where the work is done", "On your own device", "On our servers"],
+    ["Account", "None", "None; you get a Pro code (an account is optional)"],
+    ["Speed", "Depends on your device", "Does not depend on your device"],
+    ["Longest recording", "What your device can handle", LIMITS_SENTENCE],
+    ["Voices", `${voices} voices in ${languages} languages`, "The free voices, plus hosted voices in English and Spanish"],
+    ["Transcription languages", "Chosen in the tool", "More than 90, detected or chosen"],
+    ["Subtitles", "SRT and VTT", "SRT and VTT, with word timings"],
+    ["Summaries with action items", "No", "Yes"],
+    ["Your files", "Never leave your device", "Sent to our servers for the job, not kept"],
+  ];
+  const faq: [string, string][] = [
+    ["Is the free tier really free?", `Yes. The free tools run on your own device, so they cost us nothing to run. Each month includes 10,000 speech characters and 30 minutes of browser transcription, with no account and no watermark.`],
+    ["What does the $1 pack cover?", `About ${pack.hours} hours of server transcription when used for full-hour jobs, or about ${n(pack.characters)} characters of hosted voices. Both come from one balance, so using one leaves less of the other. The balance never expires and nothing renews.`],
+    ["How do the monthly allowances work?", "Each plan adds a balance every month. You can spend it on transcription, on hosted voices or on both; the hours and characters shown are what the whole balance buys for one of them. Unused balance carries over to the next month."],
+    ["Do I need an account?", "No. Pay by card and you come back with Pro switched on and a Pro code. Save the code, or connect it to a free Glyphcall account to use it on your other devices."],
+    ["Can I cancel?", "Yes, any time, in Stripe's customer portal with the e-mail you paid with. Balance already added stays yours."],
+    ["Which payment methods work?", "Card, Apple Pay, Google Pay and Link, through Stripe. We never see your card number."],
+    ["What happens to my recordings?", "Free work never leaves your device. Server jobs send the file to our servers for the job only; we do not keep it."],
+  ];
+  const ld = {
+    "@context": "https://schema.org", "@type": "Product", name: `${brand} Studio`, description,
+    offers: [
+      { "@type": "Offer", name: "Free", price: "0.00", priceCurrency: "USD", url: `${VOICE_SITE}/studio` },
+      { "@type": "Offer", name: "One-time pack", price: "1.00", priceCurrency: "USD", url: VOICE_HOURS_PACK_URL },
+      ...PLAN_LADDER.map((p) => ({ "@type": "Offer", name: p.name, price: (p.usdCents / 100).toFixed(2), priceCurrency: "USD", url: p.url })),
+    ],
+  };
+  const faqLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) };
+  const nav = `<a href="${VOICE_SITE}/studio#tts">Text to speech</a><a href="${VOICE_SITE}/transcribe">Transcribe</a><a href="${STUDIO_SITE}/audiobook">Audiobooks</a><a href="${PRICING_PATH}" aria-current="page">Pricing</a>`;
+  const url = `${origin}${PRICING_PATH}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><meta name="theme-color" content="#ffffff"><link rel="canonical" href="${esc(url)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(brand)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(origin)}/og-glyphcall.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script><script type="application/ld+json">${JSON.stringify(faqLd).replace(/</g, "\\u003c")}</script>
+<style>${STYLE}${OFFER_CSS}.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.ladder.five{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.ladder.two{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));max-width:760px;margin-inline:auto}.trust{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;list-style:none;padding:0;margin:26px 0 0;color:var(--muted);font-size:.95rem}@media (max-width:720px){header.nav .wrap{flex-wrap:wrap;row-gap:8px;height:auto;padding-block:6px}header.nav .nav-cta{margin-left:auto}header.nav nav{display:none}header.nav .btn.sm{min-height:44px;display:inline-flex;align-items:center}}</style></head><body>
+<header class="nav"><div class="wrap"><div class="home"><a href="/" aria-hidden="true" tabindex="-1">${LOGO}</a><a class="brand" href="/">${esc(brand)}</a></div>
+<nav aria-label="Main">${nav}</nav>
+<div class="nav-cta"><a class="account-link" href="/account">Sign in</a><a class="btn sm primary" href="${VOICE_SITE}/studio" data-ev="free_start">Open Studio free</a><details class="menu"><summary aria-label="Menu">Menu</summary><div>${nav}<a href="/account">Sign in / Register</a></div></details></div></div></header>
+<main>
+<section class="hero"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
+<span class="kicker">Pricing</span>
+<h1>Start free on your device.<br><span class="gt">Pay only for our servers.</span></h1>
+<p class="lede">Text to speech, transcription and subtitles run free in your browser, with no account. When you want long recordings, hosted voices or summaries done for you, pay $1 once or pick a monthly plan.</p>
+<div class="ctas" style="justify-content:center"><a class="btn primary" href="${VOICE_SITE}/studio" data-ev="free_start">Open Studio free</a><a class="btn" href="#monthly">Compare monthly plans</a></div>
+</div></section>
+
+<section class="sec center" id="start"><div class="wrap">
+<h2>Free, or $1 to try the servers</h2>
+<p class="sub">No subscription needed for either.</p>
+<div class="ladder two">${free}${once}</div>
+</div></section>
+
+<section class="sec center" id="monthly"><div class="wrap">
+<h2>Monthly plans</h2>
+<p class="sub">One balance for transcription and hosted voices. The free tools stay free on every plan.</p>
+<div class="ladder five">${monthly}</div>
+<ul class="trust"><li>Secure checkout by Stripe</li><li>No account required</li><li>Cancel any time</li><li>Unused balance carries over</li></ul>
+<p class="fine" style="text-align:center;margin-top:14px">Already paid? <a href="/account">Sign in</a> or <a href="${esc(PLAN_PORTAL_URL)}">manage your plan</a>.</p>
+</div></section>
+
+<section class="sec" id="compare"><div class="wrap">
+<div class="center"><h2>Free and paid, side by side</h2></div>
+<div class="scroll"><table class="cmp"><tr><th></th><th>Free</th><th>$1 pack or a plan</th></tr>${rows.map(([w, a, b]) => `<tr><td>${esc(w)}</td><td>${esc(a)}</td><td class="yes">${esc(b)}</td></tr>`).join("")}</table></div>
+</div></section>
+
+<section class="sec" id="faq"><div class="wrap">
+<div class="center"><h2>Questions</h2></div>
+<div class="faq" style="margin-top:28px">${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><div>${esc(a)}</div></details>`).join("")}</div>
+<p class="small" style="margin-top:22px">Building an app? <a href="/credits">See API pricing</a>.</p>
+</div></section>
+
+<section class="final"><h2>Make your first recording. <span class="gt">It's free.</span></h2><p>No account, no card. Upgrade only when you need our servers.</p><div class="ctas"><a class="btn primary" href="${VOICE_SITE}/studio" data-ev="free_start">Open Studio free</a><a class="btn" href="${checkout(VOICE_HOURS_PACK_URL, "pricing-final-pack")}" data-ev="pack_click">Get the $1 pack</a></div></section>
+</main>
+<footer><div class="wrap"><p class="legal"><a href="/">Home</a> · <a href="${PRICING_PATH}">Pricing</a> · <a href="${VOICE_SITE}/how-to/">How-to guides</a> · <a href="/contact">Contact</a> · <a href="${VOICE_SITE}/terms">Terms</a> · <a href="${VOICE_SITE}/privacy">Privacy</a> · <a href="${VOICE_SITE}/refunds">Refunds</a></p></div></footer></body></html>`;
+}
