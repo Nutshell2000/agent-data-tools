@@ -194,7 +194,9 @@ test("/pricing is a real page with every plan from the code; /de goes to the Ger
   // It is now the pricing page itself, built from PLAN_LADDER and the $1 pack (lib/pricing-page.ts).
   const p = await ask(`${SITE}/pricing?ref=x`);
   assert.equal(p.status, 200);
+  assert.match(p.headers.get("vary") ?? "", /CF-IPCountry/, "it carries the language picker and the country offer (lib/i18n)");
   const html = await p.text();
+  assert.ok(html.includes('og:locale'), "the language row and locale tags are added");
   const C = await loadTs("../src/lib/credits.ts");
   for (const step of C.PLAN_LADDER) {
     assert.ok(html.includes(`$${step.usdCents / 100}<small> / month`), `${step.name} price on the page`);

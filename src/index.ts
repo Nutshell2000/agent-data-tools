@@ -157,7 +157,7 @@ const DEFERRED_PATHS = [
 // only ever an offer: one tap switches, and the tap is remembered in the gc_lang cookie. Crawlers see none of it.
 // Registered first, so it wraps whatever the page handlers answer.
 const LANGUAGE_PAGES: ReadonlySet<string> = new Set([
-  APP_PATH, VOICE_PRO_PATH, "/docs", "/contact", "/support", "/faq", "/about", "/changelog", "/terms", "/privacy", "/refunds",
+  APP_PATH, VOICE_PRO_PATH, PRICING_PATH, "/docs", "/contact", "/support", "/faq", "/about", "/changelog", "/terms", "/privacy", "/refunds",
   ...PRODUCT_PAGES.map((p) => `/${p.slug}`),
 ]);
 /** The country and browser headers decide the offer; a crawler, a program and an explicit choice never see a bar. */
