@@ -47,7 +47,7 @@ import { toolGuideHtml, toolGuideMarkdown } from "./guides/tool-buying";
 import { guidesIndexHtml, taskGuide, taskGuideHtml, taskGuideMarkdown } from "./guides/task-guides";
 import { headPaymentProbe } from "./lib/payment-probe";
 import { prefersHtml } from "./lib/negotiate";
-import { OTHER_LANGS, type OtherLang, chosenLanguage, decideHome, homePath, isCrawler, withLanguages } from "./lib/i18n/locales";
+import { OTHER_LANGS, type Lang, type OtherLang, chosenLanguage, decideHome, homePath, isCrawler, withLanguages } from "./lib/i18n/locales";
 import { TRANSCRIBE_PRO_META } from "./lib/i18n/transcribe-pro-strings";
 import { HSTS, NEGOTIATED_PATHS, setHtmlHeaders, varyOnAccept, withSocialTags } from "./lib/page-headers";
 import { decodedChallengeError, requestMetricsMiddleware } from "./lib/request-metrics";
@@ -75,7 +75,7 @@ import { marketplaceOf, orthogonalSecret } from "./lib/marketplace";
 import { FAVICON_ICO_BASE64 } from "./lib/favicon";
 import { OG_IMAGE_PNG_BASE64 } from "./lib/og-image";
 import { OG_GLYPHCALL_PNG_BASE64 } from "./lib/og-glyphcall";
-import { APP_PATH, appManifest, appPage, appServiceWorker } from "./lib/voice-app";
+import { APP_PATH, appManifest, appPage, appPath, appServiceWorker } from "./lib/voice-app";
 import { FAVICON_SVG, LOGO_PNG_BASE64 } from "./lib/logo";
 import { SERVICE_ICON_URL, SUPPORT_EMAIL } from "./endpoints";
 import { INDEXING_TEST_HOST, pageHtml, readPage } from "./routes/pages";
@@ -151,8 +151,10 @@ const DEFERRED_PATHS = [
 
 // ---------- the language switcher on every page a person reads (lib/i18n/locales.ts) ----------
 // The front page is the page that really exists in 13 languages (lib/i18n/home-*.ts), so it carries the hreflang
-// alternates and the one-tap bar. Every other page a person reads - the install page, the pricing and product pages,
-// the legal pages - is English today. Those carry no hreflang alternate (hreflang must point at a page that is
+// alternates and the one-tap bar. The installable app is the second page that really exists in every language
+// (lib/i18n/app-strings.ts, one URL each: "/es/app"), so it carries the alternates too and its switcher leads to the
+// app in each language. Every other page a person reads - the pricing and product pages, the legal pages - is
+// English today. Those carry no hreflang alternate (hreflang must point at a page that is
 // really in that language), but they do carry the switcher, and the bar on them offers the front page in the
 // visitor's language, worded for that: "Ver el sitio en español". The language comes from the visitor's own browser
 // or from the country their connection comes from (Cloudflare's request.cf.country, read from the IP), and it is
@@ -161,6 +163,8 @@ const DEFERRED_PATHS = [
 const LANGUAGE_PAGES: ReadonlySet<string> = new Set([
   APP_PATH, VOICE_PRO_PATH, PRICING_PATH, ALTERNATIVES_ELEVENLABS_PATH, "/docs", "/contact", "/support", "/faq", "/about", "/changelog", "/terms", "/privacy", "/refunds",
   ...PRODUCT_PAGES.map((p) => `/${p.slug}`),
+  // The install page in each language: it is real in all of them, so it carries the alternates and the picker.
+  ...OTHER_LANGS.map((l) => appPath(l)),
 ]);
 /** The country and browser headers decide the offer; a crawler, a program and an explicit choice never see a bar. */
 const languageOfferFor = (c: Context<{ Bindings: Env }>): { offer?: OtherLang; chosen?: OtherLang } => {
@@ -187,6 +191,11 @@ app.use(async (c, next) => {
   // is translated, and the page is given no alternate it does not have.
   const wanted = chosen ?? (isCrawler(c.req.header("user-agent")) ? undefined : offer);
   const localized = path === VOICE_PRO_PATH && wanted ? localizeProMeta(body, wanted) : body;
+  // The installable app exists in every language, in its own URL for each: the page is rendered in that language
+  // already, so the switcher leads to the app in every language and the alternates are real. The English /app is
+  // still an offer: the bar leads to this page in the visitor's language, not to the front page.
+  const appLang = appLangOf(path);
+  const isAppPage = path === APP_PATH || Boolean(appLang);
   const headers = new Headers(res.headers);
   headers.delete("content-length");
   // The bar now depends on the country the connection comes from as well as on the browser's own list and the
@@ -194,8 +203,10 @@ app.use(async (c, next) => {
   // Cloudflare varies on CF-IPCountry, the header it adds with the request's country.
   const vary = headers.get("vary");
   headers.set("vary", vary ? (vary.includes("CF-IPCountry") ? vary : `${vary}, CF-IPCountry`) : "CF-IPCountry");
-  c.res = new Response(withLanguages(localized, origin(c.req.url), "en", chosen ? undefined : offer, { alternates: false, offerSite: true }), { status: res.status, statusText: res.statusText, headers });
+  c.res = new Response(withLanguages(localized, origin(c.req.url), appLang ?? "en", appLang ? undefined : (chosen ? undefined : offer), { alternates: isAppPage, offerSite: !isAppPage, pathOf: isAppPage ? appPath : undefined }), { status: res.status, statusText: res.statusText, headers });
 });
+/** The install page's own language for its path ("/es/app" -> "es"); the English "/app" and every other path have none. */
+const appLangOf = (path: string): Lang | undefined => (path === APP_PATH ? undefined : OTHER_LANGS.find((l) => appPath(l) === path));
 /** The one page whose title and description are already written in every language: swap them for the visitor's. */
 function localizeProMeta(html: string, lang: OtherLang): string {
   const m = /Transcribe Pro: (\d+) hours a month for (\$[\d.]+)/.exec(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "");
@@ -1195,8 +1206,22 @@ app.get("/favicon.svg", (c) => c.body(FAVICON_SVG, 200, { "Content-Type": "image
 const OG_IMAGE = Uint8Array.from(atob(OG_IMAGE_PNG_BASE64), (ch) => ch.charCodeAt(0));
 app.get("/og.png", (c) => c.body(OG_IMAGE, 200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" }));
 const OG_GLYPHCALL = Uint8Array.from(atob(OG_GLYPHCALL_PNG_BASE64), (ch) => ch.charCodeAt(0));
-// The installable voice app (lib/voice-app.ts): page, manifest and a service worker limited to /app.
-app.get(APP_PATH, (c) => c.html(appPage(publicBrand(c.env, SERVICE_NAME), origin(c.req.url)), 200, { "Cache-Control": "public, max-age=300" }));
+// The installable voice app (lib/voice-app.ts): one page in every language, one URL each (like the front page),
+// its manifest and a service worker limited to /app. A visitor who chose a language earlier is sent on to that
+// language's page, exactly as the front page does; a crawler or a first-time visitor reads English.
+app.get(APP_PATH, async (c) => {
+  const country = (c.req.raw as unknown as { cf?: { country?: unknown } }).cf?.country;
+  const decision = decideHome({ userAgent: c.req.header("user-agent"), acceptLanguage: c.req.header("accept-language"), cookie: c.req.header("cookie"), country: typeof country === "string" ? country : undefined });
+  if ("redirect" in decision) {
+    c.header("Vary", "Cookie");
+    c.header("Cache-Control", "private, no-store");
+    return c.redirect(appPath(decision.redirect), 302);
+  }
+  return c.html(appPage(publicBrand(c.env, SERVICE_NAME), origin(c.req.url)), 200, { "Cache-Control": "public, max-age=300" });
+});
+for (const lang of OTHER_LANGS) {
+  app.get(appPath(lang), (c) => c.html(appPage(publicBrand(c.env, SERVICE_NAME), origin(c.req.url), lang, appPath(lang)), 200, { "Cache-Control": "public, max-age=300" }));
+}
 app.get("/manifest.webmanifest", (c) => c.body(JSON.stringify(appManifest(publicBrand(c.env, SERVICE_NAME))), 200, { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=3600" }));
 app.get("/sw.js", (c) => c.body(appServiceWorker(), 200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache", "Service-Worker-Allowed": APP_PATH }));
 app.get("/og-glyphcall.png", (c) => c.body(OG_GLYPHCALL, 200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" }));
