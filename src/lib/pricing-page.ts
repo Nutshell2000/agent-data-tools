@@ -126,5 +126,5 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
 
 <section class="final"><h2>Make your first recording. <span class="gt">It's free.</span></h2><p>No account, no card. Upgrade only when you need our servers.</p><div class="ctas"><a class="btn primary" href="${VOICE_SITE}/studio" data-ev="free_start">Open Studio free</a><a class="btn" href="${checkout(VOICE_HOURS_PACK_URL, "pricing-final-pack")}" data-ev="pack_click">Get the $1 pack</a></div></section>
 </main>
-<footer><div class="wrap"><p class="legal"><a href="/">Home</a> · <a href="${PRICING_PATH}">Pricing</a> · <a href="${VOICE_SITE}/how-to/">How-to guides</a> · <a href="/contact">Contact</a> · <a href="${VOICE_SITE}/terms">Terms</a> · <a href="${VOICE_SITE}/privacy">Privacy</a> · <a href="${VOICE_SITE}/refunds">Refunds</a></p></div></footer></body></html>`;
+<footer><div class="wrap"><p class="legal"><a href="/">Home</a> · <a href="${PRICING_PATH}">Pricing</a> · <a href="/alternatives/elevenlabs">ElevenLabs alternative</a> · <a href="${VOICE_SITE}/how-to/">How-to guides</a> · <a href="/contact">Contact</a> · <a href="${VOICE_SITE}/terms">Terms</a> · <a href="${VOICE_SITE}/privacy">Privacy</a> · <a href="${VOICE_SITE}/refunds">Refunds</a></p></div></footer></body></html>`;
 }
