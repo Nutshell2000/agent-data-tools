@@ -34,7 +34,7 @@ export const FREE_HTTP_CALLS_PER_CALLER = 3;
 // Not in the HTTP free calls at all (owner: "disable all free trials for the heavy user"): one caller group took 400-1,300
 // free PDF reads a day from many addresses and cannot be told apart, so the tool itself leaves the HTTP trial. It stays in
 // the MCP free calls, and its price is the lowest in the catalog.
-export const HTTP_FREE_EXCLUDED: ReadonlySet<string> = new Set(["/pdf/text", "/pdf/extract", "/extract"]);
+export const HTTP_FREE_EXCLUDED: ReadonlySet<string> = new Set(["/pdf/text", "/pdf/extract"]);
 
 import { FREE_CALL_CHARGE, budgetDayOf, chargeInTxn, giveBackInTxn, type FreeCharge } from "./free-budget";
 
