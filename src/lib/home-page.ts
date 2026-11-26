@@ -1,9 +1,9 @@
 import { webApplicationScript } from "./app-jsonld";
 import { HOME_STRINGS } from "./i18n/home-strings";
+import { HOME_BODY, type HomeBody } from "./i18n/home-body";
 import { homePath, type Lang } from "./i18n/locales";
 import { LOGO, STYLE } from "./site-style";
 import { CONSOLE_VOICES, CONSOLE_VOICE_LANGS, VOICE_SITE, STUDIO_SITE } from "./voice-console";
-import { PLAN_LADDER } from "./credits";
 import { PAYMENT_LOGOS } from "./payment-methods";
 
 export { VOICE_SITE, STUDIO_SITE };
@@ -15,9 +15,9 @@ const studio = VOICE_SITE + "/studio";
 
 /** One sample voice per language, the first of each group in the console catalog (the files are on the voice host). */
 const SAMPLE_VOICES = CONSOLE_VOICE_LANGS.map((g) => ({ lang: g, voice: CONSOLE_VOICES.find((v) => v.lang === g.lang) })).filter((x) => x.voice);
-const hearSection = () => `<section class="hear wrap" id="hear" aria-labelledby="hear-title">
-<h2 id="hear-title">Hear the voices</h2>
-<p>${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages, made in the browser. Press one to listen.</p>
+const hearSection = (body: HomeBody) => `<section class="hear wrap" id="hear" aria-labelledby="hear-title">
+<h2 id="hear-title">${escapeHtml(body.hearTitle)}</h2>
+<p>${escapeHtml(body.hearSub(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</p>
 <ul class="voices">${SAMPLE_VOICES.map(({ lang, voice }) => `<li><button type="button" aria-pressed="false" data-voice="${escapeHtml(voice!.id)}" data-ev="sample_play" aria-label="Play ${escapeHtml(voice!.name)}, ${escapeHtml(lang.label)}" title="${escapeHtml(voice!.hello)}"><span class="ic" aria-hidden="true"></span>${escapeHtml(voice!.name)} <small>${escapeHtml(lang.label)}</small></button></li>`).join("")}</ul>
 </section>`;
 // One player for the whole row: a press stops whatever is playing; the file name comes from the voice host's sample
@@ -26,14 +26,14 @@ const HEAR_SCRIPT = `<script>(()=>{const row=document.querySelector(".hear .voic
 
 // The homepage sells Glyphcall Studio only. Its footer points at the voice product's own
 // pages (terms, privacy, refunds on the voice site) and never at the developer tool catalog.
-const STUDIO_FOOTER = (pricing: string, guides: string) => [
-  `<a href="/pricing">${escapeHtml(pricing)}</a>`,
+const STUDIO_FOOTER = (body: HomeBody) => [
+  `<a href="/pricing">${escapeHtml(body.footer.pricing)}</a>`,
   `<a href="/alternatives/elevenlabs">Alternatives</a>`,
-  `<a href="${VOICE_SITE}/how-to/">${escapeHtml(guides)}</a>`,
-  `<a href="/contact">Contact</a>`,
-  `<a href="${VOICE_SITE}/terms">Terms</a>`,
-  `<a href="${VOICE_SITE}/privacy">Privacy</a>`,
-  `<a href="${VOICE_SITE}/refunds">Refunds</a>`,
+  `<a href="${VOICE_SITE}/how-to/">${escapeHtml(body.footer.guides)}</a>`,
+  `<a href="/contact">${escapeHtml(body.footer.contact)}</a>`,
+  `<a href="${VOICE_SITE}/terms">${escapeHtml(body.footer.terms)}</a>`,
+  `<a href="${VOICE_SITE}/privacy">${escapeHtml(body.footer.privacy)}</a>`,
+  `<a href="${VOICE_SITE}/refunds">${escapeHtml(body.footer.refunds)}</a>`,
   `Glyphcall is made by SpellzCode`,
 ].join(" · ");
 const styles = `
@@ -91,12 +91,14 @@ export function landingPage(brand: string, origin: string, cardReady: boolean, o
 } = {}): string {
   const lang = opts.lang ?? "en";
   const labels = HOME_STRINGS[lang];
+  // The page body is written in every language (lib/i18n/home-body.ts): the words, the SEO title and the
+  // description follow the locale, and <main> names that locale. A language without a body block yet keeps
+  // the English body and <main lang="en">, which is honest markup.
+  const body = HOME_BODY[lang] ?? HOME_BODY.en;
   const name = escapeHtml(brand);
   // 26 Nov 2026: the title names what people search for (free text to speech, audiobooks, transcription), at most 60 characters.
-  // The page body is English in every locale until lib/i18n translates it (26 Nov 2026), so <main> says lang="en";
-  // only the navigation and menu labels follow the locale.
-  const title = "Free text to speech, audiobooks and transcripts | " + name;
-  const description = `Free text to speech with ${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages, audiobooks, podcasts, transcription and subtitles in one studio. Runs in your browser, no account.`;
+  const title = body.title(brand);
+  const description = body.description(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length);
   const self = escapeHtml(origin + homePath(lang));
   const open = `<a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(labels.nav.studio)}</a>`;
   return `<!doctype html>
@@ -117,51 +119,43 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <style>${STYLE}${styles}</style>
 </head>
 <body class="studio-home">
-<a class="skip" href="#studio-intro">Skip to content</a>
+<a class="skip" href="#studio-intro">${escapeHtml(body.skip)}</a>
 <header class="nav"><div class="wrap">
 <a class="home brand" href="${homePath(lang)}">${LOGO}${name}</a>
 <nav aria-label="Main"><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a></nav>
-<div class="nav-cta"><a class="account-link" href="/account">Sign in</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a><a href="/account">Sign in</a></div></details></div>
+<div class="nav-cta"><a class="account-link" href="/account">${escapeHtml(body.signIn)}</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a><a href="/account">${escapeHtml(body.signIn)}</a></div></details></div>
 </div></header>
-<main lang="en">
+<main lang="${body === HOME_BODY.en ? "en" : lang}">
 <section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
-<h1>Turn words into sound.<br><span class="gt">Make it in Studio.</span></h1>
-<p class="sub">Create voiceovers, build chaptered audiobooks, give podcast speakers their own voices, transcribe recordings, edit subtitles and clean audio—all in one Studio.</p>
-<div class="ctas"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
-<p class="after">Start without an account. Free browser tools run on your device.</p>
-<ul class="facts"><li>${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages</li><li>Free on your device</li><li>No account needed</li><li>Paid plans from $1 · <a href="/pricing">See pricing</a></li></ul>
+<h1>${escapeHtml(body.heroH1)}<br><span class="gt">${escapeHtml(body.heroAccent)}</span></h1>
+<p class="sub">${escapeHtml(body.heroSub)}</p>
+<div class="ctas"><a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
+<p class="after">${escapeHtml(body.heroAfter)}</p>
+<ul class="facts"><li>${escapeHtml(body.factVoices(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</li><li>${escapeHtml(body.factFree)}</li><li>${escapeHtml(body.factNoAccount)}</li><li>${escapeHtml(body.factPlans)}<a href="/pricing">${escapeHtml(body.factPlansLink)}</a></li></ul>
 </div></section>
-${hearSection()}
+${hearSection(body)}
 <section class="studio-work wrap" id="studio-work" aria-labelledby="studio-work-title">
-<h2 id="studio-work-title">One Studio for the whole audio job.</h2>
+<h2 id="studio-work-title">${escapeHtml(body.workTitle)}</h2>
 <div class="tiles">
-<a class="tile" href="${studio}#tts" data-ev="nav_studio"><h3>Text to speech</h3><p>Browse the voice library, try favorites, shape your narration and export audio.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
-<a class="tile" href="${studio}#audiobook" data-ev="nav_studio"><h3>Audiobooks</h3><p>Shape narration chapter by chapter, adjust pronunciations and export your audiobook.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
-<a class="tile" href="${studio}#podcast" data-ev="nav_studio"><h3>Podcast dialogue</h3><p>Write each speaker’s lines, give each a voice and shape the episode.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
-<a class="tile" href="${studio}#stt" data-ev="nav_studio"><h3>Transcripts and subtitles</h3><p>Transcribe recordings, edit captions and export text or subtitles. Pro adds long-recording summaries and to-do lists.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
-<a class="tile" href="${studio}#clean" data-ev="nav_studio"><h3>Clean audio</h3><p>Reduce background noise, compare the result and export a cleaner recording.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
-<a class="tile" href="${studio}#projects" data-ev="nav_studio"><h3>Projects and files</h3><p>Reopen an audiobook or podcast project, and keep saved work on your device.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
+${body.tiles.map((t, i) => `<a class="tile" href="${studio}#${["tts", "audiobook", "podcast", "stt", "clean", "projects"][i]}" data-ev="nav_studio"><h3>${escapeHtml(t.h3)}</h3><p>${escapeHtml(t.p)}</p><span class="go">${escapeHtml(body.tileGo)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
 </div>
-<div class="director-promo"><div><h3>Making something from scratch?</h3><p>Studio Director helps turn a creative brief into a production plan and script. Save drafts, refine them and restore earlier versions. Pro feature.</p></div><a class="btn" href="${studio}#director" data-ev="nav_studio">Explore Studio Director</a></div>
-<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
-<p class="studio-guides">Need a walkthrough? <a href="${VOICE_SITE}/how-to/">Browse the voice and audio how-to guides</a>.</p>
+<div class="director-promo"><div><h3>${escapeHtml(body.directorH3)}</h3><p>${escapeHtml(body.directorP)}</p></div><a class="btn" href="${studio}#director" data-ev="nav_studio">${escapeHtml(body.directorCta)}</a></div>
+<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
+<p class="studio-guides">${escapeHtml(body.guidesLead)} <a href="${VOICE_SITE}/how-to/">${escapeHtml(body.guidesLink)}</a>.</p>
 </section>
 <section class="studio-note wrap" aria-labelledby="studio-note-title">
-<h2 id="studio-note-title">A creative workspace for everything you want to say.</h2>
-<p>Turn a book into chaptered audio, shape a script into a multi-voice conversation, or add subtitles to a recording. Create, listen and export in one focused Studio, with free processing right in your browser.</p>
-<a class="btn primary" href="${studio}" data-ev="nav_studio">Create in Studio</a>
+<h2 id="studio-note-title">${escapeHtml(body.noteTitle)}</h2>
+<p>${escapeHtml(body.noteP)}</p>
+<a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.noteCta)}</a>
 </section>
 <section class="home-faq wrap" aria-labelledby="home-faq-title">
-<h2 id="home-faq-title">Getting started</h2>
-<details><summary>Can I explore Studio without making an account?</summary><p>Yes. Open Studio and explore the available tools. Some hosted voice and Pro features are paid; Studio shows the relevant price before a paid action.</p></details>
-<details><summary>What can I make in Studio?</summary><p>Create voiceovers, prepare audiobook chapters, draft multi-speaker podcast dialogue, transcribe recordings, edit subtitles and clean audio. Workflows and availability vary by feature.</p></details>
-<details><summary>What does it cost?</summary><p>The tools that run on your device are free, with no monthly cap and no account. Work on our servers costs $1 once, or a monthly plan from $${PLAN_LADDER[0]!.usdCents / 100}. See <a href="/pricing">Pricing</a>.</p></details>
-<details><summary>Where do I find setup help?</summary><p>Browse the <a href="${VOICE_SITE}/how-to/">voice and audio how-to guides</a> for practical walkthroughs, or <a href="/contact">contact support</a> if you get stuck.</p></details>
-<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
+<h2 id="home-faq-title">${escapeHtml(body.faqTitle)}</h2>
+${body.faq.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${a}</p></details>`).join("\n")}
+<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
 </section>
 </main>
 <footer><div class="wrap">
-<p class="legal">${STUDIO_FOOTER(labels.nav.pricing, labels.nav.guides)}</p>
+<p class="legal">${STUDIO_FOOTER(body)}</p>
 ${cardReady ? `<ul class="payment-marks" aria-label="Payment methods available at checkout">${PAYMENT_LOGOS.map(([alt, file]) => `<li><img src="/payment-logos/${file}" alt="${alt}" width="64" height="22" loading="lazy" decoding="async"></li>`).join("")}</ul>` : ""}
 </div></footer>
 <script>(()=>{document.addEventListener("click",e=>{const a=e.target.closest('a[data-ev="nav_studio"]');if(!a)return;try{navigator.sendBeacon("/e?"+new URLSearchParams({ev:"studio_home_click",p:location.pathname,src:a.closest(".tile")?"home_tool_card":a.closest(".nav")?"home_nav":"home_cta"}))}catch{}})})();</script>
