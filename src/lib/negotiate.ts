@@ -1,21 +1,29 @@
 /**
- * Whether "/" should get the HTML page rather than the JSON service card. Browsers ask for
- * text/html, but directory scrapers (x402scan's metadata scraper, link unfurlers) send a
- * browser-style User-Agent with no Accept header and read <title>, meta and OpenGraph tags.
- * Programs that want JSON say so, or send a non-browser User-Agent, and keep getting the card.
+ * Whether a route should answer with its HTML page rather than the JSON card.
  *
- * 25 Nov 2026: the old rule guessed "is this a browser?" from a `Mozilla/` prefix, which quietly
- * sent the tool-call JSON card to every client whose User-Agent does not start with Mozilla/ —
- * including the AI answer engines (GPTBot, ClaudeBot, OpenAI-SearchBot, DuckDuckBot) and every
- * social unfurler (Slackbot, Twitterbot, WhatsApp, LinkedInBot, facebookexternalhit). Search
- * crawlers happened to start with Mozilla/, which is why nobody noticed. A link preview showed
- * the pay-per-call developer product instead of the voice homepage.
+ * There are two contracts, and mixing them broke real routes on 26 Nov 2026:
  *
- * The question that matters is not "is this a browser" but "is this a machine that asked for the
- * JSON card". Only those two get it: an explicit `Accept: application/json`, or a plain HTTP
- * library. Everything else — crawlers, unfurlers, AI agents, anything recognisable — gets the
- * page. `/mcp`, `/openapi.json`, `/llms.txt`, `/tools/*` and `/​.well-known/x402` are unchanged:
- * they are separate routes that always answer JSON, so router revenue is untouched.
+ * - `prefersHtmlApi` is the ORIGINAL rule, for the machine-facing routes (voice test keys, free
+ *   keys, credits, the reader endpoints). Those callers hand out keys and read JSON, and their
+ *   tests (and every program that calls them) depend on the exact behaviour below: an explicit
+ *   Accept decides, and anything else is JSON unless the User-Agent starts with Mozilla/.
+ * - `prefersHtml` is the front-door rule ("/", and only "/"): the question is not "is this a
+ *   browser" but "is this a machine that asked for the JSON card". Only those two get the card:
+ *   an explicit `Accept: application/json`, or a plain HTTP library. Everything else — crawlers,
+ *   unfurlers, AI answer engines, anything unrecognised — gets the page.
+ *
+ * 25 Nov 2026 the front door used `prefersHtmlApi`, which guessed "is this a browser" from a
+ * `Mozilla/` prefix and quietly sent the tool-call JSON card to every client whose User-Agent
+ * does not start with Mozilla/ — including the AI answer engines (GPTBot, ClaudeBot,
+ * OpenAI-SearchBot, DuckDuckBot) and every social unfurler (Slackbot, Twitterbot, WhatsApp,
+ * LinkedInBot, facebookexternalhit). Search crawlers happened to start with Mozilla/, which is
+ * why nobody noticed. A link preview showed the pay-per-call developer product instead of the
+ * voice homepage. When the new rule first replaced the shared function, its `no Accept -> page`
+ * fallthrough leaked into the API routes and a no-Accept program got an HTML page where a key
+ * was issued as JSON — two voice-api tests caught it in CI. Hence the split.
+ *
+ * `/mcp`, `/openapi.json`, `/llms.txt`, `/tools/*` and `/.well-known/x402` are separate routes
+ * that always answer JSON, so router revenue is untouched either way.
  */
 export function prefersHtml(accept: string | undefined, userAgent: string | undefined): boolean {
   const a = (accept ?? "").toLowerCase();
@@ -26,8 +34,15 @@ export function prefersHtml(accept: string | undefined, userAgent: string | unde
   // preference means a reader, so the page is the right answer. The library list below only has to
   // catch the common ones — anything unrecognised now falls through to the page.
   if (isHttpLibrary(userAgent)) return false;
-  if (a.includes("*/*") || a === "" || a.includes("application/xml") || a.includes("text/xml")) return true;
   return true;
+}
+
+/** The original rule, for the machine-facing routes. Keep in sync with their tests (tests/voice-api.test.cjs). */
+export function prefersHtmlApi(accept: string | undefined, userAgent: string | undefined): boolean {
+  const a = (accept ?? "").toLowerCase();
+  if (a.includes("text/html")) return true;
+  if (a.includes("application/json")) return false;
+  return /^mozilla\//i.test(userAgent ?? "");
 }
 
 /** Clients that are code, not a reader: HTTP libraries and terminal tools. They ask for JSON
@@ -56,6 +71,9 @@ function isHttpLibrary(userAgent: string | undefined): boolean {
     ua.startsWith("guzzle") ||
     ua.startsWith("aiohttp") ||
     ua.startsWith("ruby") ||
-    ua.startsWith("php/")
+    ua.startsWith("php/") ||
+    ua === "node" || ua.startsWith("node/") || // bare `node` UA (scripts); pinned by tests/listing-quality.test.cjs
+    ua.startsWith("deno/") ||
+    ua.startsWith("bun/")
   );
 }
