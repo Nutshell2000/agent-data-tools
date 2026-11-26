@@ -326,7 +326,7 @@ export function offerCompare(prices: VoicePrices, browserLanguages: number): str
     ["Use from your own code", "No", "Yes, for developers"],
     ["Price", "$0", `${price} a month for about ${voiceProHours(prices.long)} hours, or $1 once for ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours`],
   ];
-  return `<div class="scroll"><table class="cmp"><tr><th></th><th>Free</th><th>Transcribe Pro</th></tr>${rows.map(([what, a, b]) => `<tr><td>${esc(what)}</td><td>${esc(a)}</td><td class="yes">${esc(b)}</td></tr>`).join("")}</table></div>`;
+  return `<div class="scroll" tabindex="0" role="region" aria-label="Comparison table"><table class="cmp"><tr><th scope="col" aria-label="Feature"></th><th>Free</th><th>Transcribe Pro</th></tr>${rows.map(([what, a, b]) => `<tr><td>${esc(what)}</td><td>${esc(a)}</td><td class="yes">${esc(b)}</td></tr>`).join("")}</table></div>`;
 }
 
 /** The Transcribe Pro landing page, in the product site's own design (it was plain text until 21 Nov 2026). */
@@ -373,7 +373,7 @@ export function voiceProPage(origin: string, prices: VoicePrices, brand = "Glyph
 <section class="sec" id="output"><div class="wrap">
 <h2>What you can export</h2>
 <p>Download plain text for notes or an SRT or VTT file for captions. Here is an example of the subtitle format.</p>
-<pre aria-label="Example SRT subtitle"><code>1
+<pre tabindex="0" aria-label="Example SRT subtitle"><code>1
 00:00:00,000 --> 00:00:03,200
 Thanks for joining. Let's start with the release schedule.</code></pre>
 </div></section>

@@ -142,7 +142,7 @@ ${hearSection()}
 <a class="tile" href="${studio}#clean" data-ev="nav_studio"><h3>Clean audio</h3><p>Reduce background noise, compare the result and export a cleaner recording.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
 <a class="tile" href="${studio}#projects" data-ev="nav_studio"><h3>Projects and files</h3><p>Reopen an audiobook or podcast project, and keep saved work on your device.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
 </div>
-<aside class="director-promo"><div><h3>Making something from scratch?</h3><p>Studio Director helps turn a creative brief into a production plan and script. Save drafts, refine them and restore earlier versions. Pro feature.</p></div><a class="btn" href="${studio}#director" data-ev="nav_studio">Explore Studio Director</a></aside>
+<div class="director-promo"><div><h3>Making something from scratch?</h3><p>Studio Director helps turn a creative brief into a production plan and script. Save drafts, refine them and restore earlier versions. Pro feature.</p></div><a class="btn" href="${studio}#director" data-ev="nav_studio">Explore Studio Director</a></div>
 <div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
 <p class="studio-guides">Need a walkthrough? <a href="${VOICE_SITE}/how-to/">Browse the voice and audio how-to guides</a>.</p>
 </section>
