@@ -216,6 +216,58 @@ test("every inline script on the people pages parses (a template-string escape o
     for (const [i, body] of scripts.entries()) assert.doesNotThrow(() => new Function(body), `${path}: inline script ${i} does not parse`);
   }
 });
+
+test("the people pages keep the accessibility basics an automated scan found missing (26 Nov 2026)", async () => {
+  for (const path of ["/about", "/faq"]) {
+    const html = await (await ask(`${SITE}${path}`)).text();
+    assert.match(html, /<main>[\s\S]*<h1>[\s\S]*<\/main>/, `${path}: content is inside a main landmark`);
+    assert.match(html, /<footer>[\s\S]*<\/footer>/, `${path}: the footer is a footer element`);
+  }
+  for (const path of ["/pricing", "/transcribe-pro"]) {
+    const html = await (await ask(`${SITE}${path}`)).text();
+    assert.ok(html.includes('class="scroll" tabindex="0" role="region"'), `${path}: the scrollable table can be reached from the keyboard`);
+    assert.ok(html.includes('<th scope="col"><span class="sr">Feature</span></th>'), `${path}: the first table header has a name`);
+    assert.ok(/p a:not\(\.btn\)\{text-decoration:underline/.test(html), `${path}: links in text are underlined, not colour only`);
+  }
+  const home = await (await ask(`${SITE}/`)).text();
+  assert.ok(!home.includes("<aside"), "the Director box is not a nested landmark");
+});
+test("coherence (26 Nov 2026): the account page sells the real ladder; consumer pages link consumer legal pages; counts match the tools", async () => {
+  const acct = await (await ask(`${SITE}/account`)).text();
+  assert.ok(acct.includes("Starter · $3/month") && acct.includes("Scale · $129/month") && acct.includes("One-time pack · $1"), "the real plan ladder");
+  assert.ok(!/Voice Pro|Voice \+ Transcribe|\$5\/month|\$7\/month|\$19\/month|19,000 credits/.test(acct), "no retired or developer plans on the account page");
+  assert.ok(acct.includes('href="/credits"'), "API plans are one link away");
+  for (const path of ["/about", "/faq", "/contact"]) {
+    const html = await (await ask(`${SITE}${path}`)).text();
+    assert.ok(html.includes("https://voice.glyphcall.com/terms") && html.includes("https://voice.glyphcall.com/privacy") && html.includes("https://voice.glyphcall.com/refunds"), `${path}: consumer Terms, Privacy and Refunds`);
+    const footer = /<footer>([\s\S]*?)<\/footer>/.exec(html)[1];
+    assert.ok(!footer.includes('href="/status"') && !footer.includes('href="/changelog"'), `${path}: no developer Status or Changelog links in the footer`);
+    assert.ok(!html.includes("Agent Data Tools is a SpellzCode service") && html.includes("26 November 2026"), `${path}: Glyphcall footer and today's date`);
+  }
+  const pro = await (await ask(`${SITE}/transcribe-pro`)).text();
+  assert.ok(pro.includes("19 to choose from") && !pro.includes("23 to choose from"), "the free transcription tool lists 19 languages (counted from its select)");
+  assert.ok(!pro.includes("50 studio voices"), "hosted voices wording");
+});
+test("/alternatives/elevenlabs is an honest comparison: dated, no cloning claim, no tool catalog, in the sitemap", async () => {
+  const r = await ask(`${SITE}/alternatives/elevenlabs`);
+  assert.equal(r.status, 200);
+  const html = await r.text();
+  const title = /<title>([^<]*)<\/title>/.exec(html)[1], desc = /name="description" content="([^"]*)"/.exec(html)[1];
+  assert.ok(title.length <= 60, `title ${title.length}`);
+  assert.ok(desc.length <= 160, `description ${desc.length}`);
+  assert.match(html, /"@type":"FAQPage"/);
+  assert.ok(html.includes("26 November 2026"), "the competitor column says when it was read");
+  assert.ok(html.includes("54 voices in 9 languages") || html.includes("54 free voices in 9 languages"), "our voice and language counts come from the catalog");
+  assert.ok(html.includes("Not offered") && html.includes("We do not offer voice cloning"), "we say plainly that we do not clone voices");
+  assert.ok(!/<img|elevenlabs\.(png|svg)/i.test(html), "no images of the other company");
+  assert.ok(!/\$19|x402|USDC|\/agents/.test(html), "no developer catalog on a consumer page");
+  assert.ok(!html.includes("10,000 speech"), "free has no monthly cap (owner, 26 Nov)");
+  const sm = await (await ask(`${SITE}/sitemap.xml`)).text();
+  assert.ok(sm.includes("<loc>https://glyphcall.com/alternatives/elevenlabs</loc>"), "listed in the sitemap");
+  const home = await (await ask(`${SITE}/`)).text();
+  assert.ok(home.includes('href="/alternatives/elevenlabs"') && !home.includes("ElevenLabs"), "linked from the homepage footer without naming a rival there (owner rule, 17 Nov; page approved 26 Nov)");
+});
+
 test("/pricing is a real page with every plan from the code; /de goes to the German pages", async () => {
   // 26 Nov 2026: /pricing used to redirect (first to the Swedish home with a dead anchor, then to Studio#plans).
   // It is now the pricing page itself, built from PLAN_LADDER and the $1 pack (lib/pricing-page.ts).
