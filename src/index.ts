@@ -993,7 +993,10 @@ app.get("/", async (c) => {
   if (!c.env.PUBLIC_BRAND?.trim()) return c.html(homePage(origin(c.req.url), c.env.PAY_TO, trialsEnabled(c.env), await loadReaderDemo(c.env.ASSETS, origin(c.req.url))));
   const country = (c.req.raw as unknown as { cf?: { country?: unknown } }).cf?.country;
   const decision = decideHome({ userAgent: c.req.header("user-agent"), acceptLanguage: c.req.header("accept-language"), cookie: c.req.header("cookie"), country: typeof country === "string" ? country : undefined });
-  const vary = { Vary: "Accept-Language, Cookie" };
+  // The offer also depends on the country the connection comes from (request.cf.country), so a cached copy of
+  // this page must not be served to a visitor from another country: name it in Vary, as Cloudflare varies on
+  // CF-IPCountry.
+  const vary = { Vary: "Accept-Language, Cookie, CF-IPCountry" };
   if ("redirect" in decision) {
     c.header("Vary", vary.Vary);
     c.header("Cache-Control", "private, no-store");
