@@ -348,7 +348,7 @@ export function voiceProPage(origin: string, prices: VoicePrices, brand = "Glyph
   ];
   const ld = { "@context": "https://schema.org", "@type": "Product", name: `${brand} Transcribe Pro`, description, offers: { "@type": "Offer", price: (VOICE_PRO_CENTS / 100).toFixed(2), priceCurrency: "USD", url: VOICE_PRO_URL } };
   const faqLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) };
-  const nav = `<a href="${VOICE_SITE}/studio#tts">Text to speech</a><a href="${VOICE_SITE}/transcribe">Transcribe</a><a href="${STUDIO_SITE}/audiobook">Audiobooks</a><a href="${VOICE_SITE}/studio#plans">Pricing</a>`;
+  const nav = `<a href="${VOICE_SITE}/studio#tts">Text to speech</a><a href="${VOICE_SITE}/transcribe">Transcribe</a><a href="${STUDIO_SITE}/audiobook">Audiobooks</a><a href="/pricing">Pricing</a>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><meta name="theme-color" content="#ffffff"><link rel="canonical" href="${esc(origin)}${VOICE_PRO_PATH}">
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(origin)}${VOICE_PRO_PATH}"><meta property="og:image" content="${esc(origin)}/og-glyphcall.png"><meta property="og:price:amount" content="${(VOICE_PRO_CENTS / 100).toFixed(2)}"><meta property="og:price:currency" content="USD"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico">
@@ -406,5 +406,5 @@ ${offerCompare(prices, CONSOLE_LANGUAGES.length)}
 
 <section class="final"><h2>Drop a recording. <span class="gt">Get every word back.</span></h2><p>Get text and subtitles from your recording. The $1 pack has no renewal.</p><div class="ctas"><a class="btn primary" href="${transcriptionCheckout(VOICE_HOURS_PACK_URL, "final-pack")}" data-ev="pack_click">Get the $1 one-time pack</a><a class="btn" href="#pricing">Compare monthly plans</a></div></section>
 </main>
-<footer><div class="wrap"><p class="legal"><a href="/">Home</a> · <a href="/docs">Docs</a> · <a href="/credits">Pricing</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refunds">Refunds</a></p></div></footer></body></html>`;
+<footer><div class="wrap"><p class="legal"><a href="/">Home</a> · <a href="/docs">Docs</a> · <a href="/pricing">Pricing</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refunds">Refunds</a></p></div></footer></body></html>`;
 }

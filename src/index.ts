@@ -22,6 +22,7 @@ import { lexglyphExport, lexglyphVersionHtml } from "./lib/lexglyph-extra";
 import { lexglyphSecurityHtml } from "./lib/lexglyph-security";
 import { pickUiLang } from "./lib/lexglyph-i18n";
 import { VOICE_PRO_PATH, setVoicePrices, voicePrices, voiceProPage } from "./lib/voice-pro";
+import { PRICING_PATH, pricingPage } from "./lib/pricing-page";
 import { VAT_BASE, vatCountry, vatCountryPage, vatIndexPage } from "./lib/vat-pages";
 import { EINVOICE_BASE, EINVOICE_BASE_DE, EINVOICE_RULES, EINVOICE_RULES_DE, einvoiceIndexPage, einvoiceRule, einvoiceRulePage, einvoiceRulesIndexPage, withEinvoicePages } from "./lib/einvoice-pages";
 import { einvoiceIndexPageDe, einvoiceRulePageDe, einvoiceRulesIndexPageDe } from "./lib/einvoice-pages-de";
@@ -1028,7 +1029,10 @@ app.get("/docs", (c) => c.html(docsPage(publicBrand(c.env, SERVICE_NAME), origin
 // who typed /pricing landed on a dead anchor - and, worse, on the Swedish locale home. 25 Nov fix: send people to
 // the real pricing door, Studio's plans, and keep the query. Without a public brand "/" is the agent catalogue, so
 // the developer card page stays the answer there.
-app.get("/pricing", (c) => c.redirect(`${c.env.PUBLIC_BRAND?.trim() ? `${VOICE_SITE}/studio#plans` : "/credits"}${new URL(c.req.url).search}`, 301));
+// The pricing page (lib/pricing-page.ts) on the Glyphcall host; elsewhere /pricing keeps sending people to /credits.
+app.get(PRICING_PATH, (c) => c.env.PUBLIC_BRAND?.trim()
+  ? c.html(pricingPage(origin(c.req.url), voicePrices()))
+  : c.redirect(`/credits${new URL(c.req.url).search}`, 301));
 // 25 Nov 2026: /studio used to 404 while every other surface says "Open Studio" - the Studio lives on the voice host.
 app.get("/studio", (c) => c.redirect(`${VOICE_SITE}/studio`, 301));
 /** The cards list what a buyer can really pay with, not just Base: every x402 network, then MPP (Tempo first). */

@@ -90,7 +90,7 @@ test("lex has its own sitemap, named in its robots.txt; the main site's /lexglyp
 test("the main sitemap: people's pages first, trust pages in, no lex page, no SKILL.md, one page per chain method", async () => {
   const xml = await (await ask(`${SITE}/sitemap.xml`)).text();
   const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
-  assert.deepEqual(paths.slice(0, 18), ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/app", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api"], "the front page in each language comes first (lib/i18n)");
+  assert.deepEqual(paths.slice(0, 19), ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/app", "/pricing", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api"], "the front page in each language comes first (lib/i18n)");
   for (const p of ["/about", "/faq", "/contact", "/terms", "/privacy", "/tools/eth-balance", "/tools/eth-call", "/vat-number-check"]) assert.ok(paths.includes(p), p);
   for (const p of ["/tools/base-balance", "/tools/gnosis-gas-history", "/lexglyph", "/skills/spellzcode-x402-reader/SKILL.md"]) assert.ok(!paths.includes(p), p);
   assert.equal(new Set(paths).size, paths.length, "no URL twice");
@@ -189,13 +189,27 @@ test("sitemapPaths keeps the people-first order and drops each per-chain copy", 
   assert.ok(!paths.some((p) => p.endsWith(".md")));
 });
 
-test("/pricing sends people to the real plans door (Studio#plans) and keeps the query; /de goes to the German pages", async () => {
+test("/pricing is a real page with every plan from the code; /de goes to the German pages", async () => {
+  // 26 Nov 2026: /pricing used to redirect (first to the Swedish home with a dead anchor, then to Studio#plans).
+  // It is now the pricing page itself, built from PLAN_LADDER and the $1 pack (lib/pricing-page.ts).
   const p = await ask(`${SITE}/pricing?ref=x`);
-  assert.equal(p.status, 301);
-  // 25 Nov 2026: the front page no longer carries a #pricing anchor (Phase 0 moved the plans door to Studio),
-  // and /pricing used to land an English buyer on the Swedish locale home with a dead anchor. People go to the
-  // plans on the voice host now, with the query preserved.
-  assert.equal(p.headers.get("location"), `https://voice.glyphcall.com/studio#plans?ref=x`);
+  assert.equal(p.status, 200);
+  const html = await p.text();
+  const C = await loadTs("../src/lib/credits.ts");
+  for (const step of C.PLAN_LADDER) {
+    assert.ok(html.includes(`$${step.usdCents / 100}<small> / month`), `${step.name} price on the page`);
+    assert.ok(html.includes(step.url), `${step.name} checkout link`);
+  }
+  assert.ok(html.includes(C.VOICE_HOURS_PACK_URL), "the $1 pack link");
+  assert.ok(html.includes("10,000 speech characters and 30 minutes of browser transcription per month"), "the free allowance the code enforces");
+  assert.ok(!/\$19|\$5<|\$7</.test(html), "no developer or retired plans on the consumer pricing page");
+  assert.ok(!html.includes("/agents"), "no tool catalog links");
+  const title = /<title>([^<]*)<\/title>/.exec(html)[1], desc = /name="description" content="([^"]*)"/.exec(html)[1];
+  assert.ok(title.length <= 60, `title ${title.length}`);
+  assert.ok(desc.length <= 160, `description ${desc.length}`);
+  const home = await (await ask(`${SITE}/`)).text();
+  assert.ok(home.includes('href="/pricing"'), "the homepage Pricing link stays on this host");
+  assert.ok(!home.includes("studio#plans"), "no homepage link jumps to the Studio plans view any more");
   const s = await ask(`${SITE}/studio`);
   assert.equal(s.status, 301, "/studio used to 404 while every surface says 'Open Studio'");
   assert.equal(s.headers.get("location"), "https://voice.glyphcall.com/studio");
