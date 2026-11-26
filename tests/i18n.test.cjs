@@ -261,6 +261,16 @@ test("the Worker: a country alone offers its language on a page that is not tran
     assert.match(bar, /<div class="gc-langbar" lang="sv"[^>]*><span>Vill du se sajten på svenska\?<\/span><a [^>]*href="\/sv\/"[^>]*data-gc-lang="sv"[^>]*>Visa sajten på svenska<\/a>/);
     // A country we have no language for: no bar, and the page is otherwise unchanged.
     assert.doesNotMatch(await fromCountry("/app", "US"), /class="gc-langbar"/);
+    // Transcribe Pro has its search title and description written in every language already: a visitor from
+    // Sweden reads that page's own title in Swedish, and the page's lang attribute follows.
+    const pro = await fromCountry("/transcribe-pro", "SE");
+    const proTitle = /<title>([^<]*)<\/title>/.exec(pro);
+    assert.match(proTitle[1], /^Transcribe Pro: \d+ timmar i månaden för \$\d+ \| Glyphcall$/, `the Swedish title, got: ${proTitle[1]}`);
+    assert.match(/<meta name="description" content="([^"]*)">/.exec(pro)[1], /över 90 språk|90\+ språk/, "the Swedish description");
+    assert.match(pro, /<html lang="sv">/, "the page's own language follows");
+    assert.doesNotMatch(/<title>([^<]*)<\/title>/.exec(await fromCountry("/transcribe-pro", "US"))[1], /timmar/, "English stays for a country we have no language for");
+    // The offer never touches the machine routes and the paid pages keep their own copy.
+    assert.doesNotMatch(await fromCountry("/app", "SE"), /<link rel="alternate" hreflang=/);
     // The switch itself works: the pages the bar leads to exist and name their own language.
     for (const path of ["/app", "/transcribe-pro", "/terms", "/privacy", "/contact", "/text-to-speech-api", "/docs"]) {
       const body = await fromCountry(path, "SE");
