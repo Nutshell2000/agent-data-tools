@@ -90,7 +90,7 @@ test("lex has its own sitemap, named in its robots.txt; the main site's /lexglyp
 test("the main sitemap: people's pages first, trust pages in, no lex page, no SKILL.md, one page per chain method", async () => {
   const xml = await (await ask(`${SITE}/sitemap.xml`)).text();
   const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
-  assert.deepEqual(paths.slice(0, 19), ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/app", "/pricing", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api"], "the front page in each language comes first (lib/i18n)");
+  assert.deepEqual(paths.slice(0, 20), ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/app", "/pricing", "/alternatives/elevenlabs", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api"], "the front page in each language comes first (lib/i18n)");
   for (const p of ["/about", "/faq", "/contact", "/terms", "/privacy", "/tools/eth-balance", "/tools/eth-call", "/vat-number-check"]) assert.ok(paths.includes(p), p);
   for (const p of ["/tools/base-balance", "/tools/gnosis-gas-history", "/lexglyph", "/skills/spellzcode-x402-reader/SKILL.md"]) assert.ok(!paths.includes(p), p);
   assert.equal(new Set(paths).size, paths.length, "no URL twice");
@@ -208,7 +208,7 @@ test("/about and /faq on glyphcall.com describe the voice product; the seller an
 test("every inline script on the people pages parses (a template-string escape once left /account with a syntax error)", async () => {
   // 26 Nov 2026: /account served .replace(/+/g,'-').replace(///g,'_') because backslashes inside a template literal are
   // consumed, so the whole sign-in script failed to load. This only compiles each script, it never runs one.
-  for (const path of ["/", "/pricing", "/account", "/transcribe-pro", "/about", "/faq", "/contact", "/sv/"]) {
+  for (const path of ["/", "/pricing", "/alternatives/elevenlabs", "/account", "/transcribe-pro", "/about", "/faq", "/contact", "/sv/"]) {
     const res = await ask(`${SITE}${path}`);
     assert.equal(res.status, 200, path);
     const html = await res.text();
@@ -216,6 +216,27 @@ test("every inline script on the people pages parses (a template-string escape o
     for (const [i, body] of scripts.entries()) assert.doesNotThrow(() => new Function(body), `${path}: inline script ${i} does not parse`);
   }
 });
+
+test("/alternatives/elevenlabs is an honest comparison: dated, no cloning claim, no tool catalog, in the sitemap", async () => {
+  const r = await ask(`${SITE}/alternatives/elevenlabs`);
+  assert.equal(r.status, 200);
+  const html = await r.text();
+  const title = /<title>([^<]*)<\/title>/.exec(html)[1], desc = /name="description" content="([^"]*)"/.exec(html)[1];
+  assert.ok(title.length <= 60, `title ${title.length}`);
+  assert.ok(desc.length <= 160, `description ${desc.length}`);
+  assert.match(html, /"@type":"FAQPage"/);
+  assert.ok(html.includes("26 November 2026"), "the competitor column says when it was read");
+  assert.ok(html.includes("54 voices in 9 languages") || html.includes("54 free voices in 9 languages"), "our voice and language counts come from the catalog");
+  assert.ok(html.includes("Not offered") && html.includes("We do not offer voice cloning"), "we say plainly that we do not clone voices");
+  assert.ok(!/<img|elevenlabs\.(png|svg)/i.test(html), "no images of the other company");
+  assert.ok(!/\$19|x402|USDC|\/agents/.test(html), "no developer catalog on a consumer page");
+  assert.ok(!html.includes("10,000 speech"), "free has no monthly cap (owner, 26 Nov)");
+  const sm = await (await ask(`${SITE}/sitemap.xml`)).text();
+  assert.ok(sm.includes("<loc>https://glyphcall.com/alternatives/elevenlabs</loc>"), "listed in the sitemap");
+  const home = await (await ask(`${SITE}/`)).text();
+  assert.ok(home.includes('href="/alternatives/elevenlabs"') && !home.includes("ElevenLabs"), "linked from the homepage footer without naming a rival there (owner rule, 17 Nov; page approved 26 Nov)");
+});
+
 test("/pricing is a real page with every plan from the code; /de goes to the German pages", async () => {
   // 26 Nov 2026: /pricing used to redirect (first to the Swedish home with a dead anchor, then to Studio#plans).
   // It is now the pricing page itself, built from PLAN_LADDER and the $1 pack (lib/pricing-page.ts).
