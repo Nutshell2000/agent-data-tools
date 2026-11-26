@@ -115,7 +115,7 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
 
 <section class="sec" id="compare"><div class="wrap">
 <div class="center"><h2>Free and paid, side by side</h2></div>
-<div class="scroll"><table class="cmp"><tr><th></th><th>Free</th><th>$1 pack or a plan</th></tr>${rows.map(([w, a, b]) => `<tr><td>${esc(w)}</td><td>${esc(a)}</td><td class="yes">${esc(b)}</td></tr>`).join("")}</table></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Comparison table"><table class="cmp"><tr><th scope="col" aria-label="Feature"></th><th>Free</th><th>$1 pack or a plan</th></tr>${rows.map(([w, a, b]) => `<tr><td>${esc(w)}</td><td>${esc(a)}</td><td class="yes">${esc(b)}</td></tr>`).join("")}</table></div>
 </div></section>
 
 <section class="sec" id="faq"><div class="wrap">
