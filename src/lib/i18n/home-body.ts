@@ -75,7 +75,7 @@ const EN: HomeBody = {
   tiles: [
     { h3: "Text to speech", p: "Browse the voice library, try favorites, shape your narration and export audio." },
     { h3: "Audiobooks", p: "Shape narration chapter by chapter, adjust pronunciations and export your audiobook." },
-    { h3: "Podcast dialogue", p: "Write each speaker's lines, give each a voice and shape the episode." },
+    { h3: "Podcast dialogue", p: "Write each speaker’s lines, give each a voice and shape the episode." },
     { h3: "Transcripts and subtitles", p: "Transcribe recordings, edit captions and export text or subtitles. Pro adds long-recording summaries and to-do lists." },
     { h3: "Clean audio", p: "Reduce background noise, compare the result and export a cleaner recording." },
     { h3: "Projects and files", p: "Reopen an audiobook or podcast project, and keep saved work on your device." },

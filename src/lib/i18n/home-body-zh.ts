@@ -2,7 +2,7 @@ import type { HomeBody } from "./home-body";
 
 export const ZH: HomeBody = {
   title: (brand) => `免费文字转语音、有声书和转写 | ${brand}`,
-  description: (voices, languages) => `免费文字转语音，${voices} 个语音可朗读 ${languages} 种语言，还有有声书、播客、转写和字幕，全部在一个工作室内完成。在您的浏览器中运行，无需账户。`,
+  description: (voices, languages) => `免费文字转语音：54 个语音可朗读 9 种语言，还有有声书、播客、转写和字幕，全部在一个工作室内完成。免费的语音合成与转写就在您的浏览器中进行，文件不会上传，也无需注册账号，打开网页即可开始。`,
   skip: "跳到主要内容",
   signIn: "登录",
   heroH1: "把文字变成声音。",

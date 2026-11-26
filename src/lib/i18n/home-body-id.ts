@@ -1,7 +1,7 @@
 import type { HomeBody } from "./home-body";
 
 export const ID: HomeBody = {
-  title: (brand) => `Teks jadi suara, buku audio & transkrip gratis | ${brand}`,
+  title: (brand) => `Teks jadi suara, buku audio, transkrip | ${brand}`,
   description: (voices, languages) => `Teks jadi suara gratis dengan ${voices} suara dalam ${languages} bahasa, plus buku audio, podcast, transkrip dan subtitle dalam satu studio. Berjalan di browser Anda, tanpa akun.`,
   skip: "Lewati ke konten",
   signIn: "Masuk",
