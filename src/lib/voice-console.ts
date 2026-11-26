@@ -26,21 +26,23 @@ export const STUDIO_SITE = "https://studio.glyphcall.com";
 
 /** `lang`: the voice's language group (Kokoro voice prefix a/b = English US/UK; e, f, i, p, h through espeak-ng). */
 export interface ConsoleVoice { id: string; name: string; accent: string; gender: string; hello: string; lang: ConsoleVoiceLang }
-export type ConsoleVoiceLang = "en-us" | "en-gb" | "es" | "fr" | "it" | "pt-br" | "hi";
+export type ConsoleVoiceLang = "en-us" | "en-gb" | "es" | "fr" | "it" | "pt-br" | "hi" | "ja" | "zh";
 
 /** The language groups, in the order "More voices" shows them, with the chip label. */
 export const CONSOLE_VOICE_LANGS: readonly { lang: ConsoleVoiceLang; label: string; short: string }[] = [
   { lang: "en-us", label: "English (American)", short: "US" }, { lang: "en-gb", label: "English (British)", short: "UK" },
   { lang: "es", label: "Español", short: "ES" }, { lang: "fr", label: "Français", short: "FR" }, { lang: "it", label: "Italiano", short: "IT" },
   { lang: "pt-br", label: "Português (Brasil)", short: "BR" }, { lang: "hi", label: "हिन्दी (Hindi)", short: "HI" },
+  { lang: "ja", label: "日本語", short: "JA" }, { lang: "zh", label: "中文", short: "ZH" },
 ];
 
 /** The accent or language shown on a chip's tooltip, from the voice's language group. */
 const accentOf = (lang: ConsoleVoiceLang) => (lang === "en-us" ? "American" : lang === "en-gb" ? "British" : CONSOLE_VOICE_LANGS.find((l) => l.lang === lang)!.label);
 
 /**
- * The 41 voices of Kokoro-82M v1.0 that voice.glyphcall.com offers (all Apache 2.0): 28 English (US and UK), then
- * Spanish, French, Italian, Brazilian Portuguese and Hindi (21 Nov 2026, parity with its tts.js). The first is
+ * The 54 voices that voice.glyphcall.com offers (all Apache 2.0): 28 English (US and UK), then Spanish,
+ * French, Italian, Brazilian Portuguese, Hindi (21 Nov 2026) and Japanese + Mandarin (26 Nov 2026, parity with
+ * its tts.js - the catalog sat at 41/7 while the tool shipped 54/9, so /app printed the wrong counts). The first is
  * preselected and the first CONSOLE_VOICES_SHOWN are the chips; the rest sit under "More voices", grouped by language.
  * One object per voice (id, name, lang, gender, hello), so a further field per voice is a one-line add.
  */
@@ -86,6 +88,19 @@ export const CONSOLE_VOICES: readonly ConsoleVoice[] = ([
   { id: "hf_beta", name: "Beta", lang: "hi", gender: "female", hello: "नमस्ते, मैं बीटा हूँ। अपना पाठ यहाँ लिखिए।" },
   { id: "hm_omega", name: "Omega", lang: "hi", gender: "male", hello: "नमस्ते, मैं ओमेगा हूँ। अपना पाठ चिपकाइए और चलाइए।" },
   { id: "hm_psi", name: "Psi", lang: "hi", gender: "male", hello: "नमस्ते, मैं साई हूँ। मैं आपकी कहानी पढ़ सकता हूँ।" },
+  { id: "jf_alpha", name: "Alpha", lang: "ja", gender: "female", hello: "こんにちは、アルファです。読みたいテキストを入力してください。" },
+  { id: "jf_gongitsune", name: "Gongitsune", lang: "ja", gender: "female", hello: "こんにちは、ゴンギツネです。台本を貼り付けて再生を押してください。" },
+  { id: "jf_nezumi", name: "Nezumi", lang: "ja", gender: "female", hello: "こんにちは、ネズミです。やわらかい声で読み上げます。" },
+  { id: "jf_tebukuro", name: "Tebukuro", lang: "ja", gender: "female", hello: "こんにちは、テブクロです。落ち着いた声でお伝えします。" },
+  { id: "jm_kumo", name: "Kumo", lang: "ja", gender: "male", hello: "こんにちは、クモです。深い声でナレーションします。" },
+  { id: "zf_001", name: "Mandarin 001", lang: "zh", gender: "female", hello: "你好，我是普通话一号。输入文字，我读给你听。" },
+  { id: "zf_002", name: "Mandarin 002", lang: "zh", gender: "female", hello: "你好，我是普通话二号。粘贴你的稿件，然后按播放。" },
+  { id: "zf_003", name: "Mandarin 003", lang: "zh", gender: "female", hello: "你好，我是普通话三号。温柔的声音为你朗读。" },
+  { id: "zf_004", name: "Mandarin 004", lang: "zh", gender: "female", hello: "你好，我是普通话四号。沉稳的声音为你讲述。" },
+  { id: "zm_009", name: "Mandarin 009", lang: "zh", gender: "male", hello: "你好，我是普通话九号。低沉的喇音为你旁白。" },
+  { id: "zm_010", name: "Mandarin 010", lang: "zh", gender: "male", hello: "你好，我是普通话十号。清晰的发音为你朗读。" },
+  { id: "zm_011", name: "Mandarin 011", lang: "zh", gender: "male", hello: "你好，我是普通话十一号。自然的语调为你呈现。" },
+  { id: "zm_012", name: "Mandarin 012", lang: "zh", gender: "male", hello: "你好，我是普通话十二号。磁性的声音为你叙述。" },
 ] as Omit<ConsoleVoice, "accent">[]).map((x) => ({ ...x, accent: accentOf(x.lang) }));
 
 /** A short starter text per non-English language, swapped in when a voice of that language is picked over the sample. */
@@ -93,6 +108,7 @@ export const CONSOLE_SAMPLES: Readonly<Partial<Record<ConsoleVoiceLang, string>>
   es: "Hola. Esta voz se crea aquí mismo, en tu navegador.", fr: "Bonjour. Cette voix est créée ici même, dans votre navigateur.",
   it: "Ciao. Questa voce viene creata qui, nel tuo browser.", "pt-br": "Olá. Esta voz é criada aqui mesmo, no seu navegador.",
   hi: "नमस्ते। यह आवाज़ यहीं आपके ब्राउज़र में बनती है।",
+  ja: "こんにちは。この声はあなたのブラウザで生成されています。", zh: "你好。这个声音在你的浏览器中生成。",
 };
 
 /** How many voices show as chips at once; the rest sit under "More voices". */

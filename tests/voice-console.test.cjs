@@ -55,22 +55,24 @@ test("the console keeps the copy rules and names only what the browser tools do"
   // Whole words: the worker calls the espeak-ng module's instantiateWasm hook (21 Nov 2026).
   assert.doesNotMatch(all, /\b(?:faster|fastest|instant|cheapest)\b/i, "no speed or price superlatives");
   assert.doesNotMatch(all, /localStorage\.(get|set)Item\([^)]*\)(?![^;]*catch)/, "storage is wrapped");
-  for (const v of VC.CONSOLE_VOICES) assert.match(v.id, /^[abefiph][fm]_[a-z]+$/, "a Kokoro v1.0 voice id");
+  for (const v of VC.CONSOLE_VOICES) assert.match(v.id, /^[abefiphjz][fm]_[a-z0-9]+$/, "a Kokoro voice id (the j/z prefixes arrived with ja/zh, 26 Nov 2026)");
   assert.equal(new Set(VC.CONSOLE_VOICES.map((v) => v.id)).size, VC.CONSOLE_VOICES.length);
   // Every library the console fetches names an exact version.
   for (const url of all.match(/https:\/\/cdn[^"'\s]+/g)) assert.match(url, /@\d+\.\d+\.\d+|\/\d+\.\d+\.\d+\//, url);
 });
 
 // 21 Nov 2026: parity with voice.glyphcall.com's tts.js and tts-worker.js.
-test("41 voices in 7 languages: English chips first, the rest under More voices grouped by language", () => {
-  assert.equal(VC.CONSOLE_VOICES.length, 41);
-  assert.deepEqual([...new Set(VC.CONSOLE_VOICES.map((v) => v.lang))], ["en-us", "en-gb", "es", "fr", "it", "pt-br", "hi"]);
+test("54 voices in 9 languages: English chips first, the rest under More voices grouped by language", () => {
+  assert.equal(VC.CONSOLE_VOICES.length, 54);
+  assert.deepEqual([...new Set(VC.CONSOLE_VOICES.map((v) => v.lang))], ["en-us", "en-gb", "es", "fr", "it", "pt-br", "hi", "ja", "zh"]);
   assert.ok(VC.CONSOLE_VOICES.slice(0, VC.CONSOLE_VOICES_SHOWN).every((v) => v.lang.startsWith("en")), "the chips are English");
   const html = VC.voiceConsole({ voiceSite: "https://voice.x.test" });
-  assert.match(html, /<summary>35 more voices, 7 languages<\/summary>/);
+  assert.match(html, /<summary>48 more voices, 9 languages<\/summary>/);
   const more = html.slice(html.indexOf('<details class="vc-more">'), html.indexOf("</details>"));
-  for (const label of ["English (American)", "English (British)", "Español", "Français", "Italiano", "Português (Brasil)"]) assert.ok(more.includes(`<p class="vc-lang">${label}</p>`), label);
+  for (const label of ["English (American)", "English (British)", "日本語", "中文", "Español", "Français", "Italiano", "Português (Brasil)"]) assert.ok(more.includes(`<p class="vc-lang">${label}</p>`), label);
   assert.match(more, /data-voice="ef_dora" lang="es"/);
+  assert.match(more, /data-voice="jf_alpha" lang="ja"/, "the Japanese group");
+  assert.match(more, /data-voice="zf_001" lang="zh"/, "the Mandarin group");
   assert.match(html, /id="vc-gpu"/, "the graphics card option is in the markup (shown only with WebGPU)");
 });
 
