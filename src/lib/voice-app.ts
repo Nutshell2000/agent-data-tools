@@ -93,7 +93,7 @@ ${webApplicationScript({ name: `${brand} Voice`, url: `${origin}${APP_PATH}`, de
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${esc(brand)}">
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(origin)}${APP_PATH}"><meta property="og:image" content="${esc(origin)}/og-glyphcall.png"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json" data-ld="faq">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: APP_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }).replace(/</g, "\\u003c")}</script>
-<style>${STYLE}\n${VOICE_CONSOLE_CSS}</style></head><body>
+<style>${STYLE}\n${VOICE_CONSOLE_CSS}\n.app-foot{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;padding:20px 16px 28px}.app-foot a{display:inline-flex;align-items:center;min-height:32px}</style></head><body>
 <header class="bar"><a class="brand" href="/"><img src="/logo.png" alt="" width="30" height="30">${esc(brand)} Voice</a><a href="/account">Sign in</a><button type="button" class="btn primary" id="install" hidden>Install app</button></header>
 <main class="wrap">
 <h1>Your voice studio, on your own device.</h1>
@@ -108,7 +108,7 @@ ${voiceConsole({ id: "app-vc", voiceSite: VOICE_SITE, first: "tts", persist: tru
 <div class="card"><h2>Building it into your own app?</h2><p>Voice generation and transcription run on our servers through an API, priced per call with a key. <a href="/text-to-speech-api">Text to speech API</a> &middot; <a href="/speech-to-text-api">Speech to text API</a> &middot; <a href="/docs">Docs</a></p></div>
 <div class="card"><h2>Questions</h2>${APP_FAQ.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</div>
 </main>
-<footer><a href="/">${esc(brand)}</a> &middot; <a href="/docs">Docs</a> &middot; <a href="/credits">Pricing</a></footer>
+<footer class="app-foot"><a href="/">${esc(brand)}</a> &middot; <a href="/pricing">Pricing</a> &middot; <a href="${VOICE_SITE}/how-to/">How-to guides</a> &middot; <a href="/contact">Contact</a> &middot; <a href="${VOICE_SITE}/terms">Terms</a> &middot; <a href="${VOICE_SITE}/privacy">Privacy</a></footer>
 ${voiceConsoleScript()}
 <script>(()=>{"use strict";
 const p=new URLSearchParams(location.search),t=p.get("tab");if(t==="stt"){const b=document.getElementById("app-vc-t-stt");if(b)b.click();}
