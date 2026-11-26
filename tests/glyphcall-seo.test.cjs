@@ -196,7 +196,7 @@ test("/about and /faq on glyphcall.com describe the voice product; the seller an
   for (const fact of ["SpellzCode, Sweden", "/.well-known/paycheck.json", "/status", 'id="security"']) assert.ok(about.includes(fact), fact);
   const faq = await (await ask(`${SITE}/faq`)).text();
   assert.match(faq, /"@type":"FAQPage"/, "FAQ rich-result markup");
-  assert.ok(faq.includes("10,000 speech characters and 30 minutes of browser transcription"), "the free allowance the code enforces");
+  assert.ok(faq.includes("no monthly cap") && !faq.includes("10,000"), "free is unlimited on the device (owner, 26 Nov 2026)");
   assert.ok(!/x402|USDC|trial=1/.test(faq), "no payment-protocol talk in the people FAQ");
   assert.ok(faq.includes('href="/pricing"') && faq.includes('href="/credits"'));
   assert.match(faq, /name="description" content="[^"]*plans and pricing/);
@@ -219,7 +219,7 @@ test("/pricing is a real page with every plan from the code; /de goes to the Ger
     assert.ok(html.includes(step.url), `${step.name} checkout link`);
   }
   assert.ok(html.includes(C.VOICE_HOURS_PACK_URL), "the $1 pack link");
-  assert.ok(html.includes("10,000 speech characters and 30 minutes of browser transcription per month"), "the free allowance the code enforces");
+  assert.ok(html.includes("no monthly cap") && !html.includes("10,000 speech"), "free is unlimited on the device (owner, 26 Nov 2026)");
   assert.ok(!/\$19|\$5<|\$7</.test(html), "no developer or retired plans on the consumer pricing page");
   assert.ok(html.includes("54 voices in 9 languages"), "voice languages, not the 23 transcription languages");
   assert.ok(!html.includes("/agents"), "no tool catalog links");

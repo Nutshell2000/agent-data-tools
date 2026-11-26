@@ -202,7 +202,7 @@ export const GLYPHCALL_FAQ: readonly [string, string][] = (() => {
   const f = voiceFacts();
   return [
     ["What is Glyphcall?", `An online studio for voice: text to speech with ${f.voices} voices in ${f.languages} languages, transcription and subtitles, audiobooks, multi-voice podcasts and audio clean-up, in your browser.`],
-    ["Is it free?", "Yes. The free tools run on your own device, with no account and no watermark. Each month includes 10,000 speech characters and 30 minutes of browser transcription."],
+    ["Is it free?", "Yes. The free tools run on your own device, with no monthly cap, no account and no watermark."],
     ["Do I need an account?", "No. You can start without one, and pay without one too: after checkout you get a Pro code. A free account is optional and lets you use the code on your other devices."],
     ["What do the paid plans add?", `Work done on our servers: long recordings, hosted voices in English and Spanish that start instantly, summaries with action items and subtitles in more than 90 languages. It starts at $1 once for about ${f.pack} hours of transcription, or ${f.from} a month. See Pricing.`],
     ["Are my files private?", "Free work never leaves your device. Server jobs send the file to us only for the job, and we do not keep it. Card details go straight to Stripe and never reach us."],

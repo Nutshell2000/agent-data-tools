@@ -151,7 +151,7 @@ ${hearSection()}
 <h2 id="home-faq-title">Getting started</h2>
 <details><summary>Can I explore Studio without making an account?</summary><p>Yes. Open Studio and explore the available tools. Some hosted voice and Pro features are paid; Studio shows the relevant price before a paid action.</p></details>
 <details><summary>What can I make in Studio?</summary><p>Create voiceovers, prepare audiobook chapters, draft multi-speaker podcast dialogue, transcribe recordings, edit subtitles and clean audio. Workflows and availability vary by feature.</p></details>
-<details><summary>What does it cost?</summary><p>The tools that run on your device are free, with a monthly allowance and no account. Work on our servers costs $1 once, or a monthly plan from $${PLAN_LADDER[0]!.usdCents / 100}. See <a href="/pricing">Pricing</a>.</p></details>
+<details><summary>What does it cost?</summary><p>The tools that run on your device are free, with no monthly cap and no account. Work on our servers costs $1 once, or a monthly plan from $${PLAN_LADDER[0]!.usdCents / 100}. See <a href="/pricing">Pricing</a>.</p></details>
 <details><summary>Where do I find setup help?</summary><p>Browse the <a href="${VOICE_SITE}/how-to/">voice and audio how-to guides</a> for practical walkthroughs, or <a href="/contact">contact support</a> if you get stuck.</p></details>
 <div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
 </section>
