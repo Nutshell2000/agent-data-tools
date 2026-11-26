@@ -29,6 +29,7 @@ import { EINVOICE_BASE, EINVOICE_BASE_DE, EINVOICE_RULES, EINVOICE_RULES_DE, ein
 import { einvoiceIndexPageDe, einvoiceRulePageDe, einvoiceRulesIndexPageDe } from "./lib/einvoice-pages-de";
 import { REGISTER_BASE, registerCountry, registerCountryPage, registerIndexPage } from "./lib/register-pages";
 import { liveAnswer } from "./lib/live-pages";
+import { isToolPagePath, movedToolPageUrl, movedVoicePageUrl } from "./lib/tool-page-split";
 import { movedBrowserPageUrl, movedPageUrl, serviceIconUrl, withPublicCanonical, withPublicSitemap } from "./lib/public-site";
 import { categoryHostOf, ttsHostAnswer } from "./lib/tts-host";
 import { publicBrand, SERVICE_BRAND } from "./lib/public-brand";
@@ -36,7 +37,7 @@ import { docsPage, landingPage } from "./lib/site-pages";
 import { demoPage } from "./lib/demo-page";
 import { TOOL_COUNT } from "./endpoints";
 import { asV2Header, payV1, v1Requirements } from "./lib/x402-v1";
-import { CAPACITY_LIMITED, ENDPOINTS, PAUSED_FAMILY_TOOLS, READER_VERSION, SERVICE_NAME, exampleQuery, agentCard, aiPluginManifest, apiCatalog, byCategory, homePage, llmsTxt, marketplaceOpenApi, mcpServerCard, openApi, robotsTxt, sitemapXml, lexSitemapXml, serviceCard, suggestTools } from "./discovery";
+import { sitemapPaths, CAPACITY_LIMITED, ENDPOINTS, PAUSED_FAMILY_TOOLS, READER_VERSION, SERVICE_NAME, exampleQuery, agentCard, aiPluginManifest, apiCatalog, byCategory, homePage, llmsTxt, marketplaceOpenApi, mcpServerCard, openApi, robotsTxt, sitemapXml, lexSitemapXml, serviceCard, suggestTools } from "./discovery";
 import { HttpError, trialsEnabled, type Env } from "./lib/env";
 import { withFrontSecrets } from "./lib/front-secrets";
 import { toolErrorAnswer } from "./lib/tool-errors";
@@ -308,6 +309,10 @@ app.use(measurement(PAID_PATHS));
 // other methods so a POST keeps its body). The page itself calls nothing on its own origin but those paths (a GET form
 // to "/", the version form, the export POST); its API and MCP lines name the main site.
 const LEX_HOST = "lex.glyphcall.com";
+// Tool-catalog pages and the host they live on (lib/tool-page-split.ts); the set is built once per isolate.
+let TOOL_LISTED: Set<string> | undefined;
+const toolListed = () => (TOOL_LISTED ??= new Set(sitemapPaths()));
+const toolHostOf = (env: { TOOL_PAGES_ORIGIN?: string }) => { try { return env.TOOL_PAGES_ORIGIN ? new URL(env.TOOL_PAGES_ORIGIN).hostname : undefined; } catch { return undefined; } };
 // IndexNow (Bing, Yandex, Seznam, Naver): the key is public by design; it proves the submitter controls this host.
 const INDEXNOW_KEY = "d0d511e1d96310e1565397ebc5e3fe54";
 const LEX_OWN_PATHS = new Set([LEXGLYPH_SECURITY_PATH, LEXGLYPH_VERSION_PATH, LEXGLYPH_EXPORT_PATH, "/favicon.ico", "/favicon.svg", "/og.png", "/og-glyphcall.png", `/${INDEXNOW_KEY}.txt`, "/health", "/.well-known/security.txt"]);
@@ -342,7 +347,8 @@ app.use(async (c, next) => {
 // Human pages served from a host other than the public one name the public host's URL as canonical (lib/public-site.ts).
 app.use(async (c, next) => {
   await next();
-  const site = c.env.PUBLIC_SITE_ORIGIN;
+  // A tool page names the tool host as canonical, every other page the public site (lib/tool-page-split.ts).
+  const site = c.env.TOOL_PAGES_ORIGIN && isToolPagePath(c.req.path, toolListed()) ? c.env.TOOL_PAGES_ORIGIN : c.env.PUBLIC_SITE_ORIGIN;
   if (!site || c.req.method !== "GET" || c.res.status !== 200) return;
   if (new URL(c.req.url).hostname === LEX_HOST) return;
   // The sitemap moves with the pages: left on a retired host, search engines would keep reading the old addresses from it.
@@ -370,6 +376,17 @@ app.use(async (c, next) => {
   await next();
   if (!c.env.BROWSER_PAGES_MOVED_HOSTS) return;
   const moved = movedBrowserPageUrl({ method: c.req.method, url: c.req.url, header: (name) => c.req.header(name) }, { status: c.res.status, contentType: c.res.headers.get("content-type") }, c.env.PUBLIC_SITE_ORIGIN, c.env.BROWSER_PAGES_MOVED_HOSTS, (path) => PAID_PATHS.has(path));
+  if (moved) { c.res = undefined as never; c.res = new Response(null, { status: 301, headers: { Location: moved, "Cache-Control": "public, max-age=3600", Vary: "Accept" } }); }
+});
+// Tool-catalog pages live on the tool host (lib/tool-page-split.ts): a browser's GET of one on any other host is sent there, and a
+// browser's GET of a voice-site page on the tool host is sent to the public site. Registered after the two moves above so its
+// answer wins for tool pages. Machine routes, payments and clients that do not ask for HTML are answered where they were called.
+app.use(async (c, next) => {
+  await next();
+  if (!c.env.TOOL_PAGES_ORIGIN) return;
+  const req = { method: c.req.method, url: c.req.url, header: (name: string) => c.req.header(name) };
+  const res = { status: c.res.status, contentType: c.res.headers.get("content-type") };
+  const moved = movedToolPageUrl(req, res, c.env.TOOL_PAGES_ORIGIN, toolListed(), LEX_HOST) ?? movedVoicePageUrl(req, res, c.env.TOOL_PAGES_ORIGIN, c.env.PUBLIC_SITE_ORIGIN, toolListed());
   if (moved) { c.res = undefined as never; c.res = new Response(null, { status: 301, headers: { Location: moved, "Cache-Control": "public, max-age=3600", Vary: "Accept" } }); }
 });
 // The comparison, benchmark and rival-alternative pages were removed on 17 Nov 2026 (lib/removed-pages.ts): each
@@ -1169,8 +1186,14 @@ app.get("/tools/:slug", async (c) => {
 });
 // IndexNow: INDEXNOW_KEY is defined with the lex host's paths above.
 app.get(`/${INDEXNOW_KEY}.txt`, (c) => c.text(INDEXNOW_KEY));
-app.get("/sitemap.xml", (c) => c.body(withEinvoicePages(sitemapXml(origin(c.req.url)), origin(c.req.url)), 200, { "Content-Type": "application/xml; charset=utf-8" }));
-app.get("/robots.txt", (c) => c.env.NOINDEX === "on" ? c.text("User-agent: *\nDisallow: /\n") : c.text(withPublicSitemap(robotsTxt(origin(c.req.url)), origin(c.req.url), c.env.PUBLIC_SITE_ORIGIN)));
+app.get("/sitemap.xml", (c) => {
+  // Each host lists only its own pages: the tool host the tool pages, the public site the voice pages; the paid origin keeps both.
+  const host = new URL(c.req.url).hostname, toolHost = toolHostOf(c.env);
+  const kind = toolHost && host === toolHost ? "tools" : toolHost && (host === "glyphcall.com" || host === "www.glyphcall.com") ? "voice" : "all";
+  const xml = sitemapXml(origin(c.req.url), kind);
+  return c.body(kind === "voice" ? xml : withEinvoicePages(xml, origin(c.req.url)), 200, { "Content-Type": "application/xml; charset=utf-8" });
+});
+app.get("/robots.txt", (c) => c.env.NOINDEX === "on" ? c.text("User-agent: *\nDisallow: /\n") : c.text(new URL(c.req.url).hostname === toolHostOf(c.env) ? robotsTxt(origin(c.req.url)) : withPublicSitemap(robotsTxt(origin(c.req.url)), origin(c.req.url), c.env.PUBLIC_SITE_ORIGIN)));
 const FAVICON = Uint8Array.from(atob(FAVICON_ICO_BASE64), (ch) => ch.charCodeAt(0));
 app.get("/favicon.ico", (c) => c.body(FAVICON, 200, { "Content-Type": "image/x-icon", "Cache-Control": "public, max-age=86400" }));
 const LOGO = Uint8Array.from(atob(LOGO_PNG_BASE64), (ch) => ch.charCodeAt(0));

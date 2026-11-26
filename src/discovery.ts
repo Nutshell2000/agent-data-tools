@@ -20,7 +20,7 @@ import { salesOrdered } from "./lib/discovery-index";
 export * from "./endpoints";
 
 /** Version of the MCP tool catalog (server.json and serverInfo); raised when tools are added or changed. */
-export const MCP_SERVER_VERSION = "1.347.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
+export const MCP_SERVER_VERSION = "1.348.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
 export const READER_VERSION = "1.7.7";
 
 // Always carries at least one parameter so "path?query" stays well-formed.
@@ -817,6 +817,7 @@ export const robotsTxt = (origin: string) =>
 import { lastmodTag } from "./lib/page-lastmod";
 import { appPath } from "./lib/voice-app";
 import { SITEMAP_XHTML_NS, sitemapAlternates, OTHER_LANGS, homePath } from "./lib/i18n/locales";
+import { sitemapFor } from "./lib/tool-page-split";
 /** The pages people land on first, at the head of the sitemap (SEO audit, 21 Nov 2026). */
 const PEOPLE_FIRST = ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/app", ...OTHER_LANGS.map((l) => appPath(l)), "/pricing", "/alternatives/elevenlabs", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api"] as const;
 /** Trust pages, linked from every footer (lib/legal.ts COMPANY_FOOTER); each names itself canonical. */
@@ -837,11 +838,11 @@ const urlset = (urls: string[]) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${SITEMAP_XHTML_NS}>${urls.join("")}</urlset>`;
 
 /** Index only owned, free documentation and demonstrations, never payment URLs. */
-export function sitemapXml(origin: string) {
+export function sitemapXml(origin: string, kind: "tools" | "voice" | "all" = "all") {
   // The install page exists in every language, so its <loc> gets the alternates of its own cluster, not the front
   // page's; every other path that has a cluster is the front page's.
   const alternatesFor = (path: string) => (path === appPath("en") || OTHER_LANGS.some((l) => appPath(l) === path) ? appPath : homePath);
-  return urlset(sitemapPaths().map((path) => `<url><loc>${esc(origin + path)}</loc>${lastmodTag(path)}${sitemapAlternates(origin, path, alternatesFor(path))}</url>`));
+  return urlset(sitemapFor(kind, sitemapPaths()).map((path) => `<url><loc>${esc(origin + path)}</loc>${lastmodTag(path)}${sitemapAlternates(origin, path, alternatesFor(path))}</url>`));
 }
 
 /** lex.glyphcall.com's own sitemap: the LexGlyph page in each interface language, and its security page. */

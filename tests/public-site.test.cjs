@@ -32,7 +32,8 @@ test("the public host itself, an unset or a malformed setting leave the page as 
 test("production names the public host; staging does not", () => {
   const prod = readFileSync("wrangler.jsonc", "utf8");
   assert.match(prod, /"PUBLIC_SITE_ORIGIN": "https:\/\/glyphcall\.com"/);
-  assert.match(prod, /"RETIRED_PUBLIC_HOSTS": "tools\.funwords\.eu,www\.glyphcall\.com"/);
+  assert.ok(prod.includes('"RETIRED_PUBLIC_HOSTS": "www.glyphcall.com"'));
+  assert.ok(prod.includes('"TOOL_PAGES_ORIGIN": "https://tools.funwords.eu"'), "tool pages live on the tool host (26 Nov 2026)");
   assert.ok(!/"RETIRED_PUBLIC_HOSTS": "[^"]*workers\.dev/.test(prod), "the paid origin is never retired");
   assert.ok(!/PUBLIC_SITE_ORIGIN/.test(readFileSync("wrangler.staging.jsonc", "utf8")));
 });
