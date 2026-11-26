@@ -64,4 +64,5 @@ export const METERED_NOT_CAPACITY_LIMITED: readonly string[] = [
  */
 export const FREE_EXCLUDED_METERED: ReadonlySet<string> = new Set([...CAPACITY_LIMITED, ...METERED_NOT_CAPACITY_LIMITED]);
 /** True when a free call (MCP, a free key's monthly call, a daily call) may run this tool. */
-export const freeEligible = (path: string) => !FREE_EXCLUDED_METERED.has(path);
+// 26 Nov 2026 (owner: "we cant loose money"): MCP free calls skip the document readers too (they were 33 pdf/text + 56 extract a day).
+export const freeEligible = (path: string) => !FREE_EXCLUDED_METERED.has(path) && !HTTP_FREE_EXCLUDED.has(path);
