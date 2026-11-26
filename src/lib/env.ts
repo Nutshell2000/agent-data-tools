@@ -40,6 +40,8 @@ export interface Env {
    *  a GET that asks for text/html and would answer a 200 page gets a 301; every API, MCP, payment and tool path stays
    *  (lib/public-site.ts movedBrowserPageUrl). */
   BROWSER_PAGES_MOVED_HOSTS?: string;
+  /** Origin of the tool-catalog pages (guides, docs, /tools, API landing pages), e.g. https://tools.funwords.eu: browsers asking for them on any other host are sent there (lib/tool-page-split.ts). Unset = no split. */
+  TOOL_PAGES_ORIGIN?: string;
   /** Origin of the public site for people (canonical URLs), e.g. https://tools.funwords.eu; unset = each host names itself. */
   PUBLIC_SITE_ORIGIN?: string;
   /** The name shown on the pages written for people (lib/public-brand.ts); unset = the service name. */

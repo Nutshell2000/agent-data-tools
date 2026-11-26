@@ -816,6 +816,7 @@ export const robotsTxt = (origin: string) =>
 
 import { lastmodTag } from "./lib/page-lastmod";
 import { SITEMAP_XHTML_NS, sitemapAlternates } from "./lib/i18n/locales";
+import { sitemapFor } from "./lib/tool-page-split";
 /** The pages people land on first, at the head of the sitemap (SEO audit, 21 Nov 2026). */
 const PEOPLE_FIRST = ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/app", "/pricing", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api"] as const;
 /** Trust pages, linked from every footer (lib/legal.ts COMPANY_FOOTER); each names itself canonical. */
@@ -836,8 +837,8 @@ const urlset = (urls: string[]) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${SITEMAP_XHTML_NS}>${urls.join("")}</urlset>`;
 
 /** Index only owned, free documentation and demonstrations, never payment URLs. */
-export function sitemapXml(origin: string) {
-  return urlset(sitemapPaths().map((path) => `<url><loc>${esc(origin + path)}</loc>${lastmodTag(path)}${sitemapAlternates(origin, path)}</url>`));
+export function sitemapXml(origin: string, kind: "tools" | "voice" | "all" = "all") {
+  return urlset(sitemapFor(kind, sitemapPaths()).map((path) => `<url><loc>${esc(origin + path)}</loc>${lastmodTag(path)}${sitemapAlternates(origin, path)}</url>`));
 }
 
 /** lex.glyphcall.com's own sitemap: the LexGlyph page in each interface language, and its security page. */
