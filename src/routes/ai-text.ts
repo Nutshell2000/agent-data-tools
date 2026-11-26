@@ -359,7 +359,7 @@ const ai = (path: string, summary: string, description: string, tags: string[], 
  * in 30 days, Bazaar 22 Oct 2026); the owner's decision of 23 Oct. The 8B model runs on the free Workers AI allowance, and
  * when that is used up the call answers 503, uncharged.
  */
-export const CHAT_PRICE = "$0.002";
+export const CHAT_PRICE = "$0.003";
 /**
  * /ai/chat's model since 25 Oct 2026: Llama 4 Scout answered a realistic prompt in 2.4 s against the 8B model's 5.9 s, and
  * better. The buyers that matter here (a fleet of three wallets paying BlockRun's $0.002 chat 70-75 times in two days)

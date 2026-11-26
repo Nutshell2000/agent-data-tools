@@ -1,5 +1,5 @@
 {
-  "version": "1.347.0",
+  "version": "1.348.0",
   "tools": [
     {
       "name": "extract",
@@ -20407,7 +20407,7 @@
     },
     {
       "name": "llm_chat",
-      "description": "LLM chat completion and text generation: send a prompt (or an OpenAI messages array with tools and JSON mode) and get an answer from Meta's Llama 4 Scout, up to 1,024 output tokens, in a couple of seconds; OpenAI-compatible at /v1/chat/completions. Use for drafting, summaries, classification, reasoning steps and any quick LLM call without an AI provider account. Example: prompt=Explain HTTP status code 402 in one sentence.. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "LLM chat completion and text generation: send a prompt (or an OpenAI messages array with tools and JSON mode) and get an answer from Meta's Llama 4 Scout, up to 1,024 output tokens, in a couple of seconds; OpenAI-compatible at /v1/chat/completions. Use for drafting, summaries, classification, reasoning steps and any quick LLM call without an AI provider account. Example: prompt=Explain HTTP status code 402 in one sentence.. Price $0.003/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -20457,7 +20457,7 @@
           "prompt"
         ]
       },
-      "price": "$0.002"
+      "price": "$0.003"
     },
     {
       "name": "email_verify",
@@ -22447,7 +22447,7 @@
     },
     {
       "name": "chat_completions",
-      "description": "Chat completions API for agents: send a prompt or an OpenAI messages array and get an answer from Llama 4 Scout in one paid call, with no account and no API key, at a fraction of a cent. OpenAI-compatible at /v1/chat/completions, with tools and JSON mode. Use for cheap chat completions, drafting, classification and reasoning steps inside an agent workflow. Example: prompt=Explain HTTP status code 402 in one sentence.. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Chat completions API for agents: send a prompt or an OpenAI messages array and get an answer from Llama 4 Scout in one paid call, with no account and no API key, at a fraction of a cent. OpenAI-compatible at /v1/chat/completions, with tools and JSON mode. Use for cheap chat completions, drafting, classification and reasoning steps inside an agent workflow. Example: prompt=Explain HTTP status code 402 in one sentence.. Price $0.003/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -22497,7 +22497,7 @@
           "prompt"
         ]
       },
-      "price": "$0.002"
+      "price": "$0.003"
     },
     {
       "name": "token_price_api",
@@ -22992,7 +22992,7 @@
     },
     {
       "name": "ai_chat",
-      "description": "Send a prompt, get an answer from Meta's Llama 4 Scout (17B active, 16 experts), with an optional system prompt, up to 1,024 output tokens and adjustable temperature. Fast and cheap. Use for drafting, reasoning steps, Q&A and any quick LLM call without an AI provider account; other open models by name at /v1/chat/completions, harder reasoning at ai_chat_large. Example: prompt=Explain HTTP status code 402 in one sentence.. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Send a prompt, get an answer from Meta's Llama 4 Scout (17B active, 16 experts), with an optional system prompt, up to 1,024 output tokens and adjustable temperature. Fast and cheap. Use for drafting, reasoning steps, Q&A and any quick LLM call without an AI provider account; other open models by name at /v1/chat/completions, harder reasoning at ai_chat_large. Example: prompt=Explain HTTP status code 402 in one sentence.. Price $0.003/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -23042,7 +23042,7 @@
           "prompt"
         ]
       },
-      "price": "$0.002"
+      "price": "$0.003"
     },
     {
       "name": "ai_chat_large",

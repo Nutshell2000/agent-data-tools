@@ -57,7 +57,7 @@ const networkNames = (networks: readonly string[]) => networks.map((n) => (n ===
 const [starter] = CREDIT_PACKS;
 const usdcLead = USDC_PACKS.find((p) => p.usdCents === 500) ?? USDC_PACKS[0];
 const WHAT = "pay-per-call tools for AI agents and developers, over plain HTTP and MCP: speech to text and text to speech, PDFs, documents and web pages to clean text, web search, EU law, company, VAT and sanctions checks, crypto and market data, AI text tools and small utilities";
-const excludedFromTrial = `every AI tool (chat, summaries, translation, embeddings, moderation, rerank, the larger models and the tools built on them: answers, fact checks, audits, document OCR and field extraction), image generation and description, speech and transcription, browser rendering and screenshots, web search and news, paper search, EU law search, page publishing, signed answers, and resold LinkedIn and X data; also ${[...HTTP_FREE_EXCLUDED].join(" and ")}`;
+const excludedFromTrial = `every AI tool (chat, summaries, translation, embeddings, moderation, rerank, the larger models and the tools built on them: answers, fact checks, audits, document OCR and field extraction), image generation and description, speech and transcription, browser rendering and screenshots, web search and news, paper search, EU law search, page publishing, signed answers, and resold LinkedIn and X data; over HTTP also ${[...HTTP_FREE_EXCLUDED].join(" and ")}`;
 
 /** /llms.txt: what this is, a first call that works, how to pay, a dozen tools, where the rest is. Under 8 KB. */
 export function llmsShortTxt(origin: string, f: FirstCallFacts): string {
