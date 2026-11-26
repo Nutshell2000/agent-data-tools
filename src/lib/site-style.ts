@@ -7,7 +7,7 @@ export const LOGO = `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><d
 
 export const STYLE = `:root{color-scheme:light;--bg:#fbfaf7;--bg2:#f3f1ec;--card:#ffffff;--card2:#f7f6f3;--line:#e7e3dc;--fg:#16161d;--muted:#55555f;--dim:#6b6b75;--v:#4f46e5;--c:#0f766e;--g:#0b7a54;--grad:linear-gradient(100deg,#4f46e5 0%,#0f766e 100%)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-a{color:var(--c);text-decoration:none}a:hover{text-decoration:underline}code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+a{color:var(--c);text-decoration:none}a:hover{text-decoration:underline}.legal a,.small a,p.fine a,p a:not(.btn){text-decoration:underline;text-underline-offset:3px}code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 :focus-visible{outline:2px solid var(--c);outline-offset:2px}
 .wrap{max-width:1160px;margin:0 auto;padding:0 16px}
 .glow{position:absolute;inset:-160px 0 auto 0;height:980px;pointer-events:none;background:radial-gradient(640px 380px at 22% 18%,rgba(79,70,229,0.144),transparent 70%),radial-gradient(600px 360px at 78% 10%,rgba(15,118,110,0.110),transparent 70%);z-index:0}

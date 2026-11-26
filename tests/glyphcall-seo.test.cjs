@@ -217,6 +217,21 @@ test("every inline script on the people pages parses (a template-string escape o
   }
 });
 
+test("the people pages keep the accessibility basics an automated scan found missing (26 Nov 2026)", async () => {
+  for (const path of ["/about", "/faq"]) {
+    const html = await (await ask(`${SITE}${path}`)).text();
+    assert.match(html, /<main>[\s\S]*<h1>[\s\S]*<\/main>/, `${path}: content is inside a main landmark`);
+    assert.match(html, /<footer>[\s\S]*<\/footer>/, `${path}: the footer is a footer element`);
+  }
+  for (const path of ["/pricing", "/transcribe-pro"]) {
+    const html = await (await ask(`${SITE}${path}`)).text();
+    assert.ok(html.includes('class="scroll" tabindex="0" role="region"'), `${path}: the scrollable table can be reached from the keyboard`);
+    assert.ok(html.includes('<th scope="col" aria-label="Feature"></th>'), `${path}: the first table header has a name`);
+    assert.ok(/p a:not\(\.btn\)\{text-decoration:underline/.test(html), `${path}: links in text are underlined, not colour only`);
+  }
+  const home = await (await ask(`${SITE}/`)).text();
+  assert.ok(!home.includes("<aside"), "the Director box is not a nested landmark");
+});
 test("/alternatives/elevenlabs is an honest comparison: dated, no cloning claim, no tool catalog, in the sitemap", async () => {
   const r = await ask(`${SITE}/alternatives/elevenlabs`);
   assert.equal(r.status, 200);
