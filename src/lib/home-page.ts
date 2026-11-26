@@ -15,6 +15,25 @@ const studio = VOICE_SITE + "/studio";
 
 /** One sample voice per language, the first of each group in the console catalog (the files are on the voice host). */
 const SAMPLE_VOICES = CONSOLE_VOICE_LANGS.map((g) => ({ lang: g, voice: CONSOLE_VOICES.find((v) => v.lang === g.lang) })).filter((x) => x.voice);
+/** The searches people actually make, each answered by an existing page that names itself canonical (checked 26 Nov 2026). */
+const USES: readonly [href: string, title: string, blurb: string][] = [
+  [`${STUDIO_SITE}/pdf-to-audio`, "PDF to audio", "Turn a PDF into spoken audio, chapter by chapter."],
+  [`${STUDIO_SITE}/epub-to-audiobook`, "EPUB to audiobook", "Convert an EPUB into an audiobook you can download."],
+  [`${STUDIO_SITE}/read-pdf-aloud`, "Read a PDF aloud", "Listen to any PDF in a natural voice."],
+  [`${STUDIO_SITE}/podcast-generator`, "Podcast from a script", "Write who says what; each speaker gets a voice."],
+  [`${VOICE_SITE}/text-to-mp3`, "Text to MP3", "Paste text, get an audio file. Free and private."],
+  [`${VOICE_SITE}/voiceover-for-videos`, "Voice-over for videos", "A narration track for your video, no sign-up."],
+  [`${VOICE_SITE}/voice-generator`, "Free voice generator", "Pick a voice, type, download WAV."],
+  [`${VOICE_SITE}/read-aloud`, "Read text aloud", "Any text in a natural voice, in your browser."],
+  [`${VOICE_SITE}/subtitle-generator`, "Subtitles for a video", "Captions as SRT or VTT, edit before you export."],
+  [`${VOICE_SITE}/speech-to-text`, "Speech to text", "Recordings to text, free in your browser."],
+];
+const usesSection = () => `<section class="studio-work wrap uses" id="uses" aria-labelledby="uses-title">
+<h2 id="uses-title">Popular things to make</h2>
+<div class="tiles">
+${USES.map(([href, title, blurb]) => `<a class="tile" href="${escapeHtml(href)}" data-ev="home_use_click"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(blurb)}</p><span class="go">Open <span aria-hidden="true">→</span></span></a>`).join("\n")}
+</div>
+</section>`;
 const hearSection = () => `<section class="hear wrap" id="hear" aria-labelledby="hear-title">
 <h2 id="hear-title">Hear the voices</h2>
 <p>${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages, made in the browser. Press one to listen.</p>
@@ -51,6 +70,8 @@ const styles = `
 .studio-home .studio-work .tile:focus-visible{outline:3px solid var(--c);outline-offset:3px}
 .studio-home .studio-work .tile .go{display:block;margin-top:14px;color:var(--c);font-weight:650;font-size:.95rem}
 .studio-home .studio-work h2{margin-bottom:22px}
+.studio-home .uses .tile h3{font-size:1.02rem;margin:0 0 6px}
+@media(max-width:620px){.studio-home .studio-work.uses .tiles{grid-template-columns:1fr 1fr;gap:10px}.studio-home .uses .tile{padding:14px}.studio-home .uses .tile p{display:none}.studio-home .uses .tile .go{margin-top:8px}}
 .studio-home .studio-note{padding-bottom:60px;text-align:center}
 .studio-home .studio-note h2{max-width:760px;margin:0 auto 14px;font-size:clamp(1.7rem,3vw,2.35rem)}
 .studio-home .studio-note p{max-width:720px;margin:0 auto 22px;color:var(--muted);font-size:1.05rem;line-height:1.75}
@@ -146,6 +167,7 @@ ${hearSection()}
 <div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
 <p class="studio-guides">Need a walkthrough? <a href="${VOICE_SITE}/how-to/">Browse the voice and audio how-to guides</a>.</p>
 </section>
+${usesSection()}
 <section class="studio-note wrap" aria-labelledby="studio-note-title">
 <h2 id="studio-note-title">A creative workspace for everything you want to say.</h2>
 <p>Turn a book into chaptered audio, shape a script into a multi-voice conversation, or add subtitles to a recording. Create, listen and export in one focused Studio, with free processing right in your browser.</p>
