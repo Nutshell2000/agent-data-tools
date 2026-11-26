@@ -174,18 +174,21 @@ export const menuLanguages = (current: Lang, pathOf: (lang: Lang) => string = ho
  * the small script that remembers a tap. Each insertion point is checked by tests/i18n.test.cjs, so a redesign that
  * moves them fails a test instead of silently losing the switcher.
  *
- * `alternates: false` is for a page that exists in English only (the API and install pages, the legal pages): the
+ * `alternates: false` is for a page that exists in English only (the API and legal pages): the
  * switcher is still offered so a visitor can reach this language's front page, but no hreflang alternate is
  * published, because hreflang must point at a page that really is in that language. Only pages with a real
  * translation pass them. `offerSite: true` words the bar for those pages: it leads to the front page in the offered
- * language ("Ver el sitio en español"), which is the page that really is translated.
+ * language ("Ver el sitio en español"), which is the page that really is translated. `pathOf` points the switcher,
+ * the alternates and the bar at a page that exists in every language - the install page ("/es/app") - instead of the
+ * front page, which is what the English-only pages keep.
  */
-export function withLanguages(html: string, origin: string, current: Lang = "en", offer?: OtherLang, opts: { alternates?: boolean; offerSite?: boolean } = {}): string {
+export function withLanguages(html: string, origin: string, current: Lang = "en", offer?: OtherLang, opts: { alternates?: boolean; offerSite?: boolean; pathOf?: (lang: Lang) => string } = {}): string {
+  const pathOf = opts.pathOf ?? homePath;
   const label = LANG_INFO[current].label;
-  const head = opts.alternates === false ? ogLocaleLinks(current) : languageHeadLinks(origin, current);
-  const picker = languagePicker(current, label);
-  const row = languageRow(current, label);
-  const bar = offer ? languageBar(offer, homePath, opts.offerSite) : "";
+  const head = opts.alternates === false ? ogLocaleLinks(current) : languageHeadLinks(origin, current, pathOf);
+  const picker = languagePicker(current, label, pathOf);
+  const row = languageRow(current, label, pathOf);
+  const bar = offer ? languageBar(offer, pathOf, opts.offerSite) : "";
   const MENU = /<details class="menu">(<summary[^>]*>[\s\S]*?<\/summary><div>)/;
   let out = html
     .replace("</head>", `${head}<style>${LANGUAGE_CSS}</style></head>`)
