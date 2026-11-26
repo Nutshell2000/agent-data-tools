@@ -91,8 +91,11 @@ export function landingPage(brand: string, origin: string, cardReady: boolean, o
   const lang = opts.lang ?? "en";
   const labels = HOME_STRINGS[lang];
   const name = escapeHtml(brand);
-  const title = name + " Studio: Create voice online | Glyphcall";
-  const description = "Create voiceovers and audiobooks, make multi-voice podcasts, transcribe recordings, edit subtitles and clean audio in Glyphcall Studio. Start free.";
+  // 26 Nov 2026: the title names what people search for (free text to speech, audiobooks, transcription), at most 60 characters.
+  // The page body is English in every locale until lib/i18n translates it (26 Nov 2026), so <main> says lang="en";
+  // only the navigation and menu labels follow the locale.
+  const title = "Free text to speech, audiobooks and transcripts | " + name;
+  const description = `Free text to speech with ${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages, audiobooks, podcasts, transcription and subtitles in one studio. Runs in your browser, no account.`;
   const self = escapeHtml(origin + homePath(lang));
   const open = `<a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(labels.nav.studio)}</a>`;
   return `<!doctype html>
@@ -119,7 +122,7 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <nav aria-label="Main"><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a></nav>
 <div class="nav-cta"><a class="account-link" href="/account">Sign in</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a><a href="/account">Sign in</a></div></details></div>
 </div></header>
-<main lang="${lang}">
+<main lang="en">
 <section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
 <h1>Turn words into sound.<br><span class="gt">Make it in Studio.</span></h1>
 <p class="sub">Create voiceovers, build chaptered audiobooks, give podcast speakers their own voices, transcribe recordings, edit subtitles and clean audio—all in one Studio.</p>
