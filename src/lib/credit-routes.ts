@@ -15,7 +15,7 @@ import {
 } from "./credits";
 import { applyUnsavedCredits, buyCreditsWithUsdc } from "./usdc-credits";
 import { usdcCheckoutPage } from "./usdc-checkout";
-import { prefersHtml } from "./negotiate";
+import { prefersHtmlApi } from "./negotiate";
 import { freeKeysOn, normalEmail } from "./free-keys";
 import { buyCreditsWithMpp, mppEnabled } from "./mpp-credits";
 import { markStage } from "./funnel";
@@ -246,7 +246,7 @@ credits.post("/credits/webhook/stripe", async (c) => {
 credits.get("/credits", (c) => {
   const origin = new URL(c.req.url).origin;
   const info = creditsInfo(origin, mppEnabled(c.env), Boolean(c.env.STRIPE_READ_KEY));
-  if (!prefersHtml(c.req.header("accept"), c.req.header("user-agent"))) return c.json(info);
+  if (!prefersHtmlApi(c.req.header("accept"), c.req.header("user-agent"))) return c.json(info);
   // A key pays the lower key price on most tools (lib/key-prices.ts), so one credit buys up to one call there, not
   // one call per $0.01. Quote the honest range: ~100 calls on a $0.01 tool, up to ~credits on a $0.001 tool.
   const calls = (credits: number) => `${callsAt(credits, "$0.01")}–${callsAt(credits, "$0.001")}`;
@@ -274,7 +274,7 @@ ${info.agentPurchase ? `<h2>Agents: buy without a checkout page</h2><p>${esc(inf
 credits.get("/credits/claim", async (c) => {
   c.header("Cache-Control", "no-store");
   c.header("Referrer-Policy", "no-referrer");
-  const html = prefersHtml(c.req.header("accept"), c.req.header("user-agent"));
+  const html = prefersHtmlApi(c.req.header("accept"), c.req.header("user-agent"));
   const origin = new URL(c.req.url).origin;
   const store = ledger(c.env);
   try {

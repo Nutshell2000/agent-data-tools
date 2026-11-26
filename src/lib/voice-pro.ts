@@ -295,10 +295,9 @@ export function offerLadder(prices: VoicePrices, opts: { brand?: string; browser
   const brand = opts.brand ?? "Glyphcall";
   const price = `$${VOICE_PRO_CENTS / 100}`;
   const hours = voiceProHours(prices.long);
-  const more = largerPlan();
   const pack = hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long);
   const free = `<div class="tier"><h3>${esc(brand)} Free</h3><p class="for">Start on your own device with a free monthly allowance.</p><div class="p">$0<small> forever</small></div>
-<ul><li>Text to speech: <b>${opts.browserVoices} voices</b> here, 41 in 7 languages in the free voice tools</li><li>10,000 speech characters and 30 minutes of browser transcription per month</li><li>Every download: MP3, WAV, SRT, VTT</li><li>Monthly browser allowance; no account required; nothing uploaded</li></ul>
+<ul><li>Text to speech: <b>54 voices in 9 languages</b> in the free voice tools</li><li>10,000 speech characters and 30 minutes of browser transcription per month</li><li>Every download: MP3, WAV, SRT, VTT</li><li>Monthly browser allowance; no account required; nothing uploaded</li></ul>
 <a class="btn" href="${esc(opts.freeHref)}" data-ev="free_start">Start free</a></div>`;
   const once = `<div class="tier"><h3>One-time pack</h3><p class="for">Transcribe a recording now and use any remaining balance later.</p><div class="p">$1<small> once</small></div>
 <ul><li>About <b>${pack} hours</b> when used for full-hour jobs</li><li>${LIMITS_SENTENCE}</li><li>Subtitles for YouTube and video apps, in <b>90+ languages</b></li><li>The hours never expire</li></ul>
@@ -307,7 +306,7 @@ export function offerLadder(prices: VoicePrices, opts: { brand?: string; browser
 <ul><li><b>About ${hours} hours</b> of transcription a month, about ${Math.round(VOICE_PRO_CENTS / Math.max(1, hours))} cents an hour</li><li>The same transcript and subtitle exports</li><li>Works the same on a slow phone or laptop</li><li>Also unlocks the 50 studio voices</li><li>Hours you don't use carry over. Cancel any time.</li></ul>
 <a class="btn primary" href="${transcriptionCheckout(VOICE_PRO_URL, "plan-monthly")}">Start Pro: ${price} a month</a><p class="fine">Secure checkout with Stripe. Your key appears right after payment, with no account. ${opts.trial ? ` ${tryLink(prices, true)} first.` : ""}</p></div>`;
   return `<div class="ladder">${free}${once}${pro}</div><p class="fine" style="text-align:center">Already paid? <a href="/account">Sign in to connect or retrieve your Pro code</a>. Prefer no account? Save your Pro code after checkout: it is how you access your balance. All paid balances work with voices and transcription; using one reduces what remains for the other.</p>
-<p class="packs" style="justify-content:center">${more ? `<span>Building an app?</span><a href="/credits">$${more.usdCents / 100} a month for developers</a>` : ""}<a href="/credits">Building an app? API pricing</a></p>`;
+<p class="packs" style="justify-content:center"><a href="/credits">Building an app? See API pricing</a></p>`;
 }
 
 /** How long a recording may be, said once and the same on every page (checked against the browser tool's code, 21 Nov 2026). */
@@ -354,7 +353,7 @@ export function voiceProPage(origin: string, prices: VoicePrices, brand = "Glyph
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(origin)}${VOICE_PRO_PATH}"><meta property="og:image" content="${esc(origin)}/og-glyphcall.png"><meta property="og:price:amount" content="${(VOICE_PRO_CENTS / 100).toFixed(2)}"><meta property="og:price:currency" content="USD"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script><script type="application/ld+json">${JSON.stringify(faqLd).replace(/</g, "\\u003c")}</script>
-<style>${STYLE}${OFFER_CSS}.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}@media (max-width:720px){header.nav .btn.sm{min-height:44px;display:inline-flex;align-items:center}}@media (max-width:520px){header.nav .nav-cta>a.btn.sm:not(.primary){display:none}}</style></head><body>
+<style>${STYLE}${OFFER_CSS}.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}pre{max-width:100%;overflow-x:auto}pre code{white-space:pre}@media (max-width:720px){header.nav .wrap{flex-wrap:wrap;row-gap:8px;height:auto;padding-block:6px}header.nav .nav-cta{margin-left:auto}header.nav nav{display:none}header.nav .btn.sm{min-height:44px;display:inline-flex;align-items:center}}@media (max-width:520px){header.nav .nav-cta>a.btn.sm:not(.primary){display:none}}</style></head><body>
 <header class="nav"><div class="wrap"><div class="home"><a href="/" aria-hidden="true" tabindex="-1">${LOGO}</a><a class="brand" href="/">${esc(brand)}</a></div>
 <nav aria-label="Main">${nav}</nav>
 <div class="nav-cta"><a class="account-link" href="/account">Sign in</a><a class="btn sm" href="${VOICE_SITE}/studio#tts">Try it free</a><a class="btn sm primary" href="${transcriptionCheckout(VOICE_HOURS_PACK_URL, "navigation-pack")}" data-ev="pack_click">Get the $1 pack</a><details class="menu"><summary aria-label="Menu">Menu</summary><div>${nav}<a href="/app">Get the app</a><a href="/account">Sign in / Register</a></div></details></div></div></header>

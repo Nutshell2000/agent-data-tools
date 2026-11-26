@@ -40,7 +40,7 @@ import { markFreeBudgetCovered, type FreeCharge } from "./free-budget";
 import { takeIssueSlot } from "./issue-gate";
 import { VOICE_PRO_CENTS, VOICE_PRO_URL, hashCreditKey } from "./credits";
 import { FREE_CALLS_PER_DAY, addressBucket, callerHash, utcDay } from "./free-calls";
-import { prefersHtml } from "./negotiate";
+import { prefersHtmlApi } from "./negotiate";
 import { switchedOff } from "./switches";
 
 type C = Context<{ Bindings: Env }>;
@@ -191,7 +191,7 @@ function testKeyPage(title: string, body: string, indexable = false) {
 voiceKeys.get(VOICE_TEST_PATH, (c) => {
   const origin = new URL(c.req.url).origin;
   if (!voiceTestKeysOn(c.env)) return c.json({ freeVoiceTestKey: false, error: testKeysOff(origin), code: "not_offered", more: paidOptions(origin) }, 404);
-  if (prefersHtml(c.req.header("accept"), c.req.header("user-agent"))) {
+  if (prefersHtmlApi(c.req.header("accept"), c.req.header("user-agent"))) {
     return c.html(testKeyPage(`Free voice API test key: ${VOICE_TEST_CALLS} calls, no card`,
       `<h1>Try the voice API with no card</h1><p>${VOICE_TEST_CALLS} successful calls for ${VOICE_TEST_KEY_HOURS} hours, up to ${VOICE_TEST_SPEECH_CHARS} characters of speech or ${VOICE_TEST_AUDIO_SECONDS} seconds of transcription each. One key per network address per day, no e-mail.</p>
 <p>Use it as the API key of an OpenAI SDK with base URL <code>${esc(origin)}/v1</code>, or an ElevenLabs SDK with base URL <code>${esc(origin)}</code>. It works on <code>/v1/audio/speech</code>, <code>/v1/audio/transcriptions</code>, <code>/v1/text-to-speech/{voice_id}</code> and <code>/v1/speech-to-text</code>.</p>
@@ -204,7 +204,7 @@ voiceKeys.get(VOICE_TEST_PATH, (c) => {
 voiceKeys.post(VOICE_TEST_PATH, async (c) => {
   c.header("Cache-Control", "no-store");
   const origin = new URL(c.req.url).origin;
-  const html = prefersHtml(c.req.header("accept"), c.req.header("user-agent"));
+  const html = prefersHtmlApi(c.req.header("accept"), c.req.header("user-agent"));
   const errPage = (message: string) => html ? c.html(testKeyPage("Voice test key", `<h1>No key this time</h1><p>${message}</p><p><a href="${VOICE_TEST_PATH}">Back</a> · <a href="/credits">Buy a key from $1</a></p>`)) : null;
   if (!voiceTestKeysOn(c.env)) return errPage(testKeysOff(origin)) ?? c.json({ error: testKeysOff(origin), code: "not_offered", more: paidOptions(origin) }, 404);
   const issued = await issueVoiceKey(c.env, "test", c.req.header("cf-connecting-ip")).catch((e: unknown) => { console.error("voice test key: not issued", e); return null; });

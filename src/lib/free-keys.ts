@@ -18,7 +18,7 @@ import type { Env } from "./env";
 import { SUPPORT_EMAIL } from "../endpoints";
 import { hashCreditKey, newCreditKey, planLinks, topUpLinks, utcMonth } from "./credits";
 import { FREE_KEY_CALLS_PER_MONTH as FREE_KEY_CALLS, FREE_NOT_FOR, FREE_TOOLS_KIND, callerHash, utcDay } from "./free-calls";
-import { prefersHtml } from "./negotiate";
+import { prefersHtmlApi } from "./negotiate";
 import { markStage } from "./funnel";
 import { switchedOff } from "./switches";
 import { giveBackFreeBudget, takeFreeBudget } from "./free-budget";
@@ -117,7 +117,7 @@ export const freeKeys = new Hono<{ Bindings: Env }>();
 freeKeys.get("/keys/free", (c) => {
   const on = freeKeysOn(c.env);
   const origin = new URL(c.req.url).origin;
-  if (!prefersHtml(c.req.header("accept"), c.req.header("user-agent"))) {
+  if (!prefersHtmlApi(c.req.header("accept"), c.req.header("user-agent"))) {
     return c.json(on
       ? { freeKey: true, callsEachMonth: FREE_KEY_CALLS, what: WHAT, how: `POST ${origin}/keys/free with JSON {"email":"you@example.com"}; open the link in the message to see the key`, updates: `Optional: add "updates": true to the JSON to be e-mailed about new tools and price changes (at most monthly).`, privacy: PRIVACY }
       : { freeKey: false, note: `Free keys are not offered right now. Try one of the ${FREE_TOOLS_KIND} without a key, or buy credits from $1 at ${origin}/credits.` }, on ? 200 : 404);
@@ -130,7 +130,7 @@ freeKeys.get("/keys/free", (c) => {
 
 freeKeys.post("/keys/free", async (c) => {
   c.header("Cache-Control", "no-store");
-  const html = prefersHtml(c.req.header("accept"), c.req.header("user-agent"));
+  const html = prefersHtmlApi(c.req.header("accept"), c.req.header("user-agent"));
   const answer = (status: 200 | 400 | 404 | 429 | 503, title: string, text: string) => html
     ? c.html(page(title, `<h1>${esc(title)}</h1><p>${esc(text)}</p>`), status)
     : c.json(status === 200 ? { sent: true, note: text } : { error: text }, status);
@@ -169,7 +169,7 @@ freeKeys.post("/keys/free", async (c) => {
 freeKeys.get("/keys/free/confirm", async (c) => {
   c.header("Cache-Control", "no-store");
   c.header("Referrer-Policy", "no-referrer");
-  const html = prefersHtml(c.req.header("accept"), c.req.header("user-agent"));
+  const html = prefersHtmlApi(c.req.header("accept"), c.req.header("user-agent"));
   const fail = (status: 400 | 404 | 503, text: string) => html ? c.html(page("Free API key", `<h1>Not ready</h1><p>${esc(text)}</p>`), status) : c.json({ error: text }, status);
   if (!freeKeysOn(c.env) || await switchedOff(c.env, "free-keys")) return fail(404, "Free keys are not offered right now.");
   const token = c.req.query("token") ?? "";

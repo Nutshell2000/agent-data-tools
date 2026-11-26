@@ -1,6 +1,7 @@
 import { sitemapGuideHtml, sitemapGuideMarkdown } from "./guides/sitemap";
 import { sendBatchNow } from "./lib/metrics-batch";
 import { localMcpHtml, localMcpMarkdown } from "./guides/local-mcp";
+import { VOICE_SITE } from "./lib/voice-console";
 import { aiSdkHtml, aiSdkMarkdown } from "./guides/ai-sdk";
 import { readerSkillMarkdown, readerSkillIndex, READER_SKILL_NAME, READER_SKILL_DESCRIPTION } from "./guides/reader-skill";
 import { agentSkillsIndex, catalogSkillMarkdown, CATALOG_SKILL_NAME } from "./guides/catalog-skill";
@@ -43,7 +44,8 @@ import { toolGuideHtml, toolGuideMarkdown } from "./guides/tool-buying";
 import { guidesIndexHtml, taskGuide, taskGuideHtml, taskGuideMarkdown } from "./guides/task-guides";
 import { headPaymentProbe } from "./lib/payment-probe";
 import { prefersHtml } from "./lib/negotiate";
-import { OTHER_LANGS, decideHome, homePath, withLanguages } from "./lib/i18n/locales";
+import { OTHER_LANGS, type OtherLang, chosenLanguage, decideHome, homePath, isCrawler, withLanguages } from "./lib/i18n/locales";
+import { TRANSCRIBE_PRO_META } from "./lib/i18n/transcribe-pro-strings";
 import { HSTS, NEGOTIATED_PATHS, setHtmlHeaders, varyOnAccept, withSocialTags } from "./lib/page-headers";
 import { decodedChallengeError, requestMetricsMiddleware } from "./lib/request-metrics";
 import { paymentHintFor } from "./lib/smart-wallet-hint";
@@ -143,6 +145,65 @@ const DEFERRED_PATHS = [
   "/pair-analyzer",
   "/wallet-history",
 ] as const;
+
+// ---------- the language switcher on every page a person reads (lib/i18n/locales.ts) ----------
+// The front page is the page that really exists in 13 languages (lib/i18n/home-*.ts), so it carries the hreflang
+// alternates and the one-tap bar. Every other page a person reads - the install page, the pricing and product pages,
+// the legal pages - is English today. Those carry no hreflang alternate (hreflang must point at a page that is
+// really in that language), but they do carry the switcher, and the bar on them offers the front page in the
+// visitor's language, worded for that: "Ver el sitio en español". The language comes from the visitor's own browser
+// or from the country their connection comes from (Cloudflare's request.cf.country, read from the IP), and it is
+// only ever an offer: one tap switches, and the tap is remembered in the gc_lang cookie. Crawlers see none of it.
+// Registered first, so it wraps whatever the page handlers answer.
+const LANGUAGE_PAGES: ReadonlySet<string> = new Set([
+  APP_PATH, VOICE_PRO_PATH, "/docs", "/contact", "/support", "/faq", "/about", "/changelog", "/terms", "/privacy", "/refunds",
+  ...PRODUCT_PAGES.map((p) => `/${p.slug}`),
+]);
+/** The country and browser headers decide the offer; a crawler, a program and an explicit choice never see a bar. */
+const languageOfferFor = (c: Context<{ Bindings: Env }>): { offer?: OtherLang; chosen?: OtherLang } => {
+  const country = (c.req.raw as unknown as { cf?: { country?: unknown } }).cf?.country;
+  const decision = decideHome({
+    userAgent: c.req.header("user-agent"),
+    acceptLanguage: c.req.header("accept-language"),
+    cookie: c.req.header("cookie"),
+    country: typeof country === "string" ? country : undefined,
+  });
+  return "redirect" in decision ? { chosen: decision.redirect } : { offer: decision.offer };
+};
+app.use(async (c, next) => {
+  await next();
+  const path = new URL(c.req.url).pathname;
+  if (!LANGUAGE_PAGES.has(path)) return;
+  const res = c.res;
+  if (!(res.headers.get("content-type") ?? "").includes("text/html")) return;
+  const body = await res.text();
+  if (!body.includes("</body>")) return;
+  const { offer, chosen } = languageOfferFor(c);
+  // /transcribe-pro already has its search title and description in every language (lib/i18n/transcribe-pro-strings),
+  // so a visitor who asked for another language reads this page's own title in it. The body stays English until it
+  // is translated, and the page is given no alternate it does not have.
+  const wanted = chosen ?? (isCrawler(c.req.header("user-agent")) ? undefined : offer);
+  const localized = path === VOICE_PRO_PATH && wanted ? localizeProMeta(body, wanted) : body;
+  const headers = new Headers(res.headers);
+  headers.delete("content-length");
+  // The bar now depends on the country the connection comes from as well as on the browser's own list and the
+  // cookie, so a cached copy (the install page is cached for five minutes) must not be served to another country:
+  // Cloudflare varies on CF-IPCountry, the header it adds with the request's country.
+  const vary = headers.get("vary");
+  headers.set("vary", vary ? (vary.includes("CF-IPCountry") ? vary : `${vary}, CF-IPCountry`) : "CF-IPCountry");
+  c.res = new Response(withLanguages(localized, origin(c.req.url), "en", chosen ? undefined : offer, { alternates: false, offerSite: true }), { status: res.status, statusText: res.statusText, headers });
+});
+/** The one page whose title and description are already written in every language: swap them for the visitor's. */
+function localizeProMeta(html: string, lang: OtherLang): string {
+  const m = /Transcribe Pro: (\d+) hours a month for (\$[\d.]+)/.exec(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "");
+  if (!m) return html;
+  const meta = TRANSCRIBE_PRO_META[lang];
+  return html
+    .replace(/<title>[^<]*<\/title>/, `<title>${escAttr(meta.title("Glyphcall", Number(m[1]), m[2]))}</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escAttr(meta.description(Number(m[1]), m[2]))}">`)
+    .replace(/<html lang="en">/, `<html lang="${lang}">`);
+}
+const escAttr = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 // A tool address written another way (21 Nov 2026): "/btc-fees/", "/BTC-FEES", "//weather" and "/weather.json" answered
 // 404, which a router counts as a failed endpoint and a client as a dead link. When such a path is not a route of its
@@ -932,7 +993,10 @@ app.get("/", async (c) => {
   if (!c.env.PUBLIC_BRAND?.trim()) return c.html(homePage(origin(c.req.url), c.env.PAY_TO, trialsEnabled(c.env), await loadReaderDemo(c.env.ASSETS, origin(c.req.url))));
   const country = (c.req.raw as unknown as { cf?: { country?: unknown } }).cf?.country;
   const decision = decideHome({ userAgent: c.req.header("user-agent"), acceptLanguage: c.req.header("accept-language"), cookie: c.req.header("cookie"), country: typeof country === "string" ? country : undefined });
-  const vary = { Vary: "Accept-Language, Cookie" };
+  // The offer also depends on the country the connection comes from (request.cf.country), so a cached copy of
+  // this page must not be served to a visitor from another country: name it in Vary, as Cloudflare varies on
+  // CF-IPCountry.
+  const vary = { Vary: "Accept-Language, Cookie, CF-IPCountry" };
   if ("redirect" in decision) {
     c.header("Vary", vary.Vary);
     c.header("Cache-Control", "private, no-store");
@@ -959,10 +1023,14 @@ function firstCallFacts(env: Env): FirstCallFacts {
 app.get("/agents", async (c) => c.html(homePage(origin(c.req.url), c.env.PAY_TO, trialsEnabled(c.env), await loadReaderDemo(c.env.ASSETS, origin(c.req.url)))));
 // Quick-start docs for people who call the APIs with a key (lib/site-pages.ts); /pricing is the card page.
 app.get("/docs", (c) => c.html(docsPage(publicBrand(c.env, SERVICE_NAME), origin(c.req.url), freeKeysOn(c.env))));
-// 21 Nov 2026: people who type /pricing want the plans for people (free tools, Transcribe Pro), which the front page
-// shows at #pricing; it used to send them to the developer card page. Without a public brand "/" is the agent
-// catalogue, so the card page stays the answer there. The query is kept.
-app.get("/pricing", (c) => c.redirect(`${c.env.PUBLIC_BRAND?.trim() ? "/" : "/credits"}${new URL(c.req.url).search}${c.env.PUBLIC_BRAND?.trim() ? "#pricing" : ""}`, 301));
+// 21 Nov 2026: people who type /pricing want the plans for people (free tools, Transcribe Pro). Since Phase 0 the
+// front page no longer carries a #pricing anchor (its Pricing nav link goes to Studio#plans), so an English buyer
+// who typed /pricing landed on a dead anchor - and, worse, on the Swedish locale home. 25 Nov fix: send people to
+// the real pricing door, Studio's plans, and keep the query. Without a public brand "/" is the agent catalogue, so
+// the developer card page stays the answer there.
+app.get("/pricing", (c) => c.redirect(`${c.env.PUBLIC_BRAND?.trim() ? `${VOICE_SITE}/studio#plans` : "/credits"}${new URL(c.req.url).search}`, 301));
+// 25 Nov 2026: /studio used to 404 while every other surface says "Open Studio" - the Studio lives on the voice host.
+app.get("/studio", (c) => c.redirect(`${VOICE_SITE}/studio`, 301));
 /** The cards list what a buyer can really pay with, not just Base: every x402 network, then MPP (Tempo first). */
 function paymentRails(env: Env) {
   return {
