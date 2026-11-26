@@ -2,7 +2,7 @@
 // the live transcription price, so a price change in code changes the page; nothing here is typed by hand.
 import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, speechCharacters } from "./credits";
 import { LOGO, OFFER_CSS, STYLE } from "./site-style";
-import { CONSOLE_LANGUAGES, CONSOLE_VOICES, STUDIO_SITE, VOICE_SITE } from "./voice-console";
+import { CONSOLE_VOICE_LANGS, CONSOLE_VOICES, STUDIO_SITE, VOICE_SITE } from "./voice-console";
 import { LIMITS_SENTENCE, hoursFor, type VoicePrices } from "./voice-pro";
 
 export const PRICING_PATH = "/pricing";
@@ -32,7 +32,7 @@ const TAGLINE: Record<string, string> = {
 
 export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphcall"): string {
   const voices = CONSOLE_VOICES.length;
-  const languages = CONSOLE_LANGUAGES.length;
+  const languages = CONSOLE_VOICE_LANGS.length;
   const pack = allowance(VOICE_HOURS_PACK_CREDITS, prices);
   const starter = PLAN_LADDER[0]!;
   const title = `${brand} pricing: free, $1 once, or from ${dollars(starter.usdCents)} a month`;

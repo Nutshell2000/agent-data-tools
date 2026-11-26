@@ -189,6 +189,22 @@ test("sitemapPaths keeps the people-first order and drops each per-chain copy", 
   assert.ok(!paths.some((p) => p.endsWith(".md")));
 });
 
+test("/about and /faq on glyphcall.com describe the voice product; the seller and wallet facts stay on /about", async () => {
+  const about = await (await ask(`${SITE}/about`)).text();
+  assert.match(about, /<h1>About Glyphcall<\/h1>/);
+  assert.ok(!about.includes("Agent Data Tools is a service"), "the developer catalog no longer introduces the brand");
+  for (const fact of ["SpellzCode, Sweden", "/.well-known/paycheck.json", "/status", 'id="security"']) assert.ok(about.includes(fact), fact);
+  const faq = await (await ask(`${SITE}/faq`)).text();
+  assert.match(faq, /"@type":"FAQPage"/, "FAQ rich-result markup");
+  assert.ok(faq.includes("10,000 speech characters and 30 minutes of browser transcription"), "the free allowance the code enforces");
+  assert.ok(!/x402|USDC|trial=1/.test(faq), "no payment-protocol talk in the people FAQ");
+  assert.ok(faq.includes('href="/pricing"') && faq.includes('href="/credits"'));
+  assert.match(faq, /name="description" content="[^"]*plans and pricing/);
+  assert.ok(faq.includes("54 voices in 9 languages"), "the voice languages (CONSOLE_VOICE_LANGS), not the transcription list");
+  assert.ok(!/commercially/.test(faq), "no promise about commercial use that is not checked for every voice");
+  assert.ok(about.includes("Glyphcall is a SpellzCode service") && !about.includes("Agent Data Tools is a SpellzCode service"), "Glyphcall footer");
+});
+
 test("/pricing is a real page with every plan from the code; /de goes to the German pages", async () => {
   // 26 Nov 2026: /pricing used to redirect (first to the Swedish home with a dead anchor, then to Studio#plans).
   // It is now the pricing page itself, built from PLAN_LADDER and the $1 pack (lib/pricing-page.ts).
@@ -205,6 +221,7 @@ test("/pricing is a real page with every plan from the code; /de goes to the Ger
   assert.ok(html.includes(C.VOICE_HOURS_PACK_URL), "the $1 pack link");
   assert.ok(html.includes("10,000 speech characters and 30 minutes of browser transcription per month"), "the free allowance the code enforces");
   assert.ok(!/\$19|\$5<|\$7</.test(html), "no developer or retired plans on the consumer pricing page");
+  assert.ok(html.includes("54 voices in 9 languages"), "voice languages, not the 23 transcription languages");
   assert.ok(!html.includes("/agents"), "no tool catalog links");
   const title = /<title>([^<]*)<\/title>/.exec(html)[1], desc = /name="description" content="([^"]*)"/.exec(html)[1];
   assert.ok(title.length <= 60, `title ${title.length}`);
