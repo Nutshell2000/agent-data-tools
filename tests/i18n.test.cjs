@@ -30,14 +30,20 @@ const page = (lang, card = true) => L.withLanguages(landingPage("Glyphcall", ORI
 const text = (html) => html.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
 const sectionIds = (html) => [...html.matchAll(/<section[^>]*\sid="([^"]+)"/g)].map((m) => m[1]);
 
-test("Accept-Language decides; the country is only a tie-breaker; crawlers and explicit choices are respected", () => {
+test("Accept-Language decides; the country alone offers too (owner 26 Nov 2026); crawlers and explicit choices are respected", () => {
   const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
   const d = (h) => L.decideHome({ userAgent: chrome, ...h });
   assert.deepEqual(d({ acceptLanguage: "es-ES,es;q=0.9,en;q=0.8" }), { offer: "es" });
   assert.deepEqual(d({ acceptLanguage: "de-AT" }), { offer: "de" });
   assert.deepEqual(d({ acceptLanguage: "fr-BE,fr;q=0.9" }), { offer: "fr" });
-  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9" }), { offer: undefined }, "English first: nothing");
-  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9", country: "DE" }), { offer: undefined }, "country alone never changes anything");
+  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9" }), { offer: undefined }, "English only, no country: nothing");
+  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9", country: "DE" }), { offer: "de" }, "the country the connection comes from offers its language on its own");
+  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9", country: "SE" }), { offer: "sv" }, "Sweden offers Swedish, whatever the browser asks for");
+  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9", country: "BR" }), { offer: "pt" }, "Brazil offers Portuguese");
+  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9", country: "IN" }), { offer: "hi" }, "India offers Hindi");
+  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9", country: "US" }), { offer: undefined }, "a country we have no language for changes nothing");
+  assert.deepEqual(d({ acceptLanguage: "fi-FI", country: "PL" }), { offer: undefined }, "a language and a country we do not map: nothing");
+  assert.deepEqual(d({ acceptLanguage: "es-ES,es;q=0.9,en;q=0.8", country: "DE" }), { offer: "es" }, "the browser's own choice wins over the country");
   assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,de;q=0.8", country: "DE" }), { offer: "de" }, "English first plus the country's language: offer it");
   assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,de;q=0.8", country: "US" }), { offer: undefined });
   assert.deepEqual(d({ acceptLanguage: "it-IT,it;q=0.9,es;q=0.5" }), { offer: "es" }, "first of our languages in the list");
@@ -79,7 +85,7 @@ test("Accept-Language decides; the country is only a tie-breaker; crawlers and e
   assert.deepEqual(d({ acceptLanguage: "id-ID" }), { offer: "id" }, "Indonesian is one of ours now");
   assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,id;q=0.8", country: "ID" }), { offer: "id" }, "English first plus Indonesia's Indonesian: offer it");
   assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,id;q=0.8", country: "US" }), { offer: undefined }, "without an Indonesian hint, English stays the default");
-  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,fi;q=0.8", country: "FI" }), { offer: undefined }, "Finnish is not one of ours: nothing");
+  assert.deepEqual(d({ acceptLanguage: "en-US,en;q=0.9,fi;q=0.8", country: "PL" }), { offer: undefined }, "Finnish is not one of ours: nothing");
   assert.deepEqual(d({ acceptLanguage: "fi-FI" }), { offer: undefined }, "a language we do not have yet: nothing");
   assert.deepEqual(d({ acceptLanguage: "es", cookie: "a=1; gc_lang=de" }), { redirect: "de" }, "an explicit choice wins");
   assert.deepEqual(d({ acceptLanguage: "es", cookie: "gc_lang=en" }), {}, "English chosen: no bar");
@@ -145,6 +151,32 @@ test("the English page names every language and keeps its own copy; the bar appe
   assert.match(offered, /&#127468;&#127463;<\/button>/, "the UK flag stay button sets gc_lang=en");
 });
 
+test("an English-only page carries the switcher and the site bar, and no alternate it does not have", () => {
+  // The install, API, pricing and legal pages exist in English only. They get the picker, the footer row and the
+  // remembering script, and the bar offers the front page in the visitor's language (worded for the site, because
+  // that is the page that is translated). No hreflang: an alternate must point at a page that really is in it.
+  const page = `<!doctype html><html lang="en"><head><title>Install</title></head><body><nav><a href="/">Home</a></nav><main><p>English only.</p></main><footer><p class="legal">A SpellzCode service</p></footer></body></html>`;
+  const html = L.withLanguages(page, ORIGIN, "en", "sv", { alternates: false, offerSite: true });
+  assert.match(html, /<details class="gc-langpick">/, "the picker sits in the header");
+  assert.match(html, /<nav class="gc-langrow"[^>]*>[\s\S]*?<\/nav><p class="legal">/, "the language row sits in the footer");
+  assert.match(html, /data-gc-lang-js/);
+  assert.match(html, /<div class="gc-langbar" lang="sv"[^>]*><span>Vill du se sajten på svenska\?<\/span><a [^>]*href="\/sv\/"[^>]*data-gc-lang="sv"[^>]*>Visa sajten på svenska<\/a>/);
+  assert.doesNotMatch(html, /<link rel="alternate" hreflang=/, "no alternate for a page that exists in English only");
+  assert.match(html, /og:locale" content="en_US"/, "the Open Graph locale still names the page's language");
+  // Without an offer the page keeps its own copy and only gains the named parts.
+  const plain = L.withLanguages(page, ORIGIN, "en", undefined, { alternates: false });
+  assert.doesNotMatch(plain, /class="gc-langbar"/);
+  assert.ok(plain.includes("English only.") && plain.includes("A SpellzCode service"), "the page's own copy is untouched");
+  assert.ok(plain.includes(`<style>${L.LANGUAGE_CSS}</style></head>`), "the picker's CSS is the only style added");
+  assert.equal((plain.match(/<details class="gc-langpick">/g) ?? []).length, 1, "one picker");
+  assert.equal((plain.match(/<nav class="gc-langrow"/g) ?? []).length, 1, "one footer row");
+  // Every language can offer the site, not just the page.
+  for (const l of L.OTHER_LANGS) {
+    assert.ok(L.LANG_INFO[l].askSite.length > 0 && L.LANG_INFO[l].yesSite.length > 0, `${l}: the site wording exists`);
+    assert.ok(!L.LANG_INFO[l].askSite.includes("página") || l === "es", `${l}: the site wording does not speak about a page`);
+  }
+});
+
 test("the language pages carry every section of the English page", () => {
   const en = sectionIds(landingPage("Glyphcall", ORIGIN, true)).filter((id) => id !== undefined);
   assert.deepEqual(en, ["studio-intro", "studio-work"]);
@@ -203,6 +235,52 @@ test("the Worker: / offers a bar or follows a choice, crawlers get English, /es 
       assert.equal(r.status, 200, `/${l}/`);
       assert.match(await r.text(), new RegExp(`<html lang="${l}">`));
     }
+  } finally {
+    await mf.dispose();
+  }
+});
+
+test("the Worker: a country alone offers its language on a page that is not translated (owner 26 Nov 2026)", async () => {
+  const { Miniflare, convertV4MiniflareOptions } = require("miniflare");
+  const bundle = await esbuild.build({ entryPoints: ["src/index.ts"], bundle: true, format: "esm", platform: "browser", write: false,
+    external: ["cloudflare:workers", "node:*"], plugins: [{ name: "url", setup(b) { b.onResolve({ filter: /^url$/ }, () => ({ path: "node:url", external: true })); } }] });
+  const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: bundle.outputFiles[0].text,
+    compatibilityDate: "2026-09-01", compatibilityFlags: ["nodejs_compat"],
+    durableObjects: { METRICS: { className: "Metrics", useSQLite: true } },
+    bindings: { PAY_TO: "0x2074c40346ae2a90e0e4a391bcee6f16bf5277f5", NETWORK: "eip155:8453", PAYWALL: "on", TRIALS_ENABLED: "off", COLD_SINGLE_ROUTES: "0", PUBLIC_BRAND: "Glyphcall", STRIPE_READ_KEY: "x" },
+    outboundService: async () => new Response("unexpected", { status: 500 }),
+  }));
+  // A browser set to English, on a connection that comes from Sweden: Cloudflare sets cf.country from the IP.
+  const englishBrowser = { accept: "text/html", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-US,en;q=0.9" };
+  // Miniflare has no Cloudflare edge: the Worker reads request.cf, which dispatchFetch sets from cf in its init.
+  const fromCountry = async (path, country) => (await mf.dispatchFetch(`https://glyphcall.com${path}`, { headers: englishBrowser, cf: { country } })).text();
+  try {
+    // The country alone (the IP) offers the language: an English browser in Sweden is offered Swedish, and the bar
+    // is worded for the site, because the translated page is the front page.
+    const bar = await fromCountry("/app", "SE");
+    assert.match(bar, /<div class="gc-langbar" lang="sv"[^>]*><span>Vill du se sajten på svenska\?<\/span><a [^>]*href="\/sv\/"[^>]*data-gc-lang="sv"[^>]*>Visa sajten på svenska<\/a>/);
+    // A country we have no language for: no bar, and the page is otherwise unchanged.
+    assert.doesNotMatch(await fromCountry("/app", "US"), /class="gc-langbar"/);
+    // The switch itself works: the pages the bar leads to exist and name their own language.
+    for (const path of ["/app", "/transcribe-pro", "/terms", "/privacy", "/contact", "/text-to-speech-api", "/docs"]) {
+      const body = await fromCountry(path, "SE");
+      assert.match(body, /<details class="gc-langpick">/, `${path}: the switcher is on the page`);
+      assert.match(body, /<nav class="gc-langrow"/, `${path}: the footer row names every language`);
+      assert.match(body, /data-gc-lang-js/, `${path}: a tap is remembered`);
+      assert.doesNotMatch(body, /<link rel="alternate" hreflang=/, `${path}: no alternate for a page that has no translation`);
+    }
+    for (const l of L.OTHER_LANGS) {
+      const home = await (await mf.dispatchFetch(`https://glyphcall.com/${l}/`, { headers: englishBrowser })).text();
+      assert.match(home, new RegExp(`<html lang="${l}">`), `/${l}/: the bar leads to a page that really is in ${l}`);
+    }
+    // A crawl sees no bar, whatever the country or the cookie. The picker itself stays (it is plain markup, and it
+    // is how a crawler discovers the language pages); on the front page it is there for crawlers too.
+    const bot = await (await mf.dispatchFetch("https://glyphcall.com/app", { headers: { accept: "text/html", "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "accept-language": "sv", cookie: "gc_lang=sv" } })).text();
+    assert.doesNotMatch(bot, /<div class="gc-langbar"/, "no bar for a crawler");
+    assert.match(bot, /<details class="gc-langpick"/, "the picker stays, so the language pages stay discoverable");
+    // The page's own copy is still there, unchanged.
+    const app = await (await mf.dispatchFetch("https://glyphcall.com/app", { headers: englishBrowser })).text();
+    assert.match(app, /<title>[^<]*<\/title>/);
   } finally {
     await mf.dispose();
   }

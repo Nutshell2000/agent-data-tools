@@ -44,7 +44,8 @@ import { toolGuideHtml, toolGuideMarkdown } from "./guides/tool-buying";
 import { guidesIndexHtml, taskGuide, taskGuideHtml, taskGuideMarkdown } from "./guides/task-guides";
 import { headPaymentProbe } from "./lib/payment-probe";
 import { prefersHtml } from "./lib/negotiate";
-import { OTHER_LANGS, decideHome, homePath, withLanguages } from "./lib/i18n/locales";
+import { OTHER_LANGS, type OtherLang, chosenLanguage, decideHome, homePath, isCrawler, withLanguages } from "./lib/i18n/locales";
+import { TRANSCRIBE_PRO_META } from "./lib/i18n/transcribe-pro-strings";
 import { HSTS, NEGOTIATED_PATHS, setHtmlHeaders, varyOnAccept, withSocialTags } from "./lib/page-headers";
 import { decodedChallengeError, requestMetricsMiddleware } from "./lib/request-metrics";
 import { paymentHintFor } from "./lib/smart-wallet-hint";
@@ -144,6 +145,65 @@ const DEFERRED_PATHS = [
   "/pair-analyzer",
   "/wallet-history",
 ] as const;
+
+// ---------- the language switcher on every page a person reads (lib/i18n/locales.ts) ----------
+// The front page is the page that really exists in 13 languages (lib/i18n/home-*.ts), so it carries the hreflang
+// alternates and the one-tap bar. Every other page a person reads - the install page, the pricing and product pages,
+// the legal pages - is English today. Those carry no hreflang alternate (hreflang must point at a page that is
+// really in that language), but they do carry the switcher, and the bar on them offers the front page in the
+// visitor's language, worded for that: "Ver el sitio en español". The language comes from the visitor's own browser
+// or from the country their connection comes from (Cloudflare's request.cf.country, read from the IP), and it is
+// only ever an offer: one tap switches, and the tap is remembered in the gc_lang cookie. Crawlers see none of it.
+// Registered first, so it wraps whatever the page handlers answer.
+const LANGUAGE_PAGES: ReadonlySet<string> = new Set([
+  APP_PATH, VOICE_PRO_PATH, "/docs", "/contact", "/support", "/faq", "/about", "/changelog", "/terms", "/privacy", "/refunds",
+  ...PRODUCT_PAGES.map((p) => `/${p.slug}`),
+]);
+/** The country and browser headers decide the offer; a crawler, a program and an explicit choice never see a bar. */
+const languageOfferFor = (c: Context<{ Bindings: Env }>): { offer?: OtherLang; chosen?: OtherLang } => {
+  const country = (c.req.raw as unknown as { cf?: { country?: unknown } }).cf?.country;
+  const decision = decideHome({
+    userAgent: c.req.header("user-agent"),
+    acceptLanguage: c.req.header("accept-language"),
+    cookie: c.req.header("cookie"),
+    country: typeof country === "string" ? country : undefined,
+  });
+  return "redirect" in decision ? { chosen: decision.redirect } : { offer: decision.offer };
+};
+app.use(async (c, next) => {
+  await next();
+  const path = new URL(c.req.url).pathname;
+  if (!LANGUAGE_PAGES.has(path)) return;
+  const res = c.res;
+  if (!(res.headers.get("content-type") ?? "").includes("text/html")) return;
+  const body = await res.text();
+  if (!body.includes("</body>")) return;
+  const { offer, chosen } = languageOfferFor(c);
+  // /transcribe-pro already has its search title and description in every language (lib/i18n/transcribe-pro-strings),
+  // so a visitor who asked for another language reads this page's own title in it. The body stays English until it
+  // is translated, and the page is given no alternate it does not have.
+  const wanted = chosen ?? (isCrawler(c.req.header("user-agent")) ? undefined : offer);
+  const localized = path === VOICE_PRO_PATH && wanted ? localizeProMeta(body, wanted) : body;
+  const headers = new Headers(res.headers);
+  headers.delete("content-length");
+  // The bar now depends on the country the connection comes from as well as on the browser's own list and the
+  // cookie, so a cached copy (the install page is cached for five minutes) must not be served to another country:
+  // Cloudflare varies on CF-IPCountry, the header it adds with the request's country.
+  const vary = headers.get("vary");
+  headers.set("vary", vary ? (vary.includes("CF-IPCountry") ? vary : `${vary}, CF-IPCountry`) : "CF-IPCountry");
+  c.res = new Response(withLanguages(localized, origin(c.req.url), "en", chosen ? undefined : offer, { alternates: false, offerSite: true }), { status: res.status, statusText: res.statusText, headers });
+});
+/** The one page whose title and description are already written in every language: swap them for the visitor's. */
+function localizeProMeta(html: string, lang: OtherLang): string {
+  const m = /Transcribe Pro: (\d+) hours a month for (\$[\d.]+)/.exec(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "");
+  if (!m) return html;
+  const meta = TRANSCRIBE_PRO_META[lang];
+  return html
+    .replace(/<title>[^<]*<\/title>/, `<title>${escAttr(meta.title("Glyphcall", Number(m[1]), m[2]))}</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escAttr(meta.description(Number(m[1]), m[2]))}">`)
+    .replace(/<html lang="en">/, `<html lang="${lang}">`);
+}
+const escAttr = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 // A tool address written another way (21 Nov 2026): "/btc-fees/", "/BTC-FEES", "//weather" and "/weather.json" answered
 // 404, which a router counts as a failed endpoint and a client as a dead link. When such a path is not a route of its

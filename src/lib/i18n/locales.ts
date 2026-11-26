@@ -4,11 +4,14 @@
 // Rules this module keeps:
 // - One URL per language: "/" is English (and x-default), "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/" are the others. Every version names all
 //   the others with hreflang links, so search engines show each person the right one.
-// - Nobody is redirected on a guess. A person whose browser asks for Spanish first sees a one-tap bar on "/" ("¿Ver
-//   esta página en español?"); only an explicit choice (a tap in the bar or the switcher, kept in the gc_lang cookie)
-//   sends "/" on to that language next time. Crawlers keep no cookies and never see the bar.
-// - Accept-Language decides; the visitor's country (Cloudflare's request.cf.country) is only a tie-breaker when the
-//   browser lists English first and the country's language after it. Country alone never changes anything.
+// - Nobody is redirected on a guess. A person whose browser asks for Spanish first, or whose connection comes from a
+//   Spanish-speaking country (Cloudflare's request.cf.country, read from the visitor's IP), sees a one-tap bar on "/"
+//   ("¿Ver esta página en español?"); only an explicit choice (a tap in the bar or the switcher, kept in the gc_lang
+//   cookie) sends "/" on to that language next time. Crawlers keep no cookies and never see the bar.
+// - Owner, 26 Nov 2026: "ip from the country you log in from gives you a option to autotranslate". The country the
+//   request comes from now offers its language on its own: a visitor in Sweden whose browser is set to English is
+//   offered Swedish, and one tap switches the site. It stays an offer, never a redirect: a shared or wrong IP, a
+//   traveller or a VPN still reads English until they choose. The browser's own list wins when it names one of ours.
 // - Prices stay in US dollars in every language.
 import { aiCrawlerName } from "../ai-crawlers";
 import { CONSOLE_LANGUAGES } from "../voice-console";
@@ -23,21 +26,21 @@ const isLang = (x: string | undefined): x is Lang => (LANGS as readonly string[]
 export const isOtherLang = (x: string | undefined): x is OtherLang => (OTHER_LANGS as readonly string[]).includes(x ?? "");
 
 /** Each language's own name, its Open Graph locale, and the bar that offers it on the English page. */
-export const LANG_INFO: Record<Lang, { name: string; label: string; ogLocale: string; ask: string; yes: string; stay: string }> = {
-  en: { name: "English", label: "Language", ogLocale: "en_US", ask: "", yes: "", stay: "" },
-  es: { name: "Español", label: "Idioma", ogLocale: "es_ES", ask: "¿Prefieres ver esta página en español?", yes: "Ver en español", stay: "Seguir en inglés" },
-  de: { name: "Deutsch", label: "Sprache", ogLocale: "de_DE", ask: "Diese Seite lieber auf Deutsch lesen?", yes: "Auf Deutsch ansehen", stay: "Auf Englisch bleiben" },
-  fr: { name: "Français", label: "Langue", ogLocale: "fr_FR", ask: "Voulez-vous voir cette page en français ?", yes: "Voir en français", stay: "Rester en anglais" },
-  sv: { name: "Svenska", label: "Språk", ogLocale: "sv_SE", ask: "Vill du se den här sidan på svenska?", yes: "Visa på svenska", stay: "Stanna på engelska" },
-  nl: { name: "Nederlands", label: "Taal", ogLocale: "nl_NL", ask: "Wil je deze pagina in het Nederlands bekijken?", yes: "Bekijken in het Nederlands", stay: "Blijven in het Engels" },
-  lt: { name: "Lietuvių", label: "Kalba", ogLocale: "lt_LT", ask: "Ar norėtumėte matyti šį puslapį lietuvių kalba?", yes: "Žiūrėti lietuvių kalba", stay: "Likti anglų kalba" },
-  th: { name: "ไทย", label: "ภาษา", ogLocale: "th_TH", ask: "ต้องการดูหน้านี้เป็นภาษาไทยหรือไม่?", yes: "ดูเป็นภาษาไทย", stay: "อยู่เป็นภาษาอังกฤษ" },
-  pt: { name: "Português", label: "Idioma", ogLocale: "pt_BR", ask: "Prefere ver esta página em português?", yes: "Ver em português", stay: "Continuar em inglês" },
-  ru: { name: "Русский", label: "Язык", ogLocale: "ru_RU", ask: "Хотите посмотреть эту страницу на русском?", yes: "Посмотреть на русском", stay: "Остаться на английском" },
-  zh: { name: "中文", label: "语言", ogLocale: "zh_CN", ask: "您希望用中文查看这个页面吗？", yes: "用中文查看", stay: "继续查看英文" },
-  uk: { name: "Українська", label: "Мова", ogLocale: "uk_UA", ask: "Хочете побачити цю сторінку українською?", yes: "Переглянути українською", stay: "Залишитися англійською" },
-  hi: { name: "हिन्दी", label: "भाषा", ogLocale: "hi_IN", ask: "क्या आप यह पेज हिन्दी में देखना चाहेंगे?", yes: "हिन्दी में देखें", stay: "अंग्रेज़ी में रहें" },
-  id: { name: "Bahasa Indonesia", label: "Bahasa", ogLocale: "id_ID", ask: "Apakah Anda ingin melihat halaman ini dalam bahasa Indonesia?", yes: "Lihat dalam bahasa Indonesia", stay: "Tetap dalam bahasa Inggris" },
+export const LANG_INFO: Record<Lang, { name: string; label: string; ogLocale: string; ask: string; yes: string; stay: string; askSite: string; yesSite: string }> = {
+  en: { name: "English", label: "Language", ogLocale: "en_US", ask: "", yes: "", stay: "", askSite: "", yesSite: "" },
+  es: { name: "Español", label: "Idioma", ogLocale: "es_ES", ask: "¿Prefieres ver esta página en español?", yes: "Ver en español", stay: "Seguir en inglés", askSite: "¿Quieres ver el sitio en español?", yesSite: "Ver el sitio en español" },
+  de: { name: "Deutsch", label: "Sprache", ogLocale: "de_DE", ask: "Diese Seite lieber auf Deutsch lesen?", yes: "Auf Deutsch ansehen", stay: "Auf Englisch bleiben", askSite: "Möchten Sie die Website auf Deutsch sehen?", yesSite: "Website auf Deutsch ansehen" },
+  fr: { name: "Français", label: "Langue", ogLocale: "fr_FR", ask: "Voulez-vous voir cette page en français ?", yes: "Voir en français", stay: "Rester en anglais", askSite: "Voulez-vous voir le site en français ?", yesSite: "Voir le site en français" },
+  sv: { name: "Svenska", label: "Språk", ogLocale: "sv_SE", ask: "Vill du se den här sidan på svenska?", yes: "Visa på svenska", stay: "Stanna på engelska", askSite: "Vill du se sajten på svenska?", yesSite: "Visa sajten på svenska" },
+  nl: { name: "Nederlands", label: "Taal", ogLocale: "nl_NL", ask: "Wil je deze pagina in het Nederlands bekijken?", yes: "Bekijken in het Nederlands", stay: "Blijven in het Engels", askSite: "Wil je de site in het Nederlands bekijken?", yesSite: "Bekijk de site in het Nederlands" },
+  lt: { name: "Lietuvių", label: "Kalba", ogLocale: "lt_LT", ask: "Ar norėtumėte matyti šį puslapį lietuvių kalba?", yes: "Žiūrėti lietuvių kalba", stay: "Likti anglų kalba", askSite: "Ar norėtumėte matyti svetainę lietuvių kalba?", yesSite: "Žiūrėti svetainę lietuvių kalba" },
+  th: { name: "ไทย", label: "ภาษา", ogLocale: "th_TH", ask: "ต้องการดูหน้านี้เป็นภาษาไทยหรือไม่?", yes: "ดูเป็นภาษาไทย", stay: "อยู่เป็นภาษาอังกฤษ", askSite: "ต้องการดูเว็บไซต์นี้เป็นภาษาไทยหรือไม่?", yesSite: "ดูเว็บไซต์เป็นภาษาไทย" },
+  pt: { name: "Português", label: "Idioma", ogLocale: "pt_BR", ask: "Prefere ver esta página em português?", yes: "Ver em português", stay: "Continuar em inglês", askSite: "Quer ver o site em português?", yesSite: "Ver o site em português" },
+  ru: { name: "Русский", label: "Язык", ogLocale: "ru_RU", ask: "Хотите посмотреть эту страницу на русском?", yes: "Посмотреть на русском", stay: "Остаться на английском", askSite: "Хотите посмотреть сайт на русском?", yesSite: "Посмотреть сайт на русском" },
+  zh: { name: "中文", label: "语言", ogLocale: "zh_CN", ask: "您希望用中文查看这个页面吗？", yes: "用中文查看", stay: "继续查看英文", askSite: "您想用中文浏览本网站吗？", yesSite: "用中文浏览网站" },
+  uk: { name: "Українська", label: "Мова", ogLocale: "uk_UA", ask: "Хочете побачити цю сторінку українською?", yes: "Переглянути українською", stay: "Залишитися англійською", askSite: "Хочете побачити сайт українською?", yesSite: "Переглянути сайт українською" },
+  hi: { name: "हिन्दी", label: "भाषा", ogLocale: "hi_IN", ask: "क्या आप यह पेज हिन्दी में देखना चाहेंगे?", yes: "हिन्दी में देखें", stay: "अंग्रेज़ी में रहें", askSite: "क्या आप यह वेबसाइट हिन्दी में देखना चाहेंगे?", yesSite: "हिन्दी में वेबसाइट देखें" },
+  id: { name: "Bahasa Indonesia", label: "Bahasa", ogLocale: "id_ID", ask: "Apakah Anda ingin melihat halaman ini dalam bahasa Indonesia?", yes: "Lihat dalam bahasa Indonesia", stay: "Tetap dalam bahasa Inggris", askSite: "Ingin melihat situs ini dalam bahasa Indonesia?", yesSite: "Lihat situs dalam bahasa Indonesia" },
 };
 
 /** Where the front page lives in each language. */
@@ -85,15 +88,14 @@ export function chosenLanguage(cookieHeader: string | undefined): Lang | undefin
 
 /**
  * Which language to offer a visitor of the English page, or undefined for none. The first of our languages in
- * Accept-Language wins; when that is English, the country's language is offered only if the browser lists it too.
+ * Accept-Language wins; after that the country the request comes from (its IP, through Cloudflare's
+ * request.cf.country) offers its own language even when the browser asks for English only. Nobody moves without a tap.
  */
 export function suggestedLanguage(acceptLanguage: string | undefined, country: string | undefined): OtherLang | undefined {
   const wanted = acceptedLanguages(acceptLanguage);
   const first = wanted.find((l) => isLang(l));
   if (isOtherLang(first)) return first;
-  if (first !== "en") return undefined;
-  const hint = country ? COUNTRY_LANG[country.toUpperCase()] : undefined;
-  return hint && wanted.includes(hint) ? hint : undefined;
+  return country ? COUNTRY_LANG[country.toUpperCase()] : undefined;
 }
 
 export type HomeDecision = { redirect: OtherLang } | { offer?: OtherLang };
@@ -132,9 +134,20 @@ export function languageRow(current: Lang, label: string, pathOf: (lang: Lang) =
 }
 
 /** The one-tap bar on the English page, written in the offered language. */
-export function languageBar(lang: OtherLang, pathOf: (lang: Lang) => string = homePath): string {
+export function languageBar(lang: OtherLang, pathOf: (lang: Lang) => string = homePath, site = false): string {
   const i = LANG_INFO[lang];
-  return `<div class="gc-langbar" lang="${lang}" role="region" aria-label="${esc(i.name)}"><span>${esc(i.ask)}</span><a class="btn sm primary" href="${esc(pathOf(lang))}" hreflang="${lang}" data-gc-lang="${lang}">${esc(i.yes)}</a><button type="button" class="gc-stay-en" data-gc-lang="en" aria-label="${esc(i.stay)}" title="${esc(i.stay)}">&#127468;&#127463;</button></div>`;
+  const ask = site ? i.askSite : i.ask;
+  const yes = site ? i.yesSite : i.yes;
+  return `<div class="gc-langbar" lang="${lang}" role="region" aria-label="${esc(i.name)}"><span>${esc(ask)}</span><a class="btn sm primary" href="${esc(pathOf(lang))}" hreflang="${lang}" data-gc-lang="${lang}">${esc(yes)}</a><button type="button" class="gc-stay-en" data-gc-lang="en" aria-label="${esc(i.stay)}" title="${esc(i.stay)}">&#127468;&#127463;</button></div>`;
+}
+
+/**
+ * A page that exists in English only (the install, API and legal pages) still carries the switcher, and the bar on
+ * it offers the site's front page in the visitor's language, which is the page that really is translated. `site`
+ * picks that wording: "Ver el sitio en español" instead of "Ver esta página en español".
+ */
+export function siteLanguageBar(lang: OtherLang, pathOf: (lang: Lang) => string = homePath): string {
+  return languageBar(lang, pathOf, true);
 }
 
 /** Remembers a tap on any [data-gc-lang] link or button for a year; the close button also hides the bar. */
@@ -156,19 +169,49 @@ export const LANGUAGE_CSS = `.gc-langbar{position:relative;z-index:22;display:fl
 export const menuLanguages = (current: Lang, pathOf: (lang: Lang) => string = homePath) => `<span class="gc-menulangs">${languageLinks(current, pathOf)}</span>`;
 
 /**
- * Adds the language parts to a front page without changing its copy: hreflang links and the picker's CSS in the head,
- * the bar (when one is offered) at the top of the body, the picker before the phone menu and the languages inside it,
- * the language row in the footer and the small script that remembers a tap. Each insertion point is checked by
- * tests/i18n.test.cjs, so a redesign that moves them fails a test instead of silently losing the switcher.
+ * Adds the language parts to a page without changing its copy: the alternate links and the picker's CSS in the head,
+ * the bar (when one is offered) at the top of the body, the picker in the header, the language row in the footer and
+ * the small script that remembers a tap. Each insertion point is checked by tests/i18n.test.cjs, so a redesign that
+ * moves them fails a test instead of silently losing the switcher.
+ *
+ * `alternates: false` is for a page that exists in English only (the API and install pages, the legal pages): the
+ * switcher is still offered so a visitor can reach this language's front page, but no hreflang alternate is
+ * published, because hreflang must point at a page that really is in that language. Only pages with a real
+ * translation pass them. `offerSite: true` words the bar for those pages: it leads to the front page in the offered
+ * language ("Ver el sitio en español"), which is the page that really is translated.
  */
-export function withLanguages(html: string, origin: string, current: Lang = "en", offer?: OtherLang): string {
+export function withLanguages(html: string, origin: string, current: Lang = "en", offer?: OtherLang, opts: { alternates?: boolean; offerSite?: boolean } = {}): string {
   const label = LANG_INFO[current].label;
-  return html
-    .replace("</head>", `${languageHeadLinks(origin, current)}<style>${LANGUAGE_CSS}</style></head>`)
-    .replace(/<body[^>]*>/, (body) => `${body}${offer ? languageBar(offer) : ""}`)
-    .replace(/<details class="menu">(<summary[^>]*>[\s\S]*?<\/summary><div>)/, (_m, open) => `${languagePicker(current, label)}<details class="menu">${open}${menuLanguages(current)}`)
-    .replace(`<p class="legal">`, `${languageRow(current, label)}<p class="legal">`)
-    .replace("</body>", `${LANGUAGE_SCRIPT}</body>`);
+  const head = opts.alternates === false ? ogLocaleLinks(current) : languageHeadLinks(origin, current);
+  const picker = languagePicker(current, label);
+  const row = languageRow(current, label);
+  const bar = offer ? languageBar(offer, homePath, opts.offerSite) : "";
+  const MENU = /<details class="menu">(<summary[^>]*>[\s\S]*?<\/summary><div>)/;
+  let out = html
+    .replace("</head>", `${head}<style>${LANGUAGE_CSS}</style></head>`)
+    .replace(/<body[^>]*>/, (body) => `${body}${bar}`);
+  // The picker: inside the phone menu where the page has one, otherwise in the page's own header - its navigation,
+  // the end of its header, or its main element, in that order, and as a last resort directly under the bar. A page
+  // with none of those still gets the footer row, so the languages are always reachable.
+  out = MENU.test(out)
+    ? out.replace(MENU, (_m, open) => `${picker}<details class="menu">${open}${menuLanguages(current)}`)
+    : out.replace(/<nav[^>]*>/, (nav) => `${picker}${nav}`);
+  if (!out.includes(picker)) out = out.includes("</header>")
+    ? out.replace("</header>", `${picker}</header>`)
+    : out.replace(/<main[^>]*>/, (main) => `${picker}${main}`);
+  if (!out.includes(picker)) out = out.replace(bar, `${bar}${picker}`);
+  // The footer row: above the legal line where the page has one, otherwise at the top of the footer, and as a last
+  // resort at the end of the body, so every page names every language.
+  if (out.includes(`<p class="legal">`)) out = out.replace(`<p class="legal">`, `${row}<p class="legal">`);
+  else if (/<footer[^>]*>/.test(out)) out = out.replace(/<footer[^>]*>/, (footer) => `${row}${footer}`);
+  else out = out.replace("</body>", `${row}</body>`);
+  return out.replace("</body>", `${LANGUAGE_SCRIPT}</body>`);
+}
+
+/** The Open Graph locale of this page and of the others, without any hreflang alternate (English-only pages). */
+function ogLocaleLinks(current: Lang): string {
+  return `<meta property="og:locale" content="${LANG_INFO[current].ogLocale}">`
+    + LANGS.filter((l) => l !== current).map((l) => `<meta property="og:locale:alternate" content="${LANG_INFO[l].ogLocale}">`).join("");
 }
 
 /** The language versions of a sitemap path, as xhtml:link alternates (with x-default), or "" for a path that has none. */
