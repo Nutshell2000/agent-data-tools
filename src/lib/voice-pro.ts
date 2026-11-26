@@ -4,7 +4,7 @@
 // Hours are always computed from the live price of /transcribe/long, never written by hand.
 import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_BUNDLE_PLAN, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, VOICE_TOOLS_URL, WEB_PLANS, speechCharacters } from "./credits";
 import { LOGO, OFFER_CSS, STYLE } from "./site-style";
-import { CONSOLE_LANGUAGES, CONSOLE_VOICES, STUDIO_SITE, VOICE_SITE } from "./voice-console";
+import { BROWSER_TRANSCRIBE_LANGUAGES, CONSOLE_VOICES, STUDIO_SITE, VOICE_SITE } from "./voice-console";
 import qrcode from "qrcode-generator";
 import { SUPPORT_EMAIL } from "../endpoints";
 
@@ -303,7 +303,7 @@ export function offerLadder(prices: VoicePrices, opts: { brand?: string; browser
 <ul><li>About <b>${pack} hours</b> when used for full-hour jobs</li><li>${LIMITS_SENTENCE}</li><li>Subtitles for YouTube and video apps, in <b>90+ languages</b></li><li>The hours never expire</li></ul>
 <a class="btn primary" href="${transcriptionCheckout(VOICE_HOURS_PACK_URL, "plan-pack")}" data-ev="pack_click">Get ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours: $1 once</a><p class="fine">Secure checkout with Stripe. One payment, no renewal. Also usable for studio voices from the same balance.</p></div>`;
   const pro = `<div class="tier hot"><span class="tag">For regulars</span><h3>Transcribe Pro</h3><p class="for">Long recordings every week, done for you on our servers.</p><div class="p">${price}<small> / month</small></div>
-<ul><li><b>About ${hours} hours</b> of transcription a month, about ${Math.round(VOICE_PRO_CENTS / Math.max(1, hours))} cents an hour</li><li>The same transcript and subtitle exports</li><li>Works the same on a slow phone or laptop</li><li>Also unlocks the 50 studio voices</li><li>Hours you don't use carry over. Cancel any time.</li></ul>
+<ul><li><b>About ${hours} hours</b> of transcription a month, about ${Math.round(VOICE_PRO_CENTS / Math.max(1, hours))} cents an hour</li><li>The same transcript and subtitle exports</li><li>Works the same on a slow phone or laptop</li><li>Also unlocks hosted voices in English and Spanish</li><li>Hours you don't use carry over. Cancel any time.</li></ul>
 <a class="btn primary" href="${transcriptionCheckout(VOICE_PRO_URL, "plan-monthly")}">Start Pro: ${price} a month</a><p class="fine">Secure checkout with Stripe. Your key appears right after payment, with no account. ${opts.trial ? ` ${tryLink(prices, true)} first.` : ""}</p></div>`;
   return `<div class="ladder">${free}${once}${pro}</div><p class="fine" style="text-align:center">Already paid? <a href="/account">Sign in to connect or retrieve your Pro code</a>. Prefer no account? Save your Pro code after checkout: it is how you access your balance. All paid balances work with voices and transcription; using one reduces what remains for the other.</p>
 <p class="packs" style="justify-content:center"><a href="/credits">Building an app? See API pricing</a></p>`;
@@ -326,7 +326,7 @@ export function offerCompare(prices: VoicePrices, browserLanguages: number): str
     ["Use from your own code", "No", "Yes, for developers"],
     ["Price", "$0", `${price} a month for about ${voiceProHours(prices.long)} hours, or $1 once for ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours`],
   ];
-  return `<div class="scroll" tabindex="0" role="region" aria-label="Comparison table"><table class="cmp"><tr><th scope="col" aria-label="Feature"></th><th>Free</th><th>Transcribe Pro</th></tr>${rows.map(([what, a, b]) => `<tr><td>${esc(what)}</td><td>${esc(a)}</td><td class="yes">${esc(b)}</td></tr>`).join("")}</table></div>`;
+  return `<div class="scroll" tabindex="0" role="region" aria-label="Comparison table"><table class="cmp"><tr><th scope="col"><span class="sr">Feature</span></th><th>Free</th><th>Transcribe Pro</th></tr>${rows.map(([what, a, b]) => `<tr><td>${esc(what)}</td><td>${esc(a)}</td><td class="yes">${esc(b)}</td></tr>`).join("")}</table></div>`;
 }
 
 /** The Transcribe Pro landing page, in the product site's own design (it was plain text until 21 Nov 2026). */
@@ -395,7 +395,7 @@ ${offerLadder(prices, { brand, browserVoices: CONSOLE_VOICES.length, freeHref: `
 
 <section class="sec" id="compare"><div class="wrap">
 <div class="center"><h2>Free and Transcribe Pro, side by side</h2></div>
-${offerCompare(prices, CONSOLE_LANGUAGES.length)}
+${offerCompare(prices, BROWSER_TRANSCRIBE_LANGUAGES)}
 </div></section>
 
 <section class="sec" id="faq"><div class="wrap">

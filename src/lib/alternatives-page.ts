@@ -73,7 +73,7 @@ export function alternativesElevenLabsPage(origin: string, prices: VoicePrices, 
 
 <section class="sec" id="compare"><div class="wrap">
 <div class="center"><h2>What each is best at</h2></div>
-<div class="scroll" tabindex="0" role="region" aria-label="Comparison table"><table class="cmp"><tr><th scope="col" aria-label="Feature"></th><th>${esc(brand)}</th><th>ElevenLabs</th></tr>${rows.map(([w, a, b]) => `<tr><td>${esc(w)}</td><td class="yes">${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</table></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Comparison table"><table class="cmp"><tr><th scope="col"><span class="sr">Feature</span></th><th>${esc(brand)}</th><th>ElevenLabs</th></tr>${rows.map(([w, a, b]) => `<tr><td>${esc(w)}</td><td class="yes">${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</table></div>
 <p class="alt-note">The ElevenLabs column reflects what their public pricing page listed on ${ELEVENLABS_CHECKED}. Plans and prices change; check elevenlabs.io for the current ones. ElevenLabs is a trademark of its owner; ${esc(brand)} is not affiliated with it.</p>
 </div></section>
 

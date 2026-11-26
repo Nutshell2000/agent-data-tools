@@ -5,7 +5,7 @@ import { Hono } from "hono";
 import type { Env } from "./env";
 import { SERVICE_NAME, SUPPORT_EMAIL } from "../endpoints";
 import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_HOURS_PACK_CREDITS, WEB_PLANS } from "./credits";
-import { CONSOLE_VOICE_LANGS, CONSOLE_VOICES } from "./voice-console";
+import { CONSOLE_VOICE_LANGS, CONSOLE_VOICES, VOICE_SITE } from "./voice-console";
 import { hoursFor, voicePrices } from "./voice-pro";
 import { FREE_KEY_LINK_HOURS } from "./free-keys";
 import { FREE_HTTP_CALLS_PER_CALLER } from "./free-calls";
@@ -14,6 +14,8 @@ import { publicBrand } from "./public-brand";
 import { seoTitle } from "./seo-text";
 
 const UPDATED = "23 November 2026";
+/** The Glyphcall About, FAQ and Contact pages were rewritten on this day (the tool-catalog legal pages keep UPDATED). */
+const GLYPHCALL_UPDATED = "26 November 2026";
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 // Each legal page names its one address on the product host, so search engines index one copy (21 Nov 2026).
@@ -23,7 +25,8 @@ function page(title: string, body: string, glyphcallPage = false) {
   const path = Object.hasOwn(LEGAL_PATHS, title) ? LEGAL_PATHS[title] : "";
   const description = Object.hasOwn(LEGAL_DESCRIPTIONS, title) ? LEGAL_DESCRIPTIONS[title] : `Glyphcall: ${title}.`;
   const contact = title === "Contact";
-  const footerBrand = contact || glyphcallPage ? "Glyphcall is a SpellzCode service" : "Agent Data Tools is a SpellzCode service";
+  const consumer = contact || glyphcallPage;
+  const footerBrand = consumer ? "Glyphcall is a SpellzCode service" : "Agent Data Tools is a SpellzCode service";
   const styles = contact ? `
     :root{color-scheme:light;--ink:#16161d;--muted:#55555f;--line:#e7e3dc;--paper:#fbfaf7;--teal:#0f766e;--indigo:#4f46e5;--grad:linear-gradient(100deg,var(--indigo),var(--teal))}
     *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -37,7 +40,7 @@ function page(title: string, body: string, glyphcallPage = false) {
     @media(max-width:700px){header.site{height:auto;min-height:68px;padding:12px 16px;flex-wrap:wrap;gap:8px}.brand{font-size:18px}.brand-mark{width:34px;height:34px}header.site nav{order:2;flex:1 0 100%;gap:18px;overflow-x:auto;padding:5px 0;scrollbar-width:none}header.site nav::-webkit-scrollbar{display:none}.header-cta{margin-left:auto;padding:9px 16px}main.contact{padding:42px 16px 40px}.contact-grid{grid-template-columns:1fr}.contact-card{padding:20px}.contact-footer{padding:0 16px 28px}p.lead{font-size:17px}}
   ` : `body{font:16px/1.6 system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 16px;color:#1b1b1b;background:#fff}h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:1.6rem}a{color:#1f7a4d}code{background:#f2f2f2;padding:.1rem .3rem;border-radius:4px}@media (prefers-color-scheme:dark){body{background:#151515;color:#eee}a{color:#6fd3a0}code{background:#262626}}`;
   const header = contact ? `<header class="site"><a class="brand" href="/" aria-label="Glyphcall home"><span class="brand-mark" aria-hidden="true">G</span>Glyphcall</a><nav aria-label="Main navigation"><a href="/pricing">Pricing</a><a href="https://voice.glyphcall.com/">Create</a><a href="https://voice.glyphcall.com/how-to/">Guides</a></nav><a class="header-cta" href="https://voice.glyphcall.com/studio">Open Studio</a></header>` : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Glyphcall</title><meta name="description" content="${esc(description)}">${path ? `<link rel="canonical" href="https://glyphcall.com${path}">` : ""}<link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>${styles}</style></head><body>${header}${contact ? body : `<main>${body}</main>`}<footer><p class="${contact ? "contact-footer" : ""}"><small>Last updated ${UPDATED}. <a href="/">${footerBrand}</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a> · <a href="/support">Support</a> · <a href="/status">Status</a> · <a href="/changelog">Changelog</a></small></p></footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Glyphcall</title><meta name="description" content="${esc(description)}">${path ? `<link rel="canonical" href="https://glyphcall.com${path}">` : ""}<link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>${styles}</style></head><body>${header}${contact ? body : `<main>${body}</main>`}<footer><p class="${contact ? "contact-footer" : ""}"><small>${consumer ? `Last updated ${GLYPHCALL_UPDATED}. <a href="/">${footerBrand}</a> · <a href="/about">About</a> · <a href="/pricing">Pricing</a> · <a href="${VOICE_SITE}/terms">Terms</a> · <a href="${VOICE_SITE}/privacy">Privacy</a> · <a href="${VOICE_SITE}/refunds">Refunds</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a>` : `Last updated ${UPDATED}. <a href="/">${footerBrand}</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a> · <a href="/support">Support</a> · <a href="/status">Status</a> · <a href="/changelog">Changelog</a>`}</small></p></footer></body></html>`;
 }
 
 /** One line for the footers of the other public pages (tool pages, guides, the browser 402 page). */

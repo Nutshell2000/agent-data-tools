@@ -29,6 +29,8 @@ export interface ConsoleVoice { id: string; name: string; accent: string; gender
 export type ConsoleVoiceLang = "en-us" | "en-gb" | "es" | "fr" | "it" | "pt-br" | "hi" | "ja" | "zh";
 
 /** The language groups, in the order "More voices" shows them, with the chip label. */
+/** Languages in the free browser transcription tool's list (voice.glyphcall.com/transcribe, counted from its language select on 26 Nov 2026, not counting "detect automatically"). */
+export const BROWSER_TRANSCRIBE_LANGUAGES = 19;
 export const CONSOLE_VOICE_LANGS: readonly { lang: ConsoleVoiceLang; label: string; short: string }[] = [
   { lang: "en-us", label: "English (American)", short: "US" }, { lang: "en-gb", label: "English (British)", short: "UK" },
   { lang: "es", label: "Español", short: "ES" }, { lang: "fr", label: "Français", short: "FR" }, { lang: "it", label: "Italiano", short: "IT" },
