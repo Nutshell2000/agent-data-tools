@@ -2,7 +2,8 @@ import { webApplicationScript } from "./app-jsonld";
 import { HOME_STRINGS } from "./i18n/home-strings";
 import { homePath, type Lang } from "./i18n/locales";
 import { LOGO, STYLE } from "./site-style";
-import { VOICE_SITE, STUDIO_SITE } from "./voice-console";
+import { CONSOLE_VOICES, CONSOLE_VOICE_LANGS, VOICE_SITE, STUDIO_SITE } from "./voice-console";
+import { PLAN_LADDER } from "./credits";
 import { PAYMENT_LOGOS } from "./payment-methods";
 
 export { VOICE_SITE, STUDIO_SITE };
@@ -11,6 +12,17 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
 
 const studio = VOICE_SITE + "/studio";
+
+/** One sample voice per language, the first of each group in the console catalog (the files are on the voice host). */
+const SAMPLE_VOICES = CONSOLE_VOICE_LANGS.map((g) => ({ lang: g, voice: CONSOLE_VOICES.find((v) => v.lang === g.lang) })).filter((x) => x.voice);
+const hearSection = () => `<section class="hear wrap" id="hear" aria-labelledby="hear-title">
+<h2 id="hear-title">Hear the voices</h2>
+<p>${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages, made in the browser. Press one to listen.</p>
+<ul class="voices">${SAMPLE_VOICES.map(({ lang, voice }) => `<li><button type="button" aria-pressed="false" data-voice="${escapeHtml(voice!.id)}" data-ev="sample_play" aria-label="Play ${escapeHtml(voice!.name)}, ${escapeHtml(lang.label)}" title="${escapeHtml(voice!.hello)}"><span class="ic" aria-hidden="true"></span>${escapeHtml(voice!.name)} <small>${escapeHtml(lang.label)}</small></button></li>`).join("")}</ul>
+</section>`;
+// One player for the whole row: a press stops whatever is playing; the file name comes from the voice host's sample
+// index on the first press, so nothing is downloaded until someone asks to listen.
+const HEAR_SCRIPT = `<script>(()=>{const row=document.querySelector(".hear .voices");if(!row)return;let idx,au,cur;const S="${VOICE_SITE}/samples/";const off=()=>{if(cur)cur.setAttribute("aria-pressed","false");cur=null};row.addEventListener("click",async e=>{const b=e.target.closest("button[data-voice]");if(!b)return;if(au){au.pause();au.onended=null}if(cur===b){off();return}off();cur=b;b.setAttribute("aria-pressed","true");try{idx=idx||await (await fetch(S+"index.json")).json();const f=(idx.previews||{})[b.dataset.voice];if(!f||cur!==b){off();return}au=new Audio(S+f);au.onended=off;au.onerror=off;await au.play()}catch{off()}})})();</script>`;
 
 // The homepage sells Glyphcall Studio only. Its footer points at the voice product's own
 // pages (terms, privacy, refunds on the voice site) and never at the developer tool catalog.
@@ -31,14 +43,14 @@ const styles = `
 .studio-home .hero .sub{max-width:62ch;margin:0 auto 28px;text-align:center}
 .studio-home .hero .ctas{justify-content:center}
 .studio-home .hero .after{margin-top:18px}
-.studio-home .studio-work{padding:0 0 64px}
+.studio-home .studio-work{padding-bottom:64px}
 .studio-home .studio-work .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
 .studio-home .studio-work .tile{min-height:0;color:var(--fg);text-decoration:none}
 .studio-home .studio-work .tile:hover{text-decoration:none}
 .studio-home .studio-work .tile:focus-visible{outline:3px solid var(--c);outline-offset:3px}
 .studio-home .studio-work .tile .go{display:block;margin-top:14px;color:var(--c);font-weight:650;font-size:.95rem}
 .studio-home .studio-work h2{margin-bottom:22px}
-.studio-home .studio-note{padding:0 0 60px;text-align:center}
+.studio-home .studio-note{padding-bottom:60px;text-align:center}
 .studio-home .studio-note h2{max-width:760px;margin:0 auto 14px;font-size:clamp(1.7rem,3vw,2.35rem)}
 .studio-home .studio-note p{max-width:720px;margin:0 auto 22px;color:var(--muted);font-size:1.05rem;line-height:1.75}
 .studio-home .studio-work-cta{justify-content:center;margin-top:28px}
@@ -47,7 +59,7 @@ const styles = `
 .studio-home .director-promo p{margin:0;color:var(--muted)}
 .studio-home .director-promo .btn{flex:0 0 auto}
 .studio-home .studio-guides{margin:16px 0 0;text-align:center;color:var(--muted)}
-.studio-home .home-faq{padding:0 0 64px}
+.studio-home .home-faq{padding-bottom:64px}
 .studio-home .home-faq details{max-width:760px;margin:10px auto;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .studio-home .home-faq summary{font-weight:700;cursor:pointer}
 .studio-home .home-faq details p{margin:10px 0 0;color:var(--muted)}
@@ -55,6 +67,19 @@ const styles = `
 .studio-home .payment-methods li{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 11px;font-weight:650}
 .studio-home .payment-marks{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:18px;margin:26px auto 0;padding:0;list-style:none;opacity:.72}
 .studio-home .payment-marks img{display:block;width:64px;height:22px;object-fit:contain}
+.studio-home .facts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:14px auto 0;padding:0;list-style:none;color:var(--muted);font-size:.95rem}
+.studio-home .facts li::before{content:"✓ ";color:var(--c);font-weight:700}
+.studio-home .hear{padding-bottom:56px;text-align:center}
+.studio-home .hear h2{margin-bottom:8px}
+.studio-home .hear>p{margin:0 auto 20px;color:var(--muted)}
+.studio-home .voices{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0;padding:0;list-style:none}
+.studio-home .voices button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
+.studio-home .voices button:hover{border-color:var(--c)}
+.studio-home .voices button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.studio-home .voices button[aria-pressed="true"]{background:var(--fg);color:var(--bg,#fff);border-color:var(--fg)}
+.studio-home .voices .ic{width:0;height:0;border-left:9px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.studio-home .voices button[aria-pressed="true"] .ic{width:9px;height:11px;border:0;border-left:3px solid currentColor;border-right:3px solid currentColor}
+.studio-home .voices small{font-weight:500;color:inherit;opacity:.75}
 .studio-home footer .legal{margin-top:24px}
 @media(max-width:960px){.studio-home .nav .account-link{display:none}}
 @media(max-width:620px){.studio-home .studio-work{padding-bottom:48px}.studio-home .studio-work-cta{margin-top:22px}.studio-home .director-promo{align-items:flex-start;flex-direction:column}.studio-home header.nav nav a,.studio-home .nav-cta a{min-height:44px;display:inline-flex;align-items:center}.studio-home .studio-work .tiles{grid-template-columns:1fr}}
@@ -100,7 +125,9 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <p class="sub">Create voiceovers, build chaptered audiobooks, give podcast speakers their own voices, transcribe recordings, edit subtitles and clean audio—all in one Studio.</p>
 <div class="ctas"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
 <p class="after">Start without an account. Free browser tools run on your device.</p>
+<ul class="facts"><li>${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages</li><li>Free on your device</li><li>No account needed</li><li>Paid plans from $1 · <a href="/pricing">See pricing</a></li></ul>
 </div></section>
+${hearSection()}
 <section class="studio-work wrap" id="studio-work" aria-labelledby="studio-work-title">
 <h2 id="studio-work-title">One Studio for the whole audio job.</h2>
 <div class="tiles">
@@ -124,6 +151,7 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 <h2 id="home-faq-title">Getting started</h2>
 <details><summary>Can I explore Studio without making an account?</summary><p>Yes. Open Studio and explore the available tools. Some hosted voice and Pro features are paid; Studio shows the relevant price before a paid action.</p></details>
 <details><summary>What can I make in Studio?</summary><p>Create voiceovers, prepare audiobook chapters, draft multi-speaker podcast dialogue, transcribe recordings, edit subtitles and clean audio. Workflows and availability vary by feature.</p></details>
+<details><summary>What does it cost?</summary><p>The tools that run on your device are free, with no monthly cap and no account. Work on our servers costs $1 once, or a monthly plan from $${PLAN_LADDER[0]!.usdCents / 100}. See <a href="/pricing">Pricing</a>.</p></details>
 <details><summary>Where do I find setup help?</summary><p>Browse the <a href="${VOICE_SITE}/how-to/">voice and audio how-to guides</a> for practical walkthroughs, or <a href="/contact">contact support</a> if you get stuck.</p></details>
 <div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
 </section>
@@ -133,5 +161,6 @@ ${webApplicationScript({ name: brand, url: origin + homePath(lang), description,
 ${cardReady ? `<ul class="payment-marks" aria-label="Payment methods available at checkout">${PAYMENT_LOGOS.map(([alt, file]) => `<li><img src="/payment-logos/${file}" alt="${alt}" width="64" height="22" loading="lazy" decoding="async"></li>`).join("")}</ul>` : ""}
 </div></footer>
 <script>(()=>{document.addEventListener("click",e=>{const a=e.target.closest('a[data-ev="nav_studio"]');if(!a)return;try{navigator.sendBeacon("/e?"+new URLSearchParams({ev:"studio_home_click",p:location.pathname,src:a.closest(".tile")?"home_tool_card":a.closest(".nav")?"home_nav":"home_cta"}))}catch{}})})();</script>
+${HEAR_SCRIPT}
 </body></html>`;
 }

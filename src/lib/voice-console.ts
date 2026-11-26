@@ -392,14 +392,15 @@ function fail(msg){if(tw){tw.terminate();tw=null;}silenceStream();draft=[];redoB
 const busy=()=>speak.disabled;
 // 21 Nov 2026 (owner: "Yes, add limits"): free every month on each device, 10,000 characters, counted only in this browser
 // (same rule and wording as voice.glyphcall.com free-allowance.js). A job that starts always finishes; then the calm offer shows.
-const FREE_CHARS=10000,STARTER=${JSON.stringify(starterUrl)},FREE_TEXT=${JSON.stringify(freeText)};
+// 26 Nov 2026 (owner): free is unlimited on the device, so nothing is blocked and no countdown is shown.
+const FREE_UNLIMITED=true,FREE_CHARS=10000,STARTER=${JSON.stringify(starterUrl)},FREE_TEXT=${JSON.stringify(freeText)};
 const freeKey=()=>{const d=new Date();return "gv-free-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");};
 const hasPlan=()=>!!(store.get("gc-studio-key")||store.get("gv-key"));
 const freeRead=()=>{try{return JSON.parse(store.get(freeKey())||"{}")}catch{return {}}};
 const freeLeft=()=>Math.max(0,FREE_CHARS-(freeRead().chars||0));
 const freeUse=(n)=>{if(hasPlan())return;const u=freeRead();u.chars=(u.chars||0)+n;store.set(freeKey(),JSON.stringify(u));};
 const freeEl=$("free");
-function freeShow(){if(!freeEl)return;if(hasPlan()){freeEl.hidden=true;return;}freeEl.hidden=false;const l=freeLeft();
+function freeShow(){if(!freeEl)return;if(hasPlan()||FREE_UNLIMITED){freeEl.hidden=true;return;}freeEl.hidden=false;const l=freeLeft();
 if(l>0){freeEl.textContent=FREE_TEXT.left.replace("{left}",l.toLocaleString("en-US")).replace("{total}",FREE_CHARS.toLocaleString("en-US"));return;}
 freeEl.textContent="";const a=document.createElement("a");a.className="vc-go";a.href=STARTER;a.rel="noopener";a.dataset.ev="limit_offer_click";a.textContent=FREE_TEXT.offer;
 freeEl.append(FREE_TEXT.used,a,FREE_TEXT.after);}
@@ -415,7 +416,7 @@ last={...(was==="redo"?last:settings),parts:audio,rate};const blob=toWav(audio,r
 freeShow();let secs=0;for(const p of audio)secs+=p.length;say(tst,was==="redo"?"Sentence "+(redoAt+1)+" redone; the download has the new take.":"Done: "+(secs/rate).toFixed(1)+" seconds of audio. Edit the text and press Play to make it again, or fix one sentence below. Free.","ok");}
 let preview="";
 function redoOne(i,t){if(!last||!sents[i])return;mode="redo";redoAt=i;redoBuf=[];redoText=t;run(respell(t),last.voice,last.speed);}
-function go(str,v,who){if(!(str||"").trim()){say(tst,"Type something to hear first.","err");text.focus();return;}if(!who){if(!hasPlan()&&freeLeft()<=0){freeShow();if(freeEl)freeEl.scrollIntoView({block:"center"});return;}freeUse(str.length);}preview=who||"";mode=who?"preview":"main";settings={voice:v||voice,speed:Number(speed.value),text:str};draft=[];run(who?str:respell(str),settings.voice,settings.speed);}
+function go(str,v,who){if(!(str||"").trim()){say(tst,"Type something to hear first.","err");text.focus();return;}if(!who){if(!FREE_UNLIMITED&&!hasPlan()&&freeLeft()<=0){freeShow();if(freeEl)freeEl.scrollIntoView({block:"center"});return;}freeUse(str.length);}preview=who||"";mode=who?"preview":"main";settings={voice:v||voice,speed:Number(speed.value),text:str};draft=[];run(who?str:respell(str),settings.voice,settings.speed);}
 function run(str,v,pace){const s=str.trim();
 clip.pause();player.pause();sourceAudio.pause();document.dispatchEvent(new Event("gc-console-audio"));
 const C=window.AudioContext||window.webkitAudioContext;silenceStream();ctx=C?new C():null;next=0;first=0;

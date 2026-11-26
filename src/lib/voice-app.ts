@@ -23,7 +23,7 @@ export function appManifest(brand: string): Record<string, unknown> {
   return {
     name: `${brand} Voice`,
     short_name: brand,
-    description: "Free text to speech and speech to text that run on your own device. No account required; monthly free allowance; works offline after setup.",
+    description: "Free text to speech and speech to text that run on your own device. No account required; no monthly cap; works offline after setup.",
     id: APP_PATH,
     start_url: `${APP_PATH}?source=app`,
     scope: `${APP_PATH}`,
@@ -79,11 +79,11 @@ export function appPage(brand: string, origin: string): string {
   const voiceCount = CONSOLE_VOICES.length;
   // 21 Nov 2026: through lib/seo-text.ts (at most 60 / 160 characters); the data block repeats the same description.
   const title = seoTitle([`${brand} Voice app: free text to speech and transcription, offline`, `${brand} Voice: free text to speech app, works offline`, `${brand} Voice: free text to speech app`], brand);
-  const description = metaDescription(`Install ${brand} Voice on Windows, Mac, Linux, Android or iPhone. ${voiceCount} natural voices and speech to text that run on your own device: no account required, monthly free allowance, works offline after setup.`);
+  const description = metaDescription(`Install ${brand} Voice on Windows, Mac, Linux, Android or iPhone. ${voiceCount} natural voices and speech to text that run on your own device: no account required, no monthly cap, works offline after setup.`);
   // 20 Nov 2026: questions the page visibly answers, reused verbatim in the FAQPage JSON-LD above.
   const APP_FAQ: [string, string][] = [
     ["Can I install it on Windows, Mac, Android or iPhone?", "Yes: Windows, Mac and Linux in Chrome, Edge or Brave; on Android from the browser menu; on iPhone with Share, then Add to Home Screen."],
-    ["Is it free, and does it work offline?", "Yes. Text to speech and transcription run on your own device within a monthly free allowance, with no account required. They work offline once the models are saved on your device."],
+    ["Is it free, and does it work offline?", "Yes. Text to speech and transcription run on your own device with no monthly cap and no account required. They work offline once the models are saved on your device."],
     ["How do I use voice in my own app?", "Voice generation and transcription run on our servers through an API, priced per call with a key."],
   ];
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -97,7 +97,7 @@ ${webApplicationScript({ name: `${brand} Voice`, url: `${origin}${APP_PATH}`, de
 <header class="bar"><a class="brand" href="/"><img src="/logo.png" alt="" width="30" height="30">${esc(brand)} Voice</a><a href="/account">Sign in</a><button type="button" class="btn primary" id="install" hidden>Install app</button></header>
 <main class="wrap">
 <h1>Your voice studio, on your own device.</h1>
-<p class="lede">Text to speech in ${voiceCount} voices (${CONSOLE_VOICE_LANGS.length} languages) and browser transcription with a monthly free allowance. Nothing is uploaded and there is no account.</p>
+<p class="lede">Text to speech in ${voiceCount} voices (${CONSOLE_VOICE_LANGS.length} languages) and browser transcription, free on your device with no monthly cap. Nothing is uploaded and there is no account.</p>
 <div class="offline" id="offline" role="status">You are offline. The app still works once its voice and listening models have been fetched on this device.</div>
 ${voiceConsole({ id: "app-vc", voiceSite: VOICE_SITE, first: "tts", persist: true, upsellTts: `Want this in your own app? Our <a href="/text-to-speech-api">text to speech API</a> speaks your text on our servers.`, upsellStt: `Need transcription in your app? See the <a href="/speech-to-text-api">speech to text API</a>.` })}
 <div class="card" id="how"><h2>Install it like any app</h2>

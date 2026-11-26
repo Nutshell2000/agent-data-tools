@@ -311,6 +311,9 @@ test("free every month: the console counts characters per device, offers Starter
   assert.match(html, /vc-free/);
   assert.match(js, /gv-free-/);
   assert.match(js, /FREE_CHARS=10000/);
+  // 26 Nov 2026 (owner): free is unlimited on the device, so the console never blocks Play and shows no countdown.
+  assert.match(js, /FREE_UNLIMITED=true/);
+  assert.match(js, /if\(!FREE_UNLIMITED&&!hasPlan\(\)&&freeLeft\(\)<=0\)/);
   assert.match(js, /Get Starter for \$3 a month/);
   assert.match(js, /buy\.stripe\.com\/5kQ8wP7uiflZcJYejjbII0h/);
   assert.match(js, /Pay by card, Apple Pay, Google Pay or Link/);

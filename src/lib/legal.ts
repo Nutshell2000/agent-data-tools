@@ -4,7 +4,9 @@ import { FREE_CALLS_PER_CALLER, FREE_NOT_FOR, FREE_REST_PAID, FREE_TOOLS_KIND } 
 import { Hono } from "hono";
 import type { Env } from "./env";
 import { SERVICE_NAME, SUPPORT_EMAIL } from "../endpoints";
-import { PLAN_PORTAL_URL, WEB_PLANS } from "./credits";
+import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_HOURS_PACK_CREDITS, WEB_PLANS } from "./credits";
+import { CONSOLE_VOICE_LANGS, CONSOLE_VOICES } from "./voice-console";
+import { hoursFor, voicePrices } from "./voice-pro";
 import { FREE_KEY_LINK_HOURS } from "./free-keys";
 import { FREE_HTTP_CALLS_PER_CALLER } from "./free-calls";
 import { CHANGELOG } from "../data/changelog.generated";
@@ -16,12 +18,12 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};
 
 // Each legal page names its one address on the product host, so search engines index one copy (21 Nov 2026).
 const LEGAL_PATHS: Record<string, string> = { "Privacy policy": "/privacy", "Terms of service": "/terms", Support: "/support", Contact: "/contact", Refunds: "/refunds", "Frequently asked questions": "/faq", About: "/about", Changelog: "/changelog" };
-const LEGAL_DESCRIPTIONS: Record<string, string> = { "Privacy policy": "What Glyphcall stores, for how long and why: hashed addresses, payment receipts and optional accounts.", "Terms of service": "The terms for Glyphcall tools, keys and credits: prepaid, delivered at once, failed calls cost nothing.", Refunds: "Glyphcall purchases are delivered at once and are final; a purchase that was not delivered is put right.", "Frequently asked questions": "Answers about Glyphcall: what is free, how to pay, keys, credits and plans.", Contact: "Contact Glyphcall support for payment help, failed calls, security reports, bugs and feature requests." };
-function page(title: string, body: string) {
+const LEGAL_DESCRIPTIONS: Record<string, string> = { "Privacy policy": "What Glyphcall stores, for how long and why: hashed addresses, payment receipts and optional accounts.", "Terms of service": "The terms for Glyphcall tools, keys and credits: prepaid, delivered at once, failed calls cost nothing.", Refunds: "Glyphcall purchases are delivered at once and are final; a purchase that was not delivered is put right.", "Frequently asked questions": "Answers about Glyphcall: what is free, plans and pricing, privacy, cancelling and refunds, and the API.", Contact: "Contact Glyphcall support for payment help, failed calls, security reports, bugs and feature requests." };
+function page(title: string, body: string, glyphcallPage = false) {
   const path = Object.hasOwn(LEGAL_PATHS, title) ? LEGAL_PATHS[title] : "";
   const description = Object.hasOwn(LEGAL_DESCRIPTIONS, title) ? LEGAL_DESCRIPTIONS[title] : `Glyphcall: ${title}.`;
   const contact = title === "Contact";
-  const footerBrand = contact ? "Glyphcall is a SpellzCode service" : "Agent Data Tools is a SpellzCode service";
+  const footerBrand = contact || glyphcallPage ? "Glyphcall is a SpellzCode service" : "Agent Data Tools is a SpellzCode service";
   const styles = contact ? `
     :root{color-scheme:light;--ink:#16161d;--muted:#55555f;--line:#e7e3dc;--paper:#fbfaf7;--teal:#0f766e;--indigo:#4f46e5;--grad:linear-gradient(100deg,var(--indigo),var(--teal))}
     *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -34,7 +36,7 @@ function page(title: string, body: string) {
     .contact-list{display:grid;gap:14px;margin:0;padding:0;list-style:none}.contact-list li{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#fff}.contact-list strong{display:block;margin-bottom:3px}.contact-list code{font-size:.9em;overflow-wrap:anywhere}.contact-footer{max-width:1060px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:13px}.contact-footer small{line-height:1.9}.contact-footer a{color:var(--teal)}
     @media(max-width:700px){header.site{height:auto;min-height:68px;padding:12px 16px;flex-wrap:wrap;gap:8px}.brand{font-size:18px}.brand-mark{width:34px;height:34px}header.site nav{order:2;flex:1 0 100%;gap:18px;overflow-x:auto;padding:5px 0;scrollbar-width:none}header.site nav::-webkit-scrollbar{display:none}.header-cta{margin-left:auto;padding:9px 16px}main.contact{padding:42px 16px 40px}.contact-grid{grid-template-columns:1fr}.contact-card{padding:20px}.contact-footer{padding:0 16px 28px}p.lead{font-size:17px}}
   ` : `body{font:16px/1.6 system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 16px;color:#1b1b1b;background:#fff}h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:1.6rem}a{color:#1f7a4d}code{background:#f2f2f2;padding:.1rem .3rem;border-radius:4px}@media (prefers-color-scheme:dark){body{background:#151515;color:#eee}a{color:#6fd3a0}code{background:#262626}}`;
-  const header = contact ? `<header class="site"><a class="brand" href="/" aria-label="Glyphcall home"><span class="brand-mark" aria-hidden="true">G</span>Glyphcall</a><nav aria-label="Main navigation"><a href="/pricing">Pricing</a><a href="https://voice.glyphcall.com/">Create</a><a href="/developers">Developers</a></nav><a class="header-cta" href="https://voice.glyphcall.com/studio">Open Studio</a></header>` : "";
+  const header = contact ? `<header class="site"><a class="brand" href="/" aria-label="Glyphcall home"><span class="brand-mark" aria-hidden="true">G</span>Glyphcall</a><nav aria-label="Main navigation"><a href="/pricing">Pricing</a><a href="https://voice.glyphcall.com/">Create</a><a href="https://voice.glyphcall.com/how-to/">Guides</a></nav><a class="header-cta" href="https://voice.glyphcall.com/studio">Open Studio</a></header>` : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Glyphcall</title><meta name="description" content="${esc(description)}">${path ? `<link rel="canonical" href="https://glyphcall.com${path}">` : ""}<link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>${styles}</style></head><body>${header}${body}<p class="${contact ? "contact-footer" : ""}"><small>Last updated ${UPDATED}. <a href="/">${footerBrand}</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a> · <a href="/support">Support</a> · <a href="/status">Status</a> · <a href="/changelog">Changelog</a></small></p></body></html>`;
 }
 
@@ -186,6 +188,54 @@ export const ABOUT_HTML = page("About", `<h1>About</h1>
 <h2>Data sources</h2>
 <p>Each tool names its sources in its description. Sources whose licences ask for attribution include Wikipedia (CC BY-SA 4.0), Wikidata (CC0), World Bank Open Data (CC BY 4.0), arXiv (thanks to arXiv for use of its open access interoperability) and Alternative.me's Crypto Fear and Greed Index. AI tools run on Cloudflare Workers AI.</p>`);
 
+/**
+ * Glyphcall's own About and FAQ (26 Nov 2026), served where the public brand is set. The pages above describe the
+ * developer tool catalog; on glyphcall.com people meet the voice product first, and the seller, wallet, reliability
+ * and security facts routers check stay on About under their own heading. Numbers come from the catalog and plan
+ * constants, never typed.
+ */
+const voiceFacts = () => {
+  const pack = hoursFor(VOICE_HOURS_PACK_CREDITS, voicePrices().long);
+  return { voices: CONSOLE_VOICES.length, languages: CONSOLE_VOICE_LANGS.length, pack, from: `$${PLAN_LADDER[0]!.usdCents / 100}` };
+};
+export const GLYPHCALL_FAQ: readonly [string, string][] = (() => {
+  const f = voiceFacts();
+  return [
+    ["What is Glyphcall?", `An online studio for voice: text to speech with ${f.voices} voices in ${f.languages} languages, transcription and subtitles, audiobooks, multi-voice podcasts and audio clean-up, in your browser.`],
+    ["Is it free?", "Yes. The free tools run on your own device, with no monthly cap, no account and no watermark."],
+    ["Do I need an account?", "No. You can start without one, and pay without one too: after checkout you get a Pro code. A free account is optional and lets you use the code on your other devices."],
+    ["What do the paid plans add?", `Work done on our servers: long recordings, hosted voices in English and Spanish that start instantly, summaries with action items and subtitles in more than 90 languages. It starts at $1 once for about ${f.pack} hours of transcription, or ${f.from} a month. See Pricing.`],
+    ["Are my files private?", "Free work never leaves your device. Server jobs send the file to us only for the job, and we do not keep it. Card details go straight to Stripe and never reach us."],
+    ["How do I cancel a plan?", "Any time, in Stripe's customer portal with the e-mail you paid with. Balance already added stays yours."],
+    ["Can I get a refund?", "Purchases are delivered at once and are final: at checkout you ask for immediate delivery and give up the 14-day right of withdrawal. If you paid and did not get a working Pro code or balance, write to us and we will deliver it or return the payment."],
+    ["I build software. Is there an API?", "Yes. The same voice and transcription tools are available from code, paid per call or with prepaid credits. See API pricing."],
+  ];
+})();
+const faqLink = (a: string) => esc(a).replace("See Pricing.", `See <a href="/pricing">Pricing</a>.`).replace("See API pricing.", `See <a href="/credits">API pricing</a>.`);
+export const GLYPHCALL_FAQ_HTML = page("Frequently asked questions", `<h1>Frequently asked questions</h1>
+${GLYPHCALL_FAQ.map(([q, a]) => `<h2>${esc(q)}</h2>\n<p>${faqLink(a)}</p>`).join("\n")}
+<p>Still stuck? <a href="/contact">Contact us</a>.</p>
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: GLYPHCALL_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }).replace(/</g, "\\u003c")}</script>`, true);
+
+export const GLYPHCALL_ABOUT_HTML = page("About", `<h1>About Glyphcall</h1>
+<p>Glyphcall is an online studio for voice, made by <strong>SpellzCode</strong>, a small software business in Sweden. Write a script and hear it read aloud, turn a book into an audiobook, make a podcast with several voices, transcribe a recording or clean up audio, all in your browser.</p>
+<h2>How it works</h2>
+<ul>
+<li>The free tools run on your own device: ${voiceFacts().voices} voices in ${voiceFacts().languages} languages, with no account and nothing uploaded.</li>
+<li>When you want our servers to do the work (long recordings, hosted voices, summaries), you pay $1 once or choose a monthly plan. See <a href="/pricing">Pricing</a>.</li>
+<li>Payments are handled by Stripe. You do not need an account to buy.</li>
+</ul>
+<h2>The seller</h2>
+<ul>
+<li>Name: SpellzCode, Sweden.</li>
+<li>Company registration: in progress. The registration details will be listed on this page when it is complete.</li>
+<li>Contact: ${mail}. We answer within one to two working days.</li>
+</ul>
+<h2 id="security">Security</h2>
+<p>Report a vulnerability to ${mail} with "security" in the subject; please do not test against other people's keys or data. Our contact details for researchers are also in <a href="/.well-known/security.txt">security.txt</a>.</p>
+<h2 id="developers">For developers and AI agents</h2>
+<p>Glyphcall's tools are also sold per call over HTTP and MCP, in USDC (x402, MPP) or with prepaid card credits (<a href="/credits">API pricing</a>). The wallets that receive payments are declared at <a href="/.well-known/paycheck.json">/.well-known/paycheck.json</a>, including earlier ones that are still ours; a request to pay any other address does not come from us. Failed calls are not charged (<a href="/terms">terms</a>). Per-tool success rates for the last seven days are public at <a href="/status">/status</a>, and every release is in the <a href="/changelog">changelog</a>. Tool data sources are named in each tool's description; those whose licences ask for attribution include Wikipedia (CC BY-SA 4.0), Wikidata (CC0), World Bank Open Data (CC BY 4.0), arXiv (thanks to arXiv for use of its open access interoperability) and Alternative.me's Crypto Fear and Greed Index. AI tools run on Cloudflare Workers AI.</p>`, true);
+
 /** /changelog: the release history, newest first, from the snapshot written by scripts/build-changelog.mjs. */
 export const CHANGELOG_HTML = page("Changelog", `<h1>Changelog</h1>
 <p>Every release of Agent Data Tools, newest first. Prices and tools in each release are as they were on that day; current prices are in each tool's listing.</p>
@@ -216,8 +266,8 @@ const DESCRIPTIONS: Record<string, (brand: string) => string> = {
   "/support": (b) => `How to get help with ${b}: keys, credits, failed calls and payments.`,
   "/contact": (b) => `How to reach ${b} by e-mail.`,
   "/refunds": (b) => `When ${b} refunds or credits a payment, and when it does not.`,
-  "/faq": (b) => `Answers to common questions about ${b}: free calls, card credits, x402 payments and refunds.`,
-  "/about": (b) => `About ${b}, a SpellzCode service: pay-per-call data, voice and document APIs for people and AI agents.`,
+  "/faq": (b) => b === SERVICE_NAME ? `Answers to common questions about ${b}: free calls, card credits, x402 payments and refunds.` : `Answers to common questions about ${b}: free voice tools, plans, privacy, cancelling and refunds.`,
+  "/about": (b) => b === SERVICE_NAME ? `About ${b}, a SpellzCode service: pay-per-call data, voice and document APIs for people and AI agents.` : `About ${b}, an online voice studio by SpellzCode in Sweden: text to speech, transcription, audiobooks and podcasts.`,
   "/changelog": (b) => `What changed in each ${b} release.`,
 };
 
@@ -234,8 +284,8 @@ legal.get("/terms", (c) => c.html(served(c.env, c.req.url, TERMS_HTML)));
 legal.get("/support", (c) => c.html(served(c.env, c.req.url, SUPPORT_HTML)));
 legal.get("/contact", (c) => c.html(served(c.env, c.req.url, CONTACT_HTML)));
 legal.get("/refunds", (c) => c.html(served(c.env, c.req.url, REFUNDS_HTML)));
-legal.get("/faq", (c) => c.html(served(c.env, c.req.url, FAQ_HTML)));
-legal.get("/about", (c) => c.html(served(c.env, c.req.url, ABOUT_HTML)));
+legal.get("/faq", (c) => c.html(served(c.env, c.req.url, c.env?.PUBLIC_BRAND?.trim() ? GLYPHCALL_FAQ_HTML : FAQ_HTML)));
+legal.get("/about", (c) => c.html(served(c.env, c.req.url, c.env?.PUBLIC_BRAND?.trim() ? GLYPHCALL_ABOUT_HTML : ABOUT_HTML)));
 legal.get("/changelog", (c) => c.html(served(c.env, c.req.url, CHANGELOG_HTML)));
 legal.get("/.well-known/security.txt", (c) => c.text(securityTxt(new URL(c.req.url).origin), 200, { "Cache-Control": "public, max-age=86400" }));
 legal.get("/security.txt", (c) => c.redirect("/.well-known/security.txt", 301));
