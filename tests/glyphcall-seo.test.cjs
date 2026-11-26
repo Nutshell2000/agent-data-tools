@@ -248,6 +248,17 @@ test("coherence (26 Nov 2026): the account page sells the real ladder; consumer 
   assert.ok(pro.includes("19 to choose from") && !pro.includes("23 to choose from"), "the free transcription tool lists 19 languages (counted from its select)");
   assert.ok(!pro.includes("50 studio voices"), "hosted voices wording");
 });
+test("the homepage links the pages people search for, each on one of our own hosts (traffic plan, 26 Nov 2026)", async () => {
+  const html = await (await ask(`${SITE}/`)).text();
+  const section = /<section class="studio-work wrap uses" id="uses"[\s\S]*?<\/section>/.exec(html);
+  assert.ok(section, "the Popular things to make section exists");
+  const hrefs = [...section[0].matchAll(/<a class="tile" href="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(hrefs.length, 10);
+  assert.equal(new Set(hrefs).size, 10, "no duplicate links");
+  for (const h of hrefs) assert.match(h, /^https:\/\/(voice|studio)\.glyphcall\.com\/[a-z0-9-]+$/, h);
+  for (const need of ["pdf-to-audio", "epub-to-audiobook", "read-pdf-aloud", "text-to-mp3", "subtitle-generator"]) assert.ok(hrefs.some((h) => h.endsWith(`/${need}`)), need);
+  assert.ok(!/ElevenLabs/.test(section[0]), "no rival named on the home page (owner rule, 17 Nov)");
+});
 test("/alternatives/elevenlabs is an honest comparison: dated, no cloning claim, no tool catalog, in the sitemap", async () => {
   const r = await ask(`${SITE}/alternatives/elevenlabs`);
   assert.equal(r.status, 200);
