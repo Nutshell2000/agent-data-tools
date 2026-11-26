@@ -208,13 +208,15 @@ test("/about and /faq on glyphcall.com describe the voice product; the seller an
 test("every inline script on the people pages parses (a template-string escape once left /account with a syntax error)", async () => {
   // 26 Nov 2026: /account served .replace(/+/g,'-').replace(///g,'_') because backslashes inside a template literal are
   // consumed, so the whole sign-in script failed to load. This only compiles each script, it never runs one.
-  for (const path of ["/", "/pricing", "/account", "/transcribe-pro", "/about", "/faq", "/contact", "/sv/"]) {
+  for (const path of ["/", "/pricing", "/alternatives/elevenlabs", "/account", "/transcribe-pro", "/about", "/faq", "/contact", "/sv/"]) {
     const res = await ask(`${SITE}${path}`);
     assert.equal(res.status, 200, path);
     const html = await res.text();
     const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="(?:application\/ld\+json|module)")[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
     for (const [i, body] of scripts.entries()) assert.doesNotThrow(() => new Function(body), `${path}: inline script ${i} does not parse`);
   }
+});
+
 test("/alternatives/elevenlabs is an honest comparison: dated, no cloning claim, no tool catalog, in the sitemap", async () => {
   const r = await ask(`${SITE}/alternatives/elevenlabs`);
   assert.equal(r.status, 200);
@@ -232,8 +234,9 @@ test("/alternatives/elevenlabs is an honest comparison: dated, no cloning claim,
   const sm = await (await ask(`${SITE}/sitemap.xml`)).text();
   assert.ok(sm.includes("<loc>https://glyphcall.com/alternatives/elevenlabs</loc>"), "listed in the sitemap");
   const home = await (await ask(`${SITE}/`)).text();
-  assert.ok(home.includes('href="/alternatives/elevenlabs"'), "linked from the homepage footer");
+  assert.ok(home.includes('href="/alternatives/elevenlabs"') && !home.includes("ElevenLabs"), "linked from the homepage footer without naming a rival there (owner rule, 17 Nov; page approved 26 Nov)");
 });
+
 test("/pricing is a real page with every plan from the code; /de goes to the German pages", async () => {
   // 26 Nov 2026: /pricing used to redirect (first to the Swedish home with a dead anchor, then to Studio#plans).
   // It is now the pricing page itself, built from PLAN_LADDER and the $1 pack (lib/pricing-page.ts).
