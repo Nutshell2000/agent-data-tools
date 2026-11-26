@@ -28,6 +28,7 @@ const HEAR_SCRIPT = `<script>(()=>{const row=document.querySelector(".hear .voic
 // pages (terms, privacy, refunds on the voice site) and never at the developer tool catalog.
 const STUDIO_FOOTER = (pricing: string, guides: string) => [
   `<a href="/pricing">${escapeHtml(pricing)}</a>`,
+  `<a href="/alternatives/elevenlabs">Alternatives</a>`,
   `<a href="${VOICE_SITE}/how-to/">${escapeHtml(guides)}</a>`,
   `<a href="/contact">Contact</a>`,
   `<a href="${VOICE_SITE}/terms">Terms</a>`,

@@ -3,6 +3,7 @@
 export const PAGE_LASTMOD: Readonly<Record<string, string>> = {
   "/": "2026-11-26",
   "/about": "2026-11-26",
+  "/alternatives/elevenlabs": "2026-11-26",
   "/app": "2026-11-26",
   "/bulk-web-reader-api": "2026-11-26",
   "/company-check-api": "2026-11-26",

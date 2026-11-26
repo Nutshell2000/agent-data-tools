@@ -1,5 +1,6 @@
 // Our own voice prices, read from the catalog (never typed). Moved out of voice-compare.ts when the comparison pages
 // were removed (owner, 17 Nov 2026: "we are gonna just have the better products"; no rival figures on glyphcall.com).
+// One exception, owner-approved 26 Nov 2026: the dated, honest page /alternatives/elevenlabs (lib/alternatives-page.ts). The home page still names no rival.
 import { ENDPOINTS } from "../endpoints";
 
 const priceOf = (path: string, fallback: string) => ENDPOINTS.find((e) => e.path === path)?.price ?? fallback;
