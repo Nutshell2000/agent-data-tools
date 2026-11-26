@@ -115,8 +115,12 @@ test("directory scrapers get the HTML homepage with OpenGraph tags; programs kee
   assert.equal(prefersHtml("*/*", "Mozilla/5.0 (Macintosh)"), true);
   assert.equal(prefersHtml("text/html,application/xhtml+xml", "curl/8"), true);
   assert.equal(prefersHtml("application/json", "Mozilla/5.0"), false);
-  assert.equal(prefersHtml(undefined, "node"), false);
-  assert.equal(prefersHtml("*/*", undefined), false);
+  // 26 Nov 2026: the rule is now "is this a machine that asked for the JSON card" (negotiate.ts), so a plain
+  // HTTP library without an Accept header still gets the card, and a client that names nothing is treated as a
+  // reader. Routes that mint keys do not use this rule: they keep JSON unless HTML was asked for by name
+  // (lib/voice-keys.ts browserAsked), which tests/voice-api.test.cjs covers.
+  assert.equal(prefersHtml(undefined, "node"), true, "an unrecognised client is a reader on the front door");
+  assert.equal(prefersHtml("*/*", undefined), false, "no User-Agent is a program");
   const html = discovery.homePage("https://example.test", "0x0000000000000000000000000000000000000001");
   for (const tag of ["og:title", "og:description", "og:site_name", "og:url"]) assert.match(html, new RegExp(`<meta property="${tag}" content="[^"]+">`), tag);
   // x402scan shows the og:image beside the listing; it must be a real 1200x630 PNG.
