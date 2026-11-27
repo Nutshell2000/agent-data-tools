@@ -1,9 +1,11 @@
 import { webApplicationScript } from "./app-jsonld";
 import { HOME_STRINGS } from "./i18n/home-strings";
+import { HOME_BODY, type HomeBody } from "./i18n/home-body";
 import { homePath, type Lang } from "./i18n/locales";
 import { LOGO, STYLE } from "./site-style";
 import { BROWSER_TRANSCRIBE_LANGUAGES, CONSOLE_VOICES, CONSOLE_VOICE_LANGS, VOICE_SITE, STUDIO_SITE } from "./voice-console";
 import { PLAN_LADDER } from "./credits";
+import { HOME_EXTRA, type HomeExtra } from "./i18n/home-extra";
 import { PAYMENT_LOGOS } from "./payment-methods";
 
 export { VOICE_SITE, STUDIO_SITE };
@@ -15,19 +17,6 @@ const studio = VOICE_SITE + "/studio";
 
 /** One sample voice per language, the first of each group in the console catalog (the files are on the voice host). */
 const SAMPLE_VOICES = CONSOLE_VOICE_LANGS.map((g) => ({ lang: g, voice: CONSOLE_VOICES.find((v) => v.lang === g.lang) })).filter((x) => x.voice);
-/** The homepage questions, written once: the visible list and the FAQPage markup are both built from this (26 Nov 2026). */
-const HOME_FAQ: readonly [question: string, answerHtml: string][] = [
-  ["Can I explore Studio without making an account?", "Yes. Open Studio and explore the available tools. Some hosted voice and Pro features are paid; Studio shows the relevant price before a paid action."],
-  ["What can I make in Studio?", "Create voiceovers, prepare audiobook chapters, draft multi-speaker podcast dialogue, transcribe recordings, edit subtitles and clean audio. Workflows and availability vary by feature."],
-  ["What does it cost?", `The tools that run on your device are free, with no monthly cap and no account. Work on our servers costs $1 once, or a monthly plan from $${PLAN_LADDER[0]!.usdCents / 100}. See <a href="/pricing">Pricing</a>.`],
-  ["Which languages does it support?", `Text to speech has ${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages: English (US and UK), Spanish, French, Italian, Brazilian Portuguese, Hindi, Japanese and Mandarin Chinese. Transcription in your browser covers ${BROWSER_TRANSCRIBE_LANGUAGES} languages, and our servers transcribe more than 90 with a paid plan.`],
-  ["Is my text or audio uploaded?", "Not in the free tools. They run on your own device, so your text and recordings are not uploaded. Server jobs send the file to us only for that job, and we do not keep it."],
-  ["Where do I find setup help?", `Browse the <a href="${VOICE_SITE}/how-to/">voice and audio how-to guides</a> for practical walkthroughs, or <a href="/contact">contact support</a> if you get stuck.`],
-];
-/** The visible answer without its markup, for the FAQPage structured data. */
-const plainText = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-const faqJsonLd = () => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: HOME_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: plainText(a) } })) }).replace(/</g, "\\u003c")}</script>`;
-
 /** The searches people actually make, each answered by an existing page that names itself canonical (checked 26 Nov 2026). */
 const USES: readonly [href: string, title: string, blurb: string][] = [
   [`${STUDIO_SITE}/pdf-to-audio`, "PDF to audio", "Turn a PDF into spoken audio, chapter by chapter."],
@@ -47,9 +36,19 @@ const usesSection = () => `<section class="studio-work wrap uses" id="uses" aria
 ${USES.map(([href, title, blurb]) => `<a class="tile" href="${escapeHtml(href)}" data-ev="home_use_click"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(blurb)}</p><span class="go">Open <span aria-hidden="true">→</span></span></a>`).join("\n")}
 </div>
 </section>`;
-const hearSection = () => `<section class="hear wrap" id="hear" aria-labelledby="hear-title">
-<h2 id="hear-title">Hear the voices</h2>
-<p>${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages, made in the browser. Press one to listen.</p>
+/** The questions on the page: the language's own list, then the language and privacy answers (27 Nov 2026). */
+const faqOf = (body: HomeBody, x: HomeExtra): readonly (readonly [string, string])[] => [
+  ...body.faq.slice(0, 3),
+  [x.faqLangQ, x.faqLangA(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length, BROWSER_TRANSCRIBE_LANGUAGES)],
+  [x.faqUploadQ, x.faqUploadA],
+  ...body.faq.slice(3),
+];
+/** The visible answer without its markup, for the FAQPage structured data. */
+const plainText = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+const faqJsonLd = (faq: readonly (readonly [string, string])[]) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: plainText(a) } })) }).replace(/</g, "\\u003c")}</script>`;
+const hearSection = (body: HomeBody) => `<section class="hear wrap" id="hear" aria-labelledby="hear-title">
+<h2 id="hear-title">${escapeHtml(body.hearTitle)}</h2>
+<p>${escapeHtml(body.hearSub(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</p>
 <ul class="voices">${SAMPLE_VOICES.map(({ lang, voice }) => `<li><button type="button" aria-pressed="false" data-voice="${escapeHtml(voice!.id)}" data-ev="sample_play" aria-label="Play ${escapeHtml(voice!.name)}, ${escapeHtml(lang.label)}" title="${escapeHtml(voice!.hello)}"><span class="ic" aria-hidden="true"></span>${escapeHtml(voice!.name)} <small>${escapeHtml(lang.label)}</small></button></li>`).join("")}</ul>
 </section>`;
 // One player for the whole row: a press stops whatever is playing; the file name comes from the voice host's sample
@@ -58,37 +57,38 @@ const HEAR_SCRIPT = `<script>(()=>{const row=document.querySelector(".hear .voic
 
 // The homepage sells Glyphcall Studio only. Its footer points at the voice product's own
 // pages (terms, privacy, refunds on the voice site) and never at the developer tool catalog.
-const STUDIO_FOOTER = (pricing: string, guides: string) => [
-  `<a href="/pricing">${escapeHtml(pricing)}</a>`,
+const STUDIO_FOOTER = (body: HomeBody) => [
+  `<a href="/pricing">${escapeHtml(body.footer.pricing)}</a>`,
   `<a href="/alternatives/elevenlabs">Alternatives</a>`,
-  `<a href="${VOICE_SITE}/how-to/">${escapeHtml(guides)}</a>`,
-  `<a href="/contact">Contact</a>`,
-  `<a href="${VOICE_SITE}/terms">Terms</a>`,
-  `<a href="${VOICE_SITE}/privacy">Privacy</a>`,
-  `<a href="${VOICE_SITE}/refunds">Refunds</a>`,
+  `<a href="${VOICE_SITE}/how-to/">${escapeHtml(body.footer.guides)}</a>`,
+  `<a href="/contact">${escapeHtml(body.footer.contact)}</a>`,
+  `<a href="${VOICE_SITE}/terms">${escapeHtml(body.footer.terms)}</a>`,
+  `<a href="${VOICE_SITE}/privacy">${escapeHtml(body.footer.privacy)}</a>`,
+  `<a href="${VOICE_SITE}/refunds">${escapeHtml(body.footer.refunds)}</a>`,
   `Glyphcall is made by SpellzCode`,
 ].join(" · ");
-const PRODUCT_LINKS = (studio: string) => [["Text to speech", "tts"], ["Audiobooks", "audiobook"], ["Podcast dialogue", "podcast"], ["Transcripts and subtitles", "stt"], ["Clean audio", "clean"]].map(([n, h]) => `<a href="${studio}#${h}" data-ev="nav_studio">${n}</a>`).join("");
+const PRODUCT_LINKS = (studio: string, body: HomeBody) => body.tiles.slice(0, 5).map((tile, i) => `<a href="${studio}#${["tts", "audiobook", "podcast", "stt", "clean"][i]}" data-ev="nav_studio">${escapeHtml(tile.h3)}</a>`).join("");
 const USE_LINKS = USES.map(([href, title]) => `<a href="${href}" data-ev="home_use_click">${escapeHtml(title)}</a>`).join("");
 /** What the product looks like: a drawn picture of Studio's text-to-speech view, labelled as an illustration. */
-const productShot = () => `<figure class="shot" aria-label="Illustration of the Studio text to speech view">
-<div class="shot-bar"><i></i><i></i><i></i><span>Studio · Text to speech</span></div>
-<div class="shot-body"><p class="shot-text">Welcome back. Your audiobook, voiced and ready to export.</p>
-<div class="shot-row"><span class="chip">${CONSOLE_VOICES.length} voices</span><span class="chip">${CONSOLE_VOICE_LANGS.length} languages</span><span class="chip">Runs on your device</span></div>
+const productShot = (body: HomeBody, x: HomeExtra) => `<figure class="shot" aria-label="${escapeHtml(x.shotAlt)}">
+<div class="shot-bar"><i></i><i></i><i></i><span>Studio</span></div>
+<div class="shot-body"><p class="shot-text">${escapeHtml(x.shotText)}</p>
+<div class="shot-row"><span class="chip">${escapeHtml(body.factVoices(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</span><span class="chip">${escapeHtml(x.chipDevice)}</span></div>
 <div class="wave" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<b style="height:${14 + Math.round(Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)) * 34)}px"></b>`).join("")}</div>
-<a class="btn primary shot-play" href="#hear">Hear the voices</a></div>
-<figcaption>Illustration of Studio. The real one opens free, no account.</figcaption></figure>`;
+<a class="btn primary shot-play" href="#hear">${escapeHtml(body.hearTitle)}</a></div>
+<figcaption>${escapeHtml(x.shotCaption)}</figcaption></figure>`;
 /** The offer in three cards, from the same plan list as /pricing. */
-const offerSection = () => `<section class="offer wrap" id="offer" aria-labelledby="offer-title"><h2 id="offer-title">Free to start. Pay only for our servers.</h2>
-<div class="cards3"><div class="card3"><h3>Free</h3><p class="price">$0</p><p>Text to speech, transcription and audio clean-up that run on your device. No monthly cap, no account, nothing uploaded.</p></div>
-<div class="card3 hot"><h3>${PLAN_LADDER[0]!.name}</h3><p class="price">$${PLAN_LADDER[0]!.usdCents / 100}<small> a month</small></p><p>Server-side voices and transcription for occasional jobs. Bigger plans up to ${PLAN_LADDER[PLAN_LADDER.length - 1]!.name}.</p></div>
-<div class="card3"><h3>Pay once</h3><p class="price">$1</p><p>A one-time pack for a single job. No subscription.</p></div></div>
-<p class="offer-link"><a href="/pricing">Compare every plan</a></p></section>`;
+const offerSection = (x: HomeExtra) => `<section class="offer wrap" id="offer" aria-labelledby="offer-title"><h2 id="offer-title">${escapeHtml(x.offerTitle)}</h2>
+<div class="cards3"><div class="card3"><h3>${escapeHtml(x.freeH)}</h3><p class="price">$0</p><p>${escapeHtml(x.freeP)}</p></div>
+<div class="card3 hot"><h3>${escapeHtml(PLAN_LADDER[0]!.name)}</h3><p class="price">$${PLAN_LADDER[0]!.usdCents / 100}<small>${escapeHtml(x.perMonth)}</small></p><p>${escapeHtml(x.starterP(PLAN_LADDER[PLAN_LADDER.length - 1]!.name))}</p></div>
+<div class="card3"><h3>${escapeHtml(x.payOnceH)}</h3><p class="price">$1</p><p>${escapeHtml(x.payOnceP)}</p></div></div>
+<p class="offer-link"><a href="/pricing">${escapeHtml(x.compare)}</a></p></section>`;
 const styles = `
 .studio-home .dd{position:relative}.studio-home .dd summary{list-style:none;cursor:pointer;color:var(--muted);padding:8px 12px;border-radius:999px;font-size:.95rem}.studio-home .dd summary::-webkit-details-marker{display:none}.studio-home .dd summary:hover,.studio-home .dd[open] summary{color:var(--fg);background:var(--card2)}.studio-home .dd>div{position:absolute;top:100%;left:0;z-index:50;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.12);display:flex;flex-direction:column}.studio-home .dd>div a{padding:9px 12px;border-radius:8px;color:var(--fg);white-space:nowrap}.studio-home .dd>div a:hover{background:var(--card2)}
 .studio-home .shot{max-width:620px;margin:34px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.10);text-align:left;overflow:hidden}.studio-home .shot-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card2);font-size:.85rem;color:var(--muted)}.studio-home .shot-bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}.studio-home .shot-bar span{margin-left:8px}.studio-home .shot-body{padding:20px}.studio-home .shot-text{font-size:1.1rem;margin:0 0 14px}.studio-home .shot-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.studio-home .chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.85rem;color:var(--muted)}.studio-home .wave{display:flex;align-items:center;gap:3px;height:56px;margin-bottom:16px}.studio-home .wave b{flex:1;background:var(--fg);opacity:.75;border-radius:2px;min-width:2px}.studio-home .shot figcaption{padding:8px 14px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
 .studio-home .offer{padding:24px 0 8px;text-align:center}.studio-home .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;text-align:left}.studio-home .card3{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card)}.studio-home .card3.hot{border-color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.08)}.studio-home .card3 h3{margin:0 0 4px}.studio-home .price{font-size:2rem;font-weight:700;margin:0 0 8px}.studio-home .price small{font-size:.9rem;font-weight:500;color:var(--muted)}.studio-home .offer-link{margin-top:16px}
 @media(max-width:760px){.studio-home .cards3{grid-template-columns:1fr}.studio-home header.nav nav .dd{display:none}}
+
 .studio-home .skip{position:absolute;left:-9999px;top:0;z-index:100;background:var(--card);color:var(--fg);padding:10px 16px;border-radius:8px}
 .studio-home .skip:focus{left:12px;top:12px}
 .studio-home [id]{scroll-margin-top:84px}
@@ -103,8 +103,6 @@ const styles = `
 .studio-home .studio-work .tile:focus-visible{outline:3px solid var(--c);outline-offset:3px}
 .studio-home .studio-work .tile .go{display:block;margin-top:14px;color:var(--c);font-weight:650;font-size:.95rem}
 .studio-home .studio-work h2{margin-bottom:22px}
-.studio-home .uses .tile h3{font-size:1.02rem;margin:0 0 6px}
-@media(max-width:620px){.studio-home .studio-work.uses .tiles{grid-template-columns:1fr 1fr;gap:10px}.studio-home .uses .tile{padding:14px}.studio-home .uses .tile p{display:none}.studio-home .uses .tile .go{margin-top:8px}}
 .studio-home .studio-note{padding-bottom:60px;text-align:center}
 .studio-home .studio-note h2{max-width:760px;margin:0 auto 14px;font-size:clamp(1.7rem,3vw,2.35rem)}
 .studio-home .studio-note p{max-width:720px;margin:0 auto 22px;color:var(--muted);font-size:1.05rem;line-height:1.75}
@@ -145,12 +143,16 @@ export function landingPage(brand: string, origin: string, cardReady: boolean, o
 } = {}): string {
   const lang = opts.lang ?? "en";
   const labels = HOME_STRINGS[lang];
+  // The page body is written in every language (lib/i18n/home-body.ts): the words, the SEO title and the
+  // description follow the locale, and <main> names that locale. A language without a body block yet keeps
+  // the English body and <main lang="en">, which is honest markup.
+  const body = HOME_BODY[lang] ?? HOME_BODY.en;
+  const x = HOME_EXTRA[lang] ?? HOME_EXTRA.en;
+  const faq = faqOf(body, x);
   const name = escapeHtml(brand);
   // 26 Nov 2026: the title names what people search for (free text to speech, audiobooks, transcription), at most 60 characters.
-  // The page body is English in every locale until lib/i18n translates it (26 Nov 2026), so <main> says lang="en";
-  // only the navigation and menu labels follow the locale.
-  const title = "Free text to speech, audiobooks and transcripts | " + name;
-  const description = `Free text to speech with ${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages, audiobooks, podcasts, transcription and subtitles in one studio. Runs in your browser, no account.`;
+  const title = body.title(brand);
+  const description = body.description(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length);
   const self = escapeHtml(origin + homePath(lang));
   const open = `<a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(labels.nav.studio)}</a>`;
   return `<!doctype html>
@@ -168,55 +170,50 @@ export function landingPage(brand: string, origin: string, cardReady: boolean, o
 <meta property="og:description" content="${description}"><meta property="og:url" content="${self}">
 <meta property="og:image" content="${escapeHtml(origin)}/og-glyphcall.png">
 ${webApplicationScript({ name: brand, url: origin + homePath(lang), description, brand, offers: [], category: "MultimediaApplication", free: true })}
-${faqJsonLd()}
+${faqJsonLd(faq)}
 <style>${STYLE}${styles}</style>
 </head>
 <body class="studio-home">
-<a class="skip" href="#studio-intro">Skip to content</a>
+<a class="skip" href="#studio-intro">${escapeHtml(body.skip)}</a>
 <header class="nav"><div class="wrap">
 <a class="home brand" href="${homePath(lang)}">${LOGO}${name}</a>
-<nav aria-label="Main"><details class="dd"><summary>Products</summary><div>${PRODUCT_LINKS(studio)}</div></details><details class="dd"><summary>Use cases</summary><div>${USE_LINKS}</div></details><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a></nav>
-<div class="nav-cta"><a class="account-link" href="/account">Sign in</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a><a href="/account">Sign in</a></div></details></div>
+<nav aria-label="Main"><details class="dd"><summary>${escapeHtml(x.products)}</summary><div>${PRODUCT_LINKS(studio, body)}</div></details><details class="dd"><summary>${escapeHtml(x.useCases)}</summary><div>${USE_LINKS}</div></details><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a></nav>
+<div class="nav-cta"><a class="account-link" href="/account">${escapeHtml(body.signIn)}</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a><a href="/account">${escapeHtml(body.signIn)}</a></div></details></div>
 </div></header>
-<main lang="en">
+<main lang="${body === HOME_BODY.en ? "en" : lang}">
 <section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
-<h1>Voiceovers, audiobooks and transcripts.<br><span class="gt">Free, on your device.</span></h1>
-<p class="sub">Create voiceovers, build chaptered audiobooks, give podcast speakers their own voices, transcribe recordings, edit subtitles and clean audio—all in one Studio.</p>
-<div class="ctas"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
-<p class="after">Start without an account. Free browser tools run on your device.</p>
-${productShot()}
-<ul class="facts"><li>${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages</li><li>Free on your device</li><li>No account needed</li><li>Paid plans from $1 · <a href="/pricing">See pricing</a></li></ul>
+<h1>${escapeHtml(x.heroH1)}<br><span class="gt">${escapeHtml(x.heroAccent)}</span></h1>
+<p class="sub">${escapeHtml(body.heroSub)}</p>
+<div class="ctas"><a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
+<p class="after">${escapeHtml(body.heroAfter)}</p>
+${productShot(body, x)}
+<ul class="facts"><li>${escapeHtml(body.factVoices(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</li><li>${escapeHtml(body.factFree)}</li><li>${escapeHtml(body.factNoAccount)}</li><li>${escapeHtml(x.factPlans(PLAN_LADDER[0]!.name, PLAN_LADDER[0]!.usdCents / 100))}<a href="/pricing">${escapeHtml(body.factPlansLink)}</a></li></ul>
 </div></section>
-${hearSection()}
-${offerSection()}
+${hearSection(body)}
+${offerSection(x)}
 <section class="studio-work wrap" id="studio-work" aria-labelledby="studio-work-title">
-<h2 id="studio-work-title">One Studio for the whole audio job.</h2>
+<h2 id="studio-work-title">${escapeHtml(body.workTitle)}</h2>
 <div class="tiles">
-<a class="tile" href="${studio}#tts" data-ev="nav_studio"><h3>Text to speech</h3><p>Browse the voice library, try favorites, shape your narration and export audio.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
-<a class="tile" href="${studio}#audiobook" data-ev="nav_studio"><h3>Audiobooks</h3><p>Shape narration chapter by chapter, adjust pronunciations and export your audiobook.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
-<a class="tile" href="${studio}#podcast" data-ev="nav_studio"><h3>Podcast dialogue</h3><p>Write each speaker’s lines, give each a voice and shape the episode.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
-<a class="tile" href="${studio}#stt" data-ev="nav_studio"><h3>Transcripts and subtitles</h3><p>Transcribe recordings, edit captions and export text or subtitles. Pro adds long-recording summaries and to-do lists.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
-<a class="tile" href="${studio}#clean" data-ev="nav_studio"><h3>Clean audio</h3><p>Reduce background noise, compare the result and export a cleaner recording.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
-<a class="tile" href="${studio}#projects" data-ev="nav_studio"><h3>Projects and files</h3><p>Reopen an audiobook or podcast project, and keep saved work on your device.</p><span class="go">Open in Studio <span aria-hidden="true">→</span></span></a>
+${body.tiles.map((t, i) => `<a class="tile" href="${studio}#${["tts", "audiobook", "podcast", "stt", "clean", "projects"][i]}" data-ev="nav_studio"><h3>${escapeHtml(t.h3)}</h3><p>${escapeHtml(t.p)}</p><span class="go">${escapeHtml(body.tileGo)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
 </div>
-<div class="director-promo"><div><h3>Making something from scratch?</h3><p>Studio Director helps turn a creative brief into a production plan and script. Save drafts, refine them and restore earlier versions. Pro feature.</p></div><a class="btn" href="${studio}#director" data-ev="nav_studio">Explore Studio Director</a></div>
-<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
-<p class="studio-guides">Need a walkthrough? <a href="${VOICE_SITE}/how-to/">Browse the voice and audio how-to guides</a>.</p>
+<div class="director-promo"><div><h3>${escapeHtml(body.directorH3)}</h3><p>${escapeHtml(body.directorP)}</p></div><a class="btn" href="${studio}#director" data-ev="nav_studio">${escapeHtml(body.directorCta)}</a></div>
+<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
+<p class="studio-guides">${escapeHtml(body.guidesLead)} <a href="${VOICE_SITE}/how-to/">${escapeHtml(body.guidesLink)}</a>.</p>
 </section>
 ${usesSection()}
 <section class="studio-note wrap" aria-labelledby="studio-note-title">
-<h2 id="studio-note-title">A creative workspace for everything you want to say.</h2>
-<p>Turn a book into chaptered audio, shape a script into a multi-voice conversation, or add subtitles to a recording. Create, listen and export in one focused Studio, with free processing right in your browser.</p>
-<a class="btn primary" href="${studio}" data-ev="nav_studio">Create in Studio</a>
+<h2 id="studio-note-title">${escapeHtml(body.noteTitle)}</h2>
+<p>${escapeHtml(body.noteP)}</p>
+<a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.noteCta)}</a>
 </section>
 <section class="home-faq wrap" aria-labelledby="home-faq-title">
-<h2 id="home-faq-title">Getting started</h2>
-${HOME_FAQ.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${a}</p></details>`).join("\n")}
-<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
+<h2 id="home-faq-title">${escapeHtml(body.faqTitle)}</h2>
+${faq.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${a}</p></details>`).join("\n")}
+<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
 </section>
 </main>
 <footer><div class="wrap">
-<p class="legal">${STUDIO_FOOTER(labels.nav.pricing, labels.nav.guides)}</p>
+<p class="legal">${STUDIO_FOOTER(body)}</p>
 ${cardReady ? `<ul class="payment-marks" aria-label="Payment methods available at checkout">${PAYMENT_LOGOS.map(([alt, file]) => `<li><img src="/payment-logos/${file}" alt="${alt}" width="64" height="22" loading="lazy" decoding="async"></li>`).join("")}</ul>` : ""}
 </div></footer>
 <script>(()=>{document.addEventListener("click",e=>{const a=e.target.closest('a[data-ev="nav_studio"]');if(!a)return;try{navigator.sendBeacon("/e?"+new URLSearchParams({ev:"studio_home_click",p:location.pathname,src:a.closest(".tile")?"home_tool_card":a.closest(".nav")?"home_nav":"home_cta"}))}catch{}})})();</script>
