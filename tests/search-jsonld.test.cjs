@@ -181,8 +181,8 @@ test('on every page family: JSON-LD parses, FAQ data repeats only questions and 
   }
   assert.deepEqual(withApp.sort(), ['/', ...HUMAN_PRODUCT_SLUGS()].sort(), 'WebApplication data only on the front page and the human product pages');
   for (const path of [...HUMAN_PRODUCT_SLUGS(), '/tools/weather', '/vat-number-check/austria', '/company-register/sweden', '/e-invoice/rules/br-01', '/de/e-rechnung/regeln/br-01', '/transcribe-pro']) assert.ok(withFaq.includes(path), `${path} shows questions and carries FAQ data`);
-  // Audited 16 Nov 2026: these pages have no question-and-answer section, so they carry no FAQ data.
-  for (const path of ['/', '/docs', '/credits', '/tools', '/guides', '/about']) assert.ok(!withFaq.includes(path), `${path} shows no questions and answers, so it carries no FAQ data`);
+  // Audited 16 Nov 2026: these pages have no question-and-answer section, so they carry no FAQ data. The front page is not in the list since 26 Nov 2026: it now shows a Getting started FAQ, and its FAQPage data is built from the same list (HOME_FAQ), which the parity check above verifies.
+  for (const path of ['/docs', '/credits', '/tools', '/guides', '/about']) assert.ok(!withFaq.includes(path), `${path} shows no questions and answers, so it carries no FAQ data`);
 });
 
 test('the IndexNow key file answers on every host, and the sitemap lists the host that was asked', async () => {

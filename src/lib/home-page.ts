@@ -2,7 +2,7 @@ import { webApplicationScript } from "./app-jsonld";
 import { HOME_STRINGS } from "./i18n/home-strings";
 import { homePath, type Lang } from "./i18n/locales";
 import { LOGO, STYLE } from "./site-style";
-import { CONSOLE_VOICES, CONSOLE_VOICE_LANGS, VOICE_SITE, STUDIO_SITE } from "./voice-console";
+import { BROWSER_TRANSCRIBE_LANGUAGES, CONSOLE_VOICES, CONSOLE_VOICE_LANGS, VOICE_SITE, STUDIO_SITE } from "./voice-console";
 import { PLAN_LADDER } from "./credits";
 import { PAYMENT_LOGOS } from "./payment-methods";
 
@@ -15,6 +15,19 @@ const studio = VOICE_SITE + "/studio";
 
 /** One sample voice per language, the first of each group in the console catalog (the files are on the voice host). */
 const SAMPLE_VOICES = CONSOLE_VOICE_LANGS.map((g) => ({ lang: g, voice: CONSOLE_VOICES.find((v) => v.lang === g.lang) })).filter((x) => x.voice);
+/** The homepage questions, written once: the visible list and the FAQPage markup are both built from this (26 Nov 2026). */
+const HOME_FAQ: readonly [question: string, answerHtml: string][] = [
+  ["Can I explore Studio without making an account?", "Yes. Open Studio and explore the available tools. Some hosted voice and Pro features are paid; Studio shows the relevant price before a paid action."],
+  ["What can I make in Studio?", "Create voiceovers, prepare audiobook chapters, draft multi-speaker podcast dialogue, transcribe recordings, edit subtitles and clean audio. Workflows and availability vary by feature."],
+  ["What does it cost?", `The tools that run on your device are free, with no monthly cap and no account. Work on our servers costs $1 once, or a monthly plan from $${PLAN_LADDER[0]!.usdCents / 100}. See <a href="/pricing">Pricing</a>.`],
+  ["Which languages does it support?", `Text to speech has ${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages: English (US and UK), Spanish, French, Italian, Brazilian Portuguese, Hindi, Japanese and Mandarin Chinese. Transcription in your browser covers ${BROWSER_TRANSCRIBE_LANGUAGES} languages, and our servers transcribe more than 90 with a paid plan.`],
+  ["Is my text or audio uploaded?", "Not in the free tools. They run on your own device, so your text and recordings are not uploaded. Server jobs send the file to us only for that job, and we do not keep it."],
+  ["Where do I find setup help?", `Browse the <a href="${VOICE_SITE}/how-to/">voice and audio how-to guides</a> for practical walkthroughs, or <a href="/contact">contact support</a> if you get stuck.`],
+];
+/** The visible answer without its markup, for the FAQPage structured data. */
+const plainText = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+const faqJsonLd = () => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: HOME_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: plainText(a) } })) }).replace(/</g, "\\u003c")}</script>`;
+
 /** The searches people actually make, each answered by an existing page that names itself canonical (checked 26 Nov 2026). */
 const USES: readonly [href: string, title: string, blurb: string][] = [
   [`${STUDIO_SITE}/pdf-to-audio`, "PDF to audio", "Turn a PDF into spoken audio, chapter by chapter."],
@@ -135,6 +148,7 @@ export function landingPage(brand: string, origin: string, cardReady: boolean, o
 <meta property="og:description" content="${description}"><meta property="og:url" content="${self}">
 <meta property="og:image" content="${escapeHtml(origin)}/og-glyphcall.png">
 ${webApplicationScript({ name: brand, url: origin + homePath(lang), description, brand, offers: [], category: "MultimediaApplication", free: true })}
+${faqJsonLd()}
 <style>${STYLE}${styles}</style>
 </head>
 <body class="studio-home">
@@ -175,10 +189,7 @@ ${usesSection()}
 </section>
 <section class="home-faq wrap" aria-labelledby="home-faq-title">
 <h2 id="home-faq-title">Getting started</h2>
-<details><summary>Can I explore Studio without making an account?</summary><p>Yes. Open Studio and explore the available tools. Some hosted voice and Pro features are paid; Studio shows the relevant price before a paid action.</p></details>
-<details><summary>What can I make in Studio?</summary><p>Create voiceovers, prepare audiobook chapters, draft multi-speaker podcast dialogue, transcribe recordings, edit subtitles and clean audio. Workflows and availability vary by feature.</p></details>
-<details><summary>What does it cost?</summary><p>The tools that run on your device are free, with no monthly cap and no account. Work on our servers costs $1 once, or a monthly plan from $${PLAN_LADDER[0]!.usdCents / 100}. See <a href="/pricing">Pricing</a>.</p></details>
-<details><summary>Where do I find setup help?</summary><p>Browse the <a href="${VOICE_SITE}/how-to/">voice and audio how-to guides</a> for practical walkthroughs, or <a href="/contact">contact support</a> if you get stuck.</p></details>
+${HOME_FAQ.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${a}</p></details>`).join("\n")}
 <div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
 </section>
 </main>
