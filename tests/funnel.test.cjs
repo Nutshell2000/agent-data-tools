@@ -44,6 +44,7 @@ test('page views: only the pages a buyer reads, and the referrer as a family nam
   const cases={undefined:'direct','https://www.google.com/search?q=ofac':'google','https://www.google.se/':'google','https://www.bing.com/search?q=x':'bing','https://chatgpt.com/':'chatgpt','https://claude.ai/chat/1':'claude','https://old.reddit.com/r/mcp':'reddit','https://news.ycombinator.com/item?id=1':'hackernews','https://glama.ai/mcp/servers':'glama','https://example.org/page':'other','not a url':'other',['https://'+own+'/tools']:'internal'};
   for(const [ref,family] of Object.entries(cases))assert.equal(funnel.referrerFamily(ref==='undefined'?undefined:ref,own),family,ref);
   assert.ok(funnel.STAGES.includes('page_view')&&funnel.STAGES.includes('referral'));
+  assert.ok(funnel.STAGES.includes('trial_paid'),'a paying caller that used a free call is counted');
   assert.ok(funnel.COUNTED_ONLY.has('page_view')&&funnel.COUNTED_ONLY.has('referral'));
 });
 

@@ -525,6 +525,13 @@ export async function freeCallStatus(env: Env, ip: string | undefined, limit = F
   }
 }
 
+/** Whether this HTTP caller has used a free call before (read only, no write): a payment from such a caller is a trial that converted. */
+export async function hadFreeCall(env: Env, ip: string | undefined): Promise<boolean> {
+  const store = ledger(env);
+  if (!store || !trialsEnabled(env)) return false;
+  try { return (await store.freeCallsUsed(`http:${await callerHash(ip ?? "unknown")}`)) > 0; } catch { return false; }
+}
+
 /** One free call for this caller, or null. The returned refund gives it back when the tool fails. */
 export async function useFreeCall(env: Env, ip: string | undefined, onUnavailable?: () => void, limit: number = FREE_CALLS_PER_CALLER, session?: string, surface?: string) {
   const store = ledger(env);

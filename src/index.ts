@@ -84,7 +84,7 @@ import { paymentOptions, priceOn } from "./lib/networks";
 import { DISCOVERY_PAGE_LIMIT, discoveryResources, salesOrdered } from "./lib/discovery-index";
 import { USDC_PACKS, apiKeyFrom, usdcPackPath } from "./lib/credits";
 import { keyPrice } from "./lib/key-prices";
-import { chargeCredits, credits, freeCallStatus, useFreeCall } from "./lib/credit-routes";
+import { chargeCredits, credits, freeCallStatus, hadFreeCall, useFreeCall } from "./lib/credit-routes";
 import { freeKeys, freeKeysOn } from "./lib/free-keys";
 import { freeEligible, httpFree } from "./lib/capacity";
 import { quoteCacheKey, quoteFingerprint, readQuote, writeQuote } from "./lib/quote-cache";
@@ -590,6 +590,7 @@ app.use(async (c, next) => withRequestTrace(c.env, c.req.path, c.req.header("X40
       if (c.res.status === 402 && !c.req.header("payment-signature")) markStage("quote");
       if (c.res.status >= 400 && activeTrace()?.stages.has("verified") && !activeTrace()?.stages.has("settlement_failed")) markStage("execution_failed");
       if (c.res.ok && (c.res.headers.has("PAYMENT-RESPONSE") || c.res.headers.has("X-PAYMENT-RESPONSE") || c.res.headers.has("Payment-Receipt"))) markStage("completed");
+      if (c.res.ok && activeTrace()?.stages.has("completed") && await hadFreeCall(c.env, c.req.header("cf-connecting-ip"))) markStage("trial_paid");
     }
   }));
 

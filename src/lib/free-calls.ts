@@ -73,6 +73,11 @@ export async function readFreeTrialState(storage: FreeCallStorage, callerHash: s
   });
 }
 
+/** How many free calls one caller has used (read only): the trial-to-paid link counts a paying caller that used any. */
+export async function readFreeCallsUsed(storage: FreeCallStorage, callerHash: string): Promise<number> {
+  return storage.transaction(async (txn) => (await txn.get<number>(callerKey(callerHash))) ?? 0);
+}
+
 /** Gives back a free call whose tool failed, so only successful calls use the allowance. */
 export async function refundFreeCall(storage: FreeCallStorage, callerHash: string, day: string, charge: FreeCharge | null = FREE_CALL_CHARGE): Promise<void> {
   await storage.transaction(async (txn) => {

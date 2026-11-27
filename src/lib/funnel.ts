@@ -11,7 +11,7 @@ import { boundedFamily } from "./caller";
 // free_exhausted_by counts the same moment at /caller/<software family>: on 31 Oct about 1,800 a day were machine traffic.
 // beacon counts a step a person took on one of our sites (lib/beacon.ts), at /beacon/<site>/<event>: page view, a play,
 // a trial start, a click on a plan or a Stripe link. It is the human half of the funnel, readable in /revenue.
-export const STAGES = ["visit", "quote", "attempt", "verified", "verification_failed", "settled", "settlement_failed", "completed", "execution_failed", "free_call", "free_exhausted", "free_exhausted_by", "credits_call", "credits_bought", "free_key_call", "free_key_issued", "refused_amount", "refused_network", "refused_format", "facilitator_unavailable", "page_view", "referral", "discovery_read", "beacon"] as const;
+export const STAGES = ["visit", "quote", "attempt", "verified", "verification_failed", "settled", "settlement_failed", "completed", "execution_failed", "free_call", "trial_paid", "free_exhausted", "free_exhausted_by", "credits_call", "credits_bought", "free_key_call", "free_key_issued", "refused_amount", "refused_network", "refused_format", "facilitator_unavailable", "page_view", "referral", "discovery_read", "beacon"] as const;
 export type FunnelStage = typeof STAGES[number];
 export interface FunnelEvent {
   requestId: string; path: string; transport: "http" | "mcp";
