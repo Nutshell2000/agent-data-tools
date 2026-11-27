@@ -127,7 +127,7 @@ test("every act has an area and a valid CELEX (the Treaties carry their own form
 test("the page shows each sentence with its pinpoint citation and the quote itself; a failed check shows no summary", () => {
   const result = { act: "General Data Protection Regulation", short: "GDPR", celex: "32016R0679", citation: "GDPR, artikel 6", kind: "article", label: "Article 6", heading: "Laglig behandling", text: "1. Behandling är endast laglig om…", url: "https://eur-lex.europa.eu/legal-content/SV/TXT/HTML/?uri=CELEX:02016R0679-20160504#art_6", version: "consolidated text of 2016-05-04", language: "sv" };
   const claims = [{ text: "Ett berättigat intresse kan göra behandlingen laglig.", source: 1, quote: "behandlingen är nödvändig för ändamål som rör den personuppgiftsansvariges <berättigade> intressen", citation: "GDPR, artikel 6.1 f", url: result.url }];
-  const html = lex.lexglyphPage("https://lex.glyphcall.com", "Glyphcall", { ui: "sv", q: "berättigat intresse", explain: true, results: [result], claims, grounded: true, qLang: { eurlex: "SV", tag: "sv" } });
+  const html = lex.lexglyphPage("https://lex.funwords.eu", "Glyphcall", { ui: "sv", q: "berättigat intresse", explain: true, results: [result], claims, grounded: true, qLang: { eurlex: "SV", tag: "sv" } });
   assert.match(html, /\[GDPR, artikel 6\.1 f\]/);
   assert.match(html, /Citerat ur lagtexten/);
   assert.match(html, /<blockquote>“behandlingen är nödvändig för ändamål som rör den personuppgiftsansvariges &lt;berättigade&gt; intressen”<\/blockquote>/);
@@ -137,19 +137,19 @@ test("the page shows each sentence with its pinpoint citation and the quote itse
   assert.doesNotMatch(html, /officiell text på svenska<\/a> · <a/, "no second link to the same language");
   assert.match(html, /<optgroup label="Dataskydd och cybersäkerhet">/);
   assert.match(html, /href="\/lexglyph\/security\?lang=sv">Så hanterar vi dina frågor/);
-  const none = lex.lexglyphPage("https://lex.glyphcall.com", "Glyphcall", { q: "x", explain: true, results: [result], claims: [], grounded: false });
+  const none = lex.lexglyphPage("https://lex.funwords.eu", "Glyphcall", { q: "x", explain: true, results: [result], claims: [], grounded: false });
   assert.match(none, /do not answer this directly enough to quote/);
   assert.doesNotMatch(none, /Quoted from the law/);
 });
 
 test("the security page says what is kept and that AI processing is not guaranteed to stay in the EU", () => {
-  const en = sec.lexglyphSecurityHtml("https://lex.glyphcall.com", "en", "/lexglyph");
+  const en = sec.lexglyphSecurityHtml("https://lex.funwords.eu", "en", "/lexglyph");
   assert.match(en, /We do not save your questions/);
   assert.match(en, /not guaranteed to stay inside the EU/);
   assert.match(en, /up to 7 days/);
   assert.match(en, /cloudflare-customer-dpa/);
-  assert.match(en, /<link rel="canonical" href="https:\/\/lex.glyphcall.com\/lexglyph\/security">/);
-  const sv = sec.lexglyphSecurityHtml("https://lex.glyphcall.com", "sv", "/lexglyph");
+  assert.match(en, /<link rel="canonical" href="https:\/\/lex.funwords.eu\/lexglyph\/security">/);
+  const sv = sec.lexglyphSecurityHtml("https://lex.funwords.eu", "sv", "/lexglyph");
   assert.match(sv, /<html lang="sv">/);
   assert.match(sv, /stannar inte garanterat inom EU/);
   assert.match(sec.lexglyphSecurityHtml("https://x", "de", "/lexglyph"), /<html lang="en">/, "other languages read the English page");

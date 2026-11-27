@@ -30,7 +30,7 @@ if (LANGS[0] !== "en") throw new Error("English must come first: it decides the 
 const embed = !process.argv.includes("--no-embed");
 mkdirSync(out, { recursive: true });
 
-const UA = "LexGlyph EU law index builder (https://lex.glyphcall.com)";
+const UA = "LexGlyph EU law index builder (https://lex.funwords.eu)";
 /** CELLAR's language codes (accept-language) and EUR-Lex's (in the page address) for the languages we build. */
 const LANG = { en: { cellar: "eng", eurlex: "EN" }, sv: { cellar: "swe", eurlex: "SV" }, de: { cellar: "deu", eurlex: "DE" }, fr: { cellar: "fra", eurlex: "FR" }, fi: { cellar: "fin", eurlex: "FI" }, da: { cellar: "dan", eurlex: "DA" } };
 for (const l of LANGS) if (!LANG[l]) throw new Error(`unknown language ${l}`);

@@ -23,7 +23,7 @@ export function articleFrom(html: string, num: string): { heading: string | null
   return it ? { heading: it.heading, text: it.text } : null;
 }
 
-const UA = "LexGlyph (https://lex.glyphcall.com)";
+const UA = "LexGlyph (https://lex.funwords.eu)";
 /** A version's XHTML from CELLAR, through the edge cache (a version never changes). */
 export async function fetchVersion(celex: string, lang = "eng"): Promise<string | null> {
   const url = `https://publications.europa.eu/resource/celex/${encodeURIComponent(celex)}`;

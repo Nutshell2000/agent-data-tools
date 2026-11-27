@@ -302,14 +302,19 @@ app.use(async (c, next) => {
 // visitor's utm tag carried into Stripe links. No Durable Object write; a no-op without the ANALYTICS binding.
 app.use(measurement(PAID_PATHS));
 
-// lex.glyphcall.com (17 Nov 2026): LexGlyph's own address. 21 Nov 2026 (SEO audit): it used to answer every path as on
-// the main host and name itself canonical, so search engines saw a second copy of the whole site (990 pages). Now only
-// LexGlyph lives there: "/" is the LexGlyph page (canonical https://lex.glyphcall.com/, languages as ?lang=), its
-// security, version and Word-export paths answer there, and so do robots.txt, its own sitemap, the IndexNow key and the
-// icons. Every other path is a redirect to the same path and query on the main site (301 for GET and HEAD, 308 for
-// other methods so a POST keeps its body). The page itself calls nothing on its own origin but those paths (a GET form
-// to "/", the version form, the export POST); its API and MCP lines name the main site.
-const LEX_HOST = "lex.glyphcall.com";
+// lex.funwords.eu (17 Nov 2026 on lex.glyphcall.com, moved 27 Nov 2026): LexGlyph's own address. 21 Nov 2026 (SEO
+// audit): it used to answer every path as on the main host and name itself canonical, so search engines saw a second
+// copy of the whole site (990 pages). Now only LexGlyph lives there: "/" is the LexGlyph page (canonical
+// https://lex.funwords.eu/, languages as ?lang=), its security, version and Word-export paths answer there, and so do
+// robots.txt, its own sitemap, the IndexNow key and the icons. Every other path is a redirect to the same path and
+// query on the main site (301 for GET and HEAD, 308 for other methods so a POST keeps its body). The page itself calls
+// nothing on its own origin but those paths (a GET form to "/", the version form, the export POST); its API and MCP
+// lines name the main site.
+const LEX_HOST = "lex.funwords.eu";
+// LexGlyph's previous address (owner, 27 Nov 2026: the law tools move to the funwords.eu side). Nothing is served
+// here any more: every request, of any method, goes on to the same path and query on the new host so links, citations
+// and search rankings follow it. It stays attached until Google has dropped the old URLs, then it can be removed.
+const LEX_OLD_HOST = "lex.glyphcall.com";
 // Tool-catalog pages and the host they live on (lib/tool-page-split.ts); the set is built once per isolate.
 let TOOL_LISTED: Set<string> | undefined;
 const toolListed = () => (TOOL_LISTED ??= new Set(sitemapPaths()));
@@ -334,12 +339,22 @@ app.use(async (c, next) => {
   const site = c.env.PUBLIC_SITE_ORIGIN?.trim().replace(/\/+$/, "") || "https://glyphcall.com";
   return new Response(null, { status: read ? 301 : 308, headers: { Location: `${site}${url.pathname}${url.search}`, "Cache-Control": "public, max-age=3600" } });
 });
+// LexGlyph's previous hostname (27 Nov 2026): nothing is served here any more. Every request goes on to the same path
+// and query on the new LexGlyph host, method kept (308 for anything but a GET or HEAD so a POST keeps its body), so
+// citations, backlinks and rankings follow the move.
+app.use(async (c, next) => {
+  const url = new URL(c.req.url);
+  if (url.hostname !== LEX_OLD_HOST) return next();
+  const read = c.req.method === "GET" || c.req.method === "HEAD";
+  return new Response(null, { status: read ? 301 : 308, headers: { Location: `${LEX_ORIGIN}${url.pathname}${url.search}`, "Cache-Control": "public, max-age=3600" } });
+});
 // The main site's /lexglyph pages moved to LexGlyph's own host (one address for one page, 21 Nov 2026): a GET or HEAD
 // there is a 301 to the same page and query on lex. Only where the main site is glyphcall.com (production), so other
 // deployments keep their own copy. The Word export (a POST) answers on every host.
 app.use(async (c, next) => {
   if (c.env.PUBLIC_SITE_ORIGIN?.trim().replace(/\/+$/, "") !== "https://glyphcall.com" || (c.req.method !== "GET" && c.req.method !== "HEAD")) return next();
   const url = new URL(c.req.url);
+  // The old host never reaches here: the middleware above has already sent it to the new one.
   if (url.hostname === LEX_HOST) return next();
   if (url.pathname === LEXGLYPH_PATH) return new Response(null, { status: 301, headers: { Location: `${LEX_ORIGIN}/${url.search}`, "Cache-Control": "public, max-age=3600" } });
   if (url.pathname === LEXGLYPH_SECURITY_PATH || url.pathname === LEXGLYPH_VERSION_PATH) return new Response(null, { status: 301, headers: { Location: `${LEX_ORIGIN}${url.pathname}${url.search}`, "Cache-Control": "public, max-age=3600" } });

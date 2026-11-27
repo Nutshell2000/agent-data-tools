@@ -89,5 +89,5 @@ test("language of the question: named for the answer, coded for EUR-Lex", () => 
 
 test("LexGlyph is in its own host's sitemap, not the main one (21 Nov 2026)", () => {
   assert.ok(!discovery.sitemapXml("https://x.test").includes("/lexglyph</loc>"));
-  assert.ok(discovery.lexSitemapXml().includes("<loc>https://lex.glyphcall.com/</loc>"));
+  assert.ok(discovery.lexSitemapXml().includes("<loc>https://lex.funwords.eu/</loc>"));
 });

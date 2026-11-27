@@ -25,7 +25,7 @@ if (!out) throw new Error("usage: build-caselaw.mjs <outDir> [--limit=N] [--only
 const limit = Number(process.argv.find((a) => a.startsWith("--limit="))?.slice(8) ?? Infinity);
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(",");
 mkdirSync(out, { recursive: true });
-const UA = "LexGlyph EU law index builder (https://lex.glyphcall.com)";
+const UA = "LexGlyph EU law index builder (https://lex.funwords.eu)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const STR = "^^<http://www.w3.org/2001/XMLSchema#string>";
 

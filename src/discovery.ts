@@ -846,7 +846,7 @@ export function sitemapXml(origin: string, kind: "tools" | "voice" | "all" = "al
   return urlset(sitemapFor(kind, sitemapPaths()).map((path) => `<url><loc>${esc(origin + path)}</loc>${lastmodTag(path)}${sitemapAlternates(origin, path, alternatesFor(path))}</url>`));
 }
 
-/** lex.glyphcall.com's own sitemap: the LexGlyph page in each interface language, and its security page. */
+/** LexGlyph's own sitemap (LEX_ORIGIN, lex.funwords.eu since 27 Nov 2026): the page in each interface language, and its security page. */
 export function lexSitemapXml() {
   const urls = [`${LEX_ORIGIN}/`, ...UI_LANGS.filter((l) => l !== "en").map((l) => `${LEX_ORIGIN}/?lang=${l}`), `${LEX_ORIGIN}${LEXGLYPH_SECURITY_PATH}`];
   return urlset(urls.map((u) => `<url><loc>${esc(u)}</loc>${lastmodTag("/lexglyph")}</url>`));

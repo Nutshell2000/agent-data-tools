@@ -21,7 +21,7 @@ export const SELF_HOSTS: ReadonlySet<string> = new Set(["agent-data-tools.revmes
  * page readers still read our own public pages over the network like anybody's: the published examples and the build
  * of the reader's demo do exactly that, and a first version of this change that refused them broke that build.
  */
-const OTHER_OWN_HOSTS: ReadonlySet<string> = new Set(["agent-data-tools-staging.revmesh2074.workers.dev", "api.glyphcall.com", "mcp.glyphcall.com", "lex.glyphcall.com", "tts.glyphcall.com", "web.glyphcall.com"]);
+const OTHER_OWN_HOSTS: ReadonlySet<string> = new Set(["agent-data-tools-staging.revmesh2074.workers.dev", "api.glyphcall.com", "mcp.glyphcall.com", "lex.funwords.eu", "lex.glyphcall.com", "tts.glyphcall.com", "web.glyphcall.com"]);
 /** The zone whose every hostname is ours: a host added to it later is covered before anyone remembers this list. */
 const OWN_ZONE = ".glyphcall.com";
 
