@@ -37,3 +37,14 @@ test("the front page carries the Bing Webmaster verification tag (27 Nov 2026)",
   const html = load("src/lib/home-page.ts").landingPage("Glyphcall", "https://glyphcall.com", true, { lang: "en" });
   assert.match(html, /<meta name="msvalidate\.01" content="EB06615EA246079E760F3552B12F9667">/);
 });
+
+test("/pricing compares our plans with ElevenLabs, dated, from the plan constants (27 Nov 2026)", () => {
+  const esbuild2 = require("esbuild");
+  const r = esbuild2.buildSync({ entryPoints: ["src/lib/pricing-page.ts"], bundle: true, platform: "node", format: "cjs", write: false });
+  const m = { exports: {} };
+  new Function("module", "exports", "require", r.outputFiles[0].text)(m, m.exports, require);
+  const html = m.exports.pricingPage("https://glyphcall.com", { long: "$0.0045", short: "$0.0100", summary: "$0.02" }, "Glyphcall");
+  assert.match(html, /Compared with ElevenLabs/);
+  assert.match(html, /27 November 2026/);
+  for (const plan of ["Starter", "Creator", "Pro", "Scale"]) assert.ok(new RegExp(`<th scope="row">${plan}</th>`).test(html), plan);
+});
