@@ -157,11 +157,11 @@ test('explicit section HTTP/MCP output settles only after successful selection',
  const q=await mf.dispatchFetch(url);assert.equal(q.status,402);const required=JSON.parse(Buffer.from(q.headers.get('PAYMENT-REQUIRED'),'base64'));await q.body?.cancel();
  const headers=n=>({'PAYMENT-SIGNATURE':Buffer.from(JSON.stringify(payload(required.accepts[0],'1'.repeat(60)+n))).toString('base64')});
  const paid=await mf.dispatchFetch(url,{headers:headers('ab01')});assert.equal(paid.status,200);assert.equal((await paid.json()).section.id,'result');assert.equal(paid.headers.has('PAYMENT-RESPONSE'),true);
- const bad=await mf.dispatchFetch(url.replace('section=result','section=missing'),{headers:headers('ab02')});assert.equal(bad.status,422);assert.equal((await bad.json()).code,'EXTRACTION_SECTION_NOT_FOUND');assert.equal(bad.headers.has('PAYMENT-RESPONSE'),false);
+ const bad=await mf.dispatchFetch(url.replace('article','shell'),{headers:headers('ab02')});assert.equal(bad.status,422);assert.equal((await bad.json()).code,'EXTRACTION_EMPTY');assert.equal(bad.headers.has('PAYMENT-RESPONSE'),false);
  const {Client}=await import('@modelcontextprotocol/sdk/client/index.js');const{StreamableHTTPClientTransport}=await import('@modelcontextprotocol/sdk/client/streamableHttp.js');const client=new Client({name:'offline-section-fixture',version:'1'});
  try{await client.connect(new StreamableHTTPClientTransport(new URL('https://api.test/mcp'),{fetch:(url,init)=>mf.dispatchFetch(url,init)}));
  const success=await client.callTool({name:'extract',arguments:{url:'https://public.example/article',section:'result'},_meta:{'x402/payment':payload(required.accepts[0],'1'.repeat(60)+'ab03','mcp://tool/extract')}});assert.ok(!success.isError,JSON.stringify(success));assert.equal(success.structuredContent.section.id,'result');assert.equal(success._meta['x402/payment-response'].success,true);
- const failure=await client.callTool({name:'extract',arguments:{url:'https://public.example/article',section:'missing'},_meta:{'x402/payment':payload(required.accepts[0],'1'.repeat(60)+'ab04','mcp://tool/extract')}});assert.equal(failure.isError,true);assert.equal(errorBody(failure).code,'EXTRACTION_SECTION_NOT_FOUND');assert.ok(!failure._meta?.['x402/payment-response']?.success);
+ const failure=await client.callTool({name:'extract',arguments:{url:'https://public.example/shell',section:'result'},_meta:{'x402/payment':payload(required.accepts[0],'1'.repeat(60)+'ab04','mcp://tool/extract')}});assert.equal(failure.isError,true);assert.equal(errorBody(failure).code,'EXTRACTION_EMPTY');assert.ok(!failure._meta?.['x402/payment-response']?.success);
  }finally{await client.close();}
  assert.equal((await revenue()).settlements,before+2);
 });

@@ -158,7 +158,7 @@ async function readResponse(res: Response, target: URL, maxChars: number, format
  * Section IDs this service once published as the input's example. Routers keep their own copy of a listing and refresh it
  * rarely (Mercator's copy of 14 Nov 2026 still held section=retry-policy, and /status showed 9 refused calls in 7 days),
  * so a call carrying one comes from a stale planner, not a reader who wants that section: when the page has no such ID,
- * the whole page is read and `section_example_ignored` says so. Any other missing ID is still refused uncharged.
+ * the whole page is read and `section_example_ignored` says so. Any other missing ID also reads the whole page (27 Nov 2026) with `section_not_found_full_page` and the IDs the page offers.
  */
 const FORMER_SECTION_EXAMPLES = new Set(["retry-policy"]);
 const isFormerExample = (section: string) => FORMER_SECTION_EXAMPLES.has(section);
@@ -169,14 +169,15 @@ export async function buildExtraction(input: {
   html: boolean; markdownSource: boolean; markdownPath: boolean; inputTruncated: boolean;
   maxChars: number; formatParam: string; sectionParam?: string;
 }) {
-  try {
-    return await buildExtractionOnce(input);
-  } catch (e) {
-    if (!(input.sectionParam && isFormerExample(input.sectionParam) && e instanceof HttpError && e.code === "EXTRACTION_SECTION_NOT_FOUND")) throw e;
-    const whole = await buildExtractionOnce({ ...input, sectionParam: undefined });
-    whole.warnings.push("section_example_ignored");
-    return whole;
+  const out = await buildExtractionOnce(input);
+  // A stale planner's former example is not a reader asking for that section: the whole page was read, and it says which warning applies.
+  if (input.sectionParam && isFormerExample(input.sectionParam) && "sectionNotFound" in out) {
+    const o = out as { sectionNotFound?: unknown; warnings: string[] };
+    delete o.sectionNotFound;
+    o.warnings = o.warnings.filter((w) => w !== "section_not_found_full_page");
+    o.warnings.push("section_example_ignored");
   }
+  return out;
 }
 
 async function buildExtractionOnce(input: Parameters<typeof buildExtraction>[0]) {

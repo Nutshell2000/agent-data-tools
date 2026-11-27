@@ -236,6 +236,9 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
   let matchedByHeading = false;
   let matchedByHeadingWord = false;
   let genericSection = false;
+  // 27 Nov 2026: a section ID the page does not have no longer ends in an uncharged 422 (OPS: 28 of /extract's 93 buyer errors in a
+  // week were this); the whole primary content comes back with a warning and the IDs the page does offer.
+  let missedSection: { requested: string; sections: ReturnType<typeof sectionIndex> } | undefined;
   if (sectionId !== undefined) {
     const primary: Node[] = [];
     const collect = (n: Node) => { if (hidden(n)) return; primary.push(n); for(const c of n.children) if(typeof c !== "string") collect(c); };
@@ -270,15 +273,9 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
           const ids = byWord.map(n => n.attrs.id).filter((id): id is string => Boolean(id)).slice(0, 10);
           throw new HttpError(422, `Section word "${word}" matches ${byWord.length} headings in the visible primary content${ids.length ? `; send one of their IDs instead: ${ids.join(", ")}` : ""}; nothing was charged.`, "EXTRACTION_SECTION_AMBIGUOUS", { sections: sectionIndex(primary) });
         }
-        else {
-          const sections = sectionIndex(primary);
-          throw new HttpError(422, sectionNotFound(requested, sections), "EXTRACTION_SECTION_NOT_FOUND", { sections });
-        }
+        else { match = selected; genericSection = true; missedSection = { requested, sections: sectionIndex(primary) }; }
       }
-      else {
-        const sections = sectionIndex(primary);
-        throw new HttpError(422, sectionNotFound(requested, sections), "EXTRACTION_SECTION_NOT_FOUND", { sections });
-      }
+      else { match = selected; genericSection = true; missedSection = { requested, sections: sectionIndex(primary) }; }
     }
     // Documentation often puts an anchor ID inside a heading rather than on it.
     for (let ancestor: Node | undefined = match; ancestor; ancestor = parents.get(ancestor)) {
@@ -317,6 +314,7 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
       };
       const firstHeading = findHeading(match);
       section = { id: sectionLabel, title: firstHeading ? squash(raw(firstHeading,false,true)).slice(0,1000) || null : null, kind: "container", headingLevel: null };
+      if (missedSection) section = null; // no such section: the whole page was read, so no scope is reported
     } else throw new HttpError(422, "Section ID must identify a heading, heading anchor, section, article, main or div", "EXTRACTION_SECTION_UNSUPPORTED");
   }
   // Protect literal blocks from prose cleanup. The prefix cannot occur in decoded source text.
@@ -342,7 +340,8 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
   const warnings = new Set<string>(baseWarnings);
   if (matchedByHeading) warnings.add("section_matched_by_heading");
   if (matchedByHeadingWord) warnings.add("section_matched_by_heading_word");
-  if (genericSection) warnings.add("section_generic_ignored");
+  if (missedSection) warnings.add("section_not_found_full_page");
+  else if (genericSection) warnings.add("section_generic_ignored");
   if(scopedPermalinkOmitted) warnings.add("permalink_controls_omitted");
   const normalizeNotation = (n: Node, value: string, markdown = false, literal = false): string => {
     if((n.tag !== "sup" && n.tag !== "sub") || !value.trim() || literal) return value;
@@ -683,6 +682,7 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
     canonical,
     headings,
     section,
+    ...(missedSection ? { sectionNotFound: { requested: missedSection.requested.slice(0, 80), offeredIds: missedSection.sections.slice(0, 30).map((x) => x.id), note: "No such section on this page, so the whole visible primary content is returned; send one of offeredIds (or a heading's text) to read one section." } } : {}),
     links,
     tables,
     codeBlocks,

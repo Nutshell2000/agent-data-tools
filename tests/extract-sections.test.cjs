@@ -65,17 +65,18 @@ test('late heading selection returns relevant instructions, nested code and tabl
 test('container scope includes its own headings and excludes adjacent content and navigation',async()=>{
  const v=await result('container','one');assert.match(v.text,/CONTAINER_BODY/);assert.match(v.text,/CONTAINER_END/);assert.doesNotMatch(v.text,/EXCLUDE|NAV/);assert.equal(v.section.kind,'container');assert.equal(v.section.headingLevel,null);
  const outside=await result('container','Outside');assert.match(outside.text,/EXCLUDE_OUTSIDE/);assert.doesNotMatch(outside.text,/NAV/);assert.equal(outside.section.id,'Outside');
- const absent=await call('container','nav-only');assert.equal(absent.status,422);assert.equal((await absent.json()).code,'EXTRACTION_SECTION_NOT_FOUND');
+ const absent=await result('container','nav-only');assert.equal(absent.section,null);assert.ok(absent.warnings.includes('section_not_found_full_page'));
 });
 test('heading anchors and hidden boundaries preserve the intended section hierarchy',async()=>{
  const a=await result('anchors','legacy');assert.match(a.text,/ANCHOR_BODY/);assert.match(a.text,/SUB_BODY/);assert.doesNotMatch(a.text,/EXCLUDE_NEXT/);assert.equal(a.headings[0].id,'legacy');
  const h=await result('hidden','one');assert.match(h.text,/KEEP_AFTER_HIDDEN/);assert.doesNotMatch(h.text,/Hidden duplicate|Hidden boundary|EXCLUDE_NEXT/);
 });
 test('missing, duplicate, hidden, unsupported and empty sections fail clearly',async()=>{
- for(const [page,id,code]of [['long','missing','EXTRACTION_SECTION_NOT_FOUND'],['duplicate','same','EXTRACTION_SECTION_AMBIGUOUS'],['hidden','hidden','EXTRACTION_SECTION_NOT_FOUND'],['unsupported','inline','EXTRACTION_SECTION_UNSUPPORTED'],['empty','empty','EXTRACTION_EMPTY']]){
+ for(const [page,id,code]of [['duplicate','same','EXTRACTION_SECTION_AMBIGUOUS'],['unsupported','inline','EXTRACTION_SECTION_UNSUPPORTED'],['empty','empty','EXTRACTION_EMPTY']]){
  const r=await call(page,id);assert.equal(r.status,422);assert.equal((await r.json()).code,code);
  }
  assert.equal((await call('plain','one')).status,415);
+ for(const [page,id] of [['long','missing'],['hidden','hidden']]){const v=await result(page,id);assert.equal(v.section,null);assert.ok(v.warnings.includes('section_not_found_full_page'),page);assert.equal(v.sectionNotFound.requested,id);assert.equal(validateOutput(v),true,JSON.stringify(validateOutput.errors));}
  for(const id of ['x'.repeat(501), 'line\nbreak'])assert.equal((await call('long',id)).status,400);
 });
 test('a section sent as the docs-link fragment or the whole URL selects the same element',async()=>{
@@ -84,8 +85,8 @@ test('a section sent as the docs-link fragment or the whole URL selects the same
  }
  const sub=await result('long','#retry-code');assert.equal(sub.section.id,'retry-code');assert.equal(sub.section.headingLevel,3);
  const encoded=await result('odd','#'+encodeURIComponent('a&"日'));assert.equal(encoded.section.id,'a&"日');
- for(const value of ['#','#missing','#'.repeat(2)])assert.equal((await call('long',value)).status,422,value);
- assert.equal((await call('long','#retry%0Apolicy')).status,422,'a control character inside a fragment is not silently rewritten');
+ for(const value of ['#','#missing','#'.repeat(2)]){const v=await result('long',value);assert.equal(v.section,null,value);}
+ assert.ok((await result('long','#retry%0Apolicy')).warnings.includes('section_not_found_full_page'),'a control character inside a fragment is not silently rewritten');
  assert.equal((await result('long','# Retry policy')).section.id,'retry-policy','a fragment keeps the heading-text rule');
 });
 test('a heading sent by its visible text resolves when that text is unique',async()=>{
@@ -99,26 +100,25 @@ test('a heading sent by its visible text resolves when that text is unique',asyn
   const word=await result('long','Retry');assert.equal(word.section.id,'retry-policy');assert.ok(word.warnings.includes('section_matched_by_heading_word'),'a unique heading word now matches');
 });
 test('a missing section lists the ids the page offers so the next call can succeed',async()=>{
- const r=await call('long','#not-here');assert.equal(r.status,422);
- const body=await r.json();assert.equal(body.code,'EXTRACTION_SECTION_NOT_FOUND');
- assert.match(body.error,/not-here/);assert.match(body.error,/retry-policy/);assert.match(body.error,/nothing was charged/);
- assert.deepEqual(body.sections.map((s)=>s.id),['retry-policy','retry-code','next'],'headings first, hidden and navigation excluded');
- assert.deepEqual(body.sections[0],{id:'retry-policy',title:'Retry policy',kind:'heading'});
- const container=await call('container','nav-only');assert.equal(container.status,422);
- assert.deepEqual((await container.json()).sections,[{id:'one',title:null,kind:'container'}],'the nav copy stays unselectable');
+ const body=await result('long','#not-here');assert.equal(body.section,null);assert.ok(body.warnings.includes('section_not_found_full_page'));
+ assert.match(body.text,/Unrelated introduction/,'the whole primary content comes back instead of a refusal');
+ assert.equal(body.sectionNotFound.requested,'not-here');assert.match(body.sectionNotFound.note,/offeredIds/);
+ assert.deepEqual(body.sectionNotFound.offeredIds,['retry-policy','retry-code','next'],'headings first, hidden and navigation excluded');
+ const container=await result('container','nav-only');
+ assert.deepEqual(container.sectionNotFound.offeredIds,['one'],'the nav copy stays unselectable');
  const pageWithoutIds=await call('plain','one');assert.equal(pageWithoutIds.status,415,'plain text still refuses section selection before the id lookup');
 });
 test('our former published section example reads the whole page where the page lacks it (stale router copies)',async()=>{
  const v=await result('container','retry-policy');assert.match(v.text,/CONTAINER_BODY/);assert.equal(v.section,null);assert.ok(v.warnings.includes('section_example_ignored'));assert.equal(validateOutput(v),true,JSON.stringify(validateOutput.errors));
  const plain=await call('plain','retry-policy');assert.equal(plain.status,200);
- const other=await call('container','not-here');assert.equal(other.status,422);
+ const other=await call('container','not-here');assert.equal(other.status,200);
 });
 test('an empty section reads the whole page (planners send every listed input, filled or not)',async()=>{
  for(const id of ['', '  ']){const r=await call('long',id);assert.equal(r.status,200);const v=await r.json();assert.equal(v.section,null);}
 });
 test('IDs match exactly after source entity decoding and do not bypass HTML complexity limits',async()=>{
  const v=await result('odd','a&"日');assert.match(v.text,/ODD_BODY/);assert.doesNotMatch(v.text,/EXCLUDE/);assert.equal(v.section.id,'a&"日');assert.equal(validateOutput(v),true,JSON.stringify(validateOutput.errors));
- const missing=await call('odd','A&"日');assert.equal(missing.status,422);
+ const missing=await result('odd','A&"日');assert.ok(missing.warnings.includes('section_not_found_full_page'));
  const deep=await call('deep','deep');assert.equal(deep.status,422);assert.equal((await deep.json()).code,'EXTRACTION_COMPLEXITY');
 });
 test('fragment alone retains the whole-page contract; explicit scopes still obey representation limits',async()=>{

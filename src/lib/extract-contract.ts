@@ -79,6 +79,12 @@ export const EXTRACT_OUTPUT_SCHEMA = {
       description: "Null for full primary-content reading. Otherwise the explicitly requested scope; title/description/canonical remain page-level metadata. Heading scope ends before the next same/higher-level heading, including nested subsections; container scope is its subtree.",
       anyOf: [{type:"null"},{type:"object",required:["id","title","kind","headingLevel"],properties:{id:{type:"string",maxLength:500},title:nullableText,kind:{enum:["heading","container"]},headingLevel:{type:["integer","null"],minimum:1,maximum:6}}}]
     },
+    sectionNotFound: {
+      description: "Present only when the requested section ID does not exist on the page: the whole primary content is returned (section is null, warnings has section_not_found_full_page) and offeredIds are the IDs the page does have.",
+      type: "object",
+      required: ["requested", "offeredIds", "note"],
+      properties: { requested: { type: "string", maxLength: 80 }, offeredIds: { type: "array", maxItems: 30, items: { type: "string" } }, note: { type: "string" } },
+    },
     links: {
       type: "array",
       maxItems: 200,
