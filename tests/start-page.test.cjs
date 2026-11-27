@@ -32,3 +32,8 @@ test("the front page leads to the start page, with a picture on every choice", (
   assert.deepEqual(picks, ["tts", "audiobook", "podcast", "stt", "clean"]);
   assert.ok(!/Studio Director|A creative workspace/.test(html), "the long sections are gone");
 });
+
+test("the front page carries the Bing Webmaster verification tag (27 Nov 2026)", () => {
+  const html = load("src/lib/home-page.ts").landingPage("Glyphcall", "https://glyphcall.com", true, { lang: "en" });
+  assert.match(html, /<meta name="msvalidate\.01" content="EB06615EA246079E760F3552B12F9667">/);
+});
