@@ -18,12 +18,10 @@ test("the public homepage sends creators to Studio and keeps checkout logos disc
   const en = render("Glyphcall", "https://glyphcall.com", true, { lang: "en" });
   assert.match(en, /href="https:\/\/voice\.glyphcall\.com\/studio"[^>]*>Open Studio free/);
   assert.doesNotMatch(en, /href="[^"]*(?:transcrib|text-to-speech|lex\.glyphcall)|<(?:textarea|audio|iframe)\b/i);
-  assert.match(en, /A creative workspace for everything you want to say/);
   assert.match(en, /<footer>[\s\S]*payment-marks[\s\S]*visa\.svg[\s\S]*apple-pay\.svg/);
   assert.doesNotMatch(en, /Payment options|Local payment methods|USDC|<h2>.*Pay/);
   assert.match(en, /rel="icon" href="\/favicon\.svg\?v=2"/);
   assert.match(en, /rel="apple-touch-icon" href="\/favicon\.png\?v=2"/);
-  assert.ok(en.indexOf("studio-note") < en.indexOf("payment-marks"), "the Studio introduction comes before the footer marks");
   for (const lang of ["en", "sv"]) {
     const html = render("Glyphcall", "https://glyphcall.com", true, { lang });
     assert.match(html, new RegExp(`<html lang="${lang}">`));
@@ -38,7 +36,6 @@ test("the public homepage sends creators to Studio and keeps checkout logos disc
     assert.doesNotMatch(html, /Payment options|Local payment methods|USDC|<h2>.*Pay/);
     assert.match(html, /rel="icon" href="\/favicon\.svg\?v=2"/);
     assert.match(html, /rel="apple-touch-icon" href="\/favicon\.png\?v=2"/);
-    assert.ok(html.indexOf("studio-note") < html.indexOf("payment-marks"), "the Studio introduction comes before the footer marks");
   }
   const noCheckout = render("Glyphcall", "https://glyphcall.com", false);
   assert.doesNotMatch(noCheckout, /<ul class="payment-marks"|src="\/payment-logos\//);

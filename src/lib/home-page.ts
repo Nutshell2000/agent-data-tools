@@ -5,6 +5,7 @@ import { homePath, type Lang } from "./i18n/locales";
 import { LOGO, STYLE } from "./site-style";
 import { BROWSER_TRANSCRIBE_LANGUAGES, CONSOLE_VOICES, CONSOLE_VOICE_LANGS, VOICE_SITE, STUDIO_SITE } from "./voice-console";
 import { PLAN_LADDER } from "./credits";
+import { art } from "./home-art";
 import { HOME_EXTRA, type HomeExtra } from "./i18n/home-extra";
 import { PAYMENT_LOGOS } from "./payment-methods";
 
@@ -46,6 +47,7 @@ const faqOf = (body: HomeBody, x: HomeExtra): readonly (readonly [string, string
 /** The visible answer without its markup, for the FAQPage structured data. */
 const plainText = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 const faqJsonLd = (faq: readonly (readonly [string, string])[]) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: plainText(a) } })) }).replace(/</g, "\\u003c")}</script>`;
+const PICK_IDS = ["tts", "audiobook", "podcast", "stt", "clean"] as const;
 const hearSection = (body: HomeBody) => `<section class="hear wrap" id="hear" aria-labelledby="hear-title">
 <h2 id="hear-title">${escapeHtml(body.hearTitle)}</h2>
 <p>${escapeHtml(body.hearSub(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</p>
@@ -86,7 +88,7 @@ const offerSection = (x: HomeExtra) => `<section class="offer wrap" id="offer" a
 const styles = `
 .studio-home .dd{position:relative}.studio-home .dd summary{list-style:none;cursor:pointer;color:var(--muted);padding:8px 12px;border-radius:999px;font-size:.95rem}.studio-home .dd summary::-webkit-details-marker{display:none}.studio-home .dd summary:hover,.studio-home .dd[open] summary{color:var(--fg);background:var(--card2)}.studio-home .dd>div{position:absolute;top:100%;left:0;z-index:50;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.12);display:flex;flex-direction:column}.studio-home .dd>div a{padding:9px 12px;border-radius:8px;color:var(--fg);white-space:nowrap}.studio-home .dd>div a:hover{background:var(--card2)}
 .studio-home .shot{max-width:620px;margin:34px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.10);text-align:left;overflow:hidden}.studio-home .shot-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card2);font-size:.85rem;color:var(--muted)}.studio-home .shot-bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}.studio-home .shot-bar span{margin-left:8px}.studio-home .shot-body{padding:20px}.studio-home .shot-text{font-size:1.1rem;margin:0 0 14px}.studio-home .shot-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.studio-home .chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.85rem;color:var(--muted)}.studio-home .wave{display:flex;align-items:center;gap:3px;height:56px;margin-bottom:16px}.studio-home .wave b{flex:1;background:var(--fg);opacity:.75;border-radius:2px;min-width:2px}.studio-home .shot figcaption{padding:8px 14px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
-.studio-home .offer{padding:24px 0 8px;text-align:center}.studio-home .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;text-align:left}.studio-home .card3{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card)}.studio-home .card3.hot{border-color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.08)}.studio-home .card3 h3{margin:0 0 4px}.studio-home .price{font-size:2rem;font-weight:700;margin:0 0 8px}.studio-home .price small{font-size:.9rem;font-weight:500;color:var(--muted)}.studio-home .offer-link{margin-top:16px}
+.studio-home .tiles.picks .art{width:100%;height:auto;border-radius:12px;margin-bottom:12px;display:block}.studio-home .offer{padding:24px 0 8px;text-align:center}.studio-home .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;text-align:left}.studio-home .card3{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card)}.studio-home .card3.hot{border-color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.08)}.studio-home .card3 h3{margin:0 0 4px}.studio-home .price{font-size:2rem;font-weight:700;margin:0 0 8px}.studio-home .price small{font-size:.9rem;font-weight:500;color:var(--muted)}.studio-home .offer-link{margin-top:16px}
 @media(max-width:760px){.studio-home .cards3{grid-template-columns:1fr}.studio-home header.nav nav .dd{display:none}}
 
 .studio-home .skip{position:absolute;left:-9999px;top:0;z-index:100;background:var(--card);color:var(--fg);padding:10px 16px;border-radius:8px}
@@ -184,7 +186,7 @@ ${faqJsonLd(faq)}
 <section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
 <h1>${escapeHtml(x.heroH1)}<br><span class="gt">${escapeHtml(x.heroAccent)}</span></h1>
 <p class="sub">${escapeHtml(body.heroSub)}</p>
-<div class="ctas"><a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
+<div class="ctas"><a class="btn primary" href="/start" data-ev="home_start_click">${escapeHtml(x.start)}</a></div>
 <p class="after">${escapeHtml(body.heroAfter)}</p>
 ${productShot(body, x)}
 <ul class="facts"><li>${escapeHtml(body.factVoices(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</li><li>${escapeHtml(body.factFree)}</li><li>${escapeHtml(body.factNoAccount)}</li><li>${escapeHtml(x.factPlans(PLAN_LADDER[0]!.name, PLAN_LADDER[0]!.usdCents / 100))}<a href="/pricing">${escapeHtml(body.factPlansLink)}</a></li></ul>
@@ -193,18 +195,9 @@ ${hearSection(body)}
 ${offerSection(x)}
 <section class="studio-work wrap" id="studio-work" aria-labelledby="studio-work-title">
 <h2 id="studio-work-title">${escapeHtml(body.workTitle)}</h2>
-<div class="tiles">
-${body.tiles.map((t, i) => `<a class="tile" href="${studio}#${["tts", "audiobook", "podcast", "stt", "clean", "projects"][i]}" data-ev="nav_studio"><h3>${escapeHtml(t.h3)}</h3><p>${escapeHtml(t.p)}</p><span class="go">${escapeHtml(body.tileGo)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
+<div class="tiles picks">
+${body.tiles.slice(0, 5).map((tile, i) => `<a class="tile" href="/start#${PICK_IDS[i]}" data-ev="home_pick_click">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p><span class="go">${escapeHtml(x.start)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
 </div>
-<div class="director-promo"><div><h3>${escapeHtml(body.directorH3)}</h3><p>${escapeHtml(body.directorP)}</p></div><a class="btn" href="${studio}#director" data-ev="nav_studio">${escapeHtml(body.directorCta)}</a></div>
-<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
-<p class="studio-guides">${escapeHtml(body.guidesLead)} <a href="${VOICE_SITE}/how-to/">${escapeHtml(body.guidesLink)}</a>.</p>
-</section>
-${usesSection()}
-<section class="studio-note wrap" aria-labelledby="studio-note-title">
-<h2 id="studio-note-title">${escapeHtml(body.noteTitle)}</h2>
-<p>${escapeHtml(body.noteP)}</p>
-<a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.noteCta)}</a>
 </section>
 <section class="home-faq wrap" aria-labelledby="home-faq-title">
 <h2 id="home-faq-title">${escapeHtml(body.faqTitle)}</h2>

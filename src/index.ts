@@ -23,6 +23,7 @@ import { lexglyphSecurityHtml } from "./lib/lexglyph-security";
 import { pickUiLang } from "./lib/lexglyph-i18n";
 import { VOICE_PRO_PATH, setVoicePrices, voicePrices, voiceProPage } from "./lib/voice-pro";
 import { PRICING_PATH, pricingPage } from "./lib/pricing-page";
+import { START_PATH, startPage } from "./lib/start-page";
 import { ALTERNATIVES_ELEVENLABS_PATH, alternativesElevenLabsPage } from "./lib/alternatives-page";
 import { VAT_BASE, vatCountry, vatCountryPage, vatIndexPage } from "./lib/vat-pages";
 import { EINVOICE_BASE, EINVOICE_BASE_DE, EINVOICE_RULES, EINVOICE_RULES_DE, einvoiceIndexPage, einvoiceRule, einvoiceRulePage, einvoiceRulesIndexPage, withEinvoicePages } from "./lib/einvoice-pages";
@@ -1061,6 +1062,8 @@ app.get("/docs", (c) => c.html(docsPage(publicBrand(c.env, SERVICE_NAME), origin
 // The pricing page (lib/pricing-page.ts) on the Glyphcall host; elsewhere /pricing keeps sending people to /credits.
 // The ElevenLabs comparison (lib/alternatives-page.ts): Glyphcall host only, a 404 for the developer catalog host.
 app.get(ALTERNATIVES_ELEVENLABS_PATH, (c) => c.env.PUBLIC_BRAND?.trim() ? c.html(alternativesElevenLabsPage(origin(c.req.url), voicePrices())) : c.notFound());
+// The start page: the choices and a short tutorial between the front page and Studio. Glyphcall host only.
+app.get(START_PATH, (c) => c.env.PUBLIC_BRAND?.trim() ? c.html(startPage(origin(c.req.url)), 200, { "Cache-Control": "public, max-age=300" }) : c.notFound());
 app.get(PRICING_PATH, (c) => c.env.PUBLIC_BRAND?.trim()
   ? c.html(pricingPage(origin(c.req.url), voicePrices()))
   : c.redirect(`/credits${new URL(c.req.url).search}`, 301));
