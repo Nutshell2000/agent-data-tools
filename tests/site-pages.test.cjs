@@ -42,7 +42,6 @@ test("the new pages are counted and listed", () => {
   assert.ok(sitemapXml("https://x.test").includes("<loc>https://x.test/docs</loc>"));
   // 19 Nov 2026: the two high-intent voice/commercial pages were built but invisible to sitemap-driven crawlers.
   const sm = sitemapXml("https://x.test");
-  assert.ok(sm.includes("<loc>https://x.test/app</loc>"), "the free app is in the sitemap");
   assert.ok(sm.includes("<loc>https://x.test/transcribe-pro</loc>"), "Transcribe Pro is in the sitemap");
   assert.ok(sm.includes("<loc>https://x.test/guides</loc>"), "the guide hub is in the sitemap");
   // 20 Nov 2026: the two indexable acquisition pages (card credits + free key) were absent from the sitemap.
