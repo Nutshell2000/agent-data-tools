@@ -414,7 +414,7 @@ export function sinceDate(raw: string, now = new Date()): string {
 
 export const LAW_CHANGES: Entry[] = [
   entry("/law/changes", "EU law changes: acts amended since a date, and amendments about to apply",
-    `Which of the ${LAW_ACTS.length} indexed EU acts have a new consolidated version since a date, and which amendments apply from a future date. One row per consolidated version: act, the date it applies from, the consolidated version's EUR-Lex link, practice area. Filter by act or practice area. A pull feed for compliance teams and agents that must know when to re-read an act; read the text with /law/search.`,
+    `Which of the ${LAW_ACTS.length} indexed EU acts have a new consolidated version since a date, and which amendments apply from a future date: act, the date it applies from, the EUR-Lex link to that consolidated version, practice area. Filter by act or area. Use when a compliance team or an agent must know when to re-read an act; read the text with /law/search.`,
     ["eu-law", "law-changes", "amendments", "compliance", "regulation", "eur-lex", "monitoring"], {
       since: { type: "string", description: "Changes applying from this date (2026-10-01) or the last N days (30d)", required: true, example: "2026-10-01" },
       act: { type: "string", description: "Only this act: short name, full name or CELEX number", example: "MDR" },
@@ -441,5 +441,5 @@ export const LAW_CHANGES: Entry[] = [
       const all = await lawChanges(env.LAW_DB, since, act?.short, 1000);
       const changes = all.filter((c) => !area || c.area === area).slice(0, count).map((c) => ({ ...c, upcoming: c.appliesFrom > today }));
       return { since, ...(act ? { act: act.short } : {}), ...(area ? { area } : {}), count: changes.length, changes, actsIndexed: LAW_ACTS.length, attribution: ATTRIBUTION };
-    }, "$0.005"),
+    }, "$0.01"),
 ];
