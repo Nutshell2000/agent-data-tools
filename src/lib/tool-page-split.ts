@@ -35,6 +35,15 @@ export function sitemapFor(kind: "tools" | "voice" | "all", paths: readonly stri
   return paths.filter((p) => isToolPagePath(p, listed) === (kind === "tools"));
 }
 
+/**
+ * Legal and product pages that describe the pay-per-call API, not the voice product (owner, 27 Nov 2026: "brand bleed").
+ * On the voice site a browser is sent to the voice host's own terms, privacy and refunds, support goes to the contact
+ * page, and the API's agents page and changelog go to the tool host. On the tool host they are served as they are.
+ */
+const LEGAL_TO_VOICE = new Set(["/terms", "/privacy", "/refunds"]);
+const API_ONLY = new Set(["/agents", "/changelog"]);
+const VOICE_HOST_ORIGIN = "https://voice.glyphcall.com";
+
 type Req = { method: string; url: string; header: (name: string) => string | undefined };
 type Res = { status: number; contentType: string | null };
 const isBrowserPage = (req: Req, res: Res) =>
@@ -50,6 +59,10 @@ export function movedToolPageUrl(req: Req, res: Res, toolOrigin: string | undefi
   const url = new URL(req.url);
   const host = url.hostname.toLowerCase();
   if (host === lexHost || `https://${host}` === target.toLowerCase()) return null;
+  const p = norm(url.pathname);
+  if (LEGAL_TO_VOICE.has(p)) return `${VOICE_HOST_ORIGIN}${p}`;
+  if (p === "/support") return "https://glyphcall.com/contact";
+  if (API_ONLY.has(p)) return `${target}${p}${url.search}`;
   return isToolPagePath(url.pathname, listed) ? `${target}${url.pathname}${url.search}` : null;
 }
 
@@ -64,6 +77,7 @@ export function movedVoicePageUrl(req: Req, res: Res, toolOrigin: string | undef
   if (`https://${url.hostname.toLowerCase()}` !== target.toLowerCase()) return null;
   const p = norm(url.pathname);
   if (p === "/") return `${target}/tools`;
+  if (LEGAL_TO_VOICE.has(p) || API_ONLY.has(p) || p === "/support") return null;
   if (isToolPagePath(p, listed) || NEVER_MOVED_PREFIXES.some((x) => p === x || p.startsWith(`${x}/`))) return null;
   return `${site}${url.pathname}${url.search}`;
 }

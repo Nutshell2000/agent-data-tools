@@ -90,8 +90,8 @@ test("lex has its own sitemap, named in its robots.txt; the main site's /lexglyp
 test("the main sitemap: people's pages first, trust pages in, no lex page, no SKILL.md, one page per chain method", async () => {
   const xml = await (await ask(`${SITE}/sitemap.xml`)).text();
   const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
-  assert.deepEqual(paths.slice(0, 30), ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/app", "/es/app", "/de/app", "/fr/app", "/sv/app", "/nl/app", "/lt/app", "/th/app", "/pt/app", "/ru/app", "/zh/app", "/uk/app", "/hi/app", "/id/app", "/pricing", "/alternatives/elevenlabs"], "the front page in each language, then the install page in each language (lib/i18n)");
-  for (const p of ["/about", "/faq", "/contact", "/terms", "/privacy", "/tools/eth-balance", "/tools/eth-call", "/vat-number-check"]) assert.ok(paths.includes(p), p);
+  assert.deepEqual(paths.slice(0, 16), ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/pricing", "/alternatives/elevenlabs"], "the front page in each language, then pricing and the comparison");
+  for (const p of ["/about", "/faq", "/contact", "/tools/eth-balance", "/tools/eth-call", "/vat-number-check"]) assert.ok(paths.includes(p), p);
   for (const p of ["/tools/base-balance", "/tools/gnosis-gas-history", "/lexglyph", "/skills/spellzcode-x402-reader/SKILL.md"]) assert.ok(!paths.includes(p), p);
   assert.equal(new Set(paths).size, paths.length, "no URL twice");
   assert.ok(paths.length < 720, `sitemap has ${paths.length} URLs`);
@@ -351,14 +351,8 @@ test("the checker words a busy register, used free checks and paused free checks
   assert.equal(V.checkerOutcome(200, false, per), null);
 });
 
-test("/app: a free MultimediaApplication, a title and description within limits, and it asks to keep the model", async () => {
-  const { r, html } = await page(`${SITE}/app`);
-  assert.equal(r.status, 200);
-  const ld = JSON.parse(/<script type="application\/ld\+json" data-ld="app">([^<]+)<\/script>/.exec(html)[1]);
-  assert.equal(ld.applicationCategory, "MultimediaApplication");
-  assert.deepEqual(ld.offers.map((o) => o.price), ["0"]);
-  assert.ok(unesc(titleOf(html)).length <= 60, titleOf(html));
-  assert.ok(unesc(descOf(html)).length <= 160);
-  assert.equal(ld.description, unesc(descOf(html)));
-  assert.match(html, /data-persist="1"/);
+test("/app was removed (27 Nov 2026): it is a permanent redirect to the online Studio", async () => {
+  const { r } = await page(`${SITE}/app`);
+  assert.equal(r.status, 301);
+  assert.equal(r.headers.get("location"), "https://voice.glyphcall.com/studio");
 });
