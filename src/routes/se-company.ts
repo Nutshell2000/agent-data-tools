@@ -15,7 +15,7 @@ import { jsonWithin } from "../lib/source-json";
 
 /** Keep equal to SHARDS in scripts/build-se-company-index.mjs (tests/se-company.test.cjs checks both). */
 export const SHARDS = 509;
-const MIRROR = "https://github.com/Nutshell2000/agent-data-tools/releases/download";
+const MIRROR = "https://github.com/Nutshell2000/adt-data-mirror/releases/download";
 const RELEASE = `${MIRROR}/se-register`;
 const SOURCE = "Bolagsverket and SCB open data (värdefulla datamängder), weekly bulk files";
 const NOT_A_CREDIT_REPORT = "Register facts only. This is not a credit report, credit score or rating.";

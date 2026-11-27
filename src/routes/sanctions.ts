@@ -10,7 +10,7 @@ import { LIST_NAMES, type IntlCompact, type ListKey } from "../lib/intl-sanction
 // Both OFAC hosts fail the TLS handshake with Workers (HTTP 525), so the first source is the
 // unmodified copy that .github/workflows/ofac-mirror.yml publishes every 6 hours; OFAC's own
 // URLs stay as fallbacks. listDate is the copy's Last-Modified time.
-const MIRROR = "https://github.com/Nutshell2000/agent-data-tools/releases/download/ofac-latest";
+const MIRROR = "https://github.com/Nutshell2000/adt-data-mirror/releases/download/ofac-latest";
 const SDN_URLS = [`${MIRROR}/SDN.CSV`, "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV", "https://www.treasury.gov/ofac/downloads/sdn.csv"];
 const ALT_URLS = [`${MIRROR}/ALT.CSV`, "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/ALT.CSV", "https://www.treasury.gov/ofac/downloads/alt.csv"];
 const SIX_HOURS = 6 * 3600;

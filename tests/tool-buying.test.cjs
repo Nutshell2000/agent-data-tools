@@ -36,7 +36,7 @@ test('published HTTP and MCP examples accept the correct quote once and reject u
     const g=guide.toolBuyingGuide(kind,'https://api.test',recipient);
     const markdown=guide.toolGuideMarkdown(kind,'https://api.test',recipient);
     assert.ok(markdown.includes(g.http));assert.ok(markdown.includes(g.mcp));assert.match(markdown,/illustrative/);
-    assert.match(guide.toolGuideHtml(kind,'https://api.test',recipient), /href="https:\/\/github.com\/Nutshell2000\/agent-data-tools\/issues">/);
+    assert.match(guide.toolGuideHtml(kind,'https://api.test',recipient), /href="https:\/\/tools\.funwords\.eu\/contact">/);
     for(const source of [g.http,g.mcp]){
       const good=await execute(source,ask);await good.run();assert.equal(good.counts().calls,1);
       for(const changed of [{amount:'2001'},{amount:'0.002'},{payTo:'0x'+'9'.repeat(40)},{network:'eip155:1'},{asset:'0x'+'9'.repeat(40)},{scheme:'upto'}]){

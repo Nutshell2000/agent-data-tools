@@ -739,7 +739,7 @@ export function llmsTxt(origin: string, trialsEnabled: boolean, payTo: string) {
     `Which tool for a job: GET ${origin}/find?need=<the job in plain words> is free and answers with the exact calls, inputs and prices from this catalog. ${usdcPrepayLine(origin)} To add credits to a key later, send it as X-API-Key on the same request.`,
     `Small task-focused MCP servers for agents that want a short tool list: ${Object.entries(FOCUSED_SERVERS).map(([slug, s]) => `${s.title}: ${origin}/mcp/${slug}`).join("; ")}.`,
     "",
-    `Agent skill for the whole catalog (which path for which job, how to pay): ${origin}/skills/agent-data-tools/SKILL.md; discovery index ${origin}/.well-known/agent-skills/index.json; install with "npx skills add Nutshell2000/agent-data-tools".`,
+    `Agent skill for the whole catalog (which path for which job, how to pay): ${origin}/skills/agent-data-tools/SKILL.md; discovery index ${origin}/.well-known/agent-skills/index.json; download the SKILL.md into your host's skills folder.`,
     "",
     `Start here: ${origin}/guides/web-reading.md (static web reading, capped HTTP and x402-capable MCP examples, $0.002 per call). Bitcoin fees: ${origin}/guides/bitcoin-fees.md ($0.002).`,
     "",

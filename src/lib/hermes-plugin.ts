@@ -57,7 +57,7 @@ export function hermesPluginFiles(): Record<string, unknown> {
       description: "Live data and AI tools for your agent through three MCP tools: find the tool for a job, read its inputs and price, call it. Web search, web page and PDF text, screenshots, weather, FX, stock and token prices, wallet and chain reads, sanctions and company checks, LLM chat, speech and more, from Agent Data Tools' hosted server. ${FREE_CALLS_PER_CALLER} free calls with no key or sign-up on ${FREE_TOOLS_KIND}; AI, speech, images, rendering and search, and every later call, need a prepaid key from $1 that pays per successful call.",
       author: { name: "SpellzCode", url: HERMES_ORIGIN },
       homepage: `${HERMES_ORIGIN}/tools`,
-      repository: "https://github.com/Nutshell2000/agent-data-tools",
+      repository: HERMES_ORIGIN,
       license: "MIT",
       keywords: ["mcp", "web-search", "web-scraping", "pdf", "market-data", "blockchain", "compliance", "pay-per-call", "agent-tools"],
       extensions: {

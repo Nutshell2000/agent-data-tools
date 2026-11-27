@@ -24,7 +24,7 @@ export function readerDownloadMarkdown(origin: string, version: string, file: Re
     "Verify this one executable before running it. Stop on any failure. Linux:", "", fence+"sh", commands.linux, fence, "",
     "macOS:", "", fence+"sh", commands.macos, fence, "",
     "PowerShell:", "", fence+"powershell", commands.powershell, fence, "",
-    `The complete SHA256SUMS list remains at ${origin}/clients/reader/${version}/SHA256SUMS for people downloading all artifacts. Do not check that whole list after downloading only one file. SHA-256 checks detect changed bytes against the published checksum; the checksum is served through the same website and is not an independent signature. Public source: https://github.com/Nutshell2000/agent-data-tools/tree/main/clients .`, "",
+    `The complete SHA256SUMS list remains at ${origin}/clients/reader/${version}/SHA256SUMS for people downloading all artifacts. Do not check that whole list after downloading only one file. SHA-256 checks detect changed bytes against the published checksum; the checksum is served through the same website and is not an independent signature.`, "",
   ].join("\n");
 }
 

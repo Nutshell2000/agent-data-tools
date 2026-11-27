@@ -26,14 +26,14 @@ export function readerSkillMarkdown(origin: string, version: string) {
     `If a known sitemap is needed, inspect ${origin}/guides/sitemap.md. quote-sitemap is unpaid; buy-sitemap needs separate spending authorization and the same $0.002 cap. It reads one bounded XML file, never crawls or follows children automatically. Valid empty matches are charged.`, "",
     "## Stop on uncertainty", "",
     "Inspect the JSON outcome after every buy before starting another. Unknown signed outcomes, missing receipts or a settled-but-invalid result require reconciliation; do not automatically retry, restart the adapter to bypass its lock, or authorize another payment to recover. Preserve request ID, route, time and available transaction receipt. Execution errors do not settle, but a dropped connection is not proof of nonpayment. Returned receipts are server-reported, not independent chain confirmation.", "",
-    `Report a payment problem through https://github.com/Nutshell2000/agent-data-tools/issues without keys, signatures, private URLs or content. Actual cached demonstrations: ${origin}/examples/extract/ . They are not customer purchases. Funded production delivery and customer demand remain unverified unless separate receipt/delivery evidence establishes them.`, "",
+    `Report a payment problem through https://tools.funwords.eu/contact without keys, signatures, private URLs or content. Actual cached demonstrations: ${origin}/examples/extract/ . They are not customer purchases. Funded production delivery and customer demand remain unverified unless separate receipt/delivery evidence establishes them.`, "",
   ].join("\n");
 }
 
 export function readerSkillIndex(origin: string, version: string) {
   return { name: READER_SKILL_NAME, description: READER_SKILL_DESCRIPTION, clientVersion: version,
     skill: `${origin}/skills/${READER_SKILL_NAME}/SKILL.md`,
-    source: `https://github.com/Nutshell2000/agent-data-tools/tree/main/skills/${READER_SKILL_NAME}`,
+    source: `${origin}/skills/${READER_SKILL_NAME}/SKILL.md`,
     guide: `${origin}/guides/web-reading`, installation: "Download the single SKILL.md into a folder named spellzcode-x402-reader in your host's configured skills location, using that host's installation procedure. Inspect before installing. This index does not install, activate, fund or authorize purchases.",
     formatReference: "https://agentskills.io/specification", paymentAuthorization: "Required separately before spending; free quotes need no key.",
     note: "Owned discovery metadata, not a claim of automatic discovery or compatibility with every host." };
