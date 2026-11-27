@@ -491,7 +491,7 @@ export const PAGE_LASTMOD: Readonly<Record<string, string>> = {
   "/tools/jwt-decode": "2026-11-22",
   "/tools/keccak": "2026-11-26",
   "/tools/keywords-ideas": "2026-11-22",
-  "/tools/law-search": "2026-11-22",
+  "/tools/law-search": "2026-11-27",
   "/tools/lei-lookup": "2026-11-22",
   "/tools/liquidity-pool-audit": "2026-11-23",
   "/tools/llm-prices": "2026-11-22",

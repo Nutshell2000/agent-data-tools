@@ -336,7 +336,10 @@ export const LAW_SEARCH: Entry[] = [
     },
     async (env, q) => {
       const query = need(q, "q", 400);
-      const act = actOf(opt(q, "act", 120));
+      // 27 Nov 2026: an act we do not index is searched across all acts, not a 400 after the payment verified (OPS: /law/search).
+      const actAsked = opt(q, "act", 120);
+      let act: LawAct | undefined, actIgnored: string | undefined;
+      try { act = actOf(actAsked); } catch { actIgnored = actAsked?.slice(0, 60); }
       const kindRaw = opt(q, "kind", 20)?.toLowerCase();
       if (kindRaw && kindRaw !== "article" && kindRaw !== "recital") throw new HttpError(400, "kind is article or recital");
       const kind = kindRaw as "article" | "recital" | undefined;
