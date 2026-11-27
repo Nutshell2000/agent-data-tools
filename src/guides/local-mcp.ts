@@ -59,7 +59,7 @@ reader_session shows maximum authorization reservations, not measured spend. Eac
 
 The session cap must be positive and at most $0.020. It is in memory and resets on every process or host restart. It is not a daily/monthly or wallet-wide budget. Multiple processes have separate allowances. Do not auto-restart or retry to bypass the cap or lock; reconcile uncertain outcomes first. Receipts are not persisted by this adapter; retain results locally.
 
-Results include JSON text and structuredContent: result, paymentStatus, requestId, available server-reported receipt and session status. Receipts require independent reconciliation. Funded production adapter delivery remains unverified until a genuine external purchase provides evidence. Support: https://github.com/Nutshell2000/agent-data-tools/issues . Never include keys, signatures or private content.
+Results include JSON text and structuredContent: result, paymentStatus, requestId, available server-reported receipt and session status. Receipts require independent reconciliation. Funded production adapter delivery remains unverified until a genuine external purchase provides evidence. Support: https://tools.funwords.eu/contact . Never include keys, signatures or private content.
 
 The remote ${origin}/mcp server advertises successful-result outputSchema for extract, sitemap and btc-fees, matching OpenAPI. Both transports validate these results before settlement. Remote quotes and failures use isError=true with JSON in content[0].text, without structuredContent; only successful remote results use structuredContent. This differs from this local adapter’s outcome envelope described above.
 

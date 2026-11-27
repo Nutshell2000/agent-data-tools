@@ -3,7 +3,7 @@ import { PRODUCTS, type OrderProduct, type Product } from "./catalog";
 import { USDC_BASE } from "./chain";
 import { formatUsdc, orderState, type Order } from "./orders";
 
-const REPO = "https://github.com/Nutshell2000/agent-data-tools";
+const REPO = "https://tools.funwords.eu";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
 
@@ -66,8 +66,8 @@ ${metaTags(title, description, share)}
 <nav><a href="/">${esc(SERVICE_NAME)}</a> / <a href="/store">Store</a></nav>
 ${body}
 <footer>
-<p>Digital downloads unlock after payment confirmation. Direct transfers wait for the network to finalize the payment, so downloads may take longer to unlock. Payments are in USDC on Base and can't be reversed, so there are no automatic refunds. If a download is broken or not what was described, <a href="${REPO}/issues">open an issue</a> and we'll put it right.</p>
-<p>Sold by the maintainer of ${esc(SERVICE_NAME)}. Contact: <a href="${REPO}/issues">${esc(REPO.replace("https://", ""))}/issues</a></p>
+<p>Digital downloads unlock after payment confirmation. Direct transfers wait for the network to finalize the payment, so downloads may take longer to unlock. Payments are in USDC on Base and can't be reversed, so there are no automatic refunds. If a download is broken or not what was described, <a href="${REPO}/contact">open an issue</a> and we'll put it right.</p>
+<p>Sold by the maintainer of ${esc(SERVICE_NAME)}. Contact: <a href="${REPO}/contact">${esc(REPO.replace("https://", ""))}/issues</a></p>
 </footer>
 </main>
 </body>

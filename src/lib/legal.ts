@@ -123,7 +123,7 @@ export const SUPPORT_HTML = page("Support", `<h1>Support</h1>
 <ul>
 <li><strong>A paid call failed or returned bad data:</strong> include the <code>X-Request-ID</code> response header (or the MCP result's <code>requestId</code>), the tool and the approximate time (UTC).</li>
 <li><strong>Card credits:</strong> include the email used at checkout. Do not send your full API key; the first 8 characters are enough.</li>
-<li><strong>Bugs and feature requests:</strong> also welcome on <a href="https://github.com/Nutshell2000/agent-data-tools/issues">GitHub issues</a> (public; never post keys).</li>
+<li><strong>Bugs and feature requests:</strong> also welcome through the <a href="https://tools.funwords.eu/contact">contact page</a> (never send keys).</li>
 </ul>
 <p>Buying and using tools: <a href="/credits">pay by card</a>, <a href="/llms.txt">llms.txt</a>, <a href="/openapi.json">OpenAPI</a>.</p>`);
 
@@ -135,7 +135,7 @@ export const CONTACT_HTML = page("Contact", `<main class="contact">
 <section class="contact-card" aria-labelledby="contact-support"><h2 id="contact-support">Contact support</h2><a class="support-link" href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a><p class="response-note">We usually reply within one to two working days.</p><p>For company, seller and payment details, see <a href="/about">About Glyphcall</a>. Learn how we handle data in our <a href="/privacy">Privacy policy</a>.</p></section>
 <section class="contact-card" aria-labelledby="contact-security"><h2 id="contact-security">Report a security issue</h2><p>Use “security” in your email subject. See our <a href="/.well-known/security.txt">security contact details</a> and <a href="/about#security">security policy</a>.</p></section>
 <section class="contact-card" aria-labelledby="contact-payment"><h2 id="contact-payment">Payment or failed call?</h2><ul class="contact-list"><li><strong>Paid call failed</strong>Include the <code>X-Request-ID</code> response header (or MCP <code>requestId</code>), tool name and approximate time in UTC. Failed calls are not charged.</li><li><strong>Card or credit issue</strong>Include the checkout email or first 8 characters of your key. Never send a full key, payment signature or card details. See <a href="/refunds">refunds</a>.</li></ul></section>
-<section class="contact-card" aria-labelledby="contact-feedback"><h2 id="contact-feedback">Bugs and ideas</h2><p>Send feedback by email or open a <a href="https://github.com/Nutshell2000/agent-data-tools/issues">GitHub issue</a>. Issues are public, so never post keys or private information there.</p></section>
+<section class="contact-card" aria-labelledby="contact-feedback"><h2 id="contact-feedback">Bugs and ideas</h2><p>Send feedback by email or use the <a href="https://tools.funwords.eu/contact">contact page</a>. Never post keys or private information there.</p></section>
 </div></main>`);
 
 /** /refunds: the card-credit rule already in the terms, stated plainly for a buyer. */

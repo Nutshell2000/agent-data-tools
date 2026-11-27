@@ -5,7 +5,7 @@ import { TOOL_COUNT } from "../endpoints";
 
 export type PromotedTool = "web-reading" | "bitcoin-fees";
 const esc = (s: string) => s.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
-const SUPPORT = "https://github.com/Nutshell2000/agent-data-tools/issues";
+const SUPPORT = "https://tools.funwords.eu/contact";
 
 export function toolBuyingGuide(kind: PromotedTool, origin: string, payTo: string) {
   const web = kind === "web-reading";
