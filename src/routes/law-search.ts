@@ -418,7 +418,7 @@ export const LAW_CHANGES: Entry[] = [
     ["eu-law", "law-changes", "amendments", "compliance", "regulation", "eur-lex", "monitoring"], {
       since: { type: "string", description: "Changes applying from this date (2026-10-01) or the last N days (30d)", required: true, example: "2026-10-01" },
       act: { type: "string", description: "Only this act: short name, full name or CELEX number", example: "MDR" },
-      area: { type: "string", description: "Only acts in this practice area", enum: AREAS, example: "products" },
+      area: { type: "string", description: "Only acts in this practice area: data, digital, competition, finance, products, tax, contract, ip, environment, corporate, employment, treaties, procurement, trade or public", enum: AREAS, example: "products" },
       count: { type: "integer", description: "Results (1-200, default 50)", example: 50 },
     },
     {
