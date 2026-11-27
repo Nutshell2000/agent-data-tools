@@ -68,7 +68,27 @@ const STUDIO_FOOTER = (pricing: string, guides: string) => [
   `<a href="${VOICE_SITE}/refunds">Refunds</a>`,
   `Glyphcall is made by SpellzCode`,
 ].join(" · ");
+const PRODUCT_LINKS = (studio: string) => [["Text to speech", "tts"], ["Audiobooks", "audiobook"], ["Podcast dialogue", "podcast"], ["Transcripts and subtitles", "stt"], ["Clean audio", "clean"]].map(([n, h]) => `<a href="${studio}#${h}" data-ev="nav_studio">${n}</a>`).join("");
+const USE_LINKS = USES.map(([href, title]) => `<a href="${href}" data-ev="home_use_click">${escapeHtml(title)}</a>`).join("");
+/** What the product looks like: a drawn picture of Studio's text-to-speech view, labelled as an illustration. */
+const productShot = () => `<figure class="shot" aria-label="Illustration of the Studio text to speech view">
+<div class="shot-bar"><i></i><i></i><i></i><span>Studio · Text to speech</span></div>
+<div class="shot-body"><p class="shot-text">Welcome back. Your audiobook, voiced and ready to export.</p>
+<div class="shot-row"><span class="chip">${CONSOLE_VOICES.length} voices</span><span class="chip">${CONSOLE_VOICE_LANGS.length} languages</span><span class="chip">Runs on your device</span></div>
+<div class="wave" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<b style="height:${14 + Math.round(Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)) * 34)}px"></b>`).join("")}</div>
+<a class="btn primary shot-play" href="#hear">Hear the voices</a></div>
+<figcaption>Illustration of Studio. The real one opens free, no account.</figcaption></figure>`;
+/** The offer in three cards, from the same plan list as /pricing. */
+const offerSection = () => `<section class="offer wrap" id="offer" aria-labelledby="offer-title"><h2 id="offer-title">Free to start. Pay only for our servers.</h2>
+<div class="cards3"><div class="card3"><h3>Free</h3><p class="price">$0</p><p>Text to speech, transcription and audio clean-up that run on your device. No monthly cap, no account, nothing uploaded.</p></div>
+<div class="card3 hot"><h3>${PLAN_LADDER[0]!.name}</h3><p class="price">$${PLAN_LADDER[0]!.usdCents / 100}<small> a month</small></p><p>Server-side voices and transcription for occasional jobs. Bigger plans up to ${PLAN_LADDER[PLAN_LADDER.length - 1]!.name}.</p></div>
+<div class="card3"><h3>Pay once</h3><p class="price">$1</p><p>A one-time pack for a single job. No subscription.</p></div></div>
+<p class="offer-link"><a href="/pricing">Compare every plan</a></p></section>`;
 const styles = `
+.studio-home .dd{position:relative}.studio-home .dd summary{list-style:none;cursor:pointer;color:var(--muted);padding:8px 12px;border-radius:999px;font-size:.95rem}.studio-home .dd summary::-webkit-details-marker{display:none}.studio-home .dd summary:hover,.studio-home .dd[open] summary{color:var(--fg);background:var(--card2)}.studio-home .dd>div{position:absolute;top:100%;left:0;z-index:50;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.12);display:flex;flex-direction:column}.studio-home .dd>div a{padding:9px 12px;border-radius:8px;color:var(--fg);white-space:nowrap}.studio-home .dd>div a:hover{background:var(--card2)}
+.studio-home .shot{max-width:620px;margin:34px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.10);text-align:left;overflow:hidden}.studio-home .shot-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card2);font-size:.85rem;color:var(--muted)}.studio-home .shot-bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}.studio-home .shot-bar span{margin-left:8px}.studio-home .shot-body{padding:20px}.studio-home .shot-text{font-size:1.1rem;margin:0 0 14px}.studio-home .shot-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.studio-home .chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.85rem;color:var(--muted)}.studio-home .wave{display:flex;align-items:center;gap:3px;height:56px;margin-bottom:16px}.studio-home .wave b{flex:1;background:var(--fg);opacity:.75;border-radius:2px;min-width:2px}.studio-home .shot figcaption{padding:8px 14px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.studio-home .offer{padding:24px 0 8px;text-align:center}.studio-home .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;text-align:left}.studio-home .card3{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card)}.studio-home .card3.hot{border-color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.08)}.studio-home .card3 h3{margin:0 0 4px}.studio-home .price{font-size:2rem;font-weight:700;margin:0 0 8px}.studio-home .price small{font-size:.9rem;font-weight:500;color:var(--muted)}.studio-home .offer-link{margin-top:16px}
+@media(max-width:760px){.studio-home .cards3{grid-template-columns:1fr}.studio-home header.nav nav .dd{display:none}}
 .studio-home .skip{position:absolute;left:-9999px;top:0;z-index:100;background:var(--card);color:var(--fg);padding:10px 16px;border-radius:8px}
 .studio-home .skip:focus{left:12px;top:12px}
 .studio-home [id]{scroll-margin-top:84px}
@@ -155,18 +175,20 @@ ${faqJsonLd()}
 <a class="skip" href="#studio-intro">Skip to content</a>
 <header class="nav"><div class="wrap">
 <a class="home brand" href="${homePath(lang)}">${LOGO}${name}</a>
-<nav aria-label="Main"><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a></nav>
+<nav aria-label="Main"><details class="dd"><summary>Products</summary><div>${PRODUCT_LINKS(studio)}</div></details><details class="dd"><summary>Use cases</summary><div>${USE_LINKS}</div></details><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a></nav>
 <div class="nav-cta"><a class="account-link" href="/account">Sign in</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a><a href="/account">Sign in</a></div></details></div>
 </div></header>
 <main lang="en">
 <section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
-<h1>Turn words into sound.<br><span class="gt">Make it in Studio.</span></h1>
+<h1>Voiceovers, audiobooks and transcripts.<br><span class="gt">Free, on your device.</span></h1>
 <p class="sub">Create voiceovers, build chaptered audiobooks, give podcast speakers their own voices, transcribe recordings, edit subtitles and clean audio—all in one Studio.</p>
 <div class="ctas"><a class="btn primary" href="${studio}" data-ev="nav_studio">Open Studio free</a></div>
 <p class="after">Start without an account. Free browser tools run on your device.</p>
+${productShot()}
 <ul class="facts"><li>${CONSOLE_VOICES.length} voices in ${CONSOLE_VOICE_LANGS.length} languages</li><li>Free on your device</li><li>No account needed</li><li>Paid plans from $1 · <a href="/pricing">See pricing</a></li></ul>
 </div></section>
 ${hearSection()}
+${offerSection()}
 <section class="studio-work wrap" id="studio-work" aria-labelledby="studio-work-title">
 <h2 id="studio-work-title">One Studio for the whole audio job.</h2>
 <div class="tiles">
