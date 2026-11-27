@@ -39,7 +39,7 @@ export const ID: HomeBody = {
   faq: [
     ["Bisakah saya menjelajahi Studio tanpa membuat akun?", "Ya. Buka Studio dan jelajahi alat yang tersedia. Beberapa suara hosting dan fitur Pro berbayar; Studio menunjukkan harga yang relevan sebelum tindakan berbayar."],
     ["Apa yang bisa saya buat di Studio?", "Buat voice-over, siapkan bab buku audio, tulis dialog podcast multi-pembicara, transkrip rekaman, edit subtitle dan bersihkan audio. Alur kerja dan ketersediaan tiap fitur bisa berbeda."],
-    ["Berapa harganya?", `Alat yang berjalan di perangkat Anda gratis, tanpa batas bulanan dan tanpa akun. Pekerjaan di server kami berbiaya $1 sekali, atau paket bulanan mulai $3. Lihat <a href="/pricing">harga</a>.`],
+    ["Berapa harganya?", `Teks ke suara singkat dan transkrip singkat gratis dan tanpa akun. Buku audio, podcast, subtitel, pembersihan audio, dan pekerjaan lebih panjang memerlukan paket mulai $3 per bulan, atau paket $1. Lihat <a href="/pricing">Harga</a>.`],
     ["Di mana saya bisa menemukan bantuan setup?", `Telusuri <a href="https://voice.glyphcall.com/how-to/">panduan suara dan audio</a> untuk langkah praktis, atau <a href="/contact">hubungi dukungan</a> jika Anda mengalami kendala.`],
   ],
   footer: { pricing: "Harga", guides: "Panduan", contact: "Kontak", terms: "Ketentuan", privacy: "Privasi", refunds: "Pengembalian dana" },

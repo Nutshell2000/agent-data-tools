@@ -93,7 +93,7 @@ const EN: HomeBody = {
     ["Can I explore Studio without making an account?", "Yes. Open Studio and explore the available tools. Some hosted voice and Pro features are paid; Studio shows the relevant price before a paid action."],
     ["What can I make in Studio?", "Create voiceovers, prepare audiobook chapters, draft multi-speaker podcast dialogue, transcribe recordings, edit subtitles and clean audio. Workflows and availability vary by feature."],
     // "$3" is the Starter plan's monthly price (lib/credits.ts PLAN_LADDER); the translations keep the same token.
-    ["What does it cost?", `The tools that run on your device are free, with no monthly cap and no account. Work on our servers costs $1 once, or a monthly plan from $3. See <a href="/pricing">Pricing</a>.`],
+    ["What does it cost?", `Short text to speech and short transcripts are free, with no account. Audiobooks, podcasts, subtitles, clean audio and longer jobs need a plan from $3 a month, or a $1 pack. See <a href="/pricing">Pricing</a>.`],
     ["Where do I find setup help?", `Browse the <a href="https://voice.glyphcall.com/how-to/">voice and audio how-to guides</a> for practical walkthroughs, or <a href="/contact">contact support</a> if you get stuck.`],
   ],
   footer: { pricing: "Pricing", guides: "Guides", contact: "Contact", terms: "Terms", privacy: "Privacy", refunds: "Refunds" },

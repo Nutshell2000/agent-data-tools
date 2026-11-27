@@ -39,7 +39,7 @@ export const LT: HomeBody = {
   faq: [
     ["Ar galiu naršyti Studio nesukurdamas paskyros?", "Taip. Atidarykite Studio ir pasižiūrėkite turimas priemones. Kai kurios serverių balsų ir Pro funkcijos yra mokamos; Studio parodo atitinkamą kainą prieš mokamą veiksmą."],
     ["Ką galiu kurti Studio?", "Kurkite įgarsinimus, rengkite garso knygų skyrius, rašykite tinklalaidžių dialogus su keliais kalbėtojais, transkribuokite įrašus, taisykite subtitrus ir valykite garsą. Darbo eigos ir prieinamumas skiriasi pagal funkciją."],
-    ["Kiek tai kainuoja?", `Priemonės, veikiančios jūsų įrenginyje, yra nemokamos, be mėnesinės ribos ir be paskyros. Darbas mūsų serveriuose kainuoja $1 vieną kartą arba mėnesio planą nuo $3. Žiūrėkite <a href="/pricing">kainas</a>.`],
+    ["Kiek tai kainuoja?", `Trumpas tekstas į kalbą ir trumpos transkripcijos nemokamos, be paskyros. Audioknygoms, tinklalaidėms, subtitrams, garso valymui ir ilgesniems darbams reikia plano nuo $3 per mėnesį arba $1 paketo. Žr. <a href="/pricing">Kainos</a>.`],
     ["Kur rasti pagalbos dėl sąrankos?", `Peržiūrėkite <a href="https://voice.glyphcall.com/how-to/">balso ir garso gidus</a>, kur rasite praktinius paaiškinimus, arba <a href="/contact">susisiekite su pagalba</a>, jei kyla problemų.`],
   ],
   footer: { pricing: "Kainos", guides: "Gidai", contact: "Kontaktai", terms: "Sąlygos", privacy: "Privatumas", refunds: "Grąžinimai" },

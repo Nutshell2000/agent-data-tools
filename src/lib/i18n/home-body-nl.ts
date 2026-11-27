@@ -39,7 +39,7 @@ export const NL: HomeBody = {
   faq: [
     ["Kan ik Studio verkennen zonder een account?", "Ja. Open Studio en bekijk de beschikbare tools. Sommige hoststemmen en Pro-functies zijn betaald; Studio toont de prijs voordat je iets betaalds doet."],
     ["Wat kan ik in Studio maken?", "Maak voice-overs, bereid luisterboekhoofdstukken voor, schrijf podcastgesprekken met meerdere sprekers, transcribeer opnames, bewerk ondertitels en reinig audio. De werkwijzen en beschikbaarheid verschillen per functie."],
-    ["Wat kost het?", `De tools die op je apparaat draaien zijn gratis, zonder maandelijkse grens en zonder account. Werk op onze servers kost $1 eenmalig, of een maandplan vanaf $3. Bekijk de <a href="/pricing">prijzen</a>.`],
+    ["Wat kost het?", `Korte tekst-naar-spraak en korte transcripties zijn gratis en zonder account. Luisterboeken, podcasts, ondertitels, audio opschonen en langere klussen vragen een abonnement vanaf $3 per maand, of een pakket van $1. Zie <a href="/pricing">Prijzen</a>.`],
     ["Waar vind ik hulp bij de instellingen?", `Bekijk de <a href="https://voice.glyphcall.com/how-to/">how-to-gidsen voor stem en audio</a> voor praktische uitleg, of <a href="/contact">neem contact op met support</a> als je vastloopt.`],
   ],
   footer: { pricing: "Prijzen", guides: "Gidsen", contact: "Contact", terms: "Voorwaarden", privacy: "Privacy", refunds: "Terugbetalingen" },

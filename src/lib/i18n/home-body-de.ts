@@ -39,7 +39,7 @@ export const DE: HomeBody = {
   faq: [
     ["Kann ich Studio ohne Konto ausprobieren?", "Ja. Öffne Studio und schau dir die verfügbaren Werkzeuge an. Einige gehostete Stimmen und Pro-Funktionen sind kostenpflichtig; Studio zeigt den passenden Preis, bevor eine bezahlte Aktion passiert."],
     ["Was kann ich in Studio machen?", "Erstelle Sprachaufnahmen, bereite Hörbuch-Kapitel vor, entwirf Podcast-Dialoge mit mehreren Personen, transkribiere Aufnahmen, bearbeite Untertitel und reinige Audio. Ablauf und Verfügbarkeit unterscheiden sich je nach Funktion."],
-    ["Was kostet das?", `Die Werkzeuge, die auf deinem Gerät laufen, sind kostenlos, ohne monatliche Grenze und ohne Konto. Arbeit auf unseren Servern kostet $1 einmalig oder einen Monatsplan ab $3. Siehe <a href="/pricing">Preise</a>.`],
+    ["Was kostet das?", `Kurze Sprachausgabe und kurze Transkripte sind kostenlos und ohne Konto. Hörbücher, Podcasts, Untertitel, Audio-Bereinigung und längere Aufträge brauchen einen Plan ab $3 im Monat oder ein Paket für $1. Siehe <a href="/pricing">Preise</a>.`],
     ["Wo finde ich Hilfe zum Einstieg?", `Stöbere in den <a href="https://voice.glyphcall.com/how-to/">Anleitungen für Stimme und Audio</a> für praktische Schritte, oder <a href="/contact">wende dich an den Support</a>, wenn du nicht weiterkommst.`],
   ],
   footer: { pricing: "Preise", guides: "Anleitungen", contact: "Kontakt", terms: "AGB", privacy: "Datenschutz", refunds: "Rückerstattungen" },
