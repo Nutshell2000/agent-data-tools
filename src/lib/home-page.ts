@@ -162,7 +162,7 @@ export function landingPage(brand: string, origin: string, cardReady: boolean, o
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title><meta name="description" content="${description}">
-<link rel="canonical" href="${self}"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico?v=2"><link rel="apple-touch-icon" href="/favicon.png?v=2">
+<link rel="canonical" href="${self}"><meta name="msvalidate.01" content="EB06615EA246079E760F3552B12F9667"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico?v=2"><link rel="apple-touch-icon" href="/favicon.png?v=2">
 <meta name="theme-color" content="#fbfaf7">
 <link rel="preconnect" href="${VOICE_SITE}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}">
