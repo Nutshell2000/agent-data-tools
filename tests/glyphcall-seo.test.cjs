@@ -259,9 +259,21 @@ test("the homepage links the pages people search for, each on one of our own hos
   for (const need of ["pdf-to-audio", "epub-to-audiobook", "read-pdf-aloud", "text-to-mp3", "subtitle-generator"]) assert.ok(hrefs.some((h) => h.endsWith(`/${need}`)), need);
   assert.ok(!/ElevenLabs/.test(section[0]), "no rival named on the home page (owner rule, 17 Nov)");
 });
+
 test("the credits page has no dead homepage anchors (26 Nov 2026)", async () => {
   const html = await (await ask(`${SITE}/credits`)).text();
   assert.ok(!/href="\/#(try|tools|pricing)"/.test(html), "/credits must not link to #try, #tools or #pricing on the homepage: the homepage has none of them");
+});
+
+test("About, FAQ and Contact carry full social-preview tags and a real description (26 Nov 2026)", async () => {
+  for (const path of ["/about", "/faq", "/contact"]) {
+    const html = await (await ask(`${SITE}${path}`)).text();
+    const desc = /name="description" content="([^"]*)"/.exec(html)[1];
+    assert.ok(desc.length >= 70 && desc.length <= 160, `${path}: description is ${desc.length} characters`);
+    for (const k of ["og:title", "og:description", "og:url", "og:type", "og:site_name", "og:image"]) assert.match(html, new RegExp(`property="${k}"`), `${path}: ${k}`);
+    assert.ok(html.includes(`property="og:url" content="https://glyphcall.com${path}"`), `${path}: og:url names the page`);
+    assert.equal((html.match(/property="og:title"/g) || []).length, 1, `${path}: one og:title`);
+  }
 });
 test("/alternatives/elevenlabs is an honest comparison: dated, no cloning claim, no tool catalog, in the sitemap", async () => {
   const r = await ask(`${SITE}/alternatives/elevenlabs`);
