@@ -13,7 +13,7 @@ export const PAGE_LASTMOD: Readonly<Record<string, string>> = {
   "/company-register/norway": "2026-11-21",
   "/company-register/sweden": "2026-11-21",
   "/contact": "2026-11-26",
-  "/credits": "2026-11-26",
+  "/credits": "2026-11-27",
   "/de/": "2026-11-26",
   "/de/app": "2026-11-26",
   "/de/e-rechnung": "2026-11-21",
