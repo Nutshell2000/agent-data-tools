@@ -37,7 +37,8 @@ test('OpenAI speech body: input, voice, format and length decide the tool', asyn
   // A voice object ({ id }) and a language are read; an unknown language is refused.
   assert.equal(lib.toSpeechRequest({ input: 'Hola', voice: { id: 'Aquila' }, language: 'es-ES' }).voice, 'aquila');
   assert.equal(lib.toSpeechRequest({ input: 'Hola', language: 'es-ES' }).lang, 'es');
-  assert.match(lib.toSpeechRequest({ input: 'Hallo', language: 'de' }).error, /en or es/);
+  assert.equal(lib.toSpeechRequest({ input: 'Hallo', language: 'de' }).lang, 'de');
+  assert.match(lib.toSpeechRequest({ input: 'Hallo', language: 'sv' }).error, /language must be one of en, es, de/);
   // GET: input or text in the query.
   assert.equal(lib.speechBodyFromQuery({ input: 'Hi', voice: 'alloy' }).input, 'Hi');
   assert.equal(lib.speechBodyFromQuery({ text: 'Hi' }).input, 'Hi');

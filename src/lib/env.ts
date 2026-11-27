@@ -47,6 +47,8 @@ export interface Env {
   /** The name shown on the pages written for people (lib/public-brand.ts); unset = the service name. */
   PUBLIC_BRAND?: string;
   SEARCH_API_KEY?: string;
+  /** Deepgram API key (Worker secret): switches on the hosted de, fr, nl, it and ja voices (lib/deepgram-tts.ts). Unset = those languages answer 503, uncharged. */
+  DEEPGRAM_API_KEY?: string;
   /** Private key of the resale hot wallet (src/lib/resale.ts); a small float, never the owner's or the income wallet's key. */
   RESALE_WALLET_KEY?: string;
   /** Upstream purchases a UTC day for resold tools (default 150). */

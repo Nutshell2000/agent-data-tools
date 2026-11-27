@@ -55,20 +55,20 @@ test('dub target: en and es answer codes; retired fr/zh/ja/ko are a 422 naming e
   assert.throws(() => V.dubTarget('constructor'), (e) => e.status === 400);
 });
 
-test('speech tools: fr/zh/ja/ko are refused with a 422 that names en and es; en and es still answer', async () => {
+test('speech tools: zh/ko are refused with a 422 that names the spoken languages; unknown languages are a 400; en and es still answer', async () => {
   const tool = (p) => AI_TEXT.find((e) => e.endpoint.path === p);
   const env = { AI: { run: async () => ({ audio: Buffer.from(wav(new Array(441).fill(100))).toString('base64') }) } };
   const q = (o) => (n) => o[n];
-  for (const [lang, code] of [['fr', 'fr'], ['ja', 'ja'], ['ko', 'ko']])
-    await assert.rejects(tool('/ai/speech').run(env, q({ text: 'Bonjour.', lang })), (e) => e.status === 422 && e.message.includes(code) && /en or es/.test(e.message));
+  for (const [lang, code] of [['zh', 'zh'], ['ko', 'ko']])
+    await assert.rejects(tool('/ai/speech').run(env, q({ text: 'Bonjour.', lang })), (e) => e.status === 422 && e.message.includes(code) && /en, es, de, fr, nl, it, ja/.test(e.message));
   for (const p of ['/ai/speech', '/text-to-speech'])
-    await assert.rejects(tool(p).run(env, q({ text: 'Hallo', lang: 'fr' })), (e) => e.status === 422 && /retired/.test(e.message));
+    await assert.rejects(tool(p).run(env, q({ text: 'Hallo', lang: 'zh' })), (e) => e.status === 422 && /retired/.test(e.message));
   for (const p of ['/ai/speech', '/text-to-speech'])
-    await assert.rejects(tool(p).run(env, q({ text: 'Hallo', lang: 'de' })), (e) => e.status === 400 && /en, es/.test(e.message));
+    await assert.rejects(tool(p).run(env, q({ text: 'Hallo', lang: 'sv' })), (e) => e.status === 400 && /en, es/.test(e.message));
   const ok = await tool('/ai/speech').run(env, q({ text: 'Hello.', lang: 'en' }));
   assert.equal(ok.lang, 'en');
   for (const p of ['/ai/speech', '/text-to-speech'])
-    assert.deepEqual(tool(p).endpoint.params.lang.enum, ['en', 'es']);
+    assert.deepEqual(tool(p).endpoint.params.lang.enum, ['en', 'es', 'de', 'fr', 'nl', 'it', 'ja']);
 });
 
 test('voice agent: fr/zh/ja/ko are refused before any model call, unknown languages are a 400', async () => {
@@ -78,4 +78,46 @@ test('voice agent: fr/zh/ja/ko are refused before any model call, unknown langua
   for (const lang of ['fr', 'ja', 'ko', 'zh'])
     await assert.rejects(tool.run(e, q({ text: 'hi', lang })), (err) => err.status === 422 && /en or es/.test(err.message));
   await assert.rejects(tool.run(e, q({ text: 'hi', lang: 'sv' })), (err) => err.status === 400);
+});
+
+test('hosted voices in de, fr, nl, it and ja go to Deepgram only when the key exists, with the format parameters and the voice in the model name', async () => {
+  const tool = (p) => AI_TEXT.find((e) => e.endpoint.path === p);
+  const q = (o) => (n) => o[n];
+  const real = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url, init) => { seen.push({ url: String(url), init }); return new Response(new Uint8Array([0xff, 0xfb, 0x90, 0x00, 1, 2, 3, 4]), { status: 200 }); };
+  try {
+    // No key: a 503 that names the cause, before any request leaves.
+    for (const lang of ['de', 'fr', 'nl', 'it', 'ja'])
+      await assert.rejects(tool('/ai/speech').run({}, q({ text: 'Hallo.', lang })), (e) => e.status === 503 && /not switched on/.test(e.message), lang);
+    assert.equal(seen.length, 0);
+    const env = { DEEPGRAM_API_KEY: 'dg_test_key' };
+    const cases = [['de', 'julius'], ['fr', 'agathe'], ['nl', 'rhea'], ['it', 'livia'], ['ja', 'izanami']];
+    for (const [lang, voice] of cases) {
+      seen.length = 0;
+      const out = await tool('/ai/speech').run(env, q({ text: 'Guten Tag.', lang }));
+      assert.equal(out.lang, lang); assert.equal(out.voice, voice); assert.equal(out.contentType, 'audio/mpeg');
+      assert.equal(seen.length, 1);
+      const u = new URL(seen[0].url);
+      assert.equal(u.origin + u.pathname, 'https://api.deepgram.com/v1/speak');
+      assert.equal(u.searchParams.get('model'), `aura-2-${voice}-${lang}`);
+      assert.equal(u.searchParams.get('encoding'), 'mp3');
+      assert.equal(seen[0].init.headers.authorization, 'Token dg_test_key');
+      assert.deepEqual(JSON.parse(seen[0].init.body), { text: 'Guten Tag.' });
+    }
+    // A named voice, a regional tag and a language name are read; a voice of another language is a 400.
+    seen.length = 0;
+    const named = await tool('/ai/speech').run(env, q({ text: 'Bonjour.', lang: 'fr-FR', voice: 'hector' }));
+    assert.equal(named.voice, 'hector');
+    assert.equal(new URL(seen[0].url).searchParams.get('model'), 'aura-2-hector-fr');
+    assert.equal((await tool('/ai/speech').run(env, q({ text: 'Ciao.', lang: 'Italian' }))).lang, 'it');
+    await assert.rejects(tool('/ai/speech').run(env, q({ text: 'Bonjour.', lang: 'fr', voice: 'julius' })), (e) => e.status === 400 && /voice must be one of the fr voices/.test(e.message));
+    // Long text: parts are spoken separately and joined into one MP3.
+    seen.length = 0;
+    const long = await tool('/text-to-speech').run(env, q({ text: ('Das ist ein Satz. ').repeat(100), lang: 'de' }));
+    assert.ok(seen.length >= 2 && long.parts === seen.length);
+    // A failing upstream is a 502 (an error answer is never charged) and the key never appears in it.
+    globalThis.fetch = async () => new Response('no', { status: 500 });
+    await assert.rejects(tool('/ai/speech').run(env, q({ text: 'Hallo.', lang: 'de' })), (e) => e.status === 502 && !/dg_test_key/.test(e.message));
+  } finally { globalThis.fetch = real; }
 });

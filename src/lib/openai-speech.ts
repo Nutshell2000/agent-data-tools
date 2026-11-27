@@ -10,6 +10,7 @@ import type { Env } from "./env";
 import { FRONT_DESCRIPTIONS, asFrontQuote, openApiGetVariant, requestBody, type FrontMeta } from "./openai-chat";
 import { paymentInfo as buildPaymentInfo } from "./payment-info";
 import { apiKeyFrom } from "./credits";
+import { SPEECH_LANGS } from "./melo";
 import { admitVoiceKey, voiceKeyKind, voiceTestKeysOn } from "./voice-keys";
 import { fromOpenAiFormat, parsePronunciations, type SpeechFormat } from "./speech-formats";
 
@@ -65,7 +66,7 @@ export function toSpeechRequest(body: unknown): SpeechRequest | { error: string 
   const voice = typeof b.voice === "string" ? b.voice.trim().toLowerCase() : b.voice && typeof b.voice === "object" && typeof (b.voice as { id?: unknown }).id === "string" ? String((b.voice as { id: string }).id).trim().toLowerCase() : "";
   const langRaw = typeof b.lang === "string" ? b.lang : typeof b.language === "string" ? b.language : "";
   const lang = langRaw.trim().toLowerCase().slice(0, 2);
-  if (lang && lang !== "en" && lang !== "es") return { error: "language must be en or es" };
+  if (lang && !(SPEECH_LANGS as readonly string[]).includes(lang)) return { error: `language must be one of ${SPEECH_LANGS.join(", ")}` };
   return { text, ...(voice ? { voice } : {}), ...(lang ? { lang } : {}), ...(format.name !== "mp3" ? { format } : {}), ...(say.value ? { pronunciations: say.value } : {}), ...(speedIgnored ? { speedIgnored: true } : {}), tool: text.length > SPEECH_SHORT_LIMIT ? SPEECH_LONG_TOOL_PATH : SPEECH_TOOL_PATH };
 }
 

@@ -39,7 +39,8 @@ test('ElevenLabs voices and text-to-speech bodies map onto the speech tools', as
   assert.deepEqual(v.elevenSpeechRequest({ text: 'Hi' }, '', 'ulaw_8000').format, { name: 'ulaw', sampleRate: 8000 });
   assert.deepEqual(v.elevenSpeechRequest({ text: 'Hi' }, '', 'pcm_16000').format, { name: 'pcm', sampleRate: 16000 });
   assert.match(v.elevenSpeechRequest({ text: 'Hi' }, '', 'pcm_44100').error, /sample_rate/);
-  assert.match(v.elevenSpeechRequest({ text: 'Hallo', language_code: 'de' }, '', null).error, /en or es/);
+  assert.match(v.elevenSpeechRequest({ text: 'Hallo', language_code: 'sv' }, '', null).error, /language_code must be one of en, es, de/);
+  assert.equal(v.elevenSpeechRequest({ text: 'Hallo', language_code: 'de' }, '', null).lang, 'de');
   assert.equal(v.elevenSpeechRequest({ text: 'Hola', language_code: 'es' }, '', null).lang, 'es');
   assert.match(v.elevenSpeechRequest({}, '', null).error, /text is required/);
 });

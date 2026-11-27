@@ -14,7 +14,7 @@ import { runAi } from "./ai";
 
 export const MELO_MODEL = "@cf/myshell-ai/melotts";
 /** Our ISO 639-1 code to MeloTTS's own code. */
-export const MELO_LANGS: Readonly<Record<string, string>> = { fr: "fr", zh: "zh", ja: "jp", ko: "kr" };
+export const MELO_LANGS: Readonly<Record<string, string>> = { zh: "zh", ko: "kr" };
 export const isMeloLang = (lang: string) => Object.hasOwn(MELO_LANGS, lang);
 /** About 90 seconds of French or 1,000 Chinese characters spoken slowly; keeps the WAV near 3 MB. */
 export const MELO_MAX_CHARS = 1_200;
@@ -23,9 +23,13 @@ export const MELO_RATE = 16_000;
 export const MELO_PART_MAX = 200;
 /** Chinese and Japanese end sentences with full-width marks and no space: a line break makes them cut points. */
 export const meloSentences = (t: string) => t.replace(/([。！？])/g, "$1\n");
-/** Every language our speech tools speak: Aura-2 (en, es). fr, zh, ja and ko were MeloTTS's, retired with it (below). */
-export const SPEECH_LANGS = ["en", "es"] as const;
+/** Every language our speech tools speak: Aura-2 on Workers AI (en, es) and Aura-2 on Deepgram's own API (de, fr, nl, it, ja; lib/deepgram-tts.ts, needs DEEPGRAM_API_KEY). zh and ko were MeloTTS's, retired with it (below). */
+export const SPEECH_LANGS = ["en", "es", "de", "fr", "nl", "it", "ja"] as const;
 export type SpeechLang = (typeof SPEECH_LANGS)[number];
+/** The speech languages in words for copy ("English, Spanish, German, French, Dutch, Italian and Japanese"), and how many: every page that says so reads these. */
+const SPEECH_LANG_NAMES: Record<SpeechLang, string> = { en: "English", es: "Spanish", de: "German", fr: "French", nl: "Dutch", it: "Italian", ja: "Japanese" };
+export const HOSTED_LANGUAGES_TEXT = `${SPEECH_LANGS.slice(0, -1).map((l) => SPEECH_LANG_NAMES[l]).join(", ")} and ${SPEECH_LANG_NAMES[SPEECH_LANGS[SPEECH_LANGS.length - 1]]}`;
+export const HOSTED_LANGUAGE_COUNT = SPEECH_LANGS.length;
 /** Languages MeloTTS served before Workers AI retired it (owner: "MeloTTS is retired by Cloudflare on 20 Nov 2026"). Callers must refuse a retired language with `retiredSpeechLang`, not treat it as Aura-2. */
 export const RETIRED_SPEECH_LANGS: ReadonlySet<string> = new Set(["fr", "zh", "ja", "ko"]);
 /**

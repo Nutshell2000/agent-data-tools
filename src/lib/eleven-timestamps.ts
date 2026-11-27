@@ -6,6 +6,7 @@
 import type { Context } from "hono";
 import type { Env } from "./env";
 import { asFrontQuote, requestBody } from "./openai-chat";
+import { SPEECH_LANGS } from "./melo";
 import { KEY_RESPONSE_HEADERS, SPEECH_INPUT_LIMIT, withXiKey } from "./openai-speech";
 import { asFrontKeyError } from "./voice-billing";
 import { elevenVoice } from "./voice-fronts";
@@ -50,7 +51,7 @@ export function timestampsRequest(body: unknown, voiceId: string | undefined, ou
   const format = (outputFormat ?? "").trim().toLowerCase();
   if (format && !format.startsWith("mp3")) return { error: "output_format must be an mp3 format such as mp3_44100_128 (the only format this endpoint returns)" };
   const lang = typeof b.language_code === "string" ? b.language_code.trim().toLowerCase().slice(0, 2) : "";
-  if (lang && lang !== "en" && lang !== "es") return { error: "language_code must be en or es" };
+  if (lang && !(SPEECH_LANGS as readonly string[]).includes(lang)) return { error: `language_code must be one of ${SPEECH_LANGS.join(", ")}` };
   const q = new URLSearchParams({ text });
   const voice = elevenVoice(voiceId);
   if (voice) q.set("voice", voice);

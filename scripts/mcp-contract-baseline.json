@@ -1,5 +1,5 @@
 {
-  "version": "1.349.0",
+  "version": "1.350.0",
   "tools": [
     {
       "name": "extract",
@@ -19105,7 +19105,7 @@
     },
     {
       "name": "text_to_speech_generate",
-      "description": "Text to speech API: convert up to 300 characters of English or Spanish text into natural MP3 audio (base64) with Deepgram Aura-2 voices, 40 English and 10 Spanish. Use when an agent needs spoken output for a notification or a short voice response; for up to 2,000 characters use text_to_speech. No account, pay per call over x402. Example: text=Your payment was received. Thank you!. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Text to speech API: convert up to 300 characters of text in English, Spanish, German, French, Dutch, Italian or Japanese into natural MP3 audio (base64) with Deepgram Aura-2 voices. Use when an agent needs spoken output for a notification or a short voice response; for up to 2,000 characters use text_to_speech. No account, pay per call over x402. Example: text=Your payment was received. Thank you!. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -19124,13 +19124,18 @@
             "type": "string",
             "enum": [
               "en",
-              "es"
+              "es",
+              "de",
+              "fr",
+              "nl",
+              "it",
+              "ja"
             ],
-            "description": "Language: en or es (Aura-2 MP3, many voices); fr, zh, ja and ko are retired (MeloTTS was removed from Workers AI, 20 Nov 2026); default en"
+            "description": "Language: en, es, de, fr, nl, it or ja (Aura-2 MP3, many voices); zh and ko are retired (MeloTTS was removed from Workers AI, 20 Nov 2026); default en"
           },
           "voice": {
             "type": "string",
-            "description": "Voice name. English: amalthea, andromeda, apollo, arcas, aries, asteria, athena, atlas, aurora, callista, cora, cordelia, delia, draco, electra, harmonia, helena, hera, hermes, hyperion, iris, janus, juno, jupiter, luna, mars, minerva, neptune, odysseus, ophelia, orion, orpheus, pandora, phoebe, pluto, saturn, thalia, theia, vesta, zeus. Spanish: sirio, nestor, carina, celeste, alvaro, diana, aquila, selena, estrella, javier. Default: luna (en), aquila (es)"
+            "description": "Voice name. English: amalthea, andromeda, apollo, arcas, aries, asteria, athena, atlas, aurora, callista, cora, cordelia, delia, draco, electra, harmonia, helena, hera, hermes, hyperion, iris, janus, juno, jupiter, luna, mars, minerva, neptune, odysseus, ophelia, orion, orpheus, pandora, phoebe, pluto, saturn, thalia, theia, vesta, zeus. Spanish: sirio, nestor, carina, celeste, alvaro, diana, aquila, selena, estrella, javier. German: julius, elara, aurelia, lara, fabian, kara, viktoria. French: agathe, hector. Dutch: rhea, beatrix, daphne, cornelia, sander, hestia, lars, roman, leda. Italian: livia, melia, elio, flavio, maia, cinzia, cesare, dionisio, demetra. Japanese: izanami, uzume, ebisu, fujin, ama. Default: luna (en), aquila (es), else the first listed"
           },
           "format": {
             "type": "string",
@@ -20060,7 +20065,7 @@
     },
     {
       "name": "ai_tts",
-      "description": "Text to speech API: turn up to 300 characters of text into natural, human-sounding speech as an MP3 (base64) with Deepgram Aura-2 voices in English (40) or Spanish (10). fr, zh, ja and ko are retired with MeloTTS (Workers AI, 20 Nov 2026) and are refused uncharged; use en or es. Pick a voice by name or keep the default. Use for voice replies, narration, audio notes, IVR prompts and accessibility. Example: text=Your payment was received. Thank you!. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Text to speech API: turn up to 300 characters of text into natural, human-sounding speech as an MP3 (base64) with Deepgram Aura-2 voices in English, Spanish, German, French, Dutch, Italian or Japanese. zh and ko are retired with MeloTTS (Workers AI, 20 Nov 2026) and are refused uncharged. Pick a voice by name or keep the default. Use for voice replies, narration, audio notes, IVR prompts and accessibility. Example: text=Your payment was received. Thank you!. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -20079,13 +20084,18 @@
             "type": "string",
             "enum": [
               "en",
-              "es"
+              "es",
+              "de",
+              "fr",
+              "nl",
+              "it",
+              "ja"
             ],
-            "description": "Language: en or es (Aura-2 MP3, many voices); fr, zh, ja and ko are retired (MeloTTS was removed from Workers AI, 20 Nov 2026); default en"
+            "description": "Language: en, es, de, fr, nl, it or ja (Aura-2 MP3, many voices); zh and ko are retired (MeloTTS was removed from Workers AI, 20 Nov 2026); default en"
           },
           "voice": {
             "type": "string",
-            "description": "Voice name. English: amalthea, andromeda, apollo, arcas, aries, asteria, athena, atlas, aurora, callista, cora, cordelia, delia, draco, electra, harmonia, helena, hera, hermes, hyperion, iris, janus, juno, jupiter, luna, mars, minerva, neptune, odysseus, ophelia, orion, orpheus, pandora, phoebe, pluto, saturn, thalia, theia, vesta, zeus. Spanish: sirio, nestor, carina, celeste, alvaro, diana, aquila, selena, estrella, javier. Default: luna (en), aquila (es)"
+            "description": "Voice name. English: amalthea, andromeda, apollo, arcas, aries, asteria, athena, atlas, aurora, callista, cora, cordelia, delia, draco, electra, harmonia, helena, hera, hermes, hyperion, iris, janus, juno, jupiter, luna, mars, minerva, neptune, odysseus, ophelia, orion, orpheus, pandora, phoebe, pluto, saturn, thalia, theia, vesta, zeus. Spanish: sirio, nestor, carina, celeste, alvaro, diana, aquila, selena, estrella, javier. German: julius, elara, aurelia, lara, fabian, kara, viktoria. French: agathe, hector. Dutch: rhea, beatrix, daphne, cornelia, sander, hestia, lars, roman, leda. Italian: livia, melia, elio, flavio, maia, cinzia, cesare, dionisio, demetra. Japanese: izanami, uzume, ebisu, fujin, ama. Default: luna (en), aquila (es), else the first listed"
           },
           "format": {
             "type": "string",
@@ -23510,7 +23520,7 @@
     },
     {
       "name": "ai_speech",
-      "description": "Turn up to 300 characters of text into natural, human-sounding speech: MP3 in English (40 voices) or Spanish (10 voices) with Deepgram Aura-2. fr, zh, ja and ko are retired with MeloTTS (Workers AI, 20 Nov 2026) and are refused uncharged; use en or es. Pick a voice by name or leave the default. Use for voice replies, audio notes, accessibility and phone or chat bots; for up to 2,000 characters use text_to_speech. Example: text=Your payment was received. Thank you!. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Turn up to 300 characters of text into natural, human-sounding speech: MP3 in 7 languages (English, Spanish, German, French, Dutch, Italian and Japanese; 82 voices) with Deepgram Aura-2. zh and ko are retired with MeloTTS (Workers AI, 20 Nov 2026) and are refused uncharged. Pick a voice by name or leave the default. Use for voice replies, audio notes, accessibility and phone or chat bots; for up to 2,000 characters use text_to_speech. Example: text=Your payment was received. Thank you!. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -23529,13 +23539,18 @@
             "type": "string",
             "enum": [
               "en",
-              "es"
+              "es",
+              "de",
+              "fr",
+              "nl",
+              "it",
+              "ja"
             ],
-            "description": "Language: en or es (Aura-2 MP3, many voices); fr, zh, ja and ko are retired (MeloTTS was removed from Workers AI, 20 Nov 2026); default en"
+            "description": "Language: en, es, de, fr, nl, it or ja (Aura-2 MP3, many voices); zh and ko are retired (MeloTTS was removed from Workers AI, 20 Nov 2026); default en"
           },
           "voice": {
             "type": "string",
-            "description": "Voice name. English: amalthea, andromeda, apollo, arcas, aries, asteria, athena, atlas, aurora, callista, cora, cordelia, delia, draco, electra, harmonia, helena, hera, hermes, hyperion, iris, janus, juno, jupiter, luna, mars, minerva, neptune, odysseus, ophelia, orion, orpheus, pandora, phoebe, pluto, saturn, thalia, theia, vesta, zeus. Spanish: sirio, nestor, carina, celeste, alvaro, diana, aquila, selena, estrella, javier. Default: luna (en), aquila (es)"
+            "description": "Voice name. English: amalthea, andromeda, apollo, arcas, aries, asteria, athena, atlas, aurora, callista, cora, cordelia, delia, draco, electra, harmonia, helena, hera, hermes, hyperion, iris, janus, juno, jupiter, luna, mars, minerva, neptune, odysseus, ophelia, orion, orpheus, pandora, phoebe, pluto, saturn, thalia, theia, vesta, zeus. Spanish: sirio, nestor, carina, celeste, alvaro, diana, aquila, selena, estrella, javier. German: julius, elara, aurelia, lara, fabian, kara, viktoria. French: agathe, hector. Dutch: rhea, beatrix, daphne, cornelia, sander, hestia, lars, roman, leda. Italian: livia, melia, elio, flavio, maia, cinzia, cesare, dionisio, demetra. Japanese: izanami, uzume, ebisu, fujin, ama. Default: luna (en), aquila (es), else the first listed"
           },
           "format": {
             "type": "string",
@@ -23571,7 +23586,7 @@
     },
     {
       "name": "text_to_speech",
-      "description": "Text to speech for a paragraph or a page: up to 2,000 characters as one MP3 in English (40 voices) or Spanish (10 voices) with Deepgram Aura-2; fr, zh, ja and ko are retired with MeloTTS (Workers AI, 20 Nov 2026). Pick a voice by name or leave the default. Use for narration, article and summary read-outs, voice replies, IVR prompts and accessibility; for a sentence of up to 300 characters ai_speech costs less. Price $0.08/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Text to speech for a paragraph or a page: up to 2,000 characters as one MP3 in 7 languages (English, Spanish, German, French, Dutch, Italian and Japanese; 82 voices) with Deepgram Aura-2; zh and ko are retired with MeloTTS (Workers AI, 20 Nov 2026). Pick a voice by name or leave the default. Use for narration, article and summary read-outs, voice replies, IVR prompts and accessibility; for a sentence of up to 300 characters ai_speech costs less. Price $0.08/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -23590,13 +23605,18 @@
             "type": "string",
             "enum": [
               "en",
-              "es"
+              "es",
+              "de",
+              "fr",
+              "nl",
+              "it",
+              "ja"
             ],
-            "description": "Language: en or es (Aura-2 MP3, many voices); fr, zh, ja and ko are retired (MeloTTS was removed from Workers AI, 20 Nov 2026); default en"
+            "description": "Language: en, es, de, fr, nl, it or ja (Aura-2 MP3, many voices); zh and ko are retired (MeloTTS was removed from Workers AI, 20 Nov 2026); default en"
           },
           "voice": {
             "type": "string",
-            "description": "Voice name. English: amalthea, andromeda, apollo, arcas, aries, asteria, athena, atlas, aurora, callista, cora, cordelia, delia, draco, electra, harmonia, helena, hera, hermes, hyperion, iris, janus, juno, jupiter, luna, mars, minerva, neptune, odysseus, ophelia, orion, orpheus, pandora, phoebe, pluto, saturn, thalia, theia, vesta, zeus. Spanish: sirio, nestor, carina, celeste, alvaro, diana, aquila, selena, estrella, javier. Default: luna (en), aquila (es)"
+            "description": "Voice name. English: amalthea, andromeda, apollo, arcas, aries, asteria, athena, atlas, aurora, callista, cora, cordelia, delia, draco, electra, harmonia, helena, hera, hermes, hyperion, iris, janus, juno, jupiter, luna, mars, minerva, neptune, odysseus, ophelia, orion, orpheus, pandora, phoebe, pluto, saturn, thalia, theia, vesta, zeus. Spanish: sirio, nestor, carina, celeste, alvaro, diana, aquila, selena, estrella, javier. German: julius, elara, aurelia, lara, fabian, kara, viktoria. French: agathe, hector. Dutch: rhea, beatrix, daphne, cornelia, sander, hestia, lars, roman, leda. Italian: livia, melia, elio, flavio, maia, cinzia, cesare, dionisio, demetra. Japanese: izanami, uzume, ebisu, fujin, ama. Default: luna (en), aquila (es), else the first listed"
           },
           "format": {
             "type": "string",

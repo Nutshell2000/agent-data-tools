@@ -1,5 +1,6 @@
 import { FREE_CALLS_PER_CALLER, FREE_CALLS_PER_DAY, FREE_HTTP_CALLS_PER_CALLER, FREE_NOT_FOR, FREE_REST_PAID, FREE_TOOLS_KIND } from "./lib/free-calls";
 import { mcpName } from "./mcp-contract";
+import { HOSTED_LANGUAGE_COUNT } from "./lib/melo";
 import { listingName as bazaarName } from "./lib/bazaar-extension";
 import { readerBuyingCss, readerBuyingHtml, type ReaderDemo } from "./guides/reader-buying";
 import { TASK_GUIDES } from "./guides/task-guides";
@@ -20,7 +21,7 @@ import { salesOrdered } from "./lib/discovery-index";
 export * from "./endpoints";
 
 /** Version of the MCP tool catalog (server.json and serverInfo); raised when tools are added or changed. */
-export const MCP_SERVER_VERSION = "1.349.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
+export const MCP_SERVER_VERSION = "1.350.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
 export const READER_VERSION = "1.7.7";
 
 // Always carries at least one parameter so "path?query" stays well-formed.
@@ -378,7 +379,7 @@ export const FOCUSED_SERVERS: Readonly<Record<string, { title: string; registry:
   voice: {
     title: "Speech to text and text to speech",
     registry: "Transcribe audio and video (SRT/VTT subtitles, an hour for $0.05) and text to speech as MP3",
-    kinds: "voice: speech to text for audio and video files with SRT or VTT subtitles and word timings (Whisper large-v3-turbo, 90+ languages, up to an hour in one call), a summary of a recording, and text to speech as an MP3 file (Deepgram Aura voices, English and Spanish)",
+    kinds: `voice: speech to text for audio and video files with SRT or VTT subtitles and word timings (Whisper large-v3-turbo, 90+ languages, up to an hour in one call), a summary of a recording, and text to speech as an MP3 file (Deepgram Aura voices, ${HOSTED_LANGUAGE_COUNT} languages)`,
     pick: "Pick by task: a short audio or video clip to text, subtitles or word timings → transcribe; a recording up to 60 minutes (MP3 or WAV, up to 25 MB) → transcribe_long; the gist and action points of a recording → transcribe_summary; who said what, with speaker labels → transcribe_speakers; subtitles in another language → subtitles_translate; a clip spoken again in English or Spanish → dub; a voice bot that hears a question and answers aloud → voice_agent; up to 2,000 characters as one MP3 → text_to_speech; the same with subtitles timed to the voice → text_to_speech_captions; a script with several speakers as one MP3 → dialogue.",
     paths: ["/transcribe", "/transcribe/long", "/transcribe/summary", "/transcribe/speakers", "/subtitles/translate", "/dub", "/voice/agent", "/text-to-speech", "/text-to-speech/captions", "/dialogue"],
   },
