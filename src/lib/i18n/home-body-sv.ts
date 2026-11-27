@@ -39,7 +39,7 @@ export const SV: HomeBody = {
   faq: [
     ["Kan jag utforska Studio utan att skapa ett konto?", "Ja. Öppna Studio och utforska de verktyg som finns. Vissa värdröst- och Pro-funktioner är betalda; Studio visar det aktuella priset innan en betald åtgärd."],
     ["Vad kan jag skapa i Studio?", "Gör röstinspelningar, förbered ljudbokskapitel, skriv podddialoger med flera talare, transkribera inspelningar, redigera undertexter och rena ljud. Arbetsflödena och tillgängligheten varierar mellan funktionerna."],
-    ["Vad kostar det?", `Verktygen som körs på din egen enhet är gratis, utan månadsgräns och utan konto. Arbete på våra servrar kostar $1 en gång, eller en månadsplan från $3. Se <a href="/pricing">priser</a>.`],
+    ["Vad kostar det?", `Kort text till tal och korta transkriptioner är gratis och utan konto. Ljudböcker, poddar, undertexter, ljudrengöring och längre jobb kräver en plan från $3 i månaden, eller ett paket för $1. Se <a href="/pricing">priser</a>.`],
     ["Var hittar jag hjälp med inställningen?", `Bläddra bland <a href="https://voice.glyphcall.com/how-to/">guider för röst och ljud</a> för praktiska genomgångar, eller <a href="/contact">kontakta supporten</a> om du fastnar.`],
   ],
   footer: { pricing: "Priser", guides: "Guider", contact: "Kontakt", terms: "Villkor", privacy: "Integritet", refunds: "Återbetalningar" },

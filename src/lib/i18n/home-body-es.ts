@@ -39,7 +39,7 @@ export const ES: HomeBody = {
   faq: [
     ["¿Puedo explorar Estudio sin crear una cuenta?", "Sí. Abre Estudio y prueba las herramientas disponibles. Algunas voces alojadas y funciones de Pro son de pago; Estudio te muestra el precio correspondiente antes de una acción de pago."],
     ["¿Qué puedo crear en Estudio?", "Crea locuciones, prepara capítulos de audiolibro, redacta diálogos de pódcast con varios interlocutores, transcribe grabaciones, edita subtítulos y limpia audio. Los flujos de trabajo y la disponibilidad varían según la función."],
-    ["¿Cuánto cuesta?", `Las herramientas que funcionan en tu dispositivo son gratis, sin límite mensual y sin cuenta. El trabajo en nuestros servidores cuesta $1 una vez, o un plan mensual desde $3. Consulta los <a href="/pricing">Precios</a>.`],
+    ["¿Cuánto cuesta?", `El texto a voz corto y las transcripciones cortas son gratis y sin cuenta. Los audiolibros, podcasts, subtítulos, la limpieza de audio y los trabajos largos requieren un plan desde $3 al mes, o un paquete de $1. Consulta <a href="/pricing">Precios</a>.`],
     ["¿Dónde encuentro ayuda para empezar?", `Consulta las <a href="https://voice.glyphcall.com/how-to/">guías prácticas de voz y audio</a> para ver los pasos, o <a href="/contact">contacta con soporte</a> si te atascas.`],
   ],
   footer: { pricing: "Precios", guides: "Guías", contact: "Contacto", terms: "Términos", privacy: "Privacidad", refunds: "Reembolsos" },

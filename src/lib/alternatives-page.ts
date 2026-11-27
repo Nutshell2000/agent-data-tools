@@ -24,18 +24,18 @@ export function alternativesElevenLabsPage(origin: string, prices: VoicePrices, 
 
   // [what, us, them]. The right-hand column is read from their pricing page (see ELEVENLABS_CHECKED).
   const rows: [string, string, string][] = [
-    ["Price to start", "$0. The free tools run in your browser with no monthly cap.", "Free plan: $0, 10,000 credits a month, 3 Studio projects. Paid plans from $6 a month on the regular price, billed yearly."],
+    ["Price to start", "$0 for the basics: short text to speech and short transcripts, in your browser.", "Free plan: $0, 10,000 credits a month, 3 Studio projects. Paid plans from $6 a month on the regular price, billed yearly."],
     ["Where the work runs", "On your own device. Nothing you type or record is uploaded.", "On their servers (a cloud service)."],
     ["Voices", `${voices} free voices in ${languages} languages (English US and UK, Spanish, French, Italian, Portuguese, Hindi, Japanese, Mandarin).`, "Their own voice library, plus voice cloning: instant cloning from the Starter plan, professional cloning from Creator."],
     ["Voice cloning", "Not offered.", "Yes, on paid plans."],
     ["Commercial use", "No attribution rule of our own. See our Terms for the details.", "A commercial license is listed from the Starter plan up; the free plan does not list one."],
     ["Transcription", "Free in your browser, with subtitles in SRT and VTT. Long recordings on our servers: $1 once, about " + packHours + " hours.", "Speech to text is part of their platform, paid from credits."],
-    ["Audiobooks and podcasts", "Chaptered audiobooks, multi-voice podcasts, per-sentence retakes, pronunciation notes. Free on your device.", "Studio projects: 3 on the free plan, 20 on Starter."],
+    ["Audiobooks and podcasts", "Chaptered audiobooks, multi-voice podcasts, per-sentence retakes, pronunciation notes. Part of every plan and the $1 pack.", "Studio projects: 3 on the free plan, 20 on Starter."],
     ["Teams and API", "Not our focus. An API exists for developers.", "Workspace seats, collaboration, SSO and SLAs on higher plans; a full API."],
     ["Best for", "Writers, students, podcasters, readers and anyone who wants private, free voice work.", "Commercial productions, teams, developers and anyone who needs cloned voices."],
   ];
   const faq: [string, string][] = [
-    ["Is Glyphcall really free?", `Yes. The tools that run on your device are free with no monthly cap and no account: ${voices} voices in ${languages} languages, transcription, subtitles, audiobooks and podcasts. We only charge when our servers do the work, for example long recordings or hosted voices.`],
+    ["Is Glyphcall really free?", `Yes, for the basics: short text to speech (${voices} voices in ${languages} languages) and short transcripts run on your device with no account. Audiobooks, podcasts, subtitle files, clean audio and longer jobs are part of a plan or the $1 pack.`],
     ["Do I need an account?", "No, not to use the free tools and not to buy. After a purchase you get a Pro code; a free account is optional."],
     ["Is my audio uploaded?", "Not in the free tools: the voice and transcription models run in your browser. Server jobs send the file to us only for the job, and we do not keep it."],
     ["Which has better voices?", "ElevenLabs is known for expressive, studio-grade voices and for cloning. Ours are made to be good enough to work with, free and private. That is a different trade, and for broadcast-quality acting or cloned voices they are the better fit."],
@@ -67,7 +67,7 @@ export function alternativesElevenLabsPage(origin: string, prices: VoicePrices, 
 <ul class="alt-short">
 <li><b>ElevenLabs is built for production work.</b> It offers voice cloning, a commercial license on paid plans, team workspaces and an API. If you need cloned voices or studio-grade acting, it is the better fit.</li>
 <li><b>${esc(brand)} is free and private.</b> ${voices} voices in ${languages} languages, transcription, subtitles, audiobooks and podcasts run in your browser, with no account and nothing uploaded.</li>
-<li><b>Different trade.</b> They meter a cloud service with credits. We do not meter your device; we only charge when our servers do the work.</li>
+<li><b>Different trade.</b> They meter a cloud service with credits. We give the basics away on your own device and charge for everything bigger.</li>
 </ul>
 </div></section>
 
@@ -84,7 +84,7 @@ export function alternativesElevenLabsPage(origin: string, prices: VoicePrices, 
 
 <section class="sec" id="cost"><div class="wrap">
 <div class="center"><h2>What it costs with us</h2></div>
-<p class="alt-note" style="font-size:1.02rem;color:inherit">Free in your browser, with no monthly cap. Paid only for what our servers do: ${usd(100)} once for about ${packHours} hours of transcription, or plans from ${usd(starter.usdCents)} a month. <a href="/pricing">See pricing</a>.</p>
+<p class="alt-note" style="font-size:1.02rem;color:inherit">The basics are free in your browser. The rest: ${usd(100)} once for about ${packHours} hours of transcription, or plans from ${usd(starter.usdCents)} a month. <a href="/pricing">See pricing</a>.</p>
 <div class="ctas" style="justify-content:center;margin-top:18px"><a class="btn primary" href="${VOICE_SITE}/studio" data-ev="free_start">Open Studio free</a><a class="btn" href="${esc(VOICE_HOURS_PACK_URL)}" data-ev="pack_click">Get the $1 pack</a></div>
 </div></section>
 

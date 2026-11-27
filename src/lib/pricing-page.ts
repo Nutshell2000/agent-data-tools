@@ -38,8 +38,8 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
   const title = `${brand} pricing: free, $1 once, or from ${dollars(starter.usdCents)} a month`;
   const description = `Text to speech and transcription free in your browser, ${voices} voices in ${languages} languages. Pay for our servers: $1 once, or plans from ${dollars(starter.usdCents)} a month.`;
 
-  const free = `<div class="tier"><h3>Free</h3><p class="for">Everything runs on your own device. No account.</p><div class="p">$0<small> forever</small></div>
-<ul><li>Text to speech: <b>${voices} voices in ${languages} languages</b></li><li>Transcription and subtitles in your browser</li><li><b>No monthly cap</b> on your device</li><li>MP3, WAV, SRT and VTT downloads, no watermark</li><li>Your files never leave your device</li></ul>
+  const free = `<div class="tier"><h3>Free</h3><p class="for">The basics, on your own device. No account.</p><div class="p">$0<small> forever</small></div>
+<ul><li>Text to speech: <b>${voices} voices in ${languages} languages</b>, up to 1,000 characters at a time</li><li>Transcripts up to 5 minutes, as text</li><li>MP3 and WAV downloads, no watermark</li><li>Your files never leave your device</li></ul>
 <a class="btn" href="${VOICE_SITE}/studio" data-ev="free_start">Open Studio free</a></div>`;
   const once = `<div class="tier"><h3>One-time pack</h3><p class="for">Try the server tools once, with no subscription.</p><div class="p">$1<small> once</small></div>
 <ul><li>About <b>${pack.hours} hours</b> of transcription, or about ${n(pack.characters)} characters of hosted voices</li><li>${esc(LIMITS_SENTENCE)}</li><li>Subtitles with word timings, in more than 90 languages</li><li>No renewal; the balance never expires</li></ul>
@@ -56,15 +56,16 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
     ["Where the work is done", "On your own device", "On our servers"],
     ["Account", "None", "None; you get a Pro code (an account is optional)"],
     ["Speed", "Depends on your device", "Does not depend on your device"],
-    ["Longest recording", "What your device can handle", LIMITS_SENTENCE],
+    ["Longest text and recording", "1,000 characters of text, 5 minutes of audio", LIMITS_SENTENCE],
+    ["Audiobooks, podcasts, clean audio", "Plans and the $1 pack", "Included"],
     ["Voices", `${voices} voices in ${languages} languages`, "The free voices, plus hosted voices in English and Spanish"],
     ["Transcription languages", "Chosen in the tool", "More than 90, detected or chosen"],
-    ["Subtitles", "SRT and VTT", "SRT and VTT, with word timings"],
+    ["Subtitles", "Plans and the $1 pack", "SRT and VTT, with word timings"],
     ["Summaries with action items", "No", "Yes"],
     ["Your files", "Never leave your device", "Sent to our servers for the job, not kept"],
   ];
   const faq: [string, string][] = [
-    ["Is the free tier really free?", `Yes. The free tools run on your own device, so they cost us nothing to run. There is no monthly cap, with no account and no watermark.`],
+    ["Is the free tier really free?", `Yes, for the basics: short text to speech and short transcripts run on your own device, with no account and no watermark. Audiobooks, podcasts, subtitle files, clean audio and longer jobs are part of a plan or the $1 pack.`],
     ["What does the $1 pack cover?", `About ${pack.hours} hours of server transcription when used for full-hour jobs, or about ${n(pack.characters)} characters of hosted voices. Both come from one balance, so using one leaves less of the other. The balance never expires and nothing renews.`],
     ["How do the monthly allowances work?", "Each plan adds a balance every month. You can spend it on transcription, on hosted voices or on both; the hours and characters shown are what the whole balance buys for one of them. Unused balance carries over to the next month."],
     ["Do I need an account?", "No. Pay by card and you come back with Pro switched on and a Pro code. Save the code, or connect it to a free Glyphcall account to use it on your other devices."],
