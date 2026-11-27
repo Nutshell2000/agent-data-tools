@@ -56,7 +56,7 @@ test("tool pages move to the tool host from glyphcall.com, www and workers.dev, 
 });
 
 test("voice pages stay on glyphcall.com and the tool host sends them back", async () => {
-  for (const path of ["/", "/pricing", "/about", "/app", "/transcribe-pro", "/sv/", "/text-to-speech-api", "/alternatives/elevenlabs"]) {
+  for (const path of ["/", "/pricing", "/about", "/transcribe-pro", "/sv/", "/text-to-speech-api", "/alternatives/elevenlabs"]) {
     const r = await ask(moved, SITE + path);
     assert.notEqual(r.status, 301, "stays: " + path);
     await r.arrayBuffer();

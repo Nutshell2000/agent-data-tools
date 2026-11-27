@@ -819,9 +819,9 @@ import { appPath } from "./lib/voice-app";
 import { SITEMAP_XHTML_NS, sitemapAlternates, OTHER_LANGS, homePath } from "./lib/i18n/locales";
 import { sitemapFor } from "./lib/tool-page-split";
 /** The pages people land on first, at the head of the sitemap (SEO audit, 21 Nov 2026). */
-const PEOPLE_FIRST = ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/app", ...OTHER_LANGS.map((l) => appPath(l)), "/pricing", "/alternatives/elevenlabs", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api"] as const;
+const PEOPLE_FIRST = ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/pricing", "/alternatives/elevenlabs", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api"] as const;
 /** Trust pages, linked from every footer (lib/legal.ts COMPANY_FOOTER); each names itself canonical. */
-export const TRUST_PAGES = ["/about", "/faq", "/contact", "/terms", "/privacy"] as const;
+export const TRUST_PAGES = ["/about", "/faq", "/contact"] as const;
 
 /**
  * The sitemap's paths, people's pages first. Only owned, free HTML pages: never payment URLs, never a non-HTML file

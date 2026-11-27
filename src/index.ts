@@ -161,7 +161,7 @@ const DEFERRED_PATHS = [
 // only ever an offer: one tap switches, and the tap is remembered in the gc_lang cookie. Crawlers see none of it.
 // Registered first, so it wraps whatever the page handlers answer.
 const LANGUAGE_PAGES: ReadonlySet<string> = new Set([
-  APP_PATH, VOICE_PRO_PATH, PRICING_PATH, ALTERNATIVES_ELEVENLABS_PATH, "/docs", "/contact", "/support", "/faq", "/about", "/changelog", "/terms", "/privacy", "/refunds",
+  VOICE_PRO_PATH, PRICING_PATH, ALTERNATIVES_ELEVENLABS_PATH, "/docs", "/contact", "/support", "/faq", "/about", "/changelog", "/terms", "/privacy", "/refunds",
   ...PRODUCT_PAGES.map((p) => `/${p.slug}`),
   // The install page in each language: it is real in all of them, so it carries the alternates and the picker.
   ...OTHER_LANGS.map((l) => appPath(l)),
@@ -1209,19 +1209,10 @@ const OG_GLYPHCALL = Uint8Array.from(atob(OG_GLYPHCALL_PNG_BASE64), (ch) => ch.c
 // The installable voice app (lib/voice-app.ts): one page in every language, one URL each (like the front page),
 // its manifest and a service worker limited to /app. A visitor who chose a language earlier is sent on to that
 // language's page, exactly as the front page does; a crawler or a first-time visitor reads English.
-app.get(APP_PATH, async (c) => {
-  const country = (c.req.raw as unknown as { cf?: { country?: unknown } }).cf?.country;
-  const decision = decideHome({ userAgent: c.req.header("user-agent"), acceptLanguage: c.req.header("accept-language"), cookie: c.req.header("cookie"), country: typeof country === "string" ? country : undefined });
-  if ("redirect" in decision) {
-    c.header("Vary", "Cookie");
-    c.header("Cache-Control", "private, no-store");
-    return c.redirect(appPath(decision.redirect), 302);
-  }
-  return c.html(appPage(publicBrand(c.env, SERVICE_NAME), origin(c.req.url)), 200, { "Cache-Control": "public, max-age=300" });
-});
-for (const lang of OTHER_LANGS) {
-  app.get(appPath(lang), (c) => c.html(appPage(publicBrand(c.env, SERVICE_NAME), origin(c.req.url), lang, appPath(lang)), 200, { "Cache-Control": "public, max-age=300" }));
-}
+// The installable app was removed (owner, 27 Nov 2026: "we only use our online studio"): every old address of it, in
+// every language, is a permanent redirect to the online Studio.
+const APP_GONE = new RegExp("^/(?:(?:" + OTHER_LANGS.join("|") + ")/)?app/?$");
+app.on(["GET", "HEAD"], "/:a{.+}", async (c, next) => APP_GONE.test(c.req.path) ? c.redirect(VOICE_SITE + "/studio", 301) : next());
 app.get("/manifest.webmanifest", (c) => c.body(JSON.stringify(appManifest(publicBrand(c.env, SERVICE_NAME))), 200, { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=3600" }));
 app.get("/sw.js", (c) => c.body(appServiceWorker(), 200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache", "Service-Worker-Allowed": APP_PATH }));
 app.get("/og-glyphcall.png", (c) => c.body(OG_GLYPHCALL, 200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" }));

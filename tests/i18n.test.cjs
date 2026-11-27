@@ -179,7 +179,7 @@ test("an English-only page carries the switcher and the site bar, and no alterna
 
 test("the language pages carry every section of the English page", () => {
   const en = sectionIds(landingPage("Glyphcall", ORIGIN, true)).filter((id) => id !== undefined);
-  assert.deepEqual(en, ["studio-intro", "hear", "studio-work", "uses"]);
+  assert.deepEqual(en, ["studio-intro", "hear", "offer", "studio-work", "uses"]);
   for (const lang of L.OTHER_LANGS) {
     const ids = sectionIds(page(lang));
     for (const id of en) assert.ok(ids.includes(id), `${lang} is missing section #${id} (the English page changed; add it to lib/i18n/home-localized.ts)`);
@@ -257,10 +257,10 @@ test("the Worker: a country alone offers its language on a page that is not tran
   try {
     // The country alone (the IP) offers the language: an English browser in Sweden is offered Swedish, and on the
     // install page - which really exists in every language - the bar is worded for this page and leads to it.
-    const bar = await fromCountry("/app", "SE");
-    assert.match(bar, /<div class="gc-langbar" lang="sv"[^>]*><span>Vill du se den här sidan på svenska\?<\/span><a [^>]*href="\/sv\/app"[^>]*data-gc-lang="sv"[^>]*>Visa på svenska<\/a>/);
+    const bar = await fromCountry("/pricing", "SE");
+    assert.match(bar, /<div class="gc-langbar" lang="sv"[^>]*><span>[^<]*svenska[^<]*<\/span><a [^>]*href="\/sv\/"[^>]*data-gc-lang="sv"/);
     // A country we have no language for: no bar, and the page is otherwise unchanged.
-    assert.doesNotMatch(await fromCountry("/app", "US"), /class="gc-langbar"/);
+    assert.doesNotMatch(await fromCountry("/pricing", "US"), /class="gc-langbar"/);
     // Transcribe Pro has its search title and description written in every language already: a visitor from
     // Sweden reads that page's own title in Swedish, and the page's lang attribute follows.
     const pro = await fromCountry("/transcribe-pro", "SE");
@@ -284,85 +284,15 @@ test("the Worker: a country alone offers its language on a page that is not tran
     }
     // A crawl sees no bar, whatever the country or the cookie. The picker itself stays (it is plain markup, and it
     // is how a crawler discovers the language pages); on the front page it is there for crawlers too.
-    const bot = await (await mf.dispatchFetch("https://glyphcall.com/app", { headers: { accept: "text/html", "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "accept-language": "sv", cookie: "gc_lang=sv" } })).text();
+    const bot = await (await mf.dispatchFetch("https://glyphcall.com/pricing", { headers: { accept: "text/html", "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "accept-language": "sv", cookie: "gc_lang=sv" } })).text();
     assert.doesNotMatch(bot, /<div class="gc-langbar"/, "no bar for a crawler");
     assert.match(bot, /<details class="gc-langpick"/, "the picker stays, so the language pages stay discoverable");
     // The page's own copy is still there, unchanged.
-    const app = await (await mf.dispatchFetch("https://glyphcall.com/app", { headers: englishBrowser })).text();
+    const app = await (await mf.dispatchFetch("https://glyphcall.com/pricing", { headers: englishBrowser })).text();
     assert.match(app, /<title>[^<]*<\/title>/);
   } finally {
     await mf.dispose();
   }
-});
-
-test("the installable app exists in every language, at its own URL, and the switcher stays inside it", async () => {
-  const { Miniflare, convertV4MiniflareOptions } = require("miniflare");
-  const { appPath } = await loadTypeScript(require.resolve("../src/lib/voice-app.ts"));
-  const bundle = await esbuild.build({ entryPoints: ["src/index.ts"], bundle: true, format: "esm", platform: "browser", write: false,
-    external: ["cloudflare:workers", "node:*"], plugins: [{ name: "url", setup(b) { b.onResolve({ filter: /^url$/ }, () => ({ path: "node:url", external: true })); } }] });
-  const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: bundle.outputFiles[0].text,
-    compatibilityDate: "2026-09-01", compatibilityFlags: ["nodejs_compat"],
-    durableObjects: { METRICS: { className: "Metrics", useSQLite: true } },
-    bindings: { PAY_TO: "0x2074c40346ae2a90e0e4a391bcee6f16bf5277f5", NETWORK: "eip155:8453", PAYWALL: "on", TRIALS_ENABLED: "off", COLD_SINGLE_ROUTES: "0", PUBLIC_BRAND: "Glyphcall", STRIPE_READ_KEY: "x" },
-    outboundService: async () => new Response("unexpected", { status: 500 }),
-  }));
-  const { OTHER_LANGS } = L;
-  try {
-    // Every language has its own URL, and every one of them is really in that language.
-    for (const l of OTHER_LANGS) {
-      const body = await (await mf.dispatchFetch(`https://glyphcall.com${appPath(l)}`)).text();
-      assert.match(body, new RegExp(`<html lang="${l}">`), `${appPath(l)}: its own language`);
-      assert.match(body, new RegExp(`<link rel="canonical" href="https://glyphcall\\.com${appPath(l).replace(/\//g, "\\/")}">`), `${appPath(l)}: its own canonical`);
-      assert.match(body, /<details class="gc-langpick">/, `${appPath(l)}: the switcher`);
-      assert.match(body, /<nav class="gc-langrow"/, `${appPath(l)}: the footer row`);
-      assert.match(body, /data-gc-lang="en"/, `${appPath(l)}: English is reachable from it`);
-      assert.match(body, /data-gc-lang="es"/, `${appPath(l)}: so is Spanish`);
-      // The page really exists in every language, so it publishes the alternates of its own cluster.
-      for (const m of OTHER_LANGS) assert.match(body, new RegExp(`hreflang="${m}" href="https://glyphcall\\.com${appPath(m).replace(/\//g, "\\/")}"`), `${appPath(l)}: the alternate for ${m}`);
-      assert.match(body, /hreflang="en" href="https:\/\/glyphcall\.com\/app"/, `${appPath(l)}: the English alternate`);
-      assert.match(body, /hreflang="x-default"/, `${appPath(l)}: the x-default alternate`);
-    }
-    // The English page: the same cluster, no bar for a country we have no language for.
-    const en = await (await mf.dispatchFetch("https://glyphcall.com/app", { headers: { accept: "text/html", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131", "accept-language": "en-US,en;q=0.9" }, cf: { country: "US" } })).text();
-    assert.match(en, /hreflang="sv" href="https:\/\/glyphcall\.com\/sv\/app"/, "/app: the Swedish alternate points at the Swedish page");
-    assert.match(en, /<link rel="canonical" href="https:\/\/glyphcall\.com\/app">/, "/app: its own canonical");
-    // A visitor who chose a language earlier is sent on to that language's page, exactly as the front page does.
-    const moved = await mf.dispatchFetch("https://glyphcall.com/app", { redirect: "manual", headers: { accept: "text/html", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131", cookie: "gc_lang=sv" } });
-    assert.equal(new URL(moved.headers.get("location"), "https://glyphcall.com").pathname, "/sv/app", "a remembered choice sends /app on to it");
-    assert.match(moved.headers.get("cache-control") ?? "", /private/, "the answer never caches");
-    await moved.text();
-    // /es/app is its own cacheable page, so a public cache can serve it to anyone: it depends on no cookie.
-    const es = await mf.dispatchFetch("https://glyphcall.com/es/app", { headers: { accept: "text/html", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131", cookie: "gc_lang=de" } });
-    assert.match(await es.text(), /<html lang="es">/, "the language of the page, not of the cookie");
-    assert.doesNotMatch(await (await mf.dispatchFetch("https://glyphcall.com/es/app", { headers: { accept: "text/html", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131" } })).text(), /<div class="gc-langbar"/, "no bar on a page that is already in the visitor's language");
-  } finally {
-    await mf.dispose();
-  }
-});
-
-test("the sitemap lists the install page in every language, each with its own alternates", async () => {
-  const { appPath } = await loadTypeScript(require.resolve("../src/lib/voice-app.ts"));
-  const xml = sitemapXml("https://glyphcall.com");
-  const paths = [...xml.matchAll(/<loc>https:\/\/glyphcall\.com([^<]*)<\/loc>/g)].map((m) => m[1]);
-  for (const l of ["/app", ...L.OTHER_LANGS.map(appPath)]) assert.ok(paths.includes(l), `${l} is listed`);
-  const B = String.fromCharCode(92);
-  const urlOf = (p) => {
-    const escP = p.split(B).join(B + B);
-    const re = new RegExp("<url><loc>https://glyphcall\\.com" + escP + "</loc>[\\s\\S]*?</url>");
-    const m = re.exec(xml);
-    return m ? m[0] : "";
-  };
-  // Every app URL names the whole app cluster, and nothing from the front page cluster.
-  for (const l of L.LANGS) {
-    const u = urlOf(appPath(l));
-    for (const m of L.LANGS) assert.ok(u.includes(`hreflang="${m}" href="https://glyphcall.com${appPath(m)}"`), `${appPath(l)}: the ${m} alternate`);
-    assert.ok(u.includes(`hreflang="x-default" href="https://glyphcall.com/app"`), `${appPath(l)}: the x-default alternate`);
-    assert.ok(!u.includes(`"https://glyphcall.com/es/"`), `${appPath(l)}: never the front page URLs`);
-  }
-  // The front page keeps its own cluster.
-  const home = urlOf("/");
-  assert.ok(home.includes(`hreflang="es" href="https://glyphcall.com/es/"`), "/ keeps the front-page alternates");
-  assert.ok(!home.includes("/sv/app"), "/ never points at the app pages");
 });
 
 test("/transcribe-pro search titles and descriptions fit in every language (step B drafts)", async () => {
