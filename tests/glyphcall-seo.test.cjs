@@ -90,7 +90,7 @@ test("lex has its own sitemap, named in its robots.txt; the main site's /lexglyp
 test("the main sitemap: people's pages first, trust pages in, no lex page, no SKILL.md, one page per chain method", async () => {
   const xml = await (await ask(`${SITE}/sitemap.xml`)).text();
   const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
-  assert.deepEqual(paths.slice(0, 16), ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/pricing", "/alternatives/elevenlabs"], "the front page in each language, then pricing and the comparison");
+  assert.deepEqual(paths.slice(0, 17), ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/start", "/pricing", "/alternatives/elevenlabs"], "the front page in each language, then pricing and the comparison");
   for (const p of ["/about", "/faq", "/contact", "/tools/eth-balance", "/tools/eth-call", "/vat-number-check"]) assert.ok(paths.includes(p), p);
   for (const p of ["/tools/base-balance", "/tools/gnosis-gas-history", "/lexglyph", "/skills/spellzcode-x402-reader/SKILL.md"]) assert.ok(!paths.includes(p), p);
   assert.equal(new Set(paths).size, paths.length, "no URL twice");
@@ -250,9 +250,9 @@ test("coherence (26 Nov 2026): the account page sells the real ladder; consumer 
 });
 test("the homepage links the pages people search for, each on one of our own hosts (traffic plan, 26 Nov 2026)", async () => {
   const html = await (await ask(`${SITE}/`)).text();
-  const section = /<section class="studio-work wrap uses" id="uses"[\s\S]*?<\/section>/.exec(html);
-  assert.ok(section, "the Popular things to make section exists");
-  const hrefs = [...section[0].matchAll(/<a class="tile" href="([^"]+)"/g)].map((m) => m[1]);
+  const section = /<details class="dd"><summary>Use cases<\/summary>[\s\S]*?<\/details>/.exec(html);
+  assert.ok(section, "the Use cases menu exists");
+  const hrefs = [...section[0].matchAll(/<a href="([^"]+)" data-ev="home_use_click"/g)].map((m) => m[1]);
   assert.equal(hrefs.length, 10);
   assert.equal(new Set(hrefs).size, 10, "no duplicate links");
   for (const h of hrefs) assert.match(h, /^https:\/\/(voice|studio)\.glyphcall\.com\/[a-z0-9-]+$/, h);

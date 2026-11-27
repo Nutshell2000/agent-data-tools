@@ -92,6 +92,7 @@ export function sourcesFor(page, site) {
   // 26 Nov 2026: the install page exists in every language, one URL each (lib/i18n/app-strings.ts).
   if (/^\/(es|de|fr|sv|nl|lt|th|pt|ru|zh|uk|hi|id)\/app$/.test(page)) return ["src/lib/voice-app.ts", "src/lib/voice-console.ts", "src/lib/app-jsonld.ts", "src/lib/i18n/app-strings.ts", `src/lib/i18n/home-${page.slice(1, 3)}.ts`];
   if (page === "/transcribe-pro") return ["src/lib/voice-pro.ts"];
+  if (page === "/start") return ["src/lib/start-page.ts", "src/lib/home-art.ts"];
   if (page === "/pricing") return ["src/lib/pricing-page.ts", "src/lib/credits.ts"];
   if (page === "/alternatives/elevenlabs") return ["src/lib/alternatives-page.ts", "src/lib/credits.ts"];
   if (site.productPaths.has(page)) return ["src/lib/product-pages.ts"];
