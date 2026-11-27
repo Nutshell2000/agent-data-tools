@@ -308,12 +308,38 @@ export async function answerFromArticles(env: Env, question: string, results: Gr
   return { answer: kept.map((k) => `${k.text} [${k.source}]`).join(" "), claims: kept, grounded: true, dropped, model };
 }
 
+export const AREAS: [string, ...string[]] = ["data", "digital", "competition", "finance", "products", "tax", "contract", "ip", "environment", "corporate", "employment", "treaties", "procurement", "trade", "public"];
+
+/** A provision from "GDPR Article 17" or "AI Act recital 47" (English text), for find-similar. Null when the act or provision is not indexed. */
+export async function provisionNamed(env: Pick<Env, "LAW_DB">, raw: string): Promise<LawRow | null> {
+  const m = raw.trim().match(/^(.*?)[,\s]+(article|art\.?|recital)\s+(\d+[a-z]?)\s*$/i);
+  if (!m || !env.LAW_DB) return null;
+  let act: LawAct | undefined;
+  try { act = actOf(m[1]); } catch { return null; }
+  if (!act) return null;
+  const label = `${/^rec/i.test(m[2]) ? "Recital" : "Article"} ${m[3]}`;
+  const r = await env.LAW_DB.prepare("SELECT * FROM passages WHERE short = ? AND label = ? AND (lang IS NULL OR lang = 'en') ORDER BY part LIMIT 1").bind(act.short, label).first<LawRow>();
+  return r ?? null;
+}
+
+/** Acts amended since a date, from the consolidated versions the index knows (act_versions); a pull feed for law changes. */
+export async function lawChanges(db: D1Database, since: string, short?: string, limit = 100) {
+  const r = await db.prepare(`SELECT short, version_celex, date FROM act_versions WHERE date >= ?${short ? " AND short = ?" : ""} ORDER BY date DESC, short LIMIT ?`)
+    .bind(since, ...(short ? [short] : []), limit).all<{ short: string; version_celex: string; date: string }>();
+  return (r.results ?? []).map((v) => {
+    const act = LAW_ACTS.find((a) => a.short === v.short);
+    return { act: act?.name ?? v.short, short: v.short, appliesFrom: v.date, consolidatedVersion: v.version_celex, url: `https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:${v.version_celex}`, ...(act?.area ? { area: act.area } : {}) };
+  });
+}
+
 export const LAW_SEARCH: Entry[] = [
   entry("/law/search", "EU law search: GDPR, AI Act, DSA, VAT and 180+ EU acts",
     `Search ${LAW_ACTS.length} EU acts article by article: Treaties, Charter, GDPR, AI Act, NIS2, DORA, MiFID II, employment, competition, procurement, company, IP, consumer and tax law, latest consolidated text in English (Swedish with lang=sv). Get act, article, heading, full text, EUR-Lex link and version; answer=true adds quote-checked sentences with pinpoint citations. Our own EU-stored index. Use for compliance questions and citing EU law. Not legal advice.`,
     ["eu-law", "legal-search", "gdpr", "ai-act", "compliance", "regulation", "eur-lex", "legal-research"], {
-      q: { type: "string", description: "Question or keywords in any EU language; the articles are in English (at most 400 characters)", required: true, example: "which AI practices are banned" },
+      q: { type: "string", description: "Question or keywords in any EU language; the articles are in English (at most 400 characters). Required unless `like` is given", required: false, example: "which AI practices are banned" },
       act: { type: "string", description: "Only this act: short name (GDPR, AI Act, DSA, VAT Directive…), full name or CELEX number", example: "GDPR" },
+      like: { type: "string", description: "Find provisions similar to one you name, instead of a question: act and article, for example \"GDPR Article 17\" or \"AI Act recital 47\"; the provision itself is left out", example: "GDPR Article 17" },
+      area: { type: "string", description: "Only acts in this practice area: data, digital, competition, finance, products, tax, contract, ip, environment, corporate, employment, treaties, procurement, trade or public", enum: AREAS, example: "data" },
       kind: { type: "string", description: "article or recital (default both)", enum: ["article", "recital"], example: "article" },
       count: { type: "integer", description: "Results (1-10, default 5)", example: 5 },
       lang: { type: "string", description: "Language of the legal text returned: en (default) or sv (the official Swedish text of the same provisions)", enum: ["en", "sv"], example: "en" },
@@ -335,7 +361,12 @@ export const LAW_SEARCH: Entry[] = [
       actsIndexed: LAW_ACTS.length, attribution: ATTRIBUTION,
     },
     async (env, q) => {
-      const query = need(q, "q", 400);
+      const likeRaw = opt(q, "like", 120);
+      const likeRow = likeRaw ? await provisionNamed(env, likeRaw) : null;
+      if (likeRaw && !likeRow) throw new HttpError(400, `like "${likeRaw.slice(0, 60)}" is not a provision in the index; name an act and an article, for example "GDPR Article 17"`);
+      const query = likeRow ? `${likeRow.heading ?? likeRow.label}. ${likeRow.text}`.slice(0, 400) : need(q, "q", 400);
+      const areaRaw = opt(q, "area", 20)?.toLowerCase();
+      if (areaRaw && !AREAS.includes(areaRaw)) throw new HttpError(400, `area is one of ${AREAS.join(", ")}`);
       // 27 Nov 2026: an act we do not index is searched across all acts, not a 400 after the payment verified (OPS: /law/search).
       const actAsked = opt(q, "act", 120);
       let act: LawAct | undefined, actIgnored: string | undefined;
@@ -349,7 +380,8 @@ export const LAW_SEARCH: Entry[] = [
       if (textLang !== "en" && !INDEXED_LANGS.includes(textLang)) throw new HttpError(400, `lang is en or ${INDEXED_LANGS.join(", ")}`);
       const deps = lawDeps(env);
       const found = await lawSearch(query, { act, kind, count }, deps);
-      const shown = { ...found, candidates: await inLanguage(found.candidates.slice(0, count), textLang, deps) };
+      const pool = found.candidates.filter((r) => (!areaRaw || (r.area ?? LAW_ACTS.find((a) => a.short === r.short)?.area) === areaRaw) && !(likeRow && r.short === likeRow.short && r.label === likeRow.label));
+      const shown = { ...found, candidates: await inLanguage(pool.slice(0, count), textLang, deps) };
       const out = lawAnswer(query, act, kind, count, shown);
       // Phase B layers (18 Nov 2026), only when asked for: they add database reads and, for Swedish law, one embedding.
       const withCases = flag(q, "cases"), withSe = flag(q, "swedish");
@@ -369,5 +401,45 @@ export const LAW_SEARCH: Entry[] = [
       if (!flag(q, "answer")) return layered;
       const sources = [...sourcesOf(out.results), ...(seHits ?? []).slice(0, 2).map(seSource), ...(cases ?? []).slice(0, 2).flatMap((l) => l.slice(0, 1)).filter((c) => c.text).map(caseSource)];
       return { ...layered, ...(await answerFromArticles(env, query, sources)) };
+    }, "$0.005"),
+];
+
+/** An ISO date (YYYY-MM-DD) from the input, or an HttpError; a day count ("30d") means that many days back from today. */
+export function sinceDate(raw: string, now = new Date()): string {
+  const d = raw.match(/^(\d{1,4})d$/i);
+  if (d) return new Date(now.getTime() - Number(d[1]) * 864e5).toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || Number.isNaN(Date.parse(raw))) throw new HttpError(400, "since is a date (2026-10-01) or a day count (30d)");
+  return raw;
+}
+
+export const LAW_CHANGES: Entry[] = [
+  entry("/law/changes", "EU law changes: acts amended since a date, and amendments about to apply",
+    `Which of the ${LAW_ACTS.length} indexed EU acts have a new consolidated version since a date, and which amendments apply from a future date. One row per consolidated version: act, the date it applies from, the consolidated version's EUR-Lex link, practice area. Filter by act or practice area. A pull feed for compliance teams and agents that must know when to re-read an act; read the text with /law/search.`,
+    ["eu-law", "law-changes", "amendments", "compliance", "regulation", "eur-lex", "monitoring"], {
+      since: { type: "string", description: "Changes applying from this date (2026-10-01) or the last N days (30d)", required: true, example: "2026-10-01" },
+      act: { type: "string", description: "Only this act: short name, full name or CELEX number", example: "MDR" },
+      area: { type: "string", description: "Only acts in this practice area", enum: AREAS, example: "products" },
+      count: { type: "integer", description: "Results (1-200, default 50)", example: 50 },
+    },
+    {
+      since: "2026-10-01", count: 3,
+      changes: [
+        { act: "Regulation (EU) 2017/745 on medical devices", short: "MDR", appliesFrom: "2026-11-09", upcoming: false, consolidatedVersion: "02017R0745-20261109", url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02017R0745-20261109", area: "products" },
+      ],
+      actsIndexed: LAW_ACTS.length, attribution: ATTRIBUTION,
+    },
+    async (env, q) => {
+      const since = sinceDate(need(q, "since", 12));
+      const actAsked = opt(q, "act", 120);
+      let act: LawAct | undefined;
+      try { act = actOf(actAsked); } catch { throw new HttpError(400, `act "${actAsked?.slice(0, 60)}" is not in the index; acts: ${LAW_ACTS.map((a) => a.short).join(", ")}`); }
+      const area = opt(q, "area", 20)?.toLowerCase();
+      if (area && !AREAS.includes(area)) throw new HttpError(400, `area is one of ${AREAS.join(", ")}`);
+      const count = num(q, "count", { min: 1, max: 200, fallback: 50, integer: true });
+      if (!env.LAW_DB) throw new HttpError(503, "the EU law index is not available here; nothing was charged");
+      const today = new Date().toISOString().slice(0, 10);
+      const all = await lawChanges(env.LAW_DB, since, act?.short, 1000);
+      const changes = all.filter((c) => !area || c.area === area).slice(0, count).map((c) => ({ ...c, upcoming: c.appliesFrom > today }));
+      return { since, ...(act ? { act: act.short } : {}), ...(area ? { area } : {}), count: changes.length, changes, actsIndexed: LAW_ACTS.length, attribution: ATTRIBUTION };
     }, "$0.005"),
 ];

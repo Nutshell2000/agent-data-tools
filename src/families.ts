@@ -82,7 +82,7 @@ import { COMPANY_SEARCH } from "./routes/company-search";
 import { KYB } from "./routes/kyb";
 import { PAYEE } from "./routes/payee";
 import { PAYEE_PLAN } from "./routes/payee-plan";
-import { LAW_SEARCH } from "./routes/law-search";
+import { LAW_SEARCH, LAW_CHANGES } from "./routes/law-search";
 import { CZ_EE_COMPANY } from "./routes/cz-ee-company";
 import { GITHUB } from "./routes/github";
 import { CVE } from "./routes/cve";
@@ -115,7 +115,7 @@ CATALOG.push(...PAYEE_PLAN);
 import { PACKS_BUSINESS } from "./routes/packs-business";
 CATALOG.push(...PACKS_BUSINESS);
 // EU law search over our own index (1.185.0, routes/law-search.ts).
-CATALOG.push(...LAW_SEARCH);
+CATALOG.push(...LAW_SEARCH, ...LAW_CHANGES);
 // Czech (ARES) and Estonian (e-Business Register) company lookups, also searched by /company/search (routes/cz-ee-company.ts).
 CATALOG.push(...CZ_EE_COMPANY);
 const LOCAL_FAMILIES: Entry[][] = [UTILS, CALC, EVM_TOOLS, BIC, MATH_DATE, GENERATORS, TOOLBOXES, TOOLBOXES2, FUN];
