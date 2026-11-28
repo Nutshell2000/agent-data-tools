@@ -9,7 +9,7 @@ import { MODELS, runAi } from "../lib/ai";
 import { messagesAsArray } from "../lib/chat-messages";
 import { DOCUMENT_RULES, fieldHints } from "../lib/extract-hints";
 import { HttpError, type Env } from "../lib/env";
-import { DEEPGRAM_VOICES, deepgramModel, isDeepgramLang, speakDeepgram, DEEPGRAM_PREFIX } from "../lib/deepgram-tts";
+import { DEEPGRAM_ES_VOICES, DEEPGRAM_VOICES, deepgramModel, isDeepgramEsVoice, isDeepgramLang, speakDeepgram, DEEPGRAM_PREFIX } from "../lib/deepgram-tts";
 import { HOSTED_LANGUAGES_TEXT, HOSTED_LANGUAGE_COUNT, MELO_MAX_CHARS, MELO_MODEL, MELO_PART_MAX, SPEECH_LANGS, isMeloLang, languageCode, meloSentences, meloSpeech, retiredSpeechLang, speechLangOf } from "../lib/melo";
 
 export const AI_PRICE = "$0.01";
@@ -31,7 +31,9 @@ const AI_MODELS = {
 /** Aura-2 speakers as the model schema lists them (checked 7 Nov 2026 via /ai/models/schema). */
 export const SPEECH_VOICES = {
   en: ["amalthea", "andromeda", "apollo", "arcas", "aries", "asteria", "athena", "atlas", "aurora", "callista", "cora", "cordelia", "delia", "draco", "electra", "harmonia", "helena", "hera", "hermes", "hyperion", "iris", "janus", "juno", "jupiter", "luna", "mars", "minerva", "neptune", "odysseus", "ophelia", "orion", "orpheus", "pandora", "phoebe", "pluto", "saturn", "thalia", "theia", "vesta", "zeus"],
-  es: ["sirio", "nestor", "carina", "celeste", "alvaro", "diana", "aquila", "selena", "estrella", "javier"],
+  // The first ten Spanish voices are the ones Workers AI's aura-2-es accepts; the seven DEEPGRAM_ES_VOICES speak only
+  // on Deepgram's own API (measured 28 Nov) and ride the direct route like the five languages below.
+  es: ["sirio", "nestor", "carina", "celeste", "alvaro", "diana", "aquila", "selena", "estrella", "javier", ...DEEPGRAM_ES_VOICES],
   // de, fr, nl, it, ja: Aura-2 on Deepgram's own API (lib/deepgram-tts.ts), on only while DEEPGRAM_API_KEY is set.
   ...DEEPGRAM_VOICES,
 } as const satisfies Record<string, readonly string[]>;
@@ -598,7 +600,10 @@ export function speechVoice(q: Input) {
   const asked = sent && lang === "en" && Object.hasOwn(OPENAI_VOICES, sent) ? OPENAI_VOICES[sent] : sent;
   if (asked && !voices.includes(asked)) throw new HttpError(400, `voice must be one of the ${lang} voices: ${voices.join(", ")}`);
   const voice = asked || (lang === "es" ? "aquila" : lang === "en" ? "luna" : voices[0]);
-  return { lang, voice, model: isDeepgramLang(lang) ? deepgramModel(voice, lang) : lang === "es" ? AI_MODELS.speechEs : AI_MODELS.speech };
+  // Two routes carry the same Aura-2 at the same price: Workers AI's en/es copy, and Deepgram's own API for
+  // de/fr/nl/it/ja plus the seven Spanish voices its copy refuses (DEEPGRAM_ES_VOICES, measured 28 Nov).
+  const direct = isDeepgramLang(lang) || (lang === "es" && isDeepgramEsVoice(voice));
+  return { lang, voice, model: direct ? deepgramModel(voice, lang) : lang === "es" ? AI_MODELS.speechEs : AI_MODELS.speech };
 }
 export async function speakOnce(env: Env, model: string, voice: string, t: string, params: Record<string, string | number> = { encoding: "mp3" }): Promise<string> {
   const audioBase64 = model.startsWith(DEEPGRAM_PREFIX) ? await speakDeepgram(env, model, t, params) : await audioToBase64(await runAi<unknown>(env, model, { text: t, speaker: voice, ...params }));
