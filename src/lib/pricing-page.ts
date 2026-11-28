@@ -31,6 +31,11 @@ const TAGLINE: Record<string, string> = {
   scale: "For teams producing every week",
 };
 
+/** ElevenLabs plans as read from elevenlabs.io/pricing on 27 Nov 2026 (regular price, billed yearly; their credits are about one character each). */
+const RIVAL_READ = "27 November 2026";
+const RIVAL_TIERS: readonly { name: string; usd: number; credits: number }[] = [
+  { name: "Starter", usd: 6, credits: 30_000 }, { name: "Creator", usd: 22, credits: 121_000 }, { name: "Pro", usd: 99, credits: 600_000 }, { name: "Scale", usd: 299, credits: 1_800_000 },
+];
 export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphcall"): string {
   const voices = CONSOLE_VOICES.length;
   const languages = CONSOLE_VOICE_LANGS.length;
@@ -113,6 +118,12 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
 <div class="ladder five">${monthly}</div>
 <ul class="trust"><li>Secure checkout by Stripe</li><li>No account required</li><li>Cancel any time</li><li>Unused balance carries over</li></ul>
 <p class="fine" style="text-align:center;margin-top:14px">Already paid? <a href="/account">Sign in</a> or <a href="${esc(PLAN_PORTAL_URL)}">manage your plan</a>.</p>
+</div></section>
+
+<section class="sec" id="rival"><div class="wrap">
+<div class="center"><h2>Compared with ElevenLabs</h2><p class="sub">Their plans as we read them on ${RIVAL_READ}, billed yearly at the regular price. Allowances are hosted text to speech in characters (their credits are about one character each).</p></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Price comparison"><table class="cmp"><tr><th scope="col">Plan</th><th scope="col">ElevenLabs</th><th scope="col">${esc(brand)}</th></tr>${RIVAL_TIERS.map((r) => { const o = PLAN_LADDER.find((p) => p.name === r.name); return o ? `<tr><th scope="row">${esc(r.name)}</th><td>${dollars(r.usd * 100)} a month<br><small>${n(r.credits)} characters</small></td><td><b>${dollars(o.usdCents)} a month</b><br><small>${n(speechCharacters(o.credits))} characters</small></td></tr>` : ""; }).join("")}</table></div>
+<p class="fine" style="text-align:center;margin-top:12px">We do not offer voice cloning, dubbing in all their languages, sound effects or music today. Check their pricing page for the current figures.</p>
 </div></section>
 
 <section class="sec" id="compare"><div class="wrap">

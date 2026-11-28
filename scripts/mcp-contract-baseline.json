@@ -1,5 +1,5 @@
 {
-  "version": "1.350.0",
+  "version": "1.351.0",
   "tools": [
     {
       "name": "extract",
@@ -23875,11 +23875,36 @@
         "properties": {
           "q": {
             "type": "string",
-            "description": "Question or keywords in any EU language; the articles are in English (at most 400 characters)"
+            "description": "Question or keywords in any EU language; the articles are in English (at most 400 characters). Required unless `like` is given"
           },
           "act": {
             "type": "string",
             "description": "Only this act: short name (GDPR, AI Act, DSA, VAT Directive…), full name or CELEX number"
+          },
+          "like": {
+            "type": "string",
+            "description": "Find provisions similar to one you name, instead of a question: act and article, for example \"GDPR Article 17\" or \"AI Act recital 47\"; the provision itself is left out"
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "data",
+              "digital",
+              "competition",
+              "finance",
+              "products",
+              "tax",
+              "contract",
+              "ip",
+              "environment",
+              "corporate",
+              "employment",
+              "treaties",
+              "procurement",
+              "trade",
+              "public"
+            ],
+            "description": "Only acts in this practice area: data, digital, competition, finance, products, tax, contract, ip, environment, corporate, employment, treaties, procurement, trade or public"
           },
           "kind": {
             "type": "string",
@@ -23927,12 +23952,64 @@
               "boolean"
             ]
           }
-        },
-        "required": [
-          "q"
-        ]
+        }
       },
       "price": "$0.005"
+    },
+    {
+      "name": "law_changes",
+      "description": "Which of the 185 indexed EU acts have a new consolidated version since a date, and which amendments apply from a future date: act, the date it applies from, the EUR-Lex link to that consolidated version, practice area. Filter by act or area. Use when a compliance team or an agent must know when to re-read an act; read the text with /law/search. Example: since=2026-10-01. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "description": "Changes applying from this date (2026-10-01) or the last N days (30d)"
+          },
+          "act": {
+            "type": "string",
+            "description": "Only this act: short name, full name or CELEX number"
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "data",
+              "digital",
+              "competition",
+              "finance",
+              "products",
+              "tax",
+              "contract",
+              "ip",
+              "environment",
+              "corporate",
+              "employment",
+              "treaties",
+              "procurement",
+              "trade",
+              "public"
+            ],
+            "description": "Only acts in this practice area: data, digital, competition, finance, products, tax, contract, ip, environment, corporate, employment, treaties, procurement, trade or public"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "Results (1-200, default 50)"
+          }
+        },
+        "required": [
+          "since"
+        ]
+      },
+      "price": "$0.01"
     },
     {
       "name": "cz_company",

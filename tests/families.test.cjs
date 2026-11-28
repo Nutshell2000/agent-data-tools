@@ -85,7 +85,8 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
   // 1.318.1 (20 Nov 2026): three weather doors add three more.
   // 1.319.1 (20 Nov 2026): main added one more tool.
   // 1.345.0 (23 Nov 2026): one task-named honeypot door over /token-report.
-  assert.equal(families.length, 759);});
+  // 1.350.0 (27 Nov 2026): /law/changes.
+  assert.equal(families.length, 760);});
 
 test("every utility and fun endpoint runs on its own example input without network access", async () => {
   for (const f of [...utils.UTILS, ...fun.FUN]) {
@@ -114,7 +115,7 @@ test("paused family tools remain implemented but cannot be advertised or directl
   const {TOOLS}=await loadTypeScript(require.resolve('../src/tools.ts'));
   // 1.259.0: /econ/snapshot plus its /macro/data door take the catalog from 737 to 739 tools.
   // 19-20 Nov 2026: /market/is-open and the /rss/parse door.
-  assert.equal(ENDPOINTS.length,781);
+  assert.equal(ENDPOINTS.length,782);
   for(const path of Object.keys(PAUSED_FAMILY_TOOLS)){
     assert.ok(families.some(f=>f.endpoint.path===path));
     assert.ok(!ENDPOINTS.some(e=>e.path===path));

@@ -106,3 +106,28 @@ test("the parser reads both CELLAR layouts: articles with headings, recitals, nu
   assert.ok(parts.length > 1 && parts.every((p) => p.length <= 2000));
   assert.equal(parts.join("\n"), long);
 });
+
+test("law changes: since takes a date or a day count; the feed reads act_versions and flags upcoming ones", async () => {
+  assert.equal(L.sinceDate("2026-10-01"), "2026-10-01");
+  assert.equal(L.sinceDate("30d", new Date("2026-11-27T10:00:00Z")), "2026-10-28");
+  assert.throws(() => L.sinceDate("last week"), /since is a date/);
+  assert.throws(() => L.sinceDate("2026-13-45"), /since is a date/);
+  let sql, args;
+  const db = { prepare(q) { sql = q; return { bind(...a) { args = a; return { all: async () => ({ results: [{ short: "MDR", version_celex: "02017R0745-20261109", date: "2026-11-09" }] }) }; } }; } };
+  const rows = await L.lawChanges(db, "2026-10-01", "MDR", 5);
+  assert.match(sql, /FROM act_versions WHERE date >= \? AND short = \?/);
+  assert.deepEqual(args, ["2026-10-01", "MDR", 5]);
+  assert.equal(rows[0].appliesFrom, "2026-11-09");
+  assert.match(rows[0].url, /CELEX:02017R0745-20261109$/);
+});
+
+test("find-similar names a provision as 'GDPR Article 17' or 'AI Act recital 47'; anything else is not a provision", async () => {
+  const seen = [];
+  const env = { LAW_DB: { prepare(q) { return { bind(...a) { seen.push(a); return { first: async () => ({ short: a[0], label: a[1], text: "t" }) }; } }; } } };
+  assert.deepEqual((await L.provisionNamed(env, "GDPR Article 17")).label, "Article 17");
+  assert.equal((await L.provisionNamed(env, "AI Act recital 47")).label, "Recital 47");
+  assert.deepEqual(seen[1], ["AI Act", "Recital 47"]);
+  assert.equal(await L.provisionNamed(env, "right to be forgotten"), null);
+  assert.equal(await L.provisionNamed(env, "Moon Treaty Article 3"), null);
+  assert.ok(L.AREAS.includes("data") && L.AREAS.includes("public"));
+});
