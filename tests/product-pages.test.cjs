@@ -14,14 +14,14 @@ async function loadTypeScript(entry) {
   return mod.exports;
 }
 
-let ENDPOINTS, PRODUCTS, productPage, productOffers, productPaths, PRODUCT_FOR_TOOL, taskGuide, keyPrice, CREDIT_PLANS, isHumanPage, sitemapXml, ENTRY_OF;
+let ENDPOINTS, PRODUCTS, productPage, productOffers, productPaths, PRODUCT_FOR_TOOL, taskGuide, keyPrice, WEB_PLANS, isHumanPage, sitemapXml, ENTRY_OF;
 before(async () => {
   ({ ENDPOINTS } = await loadTypeScript(require.resolve("../src/endpoints.ts")));
   ({ ENTRY_OF } = await loadTypeScript(require.resolve("../src/routes/entry-paths.ts")));
   ({ PRODUCTS, productPage, productOffers, productPaths, PRODUCT_FOR_TOOL } = await loadTypeScript(require.resolve("../src/lib/product-pages.ts")));
   ({ taskGuide } = await loadTypeScript(require.resolve("../src/guides/task-guides.ts")));
   ({ keyPrice } = await loadTypeScript(require.resolve("../src/lib/key-prices.ts")));
-  ({ CREDIT_PLANS } = await loadTypeScript(require.resolve("../src/lib/credits.ts")));
+  ({ WEB_PLANS } = await loadTypeScript(require.resolve("../src/lib/credits.ts")));
   ({ isHumanPage } = await loadTypeScript(require.resolve("../src/lib/funnel.ts")));
   ({ sitemapXml } = await loadTypeScript(require.resolve("../src/discovery.ts")));
 });
@@ -69,7 +69,10 @@ test("PDF to text is the first product and its plan counts come from the key pri
   const perCall = Math.round(Number(keyPrice(tool.path, tool.price).slice(1)) * 1000);
   const offers = productOffers(pdf);
   assert.ok(offers[0].monthly, "the monthly plan leads");
-  assert.equal(offers[0].calls, Math.floor(CREDIT_PLANS[0].credits / perCall).toLocaleString("en-US"));
+  // One ladder (28 Nov 2026): the page's monthly offers are the ladder, entry first — not a page-specific plan list.
+  assert.equal(offers[0].label, "$3 a month");
+  assert.equal(offers[0].calls, Math.floor(WEB_PLANS[0].credits / perCall).toLocaleString("en-US"));
+  assert.deepEqual(offers.filter((o) => o.monthly).map((o) => o.label), WEB_PLANS.map((p) => `$${p.usdCents / 100} a month`));
   assert.deepEqual(productOffers(pdf, false), []);
 });
 

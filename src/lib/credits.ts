@@ -106,10 +106,11 @@ export async function hashCreditKey(key: string): Promise<string> {
  *
  * `verifyCheckout` matches a paid subscription checkout by (amount in USD cents, adt_credits) against EVERY row here,
  * whatever its `kind`:
- *   "developer": the plans the developer pages offer (/credits, the product pages, the free-key page, the balance
- *                answer, llms.txt). `WEB_PLANS` and `planLinks` list only these, entry plan first.
- *   "voice":     plans sold by the voice site under their own names (Voice Pro, Voice and Transcribe Pro). Never in
- *                the developer lists; reach them through VOICE_STUDIO_PLAN and VOICE_BUNDLE_PLAN.
+ *   "voice":     the plans on sale (the ladder below, plus the voice site's own Voice Pro and Voice-and-Transcribe
+ *                links). `WEB_PLANS` and `planLinks` list the ladder, entry plan first: 28 Nov 2026 the developer
+ *                pages sold a second, competing ladder ($3 and $19), so one page offered the same $3 twice and the
+ *                whole plan structure depended on which door a buyer came through. There is now ONE ladder, on every
+ *                page; the old developer rows stay only to verify a checkout through their links.
  *   "retired":   pairs no page offers any more (url ""). Their payment links may still be live, and a checkout
  *                through one is granted exactly what that link promised.
  * Transcribe Pro has the entry plan's amount and credits, so it shares that row; only its link differs
@@ -149,14 +150,16 @@ export const PLAN_LADDER: readonly LadderStep[] = [
   { id: "scale", name: "Scale", ...SCALE_PLAN },
 ];
 export const CREDIT_PLANS: readonly CreditPlan[] = [
-  // The entry plan. First, so every "from $X a month" line quotes it.
-  { usdCents: 300, credits: 3_000, url: "https://buy.stripe.com/28E28r4i6ddR5hwfnnbII0i", kind: "developer" },
-  { usdCents: 1_900, credits: 19_000, url: "https://buy.stripe.com/eVq00j5ma0r511ggrrbII0j", kind: "developer" },
   VOICE_STUDIO_PLAN,
   VOICE_BUNDLE_PLAN,
   CREATOR_PLAN,
   PRO_PLAN,
   SCALE_PLAN,
+  // The developer pages' own links (28 Nov 2026, retired from sale the day the pages started selling the one ladder
+  // instead of a second $3/$19 ladder beside it). They verify so a checkout through one still grants what it paid
+  // for; nothing lists them, so no buyer is offered the same $3 twice or a $19 rung that exists nowhere else.
+  { usdCents: 300, credits: 3_000, url: "", kind: "retired" },
+  { usdCents: 1_900, credits: 19_000, url: "", kind: "retired" },
   // On sale until 21 Nov 2026 ($3 from 19 Nov, $9 and $19 from 11 Nov). Kept so a checkout through an old link still
   // verifies and is granted what it paid for.
   { usdCents: 300, credits: 15_000, url: "", kind: "retired" },
@@ -190,8 +193,16 @@ export const VOICE_HOURS_PACK_CREDITS = 1_000;
 /** The free browser voice tools, whose Pro card takes the key (glyphcall-voice-tools, public/transcribe.js). */
 // 21 Nov 2026: the transcribe page itself (its Pro card is #fast); the pages.dev root only redirected to the voice home page.
 export const VOICE_TOOLS_URL = "https://voice.glyphcall.com/transcribe#fast";
-/** The plans the developer pages offer, entry plan first. The voice plans and the retired pairs are never in it. */
-export const WEB_PLANS = PLAN_PORTAL_URL === "" ? [] : CREDIT_PLANS.filter((p) => p.kind === "developer" && p.url !== "");
+/**
+ * The plans the developer pages list (28 Nov 2026): the one ladder, entry plan first. Before that date the developer
+ * pages carried their own $3/$19 ladder beside the ladder every consumer page sells, so /credits offered the same
+ * $3 twice, an API page offered a $19 rung that no other page mentions, and the best rate on the site sat on a
+ * different door depending on where a buyer landed (measured 28 Nov: /credits, /speech-to-text-api,
+ * /text-to-speech-api, every /*-api page and the agent hints all sold $3/$19 while /pricing sold $3/$9/$39/$129).
+ * There is one product, so there is one ladder: the developer rows are retired above and these pages sell the
+ * ladder's own links. Gated on the cancel page like every plan on sale.
+ */
+export const WEB_PLANS: readonly LadderStep[] = PLAN_PORTAL_URL === "" ? [] : PLAN_LADDER.filter((p) => p.url !== "");
 export const planLinks = (keyHash?: string) => WEB_PLANS.map((p) => ({ price: `$${p.usdCents / 100} a month`, creditsEachMonth: p.credits, buy: keyHash ? `${p.url}?client_reference_id=${topUpReference(keyHash)}` : p.url }));
 /** How long a key's plan may go unread before a call reads Stripe again for a paid renewal. */
 export const PLAN_SYNC_MS = 12 * 3_600_000;

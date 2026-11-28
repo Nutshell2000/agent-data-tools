@@ -208,15 +208,19 @@ app.use(async (c, next) => {
 });
 /** The install page's own language for its path ("/es/app" -> "es"); the English "/app" and every other path have none. */
 const appLangOf = (path: string): Lang | undefined => (path === APP_PATH ? undefined : OTHER_LANGS.find((l) => appPath(l) === path));
-/** The one page whose title and description are already written in every language: swap them for the visitor's. */
+/**
+ * The one page whose title and description are already written in every language: swap them for the visitor's.
+ * The html lang stays "en": this page's body is English until it is translated, and declaring a language the text is
+ * not written in reads wrong to screen readers and to search engines (28 Nov 2026: a visitor whose connection came
+ * from a Swedish-speaking country was served lang="sv" over an English body).
+ */
 function localizeProMeta(html: string, lang: OtherLang): string {
   const m = /Transcribe Pro: (\d+) hours a month for (\$[\d.]+)/.exec(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "");
   if (!m) return html;
   const meta = TRANSCRIBE_PRO_META[lang];
   return html
     .replace(/<title>[^<]*<\/title>/, `<title>${escAttr(meta.title("Glyphcall", Number(m[1]), m[2]))}</title>`)
-    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escAttr(meta.description(Number(m[1]), m[2]))}">`)
-    .replace(/<html lang="en">/, `<html lang="${lang}">`);
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escAttr(meta.description(Number(m[1]), m[2]))}">`);
 }
 const escAttr = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
