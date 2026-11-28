@@ -56,6 +56,7 @@ export const ONE_OF_INPUT_PATHS: ReadonlySet<string> = new Set([
   "/payee/check", // payee records: domain, url or address
   "/price/token", "/token/price", "/price/crypto", "/price/tokens", "/token-price-api",
   "/audit/contract", "/contract/audit",
+  "/law/search", // 1.350.0: q, or like (find similar provisions)
   "/se/company",
   "/no/company",
   "/fi/company",
