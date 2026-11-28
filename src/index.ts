@@ -339,14 +339,20 @@ app.use(async (c, next) => {
   const site = c.env.PUBLIC_SITE_ORIGIN?.trim().replace(/\/+$/, "") || "https://glyphcall.com";
   return new Response(null, { status: read ? 301 : 308, headers: { Location: `${site}${url.pathname}${url.search}`, "Cache-Control": "public, max-age=3600" } });
 });
-// LexGlyph's previous hostname (27 Nov 2026): nothing is served here any more. Every request goes on to the same path
-// and query on the new LexGlyph host, method kept (308 for anything but a GET or HEAD so a POST keeps its body), so
-// citations, backlinks and rankings follow the move.
+// LexGlyph's previous hostname (27 Nov 2026): nothing is served here any more. LexGlyph's own paths (and its sitemap
+// and robots.txt) go straight to the new LexGlyph host, with the page's old address "/lexglyph" landing on the page
+// itself; every other path goes straight to the main site, exactly where the new host itself sends it. Method kept
+// (308 for anything but a GET or HEAD so a POST keeps its body), so no answer is two hops away.
 app.use(async (c, next) => {
   const url = new URL(c.req.url);
   if (url.hostname !== LEX_OLD_HOST) return next();
   const read = c.req.method === "GET" || c.req.method === "HEAD";
-  return new Response(null, { status: read ? 301 : 308, headers: { Location: `${LEX_ORIGIN}${url.pathname}${url.search}`, "Cache-Control": "public, max-age=3600" } });
+  const site = c.env.PUBLIC_SITE_ORIGIN?.trim().replace(/\/+$/, "") || "https://glyphcall.com";
+  if (url.pathname === "/" || LEX_OWN_PATHS.has(url.pathname) || url.pathname === LEXGLYPH_PATH || url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml") {
+    const target = url.pathname === LEXGLYPH_PATH ? "/" : url.pathname;
+    return new Response(null, { status: read ? 301 : 308, headers: { Location: `${LEX_ORIGIN}${target}${url.search}`, "Cache-Control": "public, max-age=3600" } });
+  }
+  return new Response(null, { status: read ? 301 : 308, headers: { Location: `${site}${url.pathname}${url.search}`, "Cache-Control": "public, max-age=3600" } });
 });
 // The main site's /lexglyph pages moved to LexGlyph's own host (one address for one page, 21 Nov 2026): a GET or HEAD
 // there is a 301 to the same page and query on lex. Only where the main site is glyphcall.com (production), so other

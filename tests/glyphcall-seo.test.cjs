@@ -88,11 +88,11 @@ test("lex has its own sitemap, named in its robots.txt; the main site's /lexglyp
   assert.equal(moved.headers.get("location"), `${LEX}/?lang=sv`);
 });
 
-test("lex's old hostname lex.glyphcall.com sends everything to the same path and query on lex.funwords.eu", async () => {
-  for (const p of ["/", "/?lang=sv", "/lexglyph", "/lexglyph/security", "/robots.txt", "/sitemap.xml", "/about"]) {
+test("lex's old hostname lex.glyphcall.com sends everything on in one hop: LexGlyph's own paths to lex.funwords.eu, the rest to the main site", async () => {
+  for (const [p, want] of [["/", `${LEX}/`], ["/?lang=sv", `${LEX}/?lang=sv`], ["/lexglyph", `${LEX}/`], ["/lexglyph?lang=de", `${LEX}/?lang=de`], ["/lexglyph/security", `${LEX}/lexglyph/security`], ["/robots.txt", `${LEX}/robots.txt`], ["/sitemap.xml", `${LEX}/sitemap.xml`], ["/about", SITE + "/about"], ["/tools/weather", SITE + "/tools/weather"]]) {
     const r = await ask(LEX_OLD + p);
     assert.equal(r.status, 301, p);
-    assert.equal(r.headers.get("location"), LEX + p, p);
+    assert.equal(r.headers.get("location"), want, p);
   }
   const post = await ask(`${LEX_OLD}/lexglyph/export`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "q=hello" });
   assert.equal(post.status, 308, "a POST keeps its method and body");
