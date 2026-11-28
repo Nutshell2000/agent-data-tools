@@ -1,9 +1,12 @@
 // The monthly plans (lib/credits.ts CREDIT_PLANS). A plan is a Stripe subscription whose every paid invoice tops up one
 // key; unused credits are kept and there is no free allowance. There is no webhook: renewals are read from Stripe when
 // the key is used. Since 21 Nov 2026 no plan on sale gives more credits than its price covers (1 credit = $0.001):
-// $3 for 3,000, $19 for 19,000, and on the voice site $5 for 4,000 and $7 for 7,000. These tests hold the money rules:
-// a paid invoice grants once, an unpaid or unknown one never, a checkout is granted only when its amount and credits
-// pair, and a checkout through a retired link is still granted what that link promised.
+// the ladder Starter $3 for 3,000, Creator $9 for 4,000, Pro $39 for 20,000, Scale $129 for 80,000, and on the voice
+// site Voice Pro $5 for 4,000 and the $7 bundle for 7,000. Since 28 Nov 2026 there is ONE ladder: every page, the
+// developer pages included, lists PLAN_LADDER's own links, and the developer pages' old $3/$19 rows are retired (they
+// still verify, so a checkout through one grants what it paid for). These tests hold the money rules: a paid invoice
+// grants once, an unpaid or unknown one never, a checkout is granted only when its amount and credits pair, and a
+// checkout through a retired link is still granted what that link promised.
 const assert = require('node:assert/strict');
 const Module = require('node:module');
 const { before, test } = require('node:test');
@@ -50,17 +53,19 @@ const sessionFetch = (session, status = 200) => async (url, init) => {
   return new Response(JSON.stringify(session), { status });
 };
 
-const NEW_PAIRS = [[300, 3000], [1900, 19000], [500, 4000], [700, 7000], [900, 4000], [3900, 20000], [12900, 80000]];
-const OLD_PAIRS = [[300, 15000], [900, 15000], [1900, 40000]];
+const NEW_PAIRS = [[500, 4000], [700, 7000], [900, 9000], [3900, 39000], [12900, 129000], [34900, 349000]];
+const OLD_PAIRS = [[900, 4000], [3900, 20000], [12900, 80000], [300, 3000], [1900, 19000], [300, 15000], [900, 15000], [1900, 40000]];
 const pairs = (list) => list.map((p) => [p.usdCents, p.credits]);
 const planSession = ([usdCents, plan]) => ({ ...subscribed, amount_total: usdCents, metadata: { adt_credits: String(plan) } });
 
-test('the plans on sale, the ones the developer pages list, and none offered until its Stripe link and the cancel page exist', () => {
+test('one ladder on every page: the developer lists hold the ladder, and no page offers the retired developer rows', () => {
   assert.deepEqual(pairs(credits.CREDIT_PLANS), [...NEW_PAIRS, ...OLD_PAIRS]);
-  // The developer lists hold the entry plan and the large plan, entry first; the voice plans and the retired pairs never.
-  assert.deepEqual(pairs(credits.WEB_PLANS), [[300, 3000], [1900, 19000]]);
-  assert.deepEqual(credits.planLinks().map((p) => [p.price, p.creditsEachMonth]), [['$3 a month', 3000], ['$19 a month', 19000]]);
-  assert.deepEqual(credits.CREDIT_PLANS.map((p) => p.kind), ['developer', 'developer', 'voice', 'voice', 'voice', 'voice', 'voice', 'retired', 'retired', 'retired']);
+  // One product, one ladder (28 Nov 2026): the developer pages list exactly the ladder every consumer page sells.
+  // The retired developer rows ($3 and $19) verify a checkout through their links but appear on no page.
+  assert.deepEqual(pairs(credits.WEB_PLANS), [[300, 3000], [900, 9000], [3900, 39000], [12900, 129000], [34900, 349000]]);
+  assert.deepEqual(credits.WEB_PLANS.map((p) => p.url), credits.PLAN_LADDER.map((p) => p.url), 'the ladder owns its links');
+  assert.deepEqual(credits.planLinks().map((p) => [p.price, p.creditsEachMonth]), [['$3 a month', 3000], ['$9 a month', 9000], ['$39 a month', 39000], ['$129 a month', 129000], ['$349 a month', 349000]]);
+  assert.deepEqual(credits.CREDIT_PLANS.map((p) => p.kind), ['voice', 'voice', 'voice', 'voice', 'voice', 'voice', 'retired', 'retired', 'retired', 'retired', 'retired', 'retired', 'retired', 'retired']);
   assert.deepEqual([credits.VOICE_STUDIO_PLAN.usdCents, credits.VOICE_STUDIO_PLAN.credits], [500, 4000]);
   assert.deepEqual([credits.VOICE_BUNDLE_PLAN.usdCents, credits.VOICE_BUNDLE_PLAN.credits], [700, 7000]);
   assert.ok(credits.CREDIT_PLANS.includes(credits.VOICE_STUDIO_PLAN) && credits.CREDIT_PLANS.includes(credits.VOICE_BUNDLE_PLAN), 'the voice plans are rows verifyCheckout reads');
@@ -68,22 +73,22 @@ test('the plans on sale, the ones the developer pages list, and none offered unt
   // Voice Pro is shown as characters of studio speech at the key rate.
   assert.equal(credits.SPEECH_CREDITS_PER_100, 4);
   assert.equal(credits.speechCharacters(credits.VOICE_STUDIO_PLAN.credits), 100_000);
-  // The five payment links of 21 Nov 2026, each on its own plan; a retired pair has none.
-  const links = [credits.CREDIT_PLANS[0].url, credits.CREDIT_PLANS[1].url, credits.VOICE_STUDIO_PLAN.url, credits.VOICE_BUNDLE_PLAN.url, credits.VOICE_PRO_URL];
-  assert.deepEqual(links, [
-    'https://buy.stripe.com/28E28r4i6ddR5hwfnnbII0i', 'https://buy.stripe.com/eVq00j5ma0r511ggrrbII0j', 'https://buy.stripe.com/bJe5kD7ui5Lp8tI8YZbII0f',
-    'https://buy.stripe.com/8x2bJ14i6ehVh0e7UVbII0g', 'https://buy.stripe.com/5kQ8wP7uiflZcJYejjbII0h',
-  ]);
+  // Every link a page offers is a live Stripe link; a retired pair has none. The ladder's Starter is sold through the
+  // Transcribe Pro link and verified by the shared $3 row (kind "retired" since 28 Nov 2026), so it is checked off
+  // PLAN_LADDER rather than off the CREDIT_PLANS rows.
+  const links = credits.CREDIT_PLANS.filter((p) => p.url !== '').map((p) => p.url);
+  assert.ok(links.includes(credits.VOICE_STUDIO_PLAN.url) && links.includes(credits.VOICE_BUNDLE_PLAN.url), 'the voice plans are on sale');
+  assert.ok(credits.PLAN_LADDER.every((p) => /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/.test(p.url)), 'every ladder step has a live link');
+  assert.ok(links.includes(credits.VOICE_PRO_URL) === false, 'Starter verifies through the shared $3 row, not a second link of its own');
   assert.equal(new Set([...links, ...credits.CREDIT_PACKS.map((p) => p.url), credits.VOICE_HOURS_PACK_URL]).size, links.length + credits.CREDIT_PACKS.length + 1, 'no link is used twice');
   for (const p of credits.CREDIT_PLANS) assert.equal(p.url === '', p.kind === 'retired', `$${p.usdCents / 100} for ${p.credits}`);
-  const offered = credits.CREDIT_PLANS.filter((p) => p.kind === 'developer');
   if (credits.PLAN_PORTAL_URL === '') assert.equal(credits.WEB_PLANS.length, 0, 'no cancel page, no plan on sale');
-  else assert.equal(credits.WEB_PLANS.length, offered.length);
+  else assert.equal(credits.WEB_PLANS.length, credits.PLAN_LADDER.length, 'the developer pages list the whole ladder');
   for (const p of credits.CREDIT_PLANS.filter((x) => x.url !== '')) assert.match(p.url, /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/);
   if (credits.PLAN_PORTAL_URL !== '') assert.match(credits.PLAN_PORTAL_URL, /^https:\/\/billing\.stripe\.com\/p\/login\/[A-Za-z0-9_]+$/);
   const info = routes.creditsInfo('https://x.test', false, true);
   assert.equal('monthlyPlans' in info, credits.WEB_PLANS.length > 0);
-  assert.deepEqual(info.monthlyPlans.plans.map((p) => p.creditsEachMonth), [3000, 19000]);
+  assert.deepEqual(info.monthlyPlans.plans.map((p) => p.creditsEachMonth), [3000, 9000, 39000, 129000, 349000]);
   assert.equal('monthlyPlans' in routes.creditsInfo('https://x.test', false, false), false, 'never while card payments are off');
 });
 

@@ -262,12 +262,13 @@ test("the Worker: a country alone offers its language on a page that is not tran
     // A country we have no language for: no bar, and the page is otherwise unchanged.
     assert.doesNotMatch(await fromCountry("/pricing", "US"), /class="gc-langbar"/);
     // Transcribe Pro has its search title and description written in every language already: a visitor from
-    // Sweden reads that page's own title in Swedish, and the page's lang attribute follows.
+    // Sweden reads that page's own title in Swedish. The body is English until it is translated, so the html
+    // lang stays "en" (28 Nov 2026: it used to follow the title, declaring Swedish over an English body).
     const pro = await fromCountry("/transcribe-pro", "SE");
     const proTitle = /<title>([^<]*)<\/title>/.exec(pro);
     assert.match(proTitle[1], /^Transcribe Pro: \d+ timmar i månaden för \$\d+ \| Glyphcall$/, `the Swedish title, got: ${proTitle[1]}`);
     assert.match(/<meta name="description" content="([^"]*)">/.exec(pro)[1], /över 90 språk|90\+ språk/, "the Swedish description");
-    assert.match(pro, /<html lang="sv">/, "the page's own language follows");
+    assert.match(pro, /<html lang="en">/, "the body is English, so the declared language is English");
     assert.doesNotMatch(/<title>([^<]*)<\/title>/.exec(await fromCountry("/transcribe-pro", "US"))[1], /timmar/, "English stays for a country we have no language for");
     // The offer never touches the machine routes and the paid pages keep their own copy.
     // The switch itself works: the pages the bar leads to exist and name their own language.

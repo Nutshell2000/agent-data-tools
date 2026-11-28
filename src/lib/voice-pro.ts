@@ -261,7 +261,7 @@ ${fold}${footer}
 
 /** Hours of audio that `credits` buy through /transcribe/long. */
 export const hoursFor = (credits: number, longPrice: string) => Math.floor(credits / creditsAt(longPrice));
-/** The larger monthly plan, when the card checkout offers one beside the entry plan (WEB_PLANS holds the developer plans only). */
+/** The larger monthly plan, when the card checkout offers one beside the entry plan (WEB_PLANS holds the one ladder). */
 export const largerPlan = () => WEB_PLANS.find((p) => p.usdCents > VOICE_PRO_CENTS);
 
 /**

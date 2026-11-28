@@ -1,7 +1,7 @@
 // The Glyphcall pricing page (www /pricing). Every number on it is computed from the plan constants in credits.ts and
 // the live transcription price, so a price change in code changes the page; nothing here is typed by hand.
 import { HOSTED_LANGUAGES_TEXT, HOSTED_LANGUAGE_COUNT, HOSTED_VOICE_COUNT } from "./hosted-voices";
-import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, speechCharacters } from "./credits";
+import { CREDIT_PACKS, PLAN_LADDER, PLAN_PORTAL_URL, SPEECH_CREDITS_PER_100, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, speechCharacters } from "./credits";
 import { LOGO, OFFER_CSS, STYLE } from "./site-style";
 import { CONSOLE_VOICE_LANGS, CONSOLE_VOICES, STUDIO_SITE, VOICE_SITE } from "./voice-console";
 import { LIMITS_SENTENCE, hoursFor, type VoicePrices } from "./voice-pro";
@@ -29,6 +29,7 @@ const TAGLINE: Record<string, string> = {
   creator: "For regular publishing",
   pro: "For steady production",
   scale: "For teams producing every week",
+  business: "For studios producing every day",
 };
 
 /** ElevenLabs plans as read from elevenlabs.io/pricing on 27 Nov 2026 (regular price, billed yearly; their credits are about one character each). */
@@ -70,7 +71,18 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
     ["Summaries with action items", "No", "Yes"],
     ["Your files", "Never leave your device", "Sent to our servers for the job, not kept"],
   ];
+  // What a unit costs (28 Nov 2026). Every top seller publishes its per-unit price beside the plan allowances — a
+  // buyer cannot compare 100,000 characters with 121,000 credits without it. Computed from the constants: one credit
+  // is $0.001, hosted speech is SPEECH_CREDITS_PER_100 credits per 100 characters, and one /transcribe/long call reads
+  // up to 60 minutes at its catalog price. The packs get cheaper per character the more you buy, so the range is
+  // published honestly instead of a single flattering number.
+  const packRates = [...CREDIT_PACKS].sort((a, b) => a.usdCents - b.usdCents).map((p) => ({ dollars: p.usdCents / 100, per1k: (p.usdCents / 100) / (speechCharacters(p.credits) / 1000) }));
+  const bestPack = packRates[packRates.length - 1]!;
+  const entryPack = packRates[0]!;
+  const perCall = Number(prices.long.replace("$", ""));
+  const planData = PLAN_LADDER.map((p) => ({ name: p.name, dollars: p.usdCents / 100, hours: allowance(p.credits, prices).hours, characters: allowance(p.credits, prices).characters }));
   const faq: [string, string][] = [
+    ["What does one call cost?", `Hosted voices are about $${bestPack.per1k.toFixed(3)} per 1,000 characters on the $${bestPack.dollars} pack and $${entryPack.per1k.toFixed(3)} on the $1 pack and Starter. Transcription is ${prices.long} for one file of up to 60 minutes, whatever its length. Everything an agent or a script calls is listed per tool: 1 credit = $0.001, so $${entryPack.dollars} is 1,000 calls on a $0.001 tool.`],
     ["Is the free tier really free?", `Yes, for the basics: short text to speech and short transcripts run on your own device, with no account and no watermark. Audiobooks, podcasts, subtitle files, clean audio and longer jobs are part of a plan or the $1 pack.`],
     ["What does the $1 pack cover?", `About ${pack.hours} hours of server transcription when used for full-hour jobs, or about ${n(pack.characters)} characters of hosted voices. Both come from one balance, so using one leaves less of the other. The balance never expires and nothing renews.`],
     ["How do the monthly allowances work?", "Each plan adds a balance every month. You can spend it on transcription, on hosted voices or on both; the hours and characters shown are what the whole balance buys for one of them. Unused balance carries over to the next month."],
@@ -119,6 +131,24 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
 <ul class="trust"><li>Secure checkout by Stripe</li><li>No account required</li><li>Cancel any time</li><li>Unused balance carries over</li></ul>
 <p class="fine" style="text-align:center;margin-top:14px">Already paid? <a href="/account">Sign in</a> or <a href="${esc(PLAN_PORTAL_URL)}">manage your plan</a>.</p>
 </div></section>
+
+<section class="sec" id="rates"><div class="wrap">
+<div class="center"><h2>What a unit costs</h2><p class="sub">One balance pays for every tool, and each thing has its own unit price — so you can compare us with anyone before you pick a plan.</p></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Unit prices"><table class="cmp"><tr><th scope="col">What</th><th scope="col">Unit price</th><th scope="col">In practice</th></tr>
+<tr><td>Hosted voices (${HOSTED_VOICE_COUNT} voices, ${HOSTED_LANGUAGE_COUNT} languages)</td><td>$${bestPack.per1k.toFixed(3)} to $${entryPack.per1k.toFixed(3)} per 1,000 characters</td><td>the bigger the pack, the cheaper the character</td></tr>
+<tr><td>Transcription</td><td>${esc(prices.long)} per file of up to 60 minutes</td><td>a 3-minute clip and an hour-long meeting cost the same one call</td></tr>
+<tr><td>Every other tool, from code</td><td>1 credit = $0.001</td><td>$${entryPack.dollars} is 1,000 calls on a $0.001 tool</td></tr>
+<tr><td>Free tools on your device</td><td>$0</td><td>no account, nothing uploaded</td></tr>
+</table></div>
+<div class="center" style="margin-top:34px"><h2>Which plan covers your month?</h2><p class="sub">Say roughly what you do in a month. The answer is the cheapest plan that covers it, with nothing left over.</p></div>
+<form class="calc" onsubmit="return false"><label>Hours of audio to transcribe a month<input id="c-h" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="Hours of audio a month"></label><label>Characters of hosted voices a month<input id="c-c" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="Characters a month"></label></form>
+<p id="c-out" class="sub" role="status" aria-live="polite">Free covers 1,000 characters of text and 5 minutes of audio on your own device. Anything longer is a server job.</p>
+<p class="fine" style="text-align:center">Runs in this page; nothing is sent anywhere. Every plan carries its unused balance into the next month.</p>
+</div></section>
+<script id="plans" type="application/json">${JSON.stringify(planData)}</script>
+<script>
+(function(){var P=JSON.parse(document.getElementById('plans').textContent),h=document.getElementById('c-h'),c=document.getElementById('c-c'),o=document.getElementById('c-out');function pick(){var H=Math.max(0,+h.value||0),C=Math.max(0,+c.value||0);if(!H&&!C){o.textContent='Free covers 1,000 characters of text and 5 minutes of audio on your own device. Anything longer is a server job.';return;}var s=null;for(var i=0;i<P.length;i++)if(P[i].hours>=H&&P[i].characters>=C){s=P[i];break;}if(s)o.textContent=s.name+' covers it: about '+s.hours.toLocaleString('en-US')+' hours or '+s.characters.toLocaleString('en-US')+' characters a month for $'+s.dollars+'.';else o.textContent='That is more than any monthly plan covers. Pay once with the packs above (they never expire), or write to us and we will size one.';}h.addEventListener('input',pick);c.addEventListener('input',pick);})();
+</script>
 
 <section class="sec" id="rival"><div class="wrap">
 <div class="center"><h2>Compared with ElevenLabs</h2><p class="sub">Their plans as we read them on ${RIVAL_READ}, billed yearly at the regular price. Allowances are hosted text to speech in characters (their credits are about one character each).</p></div>

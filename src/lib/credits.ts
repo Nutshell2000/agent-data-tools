@@ -106,10 +106,11 @@ export async function hashCreditKey(key: string): Promise<string> {
  *
  * `verifyCheckout` matches a paid subscription checkout by (amount in USD cents, adt_credits) against EVERY row here,
  * whatever its `kind`:
- *   "developer": the plans the developer pages offer (/credits, the product pages, the free-key page, the balance
- *                answer, llms.txt). `WEB_PLANS` and `planLinks` list only these, entry plan first.
- *   "voice":     plans sold by the voice site under their own names (Voice Pro, Voice and Transcribe Pro). Never in
- *                the developer lists; reach them through VOICE_STUDIO_PLAN and VOICE_BUNDLE_PLAN.
+ *   "voice":     the plans on sale (the ladder below, plus the voice site's own Voice Pro and Voice-and-Transcribe
+ *                links). `WEB_PLANS` and `planLinks` list the ladder, entry plan first: 28 Nov 2026 the developer
+ *                pages sold a second, competing ladder ($3 and $19), so one page offered the same $3 twice and the
+ *                whole plan structure depended on which door a buyer came through. There is now ONE ladder, on every
+ *                page; the old developer rows stay only to verify a checkout through their links.
  *   "retired":   pairs no page offers any more (url ""). Their payment links may still be live, and a checkout
  *                through one is granted exactly what that link promised.
  * Transcribe Pro has the entry plan's amount and credits, so it shares that row; only its link differs
@@ -136,27 +137,43 @@ export const VOICE_BUNDLE_PLAN: CreditPlan = { usdCents: 700, credits: 7_000, ur
  * balance ("or", never "and"). Payment links created 21 Nov 2026 with adt_credits metadata equal to `credits`; they
  * return to /credits/claim?for=voice. Worst case (all credits on studio speech at $0.030 per 1,000 characters) stays
  * under the price after card fees on every tier. Starter is the Transcribe Pro link and the entry plan's row.
+ *
+ * 28 Nov 2026 (the audit, the owner: "fix it"): LINEAR, and a Business rung. Measured defect: the ladder was inverted
+ * on value — Creator gave 100,000 characters for $9 ($0.090 per 1,000) while three Starters gave 225,000 for the same
+ * $9, and the best rate on the site sat on a different door depending on where a buyer landed. Now every step is the
+ * ceiling the cost rule allows — 10 credits per dollar, so no rung is ever worse per dollar than Starter — and a $349
+ * Business tier covers the teams that used to have no offer above $129. The payment links carry the new adt_credits
+ * metadata (edited in place in Stripe on 28 Nov; a buyer always gets what the link they paid through promised, and a
+ * renewal keeps the credits granted at claim time).
  */
-export const CREATOR_PLAN: CreditPlan = { usdCents: 900, credits: 4_000, url: "https://buy.stripe.com/aFabJ1g0O4Hl8tIgrrbII0k", kind: "voice" };
-export const PRO_PLAN: CreditPlan = { usdCents: 3_900, credits: 20_000, url: "https://buy.stripe.com/8x28wPcOCb5J25k5MNbII0l", kind: "voice" };
-export const SCALE_PLAN: CreditPlan = { usdCents: 12_900, credits: 80_000, url: "https://buy.stripe.com/3cIcN5aGu5Lph0e4IJbII0m", kind: "voice" };
-export interface LadderStep { id: "starter" | "creator" | "pro" | "scale"; name: string; usdCents: number; credits: number; url: string }
+export const CREATOR_PLAN: CreditPlan = { usdCents: 900, credits: 9_000, url: "https://buy.stripe.com/aFabJ1g0O4Hl8tIgrrbII0k", kind: "voice" };
+export const PRO_PLAN: CreditPlan = { usdCents: 3_900, credits: 39_000, url: "https://buy.stripe.com/8x28wPcOCb5J25k5MNbII0l", kind: "voice" };
+export const SCALE_PLAN: CreditPlan = { usdCents: 12_900, credits: 129_000, url: "https://buy.stripe.com/3cIcN5aGu5Lph0e4IJbII0m", kind: "voice" };
+/** Business: the teams tier every top seller has above its top plan (ours stopped at $129). $349 = 8,725,000 characters. */
+export const BUSINESS_PLAN: CreditPlan = { usdCents: 34_900, credits: 349_000, url: "https://buy.stripe.com/fZuaEXg0O0r59xM8YZbII0o", kind: "voice" };
+export interface LadderStep { id: "starter" | "creator" | "pro" | "scale" | "business"; name: string; usdCents: number; credits: number; url: string }
 /** The steps people choose between, cheapest first. Pages print characters with speechCharacters(credits) and hours with voiceProHours. */
 export const PLAN_LADDER: readonly LadderStep[] = [
   { id: "starter", name: "Starter", usdCents: 300, credits: 3_000, url: "https://buy.stripe.com/5kQ8wP7uiflZcJYejjbII0h" },
   { id: "creator", name: "Creator", ...CREATOR_PLAN },
   { id: "pro", name: "Pro", ...PRO_PLAN },
   { id: "scale", name: "Scale", ...SCALE_PLAN },
+  { id: "business", name: "Business", ...BUSINESS_PLAN },
 ];
 export const CREDIT_PLANS: readonly CreditPlan[] = [
-  // The entry plan. First, so every "from $X a month" line quotes it.
-  { usdCents: 300, credits: 3_000, url: "https://buy.stripe.com/28E28r4i6ddR5hwfnnbII0i", kind: "developer" },
-  { usdCents: 1_900, credits: 19_000, url: "https://buy.stripe.com/eVq00j5ma0r511ggrrbII0j", kind: "developer" },
   VOICE_STUDIO_PLAN,
   VOICE_BUNDLE_PLAN,
   CREATOR_PLAN,
   PRO_PLAN,
   SCALE_PLAN,
+  BUSINESS_PLAN,
+  // The pre-28-Nov pairs (the ladder's 4,000/20,000/80,000 credits and the developer pages' own $3/$19 links).
+  // They verify so a checkout through one of their links still grants what it paid for; nothing lists them.
+  { usdCents: 900, credits: 4_000, url: "", kind: "retired" },
+  { usdCents: 3_900, credits: 20_000, url: "", kind: "retired" },
+  { usdCents: 12_900, credits: 80_000, url: "", kind: "retired" },
+  { usdCents: 300, credits: 3_000, url: "", kind: "retired" },
+  { usdCents: 1_900, credits: 19_000, url: "", kind: "retired" },
   // On sale until 21 Nov 2026 ($3 from 19 Nov, $9 and $19 from 11 Nov). Kept so a checkout through an old link still
   // verifies and is granted what it paid for.
   { usdCents: 300, credits: 15_000, url: "", kind: "retired" },
@@ -190,8 +207,16 @@ export const VOICE_HOURS_PACK_CREDITS = 1_000;
 /** The free browser voice tools, whose Pro card takes the key (glyphcall-voice-tools, public/transcribe.js). */
 // 21 Nov 2026: the transcribe page itself (its Pro card is #fast); the pages.dev root only redirected to the voice home page.
 export const VOICE_TOOLS_URL = "https://voice.glyphcall.com/transcribe#fast";
-/** The plans the developer pages offer, entry plan first. The voice plans and the retired pairs are never in it. */
-export const WEB_PLANS = PLAN_PORTAL_URL === "" ? [] : CREDIT_PLANS.filter((p) => p.kind === "developer" && p.url !== "");
+/**
+ * The plans the developer pages list (28 Nov 2026): the one ladder, entry plan first. Before that date the developer
+ * pages carried their own $3/$19 ladder beside the ladder every consumer page sells, so /credits offered the same
+ * $3 twice, an API page offered a $19 rung that no other page mentions, and the best rate on the site sat on a
+ * different door depending on where a buyer landed (measured 28 Nov: /credits, /speech-to-text-api,
+ * /text-to-speech-api, every /*-api page and the agent hints all sold $3/$19 while /pricing sold $3/$9/$39/$129).
+ * There is one product, so there is one ladder: the developer rows are retired above and these pages sell the
+ * ladder's own links. Gated on the cancel page like every plan on sale.
+ */
+export const WEB_PLANS: readonly LadderStep[] = PLAN_PORTAL_URL === "" ? [] : PLAN_LADDER.filter((p) => p.url !== "");
 export const planLinks = (keyHash?: string) => WEB_PLANS.map((p) => ({ price: `$${p.usdCents / 100} a month`, creditsEachMonth: p.credits, buy: keyHash ? `${p.url}?client_reference_id=${topUpReference(keyHash)}` : p.url }));
 /** How long a key's plan may go unread before a call reads Stripe again for a paid renewal. */
 export const PLAN_SYNC_MS = 12 * 3_600_000;

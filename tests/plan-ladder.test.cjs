@@ -22,10 +22,18 @@ const sessionFetch = (session) => async (url) => {
   return new Response(JSON.stringify({ id: 'in_1QfirstINVOICE01', status: 'paid', subscription: 'sub_1QabcDEFghiJKL' }));
 };
 
-test('the ladder is Starter, Creator, Pro, Scale, cheapest first, each on a real payment link', () => {
-  assert.deepEqual(credits.PLAN_LADDER.map((p) => [p.id, p.usdCents, p.credits]), [['starter', 300, 3000], ['creator', 900, 4000], ['pro', 3900, 20000], ['scale', 12900, 80000]]);
+test('the ladder is Starter, Creator, Pro, Scale, Business, cheapest first, each on a real payment link', () => {
+  // 28 Nov 2026 (the audit): linear — 10 credits per dollar, the ceiling of the cost rule — plus the Business rung.
+  assert.deepEqual(credits.PLAN_LADDER.map((p) => [p.id, p.usdCents, p.credits]), [
+    ['starter', 300, 3000], ['creator', 900, 9000], ['pro', 3900, 39000], ['scale', 12900, 129000], ['business', 34900, 349000],
+  ]);
   for (const p of credits.PLAN_LADDER) assert.match(p.url, /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/, p.id);
   assert.equal(credits.PLAN_LADDER[0].url, credits.VOICE_PRO_URL, 'Starter is the Transcribe Pro link');
+  // No step is worse value per dollar than buying Starter repeatedly (the measured 28 Nov defect).
+  for (let i = 1; i < credits.PLAN_LADDER.length; i++) {
+    const step = credits.PLAN_LADDER[i], prev = credits.PLAN_LADDER[i - 1];
+    assert.ok(step.credits / step.usdCents >= prev.credits / prev.usdCents - 1e-9, `${step.id} is not worse per dollar than ${prev.id}`);
+  }
 });
 
 test('every tier covers its worst case after card fees, and no tier grants more credits than its price', () => {
@@ -50,8 +58,11 @@ test('the welcome names the tier bought and treats it as one balance for voices 
   assert.equal(voicePro.voicePlanName(900), 'Creator');
   assert.equal(voicePro.voicePlanName(3900), 'Pro');
   assert.equal(voicePro.voicePlanName(12900), 'Scale');
+  assert.equal(voicePro.voicePlanName(34900), 'Business');
   assert.equal(voicePro.voicePlanName(300), 'Transcribe Pro');
-  assert.equal(voicePro.welcomePlan(900, 4000, true, true), 'bundle');
-  assert.equal(voicePro.welcomePlan(12900, 80000, true, true), 'bundle');
-  assert.equal(voicePro.welcomePlan(900, 15000, true, true), 'transcribe', 'the retired $9 pair is not Creator');
+  assert.equal(voicePro.welcomePlan(900, 9000, true, true), 'bundle');
+  assert.equal(voicePro.welcomePlan(12900, 129000, true, true), 'bundle');
+  assert.equal(voicePro.welcomePlan(34900, 349000, true, true), 'bundle');
+  assert.equal(voicePro.welcomePlan(900, 4000, true, true), 'transcribe', 'the retired $9 pair (4,000 credits) is not today’s Creator');
+  assert.equal(voicePro.welcomePlan(900, 15000, true, true), 'transcribe', 'the older retired $9 pair is not Creator either');
 });

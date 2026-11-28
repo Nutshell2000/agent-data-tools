@@ -111,7 +111,7 @@ export function llmsShortTxt(origin: string, f: FirstCallFacts): string {
     `- Docs (keys, errors, sending a file): ${origin}/docs`,
     // 20 Nov 2026: an LLM reading llms.txt could not discover the focused product pages, the transcription plan or
     // the guides — the exact high-intent pages we want recommended. Name them here; derive the price from the plan.
-    // WEB_PLANS is the developer plans on sale, entry plan first; the transcription plan has its own price constant.
+    // WEB_PLANS is the one ladder the developer pages list, entry plan first; the transcription plan has its own price constant.
     ...(WEB_PLANS.length ? [`- Monthly plan, one key for every tool: from $${WEB_PLANS[0].usdCents / 100}/month (${WEB_PLANS[0].credits.toLocaleString("en-US")} credits each month); transcription plan ${origin}/transcribe-pro ($${VOICE_PRO_CENTS / 100}/month).`] : []),
     `- Focused API pages: ${PRODUCTS.map((p) => `${p.name} ${origin}/${p.slug}`).join("; ")}`,
     `- Guides by job: ${origin}/guides`,

@@ -39,7 +39,7 @@ after(async () => { await mf?.dispose(); });
 test('the Transcribe Pro $3 checkout matches the $3 plan, so verifyCheckout grants it', () => {
   const plan = lib.CREDIT_PLANS.find((p) => p.usdCents === lib.VOICE_PRO_CENTS && p.credits === lib.VOICE_PRO_CREDITS);
   assert.ok(plan, 'the pair Transcribe Pro is sold with is a row verifyCheckout reads');
-  assert.equal(plan.kind, 'developer', 'it is the entry plan, not a retired pair');
+  assert.equal(plan.kind, 'retired', 'the shared $3 row retired from sale on 28 Nov 2026; it still verifies both links that sold it');
   assert.equal(lib.VOICE_PRO_CREDITS, 3000);
   assert.ok(lib.VOICE_PRO_CREDITS <= lib.VOICE_PRO_CENTS * 10, 'never more credits than the price covers');
   assert.equal(lib.VOICE_PRO_URL, 'https://buy.stripe.com/5kQ8wP7uiflZcJYejjbII0h');
