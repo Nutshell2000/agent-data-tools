@@ -19,6 +19,7 @@
     { "pattern": "api.glyphcall.com", "custom_domain": true },
     { "pattern": "mcp.glyphcall.com", "custom_domain": true },
     { "pattern": "lex.glyphcall.com", "custom_domain": true },
+    { "pattern": "lex.funwords.eu", "custom_domain": true },
     { "pattern": "tts.glyphcall.com", "custom_domain": true },
     { "pattern": "web.glyphcall.com", "custom_domain": true },
     { "pattern": "tools.funwords.eu", "custom_domain": true }

@@ -11,7 +11,7 @@ const ACTS = JSON.parse(readFileSync(join(here, "../../src/data/eu-law-acts.json
 const out = process.argv[2];
 if (!out) throw new Error("usage: build-versions.mjs <outDir>");
 mkdirSync(out, { recursive: true });
-const UA = "LexGlyph EU law index builder (https://lex.glyphcall.com)";
+const UA = "LexGlyph EU law index builder (https://lex.funwords.eu)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sql = (v) => (v === null ? "NULL" : `'${String(v).replace(/'/g, "''")}'`);
 const rows = [];

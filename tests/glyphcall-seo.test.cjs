@@ -1,6 +1,7 @@
 // SEO and safety fixes of 21 Nov 2026 (technical SEO audit and external security scan of glyphcall.com):
 // - lex.glyphcall.com serves only LexGlyph (root page, its own sitemap and robots.txt); every other path is a redirect to
-//   the main site, and the main site's /lexglyph moves to lex;
+//   the main site, and the main site's /lexglyph moves to lex (LexGlyph moved to lex.funwords.eu on 27 Nov 2026; the old
+//   hostname answers a 301 to the same path and query there);
 // - per-chain copies of one method stay up with noindex and leave the sitemap; the sitemap puts people's pages first,
 //   lists the trust pages and no non-HTML file;
 // - titles of at most 60 characters with the Glyphcall brand, descriptions of at most 160, twitter:card and og:image;
@@ -14,7 +15,7 @@ const Module = require("node:module");
 const path = require("node:path");
 const { Miniflare, convertV4MiniflareOptions } = require("miniflare");
 
-const SITE = "https://glyphcall.com", LEX = "https://lex.glyphcall.com";
+const SITE = "https://glyphcall.com", LEX = "https://lex.funwords.eu", LEX_OLD = "https://lex.glyphcall.com";
 const BROWSER = { accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36" };
 const TOKEN = "owner-test-token";
 let mf, H, T, D;
@@ -51,8 +52,8 @@ test("lex root is the LexGlyph page, canonical to the lex root, with every langu
   const { r, html } = await page(`${LEX}/`);
   assert.equal(r.status, 200);
   assert.equal(canonicalOf(html), `${LEX}/`);
-  assert.match(html, /<link rel="alternate" hreflang="x-default" href="https:\/\/lex.glyphcall.com\/">/);
-  assert.match(html, /<link rel="alternate" hreflang="sv" href="https:\/\/lex.glyphcall.com\/\?lang=sv">/);
+  assert.match(html, /<link rel="alternate" hreflang="x-default" href="https:\/\/lex.funwords.eu\/">/);
+  assert.match(html, /<link rel="alternate" hreflang="sv" href="https:\/\/lex.funwords.eu\/\?lang=sv">/);
   assert.match(html, /<form method="get" action="\/" role="search">/);
   assert.match(html, /href="https:\/\/glyphcall.com\/about"/, "footer links name the main site");
   assert.match(html, /href="\/lexglyph\/security\?lang=en"/, "LexGlyph's own pages stay on lex");
@@ -81,10 +82,21 @@ test("lex has its own sitemap, named in its robots.txt; the main site's /lexglyp
   assert.ok(locs.length >= 2 && locs.length <= 10, String(locs.length));
   assert.ok(locs.every((u) => u.startsWith(`${LEX}/`)), "only lex pages");
   assert.equal(locs[0], `${LEX}/`);
-  assert.match(await (await ask(`${LEX}/robots.txt`)).text(), /Sitemap: https:\/\/lex.glyphcall.com\/sitemap.xml/);
+  assert.match(await (await ask(`${LEX}/robots.txt`)).text(), /Sitemap: https:\/\/lex.funwords.eu\/sitemap.xml/);
   const moved = await ask(`${SITE}/lexglyph?lang=sv`);
   assert.equal(moved.status, 301);
   assert.equal(moved.headers.get("location"), `${LEX}/?lang=sv`);
+});
+
+test("lex's old hostname lex.glyphcall.com sends everything on in one hop: LexGlyph's own paths to lex.funwords.eu, the rest to the main site", async () => {
+  for (const [p, want] of [["/", `${LEX}/`], ["/?lang=sv", `${LEX}/?lang=sv`], ["/lexglyph", `${LEX}/`], ["/lexglyph?lang=de", `${LEX}/?lang=de`], ["/lexglyph/security", `${LEX}/lexglyph/security`], ["/robots.txt", `${LEX}/robots.txt`], ["/sitemap.xml", `${LEX}/sitemap.xml`], ["/about", SITE + "/about"], ["/tools/weather", SITE + "/tools/weather"]]) {
+    const r = await ask(LEX_OLD + p);
+    assert.equal(r.status, 301, p);
+    assert.equal(r.headers.get("location"), want, p);
+  }
+  const post = await ask(`${LEX_OLD}/lexglyph/export`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "q=hello" });
+  assert.equal(post.status, 308, "a POST keeps its method and body");
+  assert.equal(post.headers.get("location"), `${LEX}/lexglyph/export`);
 });
 
 test("the main sitemap: people's pages first, trust pages in, no lex page, no SKILL.md, one page per chain method", async () => {

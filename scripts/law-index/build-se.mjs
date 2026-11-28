@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ACTS = JSON.parse(readFileSync(join(here, "../../src/data/eu-law-acts.json"), "utf8"));
-const UA = "LexGlyph Swedish law index builder (https://lex.glyphcall.com)";
+const UA = "LexGlyph Swedish law index builder (https://lex.funwords.eu)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const STR = "^^<http://www.w3.org/2001/XMLSchema#string>";
 

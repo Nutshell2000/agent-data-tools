@@ -38,9 +38,11 @@ export const LEXGLYPH_DAILY_CAP = 500;
 /**
  * LexGlyph's own address (SEO audit, 21 Nov 2026). There the page lives at "/" and names itself canonical, with its
  * language versions as ?lang= (x-default the root); everything else on that host is a redirect to the main site
- * (src/index.ts), so the page's links to the rest of the site and its API lines name the main site.
+ * (src/index.ts), so the page's links to the rest of the site and its API lines name the main site. Moved from
+ * lex.glyphcall.com to lex.funwords.eu (owner, 27 Nov 2026): the law tools now live beside the tools host; the old
+ * hostname answers a 301 to this one so every link and ranking follows (LEX_OLD_ORIGIN in src/index.ts).
  */
-export const LEX_ORIGIN = "https://lex.glyphcall.com";
+export const LEX_ORIGIN = "https://lex.funwords.eu";
 const MAIN_SITE = "https://glyphcall.com";
 /** On LexGlyph's own host: relative links to the main site's pages made absolute (LexGlyph's own paths stay). */
 const toMainSite = (html: string) => html.replace(/href="\/(?!lexglyph|\?|"|favicon)/g,`href="${MAIN_SITE}/`);
