@@ -77,7 +77,7 @@ export function elevenModels() {
   return [{
     model_id: MODEL_ID.en,
     name: "Glyphcall Aura-2",
-    description: "Natural English and Spanish voices (Deepgram Aura-2). Requests may send any model_id; this model speaks them.",
+    description: "Natural voices in English, Spanish, German, French, Dutch, Italian and Japanese (Deepgram Aura-2). Requests may send any model_id; this model speaks them.",
     can_be_finetuned: false, can_do_text_to_speech: true, can_do_voice_conversion: false, can_use_style: false,
     can_use_speaker_boost: false, serves_pro_voices: false, requires_alpha_access: false,
     token_cost_factor: 1,

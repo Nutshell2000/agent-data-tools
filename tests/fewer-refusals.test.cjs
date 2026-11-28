@@ -52,7 +52,8 @@ test('a regional tag, a three-letter code or a name is the language it stands fo
   for (const [raw, code] of [['en-US', 'en'], ['en_GB', 'en'], ['EN', 'en'], ['eng', 'en'], ['English', 'en'], ['es-MX', 'es'], ['es-419', 'es'], ['spa', 'es'], ['Español', 'es'], ['zh-Hans-CN', 'zh'], ['fr-FR', 'fr']]) assert.equal(languageCode(raw), code, raw);
   assert.equal(speechLangOf('en-US'), 'en');
   assert.equal(speechLangOf('es_ES'), 'es');
-  assert.equal(speechLangOf('de-DE'), undefined, 'a language that is not spoken is still not spoken');
+  assert.equal(speechLangOf('de-DE'), 'de');
+  assert.equal(speechLangOf('sv-SE'), undefined, 'a language that is not spoken is still not spoken');
   assert.equal(retiredSpeechLang('fr-CA'), 'fr', 'a retired language is named whatever its region');
   assert.equal(retiredSpeechLang('en-US'), undefined);
 });
@@ -74,7 +75,8 @@ test('the speech tools take en-US and es-MX, and still refuse a retired or unkno
   assert.equal(speechVoice(q({ lang: 'en-US' })).lang, 'en');
   assert.equal(speechVoice(q({ lang: 'es-MX' })).lang, 'es');
   assert.equal(speechVoice(q({})).lang, 'en');
-  assert.throws(() => speechVoice(q({ lang: 'de-DE' })), (e) => e.status === 400);
+  assert.throws(() => speechVoice(q({ lang: 'sv-SE' })), (e) => e.status === 400);
+  assert.equal(speechVoice(q({ lang: 'de-DE' })).lang, 'de');
 });
 
 test('a page reader reads a JSON or CSV link as its text and says so', async () => {

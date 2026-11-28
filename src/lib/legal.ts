@@ -1,5 +1,6 @@
 // Privacy policy, terms and support pages. Plain statements of what the service actually stores and does;
 // update them whenever logging, storage or payment handling changes.
+import { HOSTED_LANGUAGES_TEXT, HOSTED_LANGUAGE_COUNT, HOSTED_VOICE_COUNT } from "./hosted-voices";
 import { FREE_CALLS_PER_CALLER, FREE_NOT_FOR, FREE_REST_PAID, FREE_TOOLS_KIND } from "./free-calls";
 import { Hono } from "hono";
 import type { Env } from "./env";
@@ -207,7 +208,7 @@ export const GLYPHCALL_FAQ: readonly [string, string][] = (() => {
     ["What is Glyphcall?", `An online studio for voice: text to speech with ${f.voices} voices in ${f.languages} languages, transcription and subtitles, audiobooks, multi-voice podcasts and audio clean-up, in your browser.`],
     ["Is it free?", "Yes, for the basics: short text to speech and short transcripts run on your own device, with no account and no watermark. Longer jobs, subtitle files, audiobooks, podcasts and clean audio are part of a plan or the $1 pack."],
     ["Do I need an account?", "No. You can start without one, and pay without one too: after checkout you get a Pro code. A free account is optional and lets you use the code on your other devices."],
-    ["What do the paid plans add?", `Work done on our servers: long recordings, hosted voices in English and Spanish that start instantly, summaries with action items and subtitles in more than 90 languages. It starts at $1 once for about ${f.pack} hours of transcription, or ${f.from} a month. See Pricing.`],
+    ["What do the paid plans add?", `Work done on our servers: long recordings, hosted voices in ${HOSTED_LANGUAGES_TEXT} that start instantly, summaries with action items and subtitles in more than 90 languages. It starts at $1 once for about ${f.pack} hours of transcription, or ${f.from} a month. See Pricing.`],
     ["Are my files private?", "Free work never leaves your device. Server jobs send the file to us only for the job, and we do not keep it. Card details go straight to Stripe and never reach us."],
     ["How do I cancel a plan?", "Any time, in Stripe's customer portal with the e-mail you paid with. Balance already added stays yours."],
     ["Can I get a refund?", "Purchases are delivered at once and are final: at checkout you ask for immediate delivery and give up the 14-day right of withdrawal. If you paid and did not get a working Pro code or balance, write to us and we will deliver it or return the payment."],

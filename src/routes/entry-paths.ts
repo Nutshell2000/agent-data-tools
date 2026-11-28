@@ -264,7 +264,7 @@ export const ENTRY_PATHS: Entry[] = [
     ["website-audit", "site-audit", "seo-audit", "security-headers", "uptime", "onpage"], from(PACKS, "/pack/website-audit")),
 
   door("/text-to-speech-generate", "Text to speech API: natural voices, MP3 audio",
-    "Text to speech API: convert up to 300 characters of English or Spanish text into natural MP3 audio (base64) with Deepgram Aura-2 voices, 40 English and 10 Spanish. Use when an agent needs spoken output for a notification or a short voice response; for up to 2,000 characters use text_to_speech. No account, pay per call over x402.",
+    "Text to speech API: convert up to 300 characters of text in English, Spanish, German, French, Dutch, Italian or Japanese into natural MP3 audio (base64) with Deepgram Aura-2 voices. Use when an agent needs spoken output for a notification or a short voice response; for up to 2,000 characters use text_to_speech. No account, pay per call over x402.",
     ["text-to-speech", "tts-api", "tts", "speech-synthesis", "audio", "voice"], from(AI_TEXT, "/ai/speech")),
 
   door("/news/sentiment", "News sentiment: headlines scored positive or negative",
@@ -402,7 +402,7 @@ export const ENTRY_PATHS: Entry[] = [
     ["exchange-rates", "currency-exchange-rates", "forex", "currency-conversion", "fx-rates", "finance"], CORE_FX),
 
   door("/ai/tts", "Text to speech API, TTS: natural voices, MP3 audio from text",
-    "Text to speech API: turn up to 300 characters of text into natural, human-sounding speech as an MP3 (base64) with Deepgram Aura-2 voices in English (40) or Spanish (10). fr, zh, ja and ko are retired with MeloTTS (Workers AI, 20 Nov 2026) and are refused uncharged; use en or es. Pick a voice by name or keep the default. Use for voice replies, narration, audio notes, IVR prompts and accessibility.",
+    "Text to speech API: turn up to 300 characters of text into natural, human-sounding speech as an MP3 (base64) with Deepgram Aura-2 voices in English, Spanish, German, French, Dutch, Italian or Japanese. zh and ko are retired with MeloTTS (Workers AI, 20 Nov 2026) and are refused uncharged. Pick a voice by name or keep the default. Use for voice replies, narration, audio notes, IVR prompts and accessibility.",
     ["text-to-speech", "tts", "tts-api", "voice", "speech-synthesis", "audio"], from(AI_TEXT, "/ai/speech")),
 
   door("/news/search", "News search API: current news articles on any topic as JSON",

@@ -23,6 +23,7 @@ import { TRANSCRIBE_MAX_BYTES } from "../routes/ai";
 import { LONG_TRANSCRIBE_MAX_BYTES, LONG_TRANSCRIBE_PATH, mp3Frames, wavInfo } from "../routes/voice";
 import { voicePrices } from "./voice-pro";
 import { SPEECH_VOICES, OPENAI_VOICES } from "../routes/ai-text";
+import { SPEECH_LANGS } from "./melo";
 import { SPEAKERS_PATH } from "../routes/voice-plus";
 import { fromElevenFormat } from "./speech-formats";
 import { forwardedHeaders } from "./paying-request";
@@ -70,7 +71,7 @@ const ELEVEN_PREMADE: ReadonlyArray<readonly [string, string, "f" | "m"]> = [
   ["9BWtsMINqrJLrRacOk9x", "aria", "f"], ["FGY2WhTYpPnrIDTdsKH5", "laura", "f"], ["SAz9YHcvj6GT2YYXdXww", "river", "f"],
   ["bIHbv24MWmeRgasZH58o", "will", "m"], ["cjVigY5qzO86Huf0OWal", "eric", "m"],
 ];
-const AURA = new Set<string>([...SPEECH_VOICES.en, ...SPEECH_VOICES.es]);
+const AURA = new Set<string>(Object.values(SPEECH_VOICES).flat());
 
 /** The Aura-2 (or OpenAI) voice name an ElevenLabs voice ID or name stands for; undefined means the tool's default voice. */
 export function elevenVoice(idOrName: string | undefined): string | undefined {
@@ -98,7 +99,7 @@ export function elevenSpeechRequest(body: unknown, voiceId: string | undefined, 
   const format = fromElevenFormat(outputFormat);
   if ("error" in format) return { error: format.error };
   const lang = typeof b.language_code === "string" ? b.language_code.trim().toLowerCase().slice(0, 2) : "";
-  if (lang && lang !== "en" && lang !== "es") return { error: "language_code must be en or es" };
+  if (lang && !(SPEECH_LANGS as readonly string[]).includes(lang)) return { error: `language_code must be one of ${SPEECH_LANGS.join(", ")}` };
   const voice = elevenVoice(voiceId);
   return { text, ...(voice ? { voice } : {}), ...(lang ? { lang } : {}), ...(format.name !== "mp3" ? { format } : {}), ...(say.value ? { pronunciations: say.value } : {}), tool: text.length > SPEECH_SHORT_LIMIT ? SPEECH_LONG_TOOL_PATH : SPEECH_TOOL_PATH };
 }

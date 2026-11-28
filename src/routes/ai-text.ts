@@ -9,7 +9,8 @@ import { MODELS, runAi } from "../lib/ai";
 import { messagesAsArray } from "../lib/chat-messages";
 import { DOCUMENT_RULES, fieldHints } from "../lib/extract-hints";
 import { HttpError, type Env } from "../lib/env";
-import { MELO_MAX_CHARS, MELO_MODEL, MELO_PART_MAX, SPEECH_LANGS, isMeloLang, languageCode, meloSentences, meloSpeech, retiredSpeechLang, speechLangOf } from "../lib/melo";
+import { DEEPGRAM_VOICES, deepgramModel, isDeepgramLang, speakDeepgram, DEEPGRAM_PREFIX } from "../lib/deepgram-tts";
+import { HOSTED_LANGUAGES_TEXT, HOSTED_LANGUAGE_COUNT, MELO_MAX_CHARS, MELO_MODEL, MELO_PART_MAX, SPEECH_LANGS, isMeloLang, languageCode, meloSentences, meloSpeech, retiredSpeechLang, speechLangOf } from "../lib/melo";
 
 export const AI_PRICE = "$0.01";
 const T = ["ai", "llm", "text"];
@@ -31,8 +32,11 @@ const AI_MODELS = {
 export const SPEECH_VOICES = {
   en: ["amalthea", "andromeda", "apollo", "arcas", "aries", "asteria", "athena", "atlas", "aurora", "callista", "cora", "cordelia", "delia", "draco", "electra", "harmonia", "helena", "hera", "hermes", "hyperion", "iris", "janus", "juno", "jupiter", "luna", "mars", "minerva", "neptune", "odysseus", "ophelia", "orion", "orpheus", "pandora", "phoebe", "pluto", "saturn", "thalia", "theia", "vesta", "zeus"],
   es: ["sirio", "nestor", "carina", "celeste", "alvaro", "diana", "aquila", "selena", "estrella", "javier"],
+  // de, fr, nl, it, ja: Aura-2 on Deepgram's own API (lib/deepgram-tts.ts), on only while DEEPGRAM_API_KEY is set.
+  ...DEEPGRAM_VOICES,
 } as const satisfies Record<string, readonly string[]>;
-const SPEECH_LANG_HELP = "Language: en or es (Aura-2 MP3, many voices); fr, zh, ja and ko are retired (MeloTTS was removed from Workers AI, 20 Nov 2026); default en";
+export const SPEECH_VOICE_COUNT = Object.values(SPEECH_VOICES).reduce((n, v) => n + v.length, 0);
+const SPEECH_LANG_HELP = "Language: en, es, de, fr, nl, it or ja (Aura-2 MP3, many voices); zh and ko are retired (MeloTTS was removed from Workers AI, 20 Nov 2026); default en";
 /**
  * The MeloTTS language a speech request asks for, or undefined for Aura-2's en and es. fr/zh/ja/ko are now refused with a
  * 422 that names the supported languages (20 Nov 2026, MeloTTS retirement), not silently served as Aura-2 English.
@@ -42,14 +46,14 @@ function meloLang(q: Input): "fr" | "zh" | "ja" | "ko" | undefined {
   const raw = q("lang");
   if (!raw?.trim()) return undefined;
   const retired = retiredSpeechLang(raw);
-  if (retired) throw new HttpError(422, `${retired} speech is retired (MeloTTS is off at Workers AI, 20 Nov 2026); use en or es, nothing was charged`);
+  if (retired && !isDeepgramLang(retired)) throw new HttpError(422, `${retired} speech is retired (MeloTTS is off at Workers AI, 20 Nov 2026); use ${SPEECH_LANGS.join(", ")}, nothing was charged`);
   const lang = speechLangOf(raw);
   if (!lang) throw new HttpError(400, `lang must be one of ${SPEECH_LANGS.join(", ")} (nothing was charged)`);
   return isMeloLang(lang) ? (lang as "fr" | "zh" | "ja" | "ko") : undefined;
 }
 /** MeloTTS was retired on Workers AI (20 Nov 2026): fr, zh, ja and ko are refused with 400. */
 function meloFormatCheck(fmt: SpeechFormat) {
-  if (fmt.name !== "mp3" && fmt.name !== "wav") throw new HttpError(400, "format applies to English and Spanish; fr, zh, ja and ko come as WAV (nothing was charged)");
+  if (fmt.name !== "mp3" && fmt.name !== "wav") throw new HttpError(400, "format applies to every language but zh and ko, which come as WAV (nothing was charged)");
 }/** One WAV in a MeloTTS language, in parts of up to 200 characters spoken in parallel. */
 async function meloAnswer(env: Env, t: string, lang: "fr" | "zh" | "ja" | "ko") {
   const parts = speechParts(meloSentences(t), MELO_PART_MAX);
@@ -530,11 +534,11 @@ export const AI_TEXT: Entry[] = [
     ["extraction", "json", "structured-data"], { text: { type: "string", description: "Source text, up to 12,000 characters", required: true, example: "Invoice 1043 from Acme AB, due 2026-11-01, total 2 450 SEK incl. VAT." }, fields: { type: "string", description: "Comma-separated field names to extract (1-30)", required: true, example: "invoice_number,company,due_date,total,currency" } },
     { data: { invoice_number: "1043", company: "Acme AB", due_date: "2026-11-01", total: 2450, currency: "SEK" }, missing: [], model: MODELS.text },
     async (env, q) => extractFields(env, text(q), fieldNames(need(q, "fields", 1000)))),
-  entry("/ai/speech", "Text to speech (TTS): natural voices, audio file", "Turn up to 300 characters of text into natural, human-sounding speech: MP3 in English (40 voices) or Spanish (10 voices) with Deepgram Aura-2. fr, zh, ja and ko are retired with MeloTTS (Workers AI, 20 Nov 2026) and are refused uncharged; use en or es. Pick a voice by name or leave the default. Use for voice replies, audio notes, accessibility and phone or chat bots; for up to 2,000 characters use text_to_speech.",
+  entry("/ai/speech", "Text to speech (TTS): natural voices, audio file", `Turn up to 300 characters of text into natural, human-sounding speech: MP3 in ${HOSTED_LANGUAGE_COUNT} languages (${HOSTED_LANGUAGES_TEXT}; ${SPEECH_VOICE_COUNT} voices) with Deepgram Aura-2. zh and ko are retired with MeloTTS (Workers AI, 20 Nov 2026) and are refused uncharged. Pick a voice by name or leave the default. Use for voice replies, audio notes, accessibility and phone or chat bots; for up to 2,000 characters use text_to_speech.`,
     ["tts", "text-to-speech", "voice", "audio", "voice-generation", ...T], {
       text: { type: "string", description: "Text to speak, up to 300 characters", required: true, example: "Your payment was received. Thank you!" },
       lang: { type: "string", description: SPEECH_LANG_HELP, example: "en", enum: [...SPEECH_LANGS] },
-      voice: { type: "string", description: `Voice name. English: ${SPEECH_VOICES.en.join(", ")}. Spanish: ${SPEECH_VOICES.es.join(", ")}. Default: luna (en), aquila (es)`, example: "luna" },
+      voice: { type: "string", description: `Voice name. English: ${SPEECH_VOICES.en.join(", ")}. Spanish: ${SPEECH_VOICES.es.join(", ")}. German: ${SPEECH_VOICES.de.join(", ")}. French: ${SPEECH_VOICES.fr.join(", ")}. Dutch: ${SPEECH_VOICES.nl.join(", ")}. Italian: ${SPEECH_VOICES.it.join(", ")}. Japanese: ${SPEECH_VOICES.ja.join(", ")}. Default: luna (en), aquila (es), else the first listed`, example: "luna" },
       format: { type: "string", description: FORMAT_HELP, example: "mp3", enum: ["mp3", "wav", "pcm", "ulaw", "alaw", "opus", "flac"] },
       sample_rate: { type: "string", description: RATE_HELP, example: "24000" },
       pronunciations: { type: "string", description: PRONUNCIATIONS_HELP, example: "Nginx=engine x" },
@@ -557,11 +561,11 @@ export const AI_TEXT: Entry[] = [
   // the call a 502 and nothing is charged. Aura-2 costs $0.030 per 1,000 characters, so a full call costs $0.06.
   // The name is the bare phrase: Zero.xyz writes a tool's record once, from its first crawl, and retrieves by name similarity
   // (a two-phrase name misses the short search), and the Bazaar matches the phrase a name starts with.
-  entry("/text-to-speech", "Text to speech: long text, up to 2,000 characters as one MP3, natural voices", "Text to speech for a paragraph or a page: up to 2,000 characters as one MP3 in English (40 voices) or Spanish (10 voices) with Deepgram Aura-2; fr, zh, ja and ko are retired with MeloTTS (Workers AI, 20 Nov 2026). Pick a voice by name or leave the default. Use for narration, article and summary read-outs, voice replies, IVR prompts and accessibility; for a sentence of up to 300 characters ai_speech costs less.",
+  entry("/text-to-speech", "Text to speech: long text, up to 2,000 characters as one MP3, natural voices", `Text to speech for a paragraph or a page: up to 2,000 characters as one MP3 in ${HOSTED_LANGUAGE_COUNT} languages (${HOSTED_LANGUAGES_TEXT}; ${SPEECH_VOICE_COUNT} voices) with Deepgram Aura-2; zh and ko are retired with MeloTTS (Workers AI, 20 Nov 2026). Pick a voice by name or leave the default. Use for narration, article and summary read-outs, voice replies, IVR prompts and accessibility; for a sentence of up to 300 characters ai_speech costs less.`,
     ["text-to-speech", "tts", "tts-api", "voice-generation", "narration", "audio", ...T], {
       text: { type: "string", description: "Text to speak, up to 2,000 characters", required: true, example: "Your order has shipped. It leaves our warehouse today and should reach you within three working days. You can follow the parcel with the link in your confirmation e-mail." },
       lang: { type: "string", description: SPEECH_LANG_HELP, example: "en", enum: [...SPEECH_LANGS] },
-      voice: { type: "string", description: `Voice name. English: ${SPEECH_VOICES.en.join(", ")}. Spanish: ${SPEECH_VOICES.es.join(", ")}. Default: luna (en), aquila (es)`, example: "luna" },
+      voice: { type: "string", description: `Voice name. English: ${SPEECH_VOICES.en.join(", ")}. Spanish: ${SPEECH_VOICES.es.join(", ")}. German: ${SPEECH_VOICES.de.join(", ")}. French: ${SPEECH_VOICES.fr.join(", ")}. Dutch: ${SPEECH_VOICES.nl.join(", ")}. Italian: ${SPEECH_VOICES.it.join(", ")}. Japanese: ${SPEECH_VOICES.ja.join(", ")}. Default: luna (en), aquila (es), else the first listed`, example: "luna" },
       format: { type: "string", description: FORMAT_HELP, example: "mp3", enum: ["mp3", "wav", "pcm", "ulaw", "alaw", "opus", "flac"] },
       sample_rate: { type: "string", description: RATE_HELP, example: "24000" },
       pronunciations: { type: "string", description: PRONUNCIATIONS_HELP, example: "Nginx=engine x" },
@@ -584,16 +588,20 @@ export const AI_TEXT: Entry[] = [
 
 /** The language, voice and model a speech request asks for; an unknown voice is a 400 before anything runs. */
 export function speechVoice(q: Input) {
-  const lang = pick(q, "lang", ["en", "es"] as const, "en");
+  // A language as callers write it ("de", "German", "de-DE", "deu"): the same reading the other speech tools use.
+  const rawLang = q("lang");
+  const lang = rawLang?.trim() ? speechLangOf(rawLang) : "en";
+  if (!lang) throw new HttpError(400, `lang must be one of ${SPEECH_LANGS.join(", ")} (nothing was charged)`);
   const voices: readonly string[] = SPEECH_VOICES[lang];
-  const sent = q("voice")?.trim().toLowerCase().replace(/^aura-2-|-(en|es)$/g, "");
+  const sent = q("voice")?.trim().toLowerCase().replace(/^aura-2-|-(en|es|de|fr|nl|it|ja)$/g, "");
   // A buyer whose client was written for OpenAI's speech API sends its voice names; the nearest Aura-2 voice speaks.
   const asked = sent && lang === "en" && Object.hasOwn(OPENAI_VOICES, sent) ? OPENAI_VOICES[sent] : sent;
   if (asked && !voices.includes(asked)) throw new HttpError(400, `voice must be one of the ${lang} voices: ${voices.join(", ")}`);
-  return { lang, voice: asked || (lang === "es" ? "aquila" : "luna"), model: lang === "es" ? AI_MODELS.speechEs : AI_MODELS.speech };
+  const voice = asked || (lang === "es" ? "aquila" : lang === "en" ? "luna" : voices[0]);
+  return { lang, voice, model: isDeepgramLang(lang) ? deepgramModel(voice, lang) : lang === "es" ? AI_MODELS.speechEs : AI_MODELS.speech };
 }
 export async function speakOnce(env: Env, model: string, voice: string, t: string, params: Record<string, string | number> = { encoding: "mp3" }): Promise<string> {
-  const audioBase64 = await audioToBase64(await runAi<unknown>(env, model, { text: t, speaker: voice, ...params }));
+  const audioBase64 = model.startsWith(DEEPGRAM_PREFIX) ? await speakDeepgram(env, model, t, params) : await audioToBase64(await runAi<unknown>(env, model, { text: t, speaker: voice, ...params }));
   if (!audioBase64) throw new HttpError(502, "the AI model returned no audio");
   return audioBase64;
 }

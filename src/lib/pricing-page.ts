@@ -1,5 +1,6 @@
 // The Glyphcall pricing page (www /pricing). Every number on it is computed from the plan constants in credits.ts and
 // the live transcription price, so a price change in code changes the page; nothing here is typed by hand.
+import { HOSTED_LANGUAGES_TEXT, HOSTED_LANGUAGE_COUNT, HOSTED_VOICE_COUNT } from "./hosted-voices";
 import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, speechCharacters } from "./credits";
 import { LOGO, OFFER_CSS, STYLE } from "./site-style";
 import { CONSOLE_VOICE_LANGS, CONSOLE_VOICES, STUDIO_SITE, VOICE_SITE } from "./voice-console";
@@ -53,7 +54,7 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
     const a = allowance(p.credits, prices);
 
     return `<div class="tier"><h3>${esc(p.name)}</h3><p class="for">${esc(TAGLINE[p.id] ?? "")}</p><div class="p">${dollars(p.usdCents)}<small> / month</small></div>
-<ul><li>About <b>${n(a.hours)} hours</b> of transcription a month</li><li><i>or</i> about <b>${n(a.characters)} characters</b> of hosted voices</li><li>Hosted voices in English and Spanish: they start instantly, with no download</li><li>Summaries with action items</li><li>Unused balance carries over. Cancel any time.</li></ul>
+<ul><li>About <b>${n(a.hours)} hours</b> of transcription a month</li><li><i>or</i> about <b>${n(a.characters)} characters</b> of hosted voices</li><li>Hosted voices in ${HOSTED_LANGUAGES_TEXT}: they start instantly, with no download</li><li>Summaries with action items</li><li>Unused balance carries over. Cancel any time.</li></ul>
 <a class="btn${i === 0 ? " primary" : ""}" href="${checkout(p.url, `pricing-${p.id}`)}" data-ev="plan_click">Start ${esc(p.name)}</a></div>`;
   }).join("");
 
@@ -63,7 +64,7 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
     ["Speed", "Depends on your device", "Does not depend on your device"],
     ["Longest text and recording", "1,000 characters of text, 5 minutes of audio", LIMITS_SENTENCE],
     ["Audiobooks, podcasts, clean audio", "Plans and the $1 pack", "Included"],
-    ["Voices", `${voices} voices in ${languages} languages`, "The free voices, plus hosted voices in English and Spanish"],
+    ["Voices", `${voices} voices in ${languages} languages`, `The free voices, plus hosted voices in ${HOSTED_LANGUAGES_TEXT}`],
     ["Transcription languages", "Chosen in the tool", "More than 90, detected or chosen"],
     ["Subtitles", "Plans and the $1 pack", "SRT and VTT, with word timings"],
     ["Summaries with action items", "No", "Yes"],

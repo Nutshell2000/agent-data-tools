@@ -389,8 +389,9 @@ test("descriptions that state the size of a table state the table's size", () =>
   for (const p of ["/ai/speech", "/text-to-speech"]) {
     const e = byPath[p];
     assert.deepEqual(e.params.lang.enum, [...m.SPEECH_LANGS], `${p} lang enum`);
-    assert.ok(e.description.includes(`English (${m.SPEECH_VOICES.en.length} voices) or Spanish (${m.SPEECH_VOICES.es.length} voices)`), `${p} voice counts`);
-    for (const voice of [...m.SPEECH_VOICES.en, ...m.SPEECH_VOICES.es]) assert.ok(e.params.voice.description.includes(voice), `${p} does not name the voice ${voice}`);
+    const total = Object.values(m.SPEECH_VOICES).reduce((n, v) => n + v.length, 0);
+    assert.ok(e.description.includes(`${m.SPEECH_LANGS.length} languages (`) && e.description.includes(`${total} voices)`), `${p} language and voice counts`);
+    for (const voice of Object.values(m.SPEECH_VOICES).flat()) assert.ok(e.params.voice.description.includes(voice), `${p} does not name the voice ${voice}`);
   }
   // /ai/moderation: "14 in all".
   const guard = /(\d+) in all/.exec(byPath["/ai/moderation"].description);

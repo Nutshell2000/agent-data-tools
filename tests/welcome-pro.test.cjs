@@ -132,13 +132,13 @@ test('$5 Voice Pro: studio voices on this origin by fragment, audiobook and podc
   const { html, json } = await claim(plan(500, 4000), 'cs_live_WelcomeFive001');
   const { key, seen } = common(html, json);
   assert.match(html, /<h1 id="gcw-h" tabindex="-1">Welcome to Voice Pro<\/h1>/);
-  assert.match(seen, /The 50 studio voices are on for this phone or computer\./);
+  assert.match(seen, /The \d+ studio voices are on for this phone or computer\./);
   assert.match(seen, /Your studio voice time/);
   assert.match(seen, /About 55 pages of text this month · renews on 21 December/);
   assert.equal(cardHref(html, 'studio'), `https://voice.glyphcall.com/studio#k=${key}&go=studio-voices`, 'Glyphcall Studio reads the code from the fragment only');
   assert.equal(cardHref(html, 'audiobook'), 'https://studio.glyphcall.com/audiobook');
   assert.equal(cardHref(html, 'podcast'), 'https://studio.glyphcall.com/dialogue');
-  assert.match(seen, /Try the 50 studio voices/); assert.match(seen, /Make an audiobook/); assert.match(seen, /Make a podcast/);
+  assert.match(seen, /Try the \d+ studio voices/); assert.match(seen, /Make an audiobook/); assert.match(seen, /Make a podcast/);
   assert.doesNotMatch(seen, /with studio voices/, 'cards 2 and 3 promise no studio voices');
   assert.match(html, /data-link="https:\/\/voice\.glyphcall\.com\/studio#k=[^"]+&#38;go=studio-voices"/, 'the sign-in file opens the studio voices');
   assert.deepEqual([json.plan, json.hoursLeft, json.charsLeft, json.renewsOn, json.oneOff], ['voice', 80, 100000, '2026-12-21', false]);

@@ -2,6 +2,7 @@
 // (lib/credits.ts VOICE_PRO_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS), so billing, renewals and cancelling are the plan's. This file holds what is voice-specific: the landing page
 // at /transcribe-pro and the "how to use your key for transcription" part of /credits/claim when the checkout came from Voice Pro.
 // Hours are always computed from the live price of /transcribe/long, never written by hand.
+import { HOSTED_LANGUAGES_TEXT, HOSTED_LANGUAGE_COUNT, HOSTED_VOICE_COUNT } from "./hosted-voices";
 import { PLAN_LADDER, PLAN_PORTAL_URL, VOICE_BUNDLE_PLAN, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, VOICE_PRO_CENTS, VOICE_PRO_CREDITS, VOICE_PRO_URL, VOICE_STUDIO_PLAN, VOICE_TOOLS_URL, WEB_PLANS, speechCharacters } from "./credits";
 import { LOGO, OFFER_CSS, STYLE } from "./site-style";
 import { BROWSER_TRANSCRIBE_LANGUAGES, CONSOLE_VOICES, STUDIO_SITE, VOICE_SITE } from "./voice-console";
@@ -192,7 +193,7 @@ export function welcomeProPage(o: WelcomeOptions): string {
     subtitles: { name: "subtitles", title: "Get subtitles for a video", line: "Drop a video and get subtitles for YouTube and other video apps.", button: "Choose a video", href: voiceHref },
     summary: { name: "summary", title: "Summary and action items", line: "Get a short summary and a to-do list from any recording.", button: "Make a summary", href: voiceHref },
     phone: { name: "phone", title: "Use it on your phone", line: "Scan this with your phone's camera to turn Pro on there too.", button: "Show the code to scan" },
-    studio: { name: "studio", title: "Try the 50 studio voices", line: "Clear voices for videos, ads and lessons, in English and Spanish.", button: "Pick a studio voice", href: studioHref },
+    studio: { name: "studio", title: `Try the ${HOSTED_VOICE_COUNT} studio voices`, line: `Clear voices for videos, ads and lessons, in ${HOSTED_LANGUAGE_COUNT} languages: ${HOSTED_LANGUAGES_TEXT}.`, button: "Pick a studio voice", href: studioHref },
     audiobook: { name: "audiobook", title: "Make an audiobook", line: "Turn a book or a long document into audio, chapter by chapter.", button: "Open the audiobook maker", href: `${STUDIO_SITE}/audiobook` },
     podcast: { name: "podcast", title: "Make a podcast", line: "Write who says what, and each person gets a voice.", button: "Open the podcast maker", href: `${STUDIO_SITE}/dialogue` },
   };
@@ -218,7 +219,7 @@ export function welcomeProPage(o: WelcomeOptions): string {
   else meter = `<h2>Your Pro time</h2>${bar(data.hoursLeft, fullHours, "Pro time left")}<p>About ${data.hoursLeft} hours this month · ${renews}</p>`;
 
   const h1 = welcomeHeading(plan, topUp);
-  const line2 = topUp ? "" : plan === "voice" ? "The 50 studio voices are on for this phone or computer."
+  const line2 = topUp ? "" : plan === "voice" ? `The ${HOSTED_VOICE_COUNT} studio voices are on for this phone or computer.`
     : plan === "bundle" ? "Both are on for this phone or computer."
     : plan === "pack" ? `You have about ${data.hoursLeft} hours of recordings to turn into text. They never run out.`
     : "Pro is on for this phone or computer.";
@@ -303,7 +304,7 @@ export function offerLadder(prices: VoicePrices, opts: { brand?: string; browser
 <ul><li>About <b>${pack} hours</b> when used for full-hour jobs</li><li>${LIMITS_SENTENCE}</li><li>Subtitles for YouTube and video apps, in <b>90+ languages</b></li><li>The hours never expire</li></ul>
 <a class="btn primary" href="${transcriptionCheckout(VOICE_HOURS_PACK_URL, "plan-pack")}" data-ev="pack_click">Get ${hoursFor(VOICE_HOURS_PACK_CREDITS, prices.long)} hours: $1 once</a><p class="fine">Secure checkout with Stripe. One payment, no renewal. Also usable for studio voices from the same balance.</p></div>`;
   const pro = `<div class="tier hot"><span class="tag">For regulars</span><h3>Transcribe Pro</h3><p class="for">Long recordings every week, done for you on our servers.</p><div class="p">${price}<small> / month</small></div>
-<ul><li><b>About ${hours} hours</b> of transcription a month, about ${Math.round(VOICE_PRO_CENTS / Math.max(1, hours))} cents an hour</li><li>The same transcript and subtitle exports</li><li>Works the same on a slow phone or laptop</li><li>Also unlocks hosted voices in English and Spanish</li><li>Hours you don't use carry over. Cancel any time.</li></ul>
+<ul><li><b>About ${hours} hours</b> of transcription a month, about ${Math.round(VOICE_PRO_CENTS / Math.max(1, hours))} cents an hour</li><li>The same transcript and subtitle exports</li><li>Works the same on a slow phone or laptop</li><li>Also unlocks hosted voices in ${HOSTED_LANGUAGES_TEXT}</li><li>Hours you don't use carry over. Cancel any time.</li></ul>
 <a class="btn primary" href="${transcriptionCheckout(VOICE_PRO_URL, "plan-monthly")}">Start Pro: ${price} a month</a><p class="fine">Secure checkout with Stripe. Your key appears right after payment, with no account. ${opts.trial ? ` ${tryLink(prices, true)} first.` : ""}</p></div>`;
   return `<div class="ladder">${free}${once}${pro}</div><p class="fine" style="text-align:center">Already paid? <a href="/account">Sign in to connect or retrieve your Pro code</a>. Prefer no account? Save your Pro code after checkout: it is how you access your balance. All paid balances work with voices and transcription; using one reduces what remains for the other.</p>
 <p class="packs" style="justify-content:center"><a href="/credits">Building an app? See API pricing</a></p>`;

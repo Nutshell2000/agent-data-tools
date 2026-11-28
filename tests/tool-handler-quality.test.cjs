@@ -107,7 +107,8 @@ test('a node that fails during the token reads is a 502, not "this contract does
 test('language inputs: a regional tag, a three-letter code or a name is the code it stands for', async () => {
   const { languageCode, speechLangOf, retiredSpeechLang } = await load('src/lib/melo.ts');
   for (const [raw, code] of [['German', 'de'], ['deu', 'de'], ['ger', 'de'], ['de-DE', 'de'], ['swe', 'sv'], ['Swedish', 'sv'], ['svenska', 'sv'], ['pt-BR', 'pt'], ['por', 'pt'], ['Português', 'pt'], ['nld', 'nl'], ['ita', 'it'], ['en', 'en'], ['spa', 'es'], ['jpn', 'ja']]) assert.equal(languageCode(raw), code, raw);
-  assert.equal(speechLangOf('German'), undefined, 'the speech tools still speak en and es only');
+  assert.equal(speechLangOf('German'), 'de', 'German is a hosted speech language since 27 Nov 2026');
+  assert.equal(speechLangOf('Swedish'), undefined, 'a language the speech tools do not speak');
   assert.equal(retiredSpeechLang('German'), undefined);
   assert.equal(languageCode('constructor'), 'constructor', 'a prototype name is not a language');
 });

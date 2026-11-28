@@ -42,7 +42,13 @@ test('the voice list holds exactly the voices the speech tools accept, default f
   assert.equal(es.data[0].id, 'aquila');
   assert.deepEqual([...es.voices].sort(), [...ai.SPEECH_VOICES.es].sort());
   assert.ok(!en.voices.some((v) => ai.SPEECH_VOICES.es.includes(v)));
-  assert.match(lib.openAiVoiceList('de').error, /en or es/);
+  assert.match(lib.openAiVoiceList('sv').error, /language must be one of en, es, de/);
+  for (const l of ['de', 'fr', 'nl', 'it', 'ja']) {
+    const list = lib.openAiVoiceList(l);
+    assert.equal(list.language, l);
+    assert.deepEqual([...list.voices].sort(), [...ai.SPEECH_VOICES[l]].sort(), l);
+    assert.equal(list.data[0].id, ai.SPEECH_VOICES[l][0], l + ' default first');
+  }
   // What Home Assistant makes of it: one option per voice, the default first.
   const opts = haOptions(en);
   assert.equal(opts.length, en.data.length);
@@ -72,7 +78,9 @@ test('GET /v1/audio/voices answers free, with a bearer key or without, and is in
   }
   const es = await (await mf.dispatchFetch(`${O}/v1/audio/voices?language=es`)).json();
   assert.equal(es.data[0].id, 'aquila');
-  const bad = await mf.dispatchFetch(`${O}/v1/audio/voices?language=fr`);
+  const fr = await (await mf.dispatchFetch(`${O}/v1/audio/voices?language=fr`)).json();
+  assert.deepEqual(fr.voices, ["agathe", "hector"]);
+  const bad = await mf.dispatchFetch(`${O}/v1/audio/voices?language=sv`);
   assert.equal(bad.status, 400);
   assert.equal((await bad.json()).error.type, 'invalid_request_error');
   const doc = await (await mf.dispatchFetch(`${O}/openapi.json`)).json();
