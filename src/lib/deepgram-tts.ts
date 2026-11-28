@@ -25,9 +25,19 @@ export const DEEPGRAM_VOICES = {
   ja: ["izanami", "uzume", "ebisu", "fujin", "ama"],
 } as const satisfies Record<DeepgramLang, readonly string[]>;
 
+/**
+ * Seven more Spanish voices (28 Nov 2026). Deepgram's table lists 17 Aura-2 Spanish voices, but the Workers AI copy of
+ * aura-2-es accepts only the ten we already sell: measured 28 Nov, every other name answers 400
+ * "enum <voice> not in sirio,nestor,carina,...". Deepgram's own API speaks all seventeen (measured 28 Nov: seven 200
+ * answers, real MP3 bytes), at the same $0.030 per 1,000 characters, so these seven ride the same direct route as
+ * de/fr/nl/it/ja and only answer while DEEPGRAM_API_KEY is set.
+ */
+export const DEEPGRAM_ES_VOICES = ["agustina", "antonia", "gloria", "luciano", "olivia", "silvia", "valerio"] as const;
+export const isDeepgramEsVoice = (voice: string) => (DEEPGRAM_ES_VOICES as readonly string[]).includes(voice);
+
 /** Prefix of the `model` string that routes a request to Deepgram's own API (the rest is the Deepgram model name). */
 export const DEEPGRAM_PREFIX = "deepgram:";
-export const deepgramModel = (voice: string, lang: DeepgramLang) => `${DEEPGRAM_PREFIX}aura-2-${voice}-${lang}`;
+export const deepgramModel = (voice: string, lang: DeepgramLang | "es") => `${DEEPGRAM_PREFIX}aura-2-${voice}-${lang}`;
 
 export const deepgramOn = (env: Env) => Boolean((env as { DEEPGRAM_API_KEY?: string }).DEEPGRAM_API_KEY);
 

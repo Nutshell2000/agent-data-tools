@@ -26,8 +26,8 @@ export const ELEVEN_USER_PATH = "/v1/user";
 export const ELEVEN_SUBSCRIPTION_PATH = "/v1/user/subscription";
 
 /** Aura-2 voice genders as Deepgram's voice list gives them. A voice not named here is listed without a gender label. */
-const FEMININE = new Set(["amalthea", "andromeda", "asteria", "athena", "aurora", "callista", "cora", "cordelia", "delia", "electra", "harmonia", "helena", "hera", "iris", "juno", "luna", "minerva", "ophelia", "pandora", "phoebe", "thalia", "theia", "vesta", "carina", "celeste", "diana", "selena", "estrella"]);
-const MASCULINE = new Set(["apollo", "arcas", "aries", "atlas", "draco", "hermes", "hyperion", "janus", "jupiter", "mars", "neptune", "odysseus", "orion", "orpheus", "pluto", "saturn", "zeus", "sirio", "nestor", "alvaro", "aquila", "javier"]);
+const FEMININE = new Set(["amalthea", "andromeda", "asteria", "athena", "aurora", "callista", "cora", "cordelia", "delia", "electra", "harmonia", "helena", "hera", "iris", "juno", "luna", "minerva", "ophelia", "pandora", "phoebe", "thalia", "theia", "vesta", "carina", "celeste", "diana", "selena", "estrella", "agustina", "antonia", "gloria", "olivia", "silvia"]);
+const MASCULINE = new Set(["apollo", "arcas", "aries", "atlas", "draco", "hermes", "hyperion", "janus", "jupiter", "mars", "neptune", "odysseus", "orion", "orpheus", "pluto", "saturn", "zeus", "sirio", "nestor", "alvaro", "aquila", "javier", "luciano", "valerio"]);
 const DEFAULT_VOICE = "luna";
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const HEADERS = { "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" };

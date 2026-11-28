@@ -4,14 +4,14 @@ const assert = require('node:assert/strict');
 const { test, before } = require('node:test');
 const { build } = require('esbuild');
 
-let M, V, AI_TEXT;
+let M, V, AI_TEXT, VOICES, VOICE_COUNT;
 const load = async (entry) => {
   const b = await build({ entryPoints: [entry], bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'silent', external: ['cloudflare:workers'] });
   const m = { exports: {} };
   new Function('module', 'exports', 'require', b.outputFiles[0].text)(m, m.exports, require);
   return m.exports;
 };
-before(async () => { M = await load('src/lib/melo.ts'); V = await load('src/routes/voice-plus.ts'); AI_TEXT = (await load('src/routes/ai-text.ts')).AI_TEXT; });
+before(async () => { M = await load('src/lib/melo.ts'); V = await load('src/routes/voice-plus.ts'); const at = await load('src/routes/ai-text.ts'); AI_TEXT = at.AI_TEXT; VOICES = at.SPEECH_VOICES; VOICE_COUNT = at.SPEECH_VOICE_COUNT; });
 
 // A WAV as MeloTTS returned: RIFF, LIST chunk before data, 44.1 kHz mono 16-bit.
 function wav(samples, rate = 44100, extra = true) {
@@ -119,5 +119,43 @@ test('hosted voices in de, fr, nl, it and ja go to Deepgram only when the key ex
     // A failing upstream is a 502 (an error answer is never charged) and the key never appears in it.
     globalThis.fetch = async () => new Response('no', { status: 500 });
     await assert.rejects(tool('/ai/speech').run(env, q({ text: 'Hallo.', lang: 'de' })), (e) => e.status === 502 && !/dg_test_key/.test(e.message));
+  } finally { globalThis.fetch = real; }
+});
+
+test('hosted voices: 89 in seven languages; es is the ten Workers AI voices plus the seven Deepgram-only ones', () => {
+  assert.equal(VOICE_COUNT, 89);
+  assert.equal(VOICES.en.length, 40);
+  assert.deepEqual(VOICES.es.slice(0, 10), ['sirio', 'nestor', 'carina', 'celeste', 'alvaro', 'diana', 'aquila', 'selena', 'estrella', 'javier']);
+  assert.deepEqual(VOICES.es.slice(10), ['agustina', 'antonia', 'gloria', 'luciano', 'olivia', 'silvia', 'valerio']);
+  for (const [lang, n] of [['de', 7], ['fr', 2], ['nl', 9], ['it', 9], ['ja', 5]]) assert.equal(VOICES[lang].length, n, lang);
+});
+
+test('the seven extra Spanish voices ride the Deepgram route; the ten Workers AI es voices still run there, key or not', async () => {
+  const tool = (p) => AI_TEXT.find((e) => e.endpoint.path === p);
+  const q = (o) => (n) => o[n];
+  const real = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url, init) => { seen.push({ url: String(url), init }); return new Response(new Uint8Array([0xff, 0xfb, 0x90, 0x00, 1, 2, 3, 4]), { status: 200 }); };
+  try {
+    const env = { DEEPGRAM_API_KEY: 'dg_test_key' };
+    for (const voice of ['agustina', 'antonia', 'gloria', 'luciano', 'olivia', 'silvia', 'valerio']) {
+      seen.length = 0;
+      const out = await tool('/ai/speech').run(env, q({ text: 'Hola.', lang: 'es', voice }));
+      assert.equal(out.voice, voice);
+      assert.equal(out.lang, 'es');
+      assert.equal(seen.length, 1);
+      const u = new URL(seen[0].url);
+      assert.equal(u.origin + u.pathname, 'https://api.deepgram.com/v1/speak');
+      assert.equal(u.searchParams.get('model'), `aura-2-${voice}-es`);
+      // Without the key the same request is a 503 that names the cause, like the five languages.
+      await assert.rejects(tool('/ai/speech').run({}, q({ text: 'Hola.', lang: 'es', voice })), (e) => e.status === 503 && /not switched on/.test(e.message), voice);
+    }
+    // A Spanish voice Workers AI accepts still goes through Workers AI and works without the Deepgram key.
+    seen.length = 0;
+    const ai = { run: async () => ({ audio: Buffer.from(wav(new Array(441).fill(100))).toString('base64') }) };
+    const kept = await tool('/ai/speech').run({ AI: ai }, q({ text: 'Hola.', lang: 'es', voice: 'alvaro' }));
+    assert.equal(kept.voice, 'alvaro');
+    assert.equal(seen.length, 0);
+    assert.equal((await tool('/ai/speech').run({ AI: ai }, q({ text: 'Hola.', lang: 'es' }))).voice, 'aquila');
   } finally { globalThis.fetch = real; }
 });
