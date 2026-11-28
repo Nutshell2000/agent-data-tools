@@ -38,7 +38,7 @@ export function radar(q: string | undefined, count: number) {
 
 export const DEMAND_RADAR_TOOLS: Entry[] = [
   entry("/demand/radar", "Demand radar: what agents pay for a task, who sells it, how crowded it is",
-    `For a task agents search for (keyword ideas, weather forecast, sanctions check, wallet balance…), the leading Coinbase Bazaar listings with their unique payers and calls over 30 days and their price, the median price and how contested the task is (open: the leader has at most 5 payers, moderate: at most 30, crowded: more). ${DEMAND_RADAR.length} tasks from a dated snapshot; leave q empty for the biggest tasks. Use to decide what to build or what to charge. Public Bazaar search data only.`,
+    `For a task agents search for (keyword ideas, weather forecast, sanctions check…): the leading Coinbase Bazaar listings with their unique payers and calls over 30 days and price, the median price, and how contested the task is (open: leader has at most 5 payers, moderate: at most 30, crowded: more). ${DEMAND_RADAR.length} tasks, dated snapshot; empty q lists the biggest. Use to decide what to build or charge.`,
     ["demand", "market-research", "pricing", "x402", "bazaar", "competition", "tool-market"], {
       q: { type: "string", description: "The task in a few words, for example keyword ideas; empty for the biggest tasks", example: "keyword ideas" },
       count: { type: "integer", description: "Tasks to return (1-20, default 8)", example: 5 },

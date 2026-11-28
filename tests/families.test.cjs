@@ -86,7 +86,8 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
   // 1.319.1 (20 Nov 2026): main added one more tool.
   // 1.345.0 (23 Nov 2026): one task-named honeypot door over /token-report.
   // 1.350.0 (27 Nov 2026): /law/changes.
-  assert.equal(families.length, 760);});
+  // 1.351.0 (28 Nov 2026): /demand/radar and /weather/compare.
+  assert.equal(families.length, 762);});
 
 test("every utility and fun endpoint runs on its own example input without network access", async () => {
   for (const f of [...utils.UTILS, ...fun.FUN]) {

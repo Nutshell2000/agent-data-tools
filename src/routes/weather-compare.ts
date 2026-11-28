@@ -34,7 +34,7 @@ export function rankings(rows: ReturnType<typeof summarize>[]) {
 
 export const WEATHER_COMPARE: Entry[] = [
   entry("/weather/compare", "Weather compare: up to five cities side by side, with the warmest, driest and windiest",
-    "Compare the weather in up to five cities in one call: for each its temperature now and its range over the next hours, rain in millimetres, strongest wind and the number of wet hours, plus which city is warmest, coldest, driest and windiest. City names or latitude,longitude pairs, separated by semicolons. Hourly data from MET Norway (CC BY 4.0). A city that cannot be found is reported in `failed` and the others still answer.",
+    "Compare the weather in up to five cities in one call: for each the temperature now and its range, rain in mm, strongest wind and wet hours, plus the warmest, coldest, driest and windiest city. Use to choose between places for a trip or an event. Names or latitude,longitude pairs, separated by semicolons; MET Norway data (CC BY 4.0). A place that is not found is listed in `failed`; the rest still answer.",
     ["weather", "compare", "forecast", "travel", "cities", "planning"], {
       cities: { type: "string", description: "Two to five places separated by semicolons: names (Paris; Rome; Lisbon) or latitude,longitude pairs (48.85,2.35)", required: true, example: "Paris; Rome; Lisbon" },
       hours: { type: "integer", description: "Hours ahead to compare (1-48, default 24)", example: 24 },
