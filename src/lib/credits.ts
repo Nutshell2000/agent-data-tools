@@ -137,17 +137,28 @@ export const VOICE_BUNDLE_PLAN: CreditPlan = { usdCents: 700, credits: 7_000, ur
  * balance ("or", never "and"). Payment links created 21 Nov 2026 with adt_credits metadata equal to `credits`; they
  * return to /credits/claim?for=voice. Worst case (all credits on studio speech at $0.030 per 1,000 characters) stays
  * under the price after card fees on every tier. Starter is the Transcribe Pro link and the entry plan's row.
+ *
+ * 28 Nov 2026 (the audit, the owner: "fix it"): LINEAR, and a Business rung. Measured defect: the ladder was inverted
+ * on value — Creator gave 100,000 characters for $9 ($0.090 per 1,000) while three Starters gave 225,000 for the same
+ * $9, and the best rate on the site sat on a different door depending on where a buyer landed. Now every step is the
+ * ceiling the cost rule allows — 10 credits per dollar, so no rung is ever worse per dollar than Starter — and a $349
+ * Business tier covers the teams that used to have no offer above $129. The payment links carry the new adt_credits
+ * metadata (edited in place in Stripe on 28 Nov; a buyer always gets what the link they paid through promised, and a
+ * renewal keeps the credits granted at claim time).
  */
-export const CREATOR_PLAN: CreditPlan = { usdCents: 900, credits: 4_000, url: "https://buy.stripe.com/aFabJ1g0O4Hl8tIgrrbII0k", kind: "voice" };
-export const PRO_PLAN: CreditPlan = { usdCents: 3_900, credits: 20_000, url: "https://buy.stripe.com/8x28wPcOCb5J25k5MNbII0l", kind: "voice" };
-export const SCALE_PLAN: CreditPlan = { usdCents: 12_900, credits: 80_000, url: "https://buy.stripe.com/3cIcN5aGu5Lph0e4IJbII0m", kind: "voice" };
-export interface LadderStep { id: "starter" | "creator" | "pro" | "scale"; name: string; usdCents: number; credits: number; url: string }
+export const CREATOR_PLAN: CreditPlan = { usdCents: 900, credits: 9_000, url: "https://buy.stripe.com/aFabJ1g0O4Hl8tIgrrbII0k", kind: "voice" };
+export const PRO_PLAN: CreditPlan = { usdCents: 3_900, credits: 39_000, url: "https://buy.stripe.com/8x28wPcOCb5J25k5MNbII0l", kind: "voice" };
+export const SCALE_PLAN: CreditPlan = { usdCents: 12_900, credits: 129_000, url: "https://buy.stripe.com/3cIcN5aGu5Lph0e4IJbII0m", kind: "voice" };
+/** Business: the teams tier every top seller has above its top plan (ours stopped at $129). $349 = 8,725,000 characters. */
+export const BUSINESS_PLAN: CreditPlan = { usdCents: 34_900, credits: 349_000, url: "https://buy.stripe.com/fZuaEXg0O0r59xM8YZbII0o", kind: "voice" };
+export interface LadderStep { id: "starter" | "creator" | "pro" | "scale" | "business"; name: string; usdCents: number; credits: number; url: string }
 /** The steps people choose between, cheapest first. Pages print characters with speechCharacters(credits) and hours with voiceProHours. */
 export const PLAN_LADDER: readonly LadderStep[] = [
   { id: "starter", name: "Starter", usdCents: 300, credits: 3_000, url: "https://buy.stripe.com/5kQ8wP7uiflZcJYejjbII0h" },
   { id: "creator", name: "Creator", ...CREATOR_PLAN },
   { id: "pro", name: "Pro", ...PRO_PLAN },
   { id: "scale", name: "Scale", ...SCALE_PLAN },
+  { id: "business", name: "Business", ...BUSINESS_PLAN },
 ];
 export const CREDIT_PLANS: readonly CreditPlan[] = [
   VOICE_STUDIO_PLAN,
@@ -155,9 +166,12 @@ export const CREDIT_PLANS: readonly CreditPlan[] = [
   CREATOR_PLAN,
   PRO_PLAN,
   SCALE_PLAN,
-  // The developer pages' own links (28 Nov 2026, retired from sale the day the pages started selling the one ladder
-  // instead of a second $3/$19 ladder beside it). They verify so a checkout through one still grants what it paid
-  // for; nothing lists them, so no buyer is offered the same $3 twice or a $19 rung that exists nowhere else.
+  BUSINESS_PLAN,
+  // The pre-28-Nov pairs (the ladder's 4,000/20,000/80,000 credits and the developer pages' own $3/$19 links).
+  // They verify so a checkout through one of their links still grants what it paid for; nothing lists them.
+  { usdCents: 900, credits: 4_000, url: "", kind: "retired" },
+  { usdCents: 3_900, credits: 20_000, url: "", kind: "retired" },
+  { usdCents: 12_900, credits: 80_000, url: "", kind: "retired" },
   { usdCents: 300, credits: 3_000, url: "", kind: "retired" },
   { usdCents: 1_900, credits: 19_000, url: "", kind: "retired" },
   // On sale until 21 Nov 2026 ($3 from 19 Nov, $9 and $19 from 11 Nov). Kept so a checkout through an old link still

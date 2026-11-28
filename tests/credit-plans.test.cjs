@@ -53,8 +53,8 @@ const sessionFetch = (session, status = 200) => async (url, init) => {
   return new Response(JSON.stringify(session), { status });
 };
 
-const NEW_PAIRS = [[500, 4000], [700, 7000], [900, 4000], [3900, 20000], [12900, 80000]];
-const OLD_PAIRS = [[300, 3000], [1900, 19000], [300, 15000], [900, 15000], [1900, 40000]];
+const NEW_PAIRS = [[500, 4000], [700, 7000], [900, 9000], [3900, 39000], [12900, 129000], [34900, 349000]];
+const OLD_PAIRS = [[900, 4000], [3900, 20000], [12900, 80000], [300, 3000], [1900, 19000], [300, 15000], [900, 15000], [1900, 40000]];
 const pairs = (list) => list.map((p) => [p.usdCents, p.credits]);
 const planSession = ([usdCents, plan]) => ({ ...subscribed, amount_total: usdCents, metadata: { adt_credits: String(plan) } });
 
@@ -62,10 +62,10 @@ test('one ladder on every page: the developer lists hold the ladder, and no page
   assert.deepEqual(pairs(credits.CREDIT_PLANS), [...NEW_PAIRS, ...OLD_PAIRS]);
   // One product, one ladder (28 Nov 2026): the developer pages list exactly the ladder every consumer page sells.
   // The retired developer rows ($3 and $19) verify a checkout through their links but appear on no page.
-  assert.deepEqual(pairs(credits.WEB_PLANS), [[300, 3000], [900, 4000], [3900, 20000], [12900, 80000]]);
+  assert.deepEqual(pairs(credits.WEB_PLANS), [[300, 3000], [900, 9000], [3900, 39000], [12900, 129000], [34900, 349000]]);
   assert.deepEqual(credits.WEB_PLANS.map((p) => p.url), credits.PLAN_LADDER.map((p) => p.url), 'the ladder owns its links');
-  assert.deepEqual(credits.planLinks().map((p) => [p.price, p.creditsEachMonth]), [['$3 a month', 3000], ['$9 a month', 4000], ['$39 a month', 20000], ['$129 a month', 80000]]);
-  assert.deepEqual(credits.CREDIT_PLANS.map((p) => p.kind), ['voice', 'voice', 'voice', 'voice', 'voice', 'retired', 'retired', 'retired', 'retired', 'retired']);
+  assert.deepEqual(credits.planLinks().map((p) => [p.price, p.creditsEachMonth]), [['$3 a month', 3000], ['$9 a month', 9000], ['$39 a month', 39000], ['$129 a month', 129000], ['$349 a month', 349000]]);
+  assert.deepEqual(credits.CREDIT_PLANS.map((p) => p.kind), ['voice', 'voice', 'voice', 'voice', 'voice', 'voice', 'retired', 'retired', 'retired', 'retired', 'retired', 'retired', 'retired', 'retired']);
   assert.deepEqual([credits.VOICE_STUDIO_PLAN.usdCents, credits.VOICE_STUDIO_PLAN.credits], [500, 4000]);
   assert.deepEqual([credits.VOICE_BUNDLE_PLAN.usdCents, credits.VOICE_BUNDLE_PLAN.credits], [700, 7000]);
   assert.ok(credits.CREDIT_PLANS.includes(credits.VOICE_STUDIO_PLAN) && credits.CREDIT_PLANS.includes(credits.VOICE_BUNDLE_PLAN), 'the voice plans are rows verifyCheckout reads');
@@ -88,7 +88,7 @@ test('one ladder on every page: the developer lists hold the ladder, and no page
   if (credits.PLAN_PORTAL_URL !== '') assert.match(credits.PLAN_PORTAL_URL, /^https:\/\/billing\.stripe\.com\/p\/login\/[A-Za-z0-9_]+$/);
   const info = routes.creditsInfo('https://x.test', false, true);
   assert.equal('monthlyPlans' in info, credits.WEB_PLANS.length > 0);
-  assert.deepEqual(info.monthlyPlans.plans.map((p) => p.creditsEachMonth), [3000, 4000, 20000, 80000]);
+  assert.deepEqual(info.monthlyPlans.plans.map((p) => p.creditsEachMonth), [3000, 9000, 39000, 129000, 349000]);
   assert.equal('monthlyPlans' in routes.creditsInfo('https://x.test', false, false), false, 'never while card payments are off');
 });
 

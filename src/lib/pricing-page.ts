@@ -29,6 +29,7 @@ const TAGLINE: Record<string, string> = {
   creator: "For regular publishing",
   pro: "For steady production",
   scale: "For teams producing every week",
+  business: "For studios producing every day",
 };
 
 /** ElevenLabs plans as read from elevenlabs.io/pricing on 27 Nov 2026 (regular price, billed yearly; their credits are about one character each). */

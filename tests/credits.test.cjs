@@ -256,7 +256,7 @@ test('paywall charges a key per successful call and refunds failed calls', async
   const { since, topUp, monthlyPlans, ...rest } = balance;
   assert.deepEqual(rest, { balanceCredits: 1, purchasedCredits: 5, spentCredits: 4, calls: 2 });
   // A key without a plan is offered the one ladder (28 Nov 2026: the same links every page sells), each naming this key so the plan tops it up.
-  assert.deepEqual(monthlyPlans.map((p) => [p.price, p.creditsEachMonth]), [['$3 a month', 3000], ['$9 a month', 4000], ['$39 a month', 20000], ['$129 a month', 80000]]);
+  assert.deepEqual(monthlyPlans.map((p) => [p.price, p.creditsEachMonth]), [['$3 a month', 3000], ['$9 a month', 9000], ['$39 a month', 39000], ['$129 a month', 129000], ['$349 a month', 349000]]);
   for (const p of monthlyPlans) assert.match(p.buy, new RegExp(`^https://buy\\.stripe\\.com/[A-Za-z0-9]+\\?client_reference_id=topup_${await credits.hashCreditKey(key)}$`));
   assert.equal(topUp.length, 4);
   for (const l of topUp) assert.ok(l.buy.endsWith(`?client_reference_id=topup_${await credits.hashCreditKey(key)}`));
