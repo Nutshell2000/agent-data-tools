@@ -32,8 +32,8 @@ const TAGLINE: Record<string, string> = {
   business: "For studios producing every day",
 };
 
-/** ElevenLabs plans as read from elevenlabs.io/pricing on 27 Nov 2026 (regular price, billed yearly; their credits are about one character each). */
-const RIVAL_READ = "27 November 2026";
+/** ElevenLabs plans as read from elevenlabs.io/pricing on 27 Nov 2026 (regular price, billed yearly; their credits are about one character each). Exported so a test can refuse to ship a stale dated claim about a competitor. */
+export const RIVAL_READ = "27 November 2026";
 const RIVAL_TIERS: readonly { name: string; usd: number; credits: number }[] = [
   { name: "Starter", usd: 6, credits: 30_000 }, { name: "Creator", usd: 22, credits: 121_000 }, { name: "Pro", usd: 99, credits: 600_000 }, { name: "Scale", usd: 299, credits: 1_800_000 },
 ];

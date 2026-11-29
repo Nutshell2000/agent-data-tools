@@ -1,6 +1,9 @@
 // The start page (www /start): the middle step of the flow front page -> choices and a short tutorial -> Studio
 // (owner, 27 Nov 2026: "we want everybody to click into our studio ... like elevenlabs flow"). Plain words, one
 // picture and three steps per choice, and one button into the matching part of Studio.
+// 29 Nov 2026 (the owner's frontpage spec applied here too): every choice says what it costs before it is opened,
+// and the page closes with the offer, so a visitor sent here by the front door's "Not sure where to start?" can
+// buy without hunting for /pricing. The money comes from the same constants as /pricing.
 import { art, type ArtKind } from "./home-art";
 import { LOGO, STYLE } from "./site-style";
 import { VOICE_SITE } from "./voice-console";
@@ -10,13 +13,13 @@ export const START_PATH = "/start";
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const studio = `${VOICE_SITE}/studio`;
 
-interface Choice { id: ArtKind; title: string; line: string; steps: [string, string, string]; cta: string; to: string }
+interface Choice { id: ArtKind; title: string; line: string; steps: [string, string, string]; cta: string; to: string; cost: string }
 export const START_CHOICES: readonly Choice[] = [
-  { id: "tts", title: "A voiceover", line: "Turn any text into a natural voice for a video, a lesson or a message.", steps: ["Paste or type your text.", "Pick a voice and listen.", "Download the audio."], cta: "Make a voiceover", to: `${studio}#tts` },
-  { id: "audiobook", title: "An audiobook", line: "Turn a book or a long document into chapters you can listen to.", steps: ["Add your book or document.", "Choose a narrator and check the chapters.", "Download your audiobook."], cta: "Make an audiobook", to: `${studio}#audiobook` },
-  { id: "podcast", title: "A podcast with several voices", line: "Write who says what. Every speaker gets their own voice.", steps: ["Write the conversation.", "Give each speaker a voice.", "Listen, adjust and download."], cta: "Make a podcast", to: `${studio}#podcast` },
-  { id: "stt", title: "A transcript or subtitles", line: "Turn a recording into text, or add captions to a video.", steps: ["Add your recording.", "Check and edit the text.", "Download text or subtitles."], cta: "Transcribe a recording", to: `${studio}#stt` },
-  { id: "clean", title: "Cleaner audio", line: "Take the background noise out of a recording.", steps: ["Add your recording.", "Compare before and after.", "Download the cleaner file."], cta: "Clean up audio", to: `${studio}#clean` },
+  { id: "tts", title: "A voiceover", line: "Turn any text into a natural voice for a video, a lesson or a message.", steps: ["Paste or type your text.", "Pick a voice and listen.", "Download the audio."], cta: "Make a voiceover", to: `${studio}#tts`, cost: "Free, on your device" },
+  { id: "audiobook", title: "An audiobook", line: "Turn a book or a long document into chapters you can listen to.", steps: ["Add your book or document.", "Choose a narrator and check the chapters.", "Download your audiobook."], cta: "Make an audiobook", to: `${studio}#audiobook`, cost: "Free, on your device" },
+  { id: "podcast", title: "A podcast with several voices", line: "Write who says what. Every speaker gets their own voice.", steps: ["Write the conversation.", "Give each speaker a voice.", "Listen, adjust and download."], cta: "Make a podcast", to: `${studio}#podcast`, cost: "Free, on your device" },
+  { id: "stt", title: "A transcript or subtitles", line: "Turn a recording into text, or add captions to a video.", steps: ["Add your recording.", "Check and edit the text.", "Download text or subtitles."], cta: "Transcribe a recording", to: `${studio}#stt`, cost: "Free up to 5 minutes — longer recordings with Pro" },
+  { id: "clean", title: "Cleaner audio", line: "Take the background noise out of a recording.", steps: ["Add your recording.", "Compare before and after.", "Download the cleaner file."], cta: "Clean up audio", to: `${studio}#clean`, cost: "Free, on your device" },
 ];
 
 const CSS = `
@@ -49,7 +52,18 @@ export function biggerJobLine(origin: string): string {
 export function startPage(origin: string, brand = "Glyphcall"): string {
   const title = `What do you want to make? | ${brand}`;
   const description = "Pick what you want to make: a voiceover, an audiobook, a podcast, a transcript or cleaner audio. Three steps, then open Studio. Free, no account.";
-  const cards = START_CHOICES.map((c, i) => `<article class="choice" id="${c.id}">${art(c.id, i + 10)}<h2>${esc(c.title)}</h2><p>${esc(c.line)}</p><ol>${c.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol><a class="btn primary" href="${esc(c.to)}" data-ev="start_choice_${c.id}">${esc(c.cta)}</a></article>`).join("\n");
+  const cards = START_CHOICES.map((c, i) => `<article class="choice" id="${c.id}">${art(c.id, i + 10)}<h2>${esc(c.title)}</h2><p>${esc(c.line)}</p><p class="cost">${esc(c.cost)}</p><ol>${c.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol><a class="btn primary" href="${esc(c.to)}" data-ev="start_choice_${c.id}">${esc(c.cta)}</a></article>`).join("\n");
+  const starter = PLAN_LADDER[0]!;
+  const packLink = new URL(VOICE_HOURS_PACK_URL);
+  packLink.searchParams.set("utm_source", "glyphcall");
+  packLink.searchParams.set("utm_medium", "website");
+  packLink.searchParams.set("utm_campaign", "start");
+  packLink.searchParams.set("utm_content", "start-pack");
+  const planLink = new URL(starter.url);
+  planLink.searchParams.set("utm_source", "glyphcall");
+  planLink.searchParams.set("utm_medium", "website");
+  planLink.searchParams.set("utm_campaign", "start");
+  planLink.searchParams.set("utm_content", "start-starter");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
