@@ -148,7 +148,15 @@ ${params.length ? `<h2>Inputs</h2><div class="wrap"><table><tr><th>Name</th><th>
 <h2>Request</h2>
 <p>Over HTTP, with a card key from <a href="/credits">/credits</a>:</p>
 <pre><code>curl -H "Authorization: Bearer adt_…" "${esc(request)}"</code></pre>
-${freeCalls && !cappedTry ? `<p>Or one of your ${FREE_HTTP_CALLS_PER_CALLER} free calls, no key:</p>\n<pre><code>curl "${esc(request)}&amp;trial=1"</code></pre>` : ""}
+<h3>Node.js</h3><pre><code>const r = await fetch("${esc(request)}", {
+  headers: { Authorization: "Bearer adt_…" },
+});
+const data = await r.json(); // 402 until the key is in the header</code></pre>
+<h3>Python</h3><pre><code>import requests
+
+r = requests.get("${esc(request)}", headers={"Authorization": "Bearer adt_…"}, timeout=60)
+data = r.json()</code></pre>
+${freeCalls && !cappedTry ? `<p>Or one of your ${FREE_HTTP_CALLS_PER_CALLER} free calls, no key — the same request with <code>&amp;trial=1</code> on the end:</p>\n<pre><code>curl "${esc(request)}&amp;trial=1"</code></pre>` : ""}
 <p>Without a key, the same URL answers <code>402 Payment Required</code> with x402 and MPP terms, so an agent with a wallet pays per call in USDC (Base, Polygon, Arbitrum or Solana over x402; Base or Tempo over MPP) and retries.</p>
 <h2>${live ? "Live result" : "Example result"}</h2>
 ${live ? `<p class="muted">The real answer to the request above, read ${esc(liveAt)} and refreshed every 15 minutes.</p>` : ""}
