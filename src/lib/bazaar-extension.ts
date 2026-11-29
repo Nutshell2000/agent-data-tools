@@ -308,7 +308,7 @@ export const LISTING_NAME_OF: Readonly<Record<string, string>> = Object.freeze({
   "/phishing/check": "Phishing and scam link check",
   "/page/markdown": "Webpage to Markdown, clean text",
   "/timezone/convert": "Local time to UTC converter",
-  "/pack/url-safety": "URL safety and phishing report",
+  "/pack/url-safety": "URL safety check: is this link safe to open or pay?",
   "/qr": "QR code generator from text",
   "/sec/filings": "SEC filings by ticker or CIK",
   "/http/security-headers": "Security headers, HSTS and CSP",

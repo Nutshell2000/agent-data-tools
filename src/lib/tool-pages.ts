@@ -13,6 +13,7 @@ import { keyOfferNumbers } from "./key-prices";
 import { TRY_FORM_CSS, tryForm } from "./try-form";
 import { GUIDE_FOR_TOOL } from "../guides/task-guides";
 import { COMPANY_FOOTER } from "./legal";
+import { lastmodOf } from "./page-lastmod";
 import { PRODUCT_FOR_TOOL } from "./product-pages";
 import { ENTRY_OF } from "../routes/entry-paths";
 import { REGISTER_BASE, REGISTER_FOR_TOOL } from "./register-pages";
@@ -55,6 +56,9 @@ export function toolDocPage(e: Endpoint, origin: string, freeCalls: boolean, liv
   const query = exampleQuery(e);
   const request = `${origin}${e.path}?${query}`;
   const mcpName = e.path.slice(1).replace(/[/-]/g, "_");
+  // The day this page's content last changed (git-derived, the same value the sitemap carries). A buyer reads it as
+  // a freshness signal on a data catalogue; it is never guessed, so a page with no entry shows nothing.
+  const updated = lastmodOf(`/tools/${slug}`);
   // A live answer (lib/live-pages.ts) replaces the static example for tools whose example has a current answer.
   const example = JSON.stringify(live ? live.result : e.outputExample, null, 2);
   const liveAt = live ? `${live.at.slice(0, 10)} ${live.at.slice(11, 16)} UTC` : "";
@@ -80,6 +84,7 @@ export function toolDocPage(e: Endpoint, origin: string, freeCalls: boolean, liv
     documentation: url,
     provider: { "@type": "Organization", name: brand, url: origin },
     offers: { "@type": "Offer", price: amount, priceCurrency: "USD", description: `${e.price} per successful call; failed calls are not charged` },
+    ...(updated ? { dateModified: updated } : {}),
   };
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -121,7 +126,7 @@ ${freeCalls ? TRY_FORM_CSS : ""}
 <div class="bar"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><rect x="4" y="9" width="3" height="6" rx="1.5"/><rect x="10" y="5" width="3" height="14" rx="1.5"/><rect x="16" y="8" width="3" height="8" rx="1.5"/></svg></span>
 <a class="brand" href="/">${esc(brand)}</a>
 <nav><a href="/tools">All ${TOOL_COUNT} tools</a><a href="/credits">Pricing</a><a href="/docs">Docs</a><a href="/guides">Guides</a><a href="/account">Sign in</a></nav></div>
-<div class="chips"><span class="chip">${esc(category)}</span>${freeEligible(e.path) ? `<span class="chip free">${FREE_HTTP_CALLS_PER_CALLER} free calls over HTTP</span>` : ""}<span class="chip">From ${esc(keyOffer ? keyOffer.price : e.price)} per call · failed calls are never charged</span></div>
+<div class="chips"><span class="chip">${esc(category)}</span>${freeEligible(e.path) ? `<span class="chip free">${FREE_HTTP_CALLS_PER_CALLER} free calls over HTTP</span>` : ""}${updated ? `<span class="chip">Updated ${updated.slice(8, 10)} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][Number(updated.slice(5, 7)) - 1]} ${updated.slice(0, 4)}</span>` : ""}<span class="chip">From ${esc(keyOffer ? keyOffer.price : e.price)} per call · failed calls are never charged</span></div>
 <nav class="crumbs"><a href="/">${esc(brand)}</a> › <a href="/tools">${esc(category)}</a></nav>${cloneOf ? `
 <p class="meta">The same method on other networks: <a href="/tools/${esc(toolSlug(cloneOf))}">${esc(cloneOf)}</a> and its related tools.</p>` : ""}
 <h1>${esc(heading)}</h1>${Object.hasOwn(PEOPLE_PAGE, e.path) ? `

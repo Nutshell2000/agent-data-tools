@@ -251,7 +251,7 @@ export const PACKS_RESEARCH: Entry[] = [
     }, "$0.002"),
 
   entry("/pack/url-safety", "URL safety check, scam signals: domain age, redirects and HTTPS",
-    "Check a link before an agent opens or pays it: two phishing blocklists (Phishing.Database, MetaMask) on every host it passes through, where it really leads (each redirect hop, the final URL), the destination domain's age, registrar and trust flags, HTTPS and security headers, and named risk signals (days-old domain, bare IP host, punycode look-alike, user@host trick). Use to vet links in emails, chats and scraped pages, or a payee's website.",
+    "URL safety check: is this link safe to open or pay? Two phishing blocklists (Phishing.Database, MetaMask) on every host it passes through, where it really leads (each redirect hop, the final URL), the destination domain's age, registrar and trust flags, HTTPS and security headers, and named risk signals (days-old domain, bare IP host, punycode look-alike, user@host trick). Use to vet links in emails, chats and scraped pages, or a payee's website.",
     ["url-safety", "scam-check", "phishing-check", "link-checker", "pack", "security"], {
       url: { type: "string", description: "The link to check (http or https)", required: true, example: "http://github.com" },
     },

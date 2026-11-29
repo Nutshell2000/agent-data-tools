@@ -82,6 +82,6 @@ export function auditGuideHtml(origin: string, payTo: string): string {
 <p>Install <code>npm install @x402/fetch @x402/evm viem</code> and <code>npm install --save-dev typescript tsx @types/node</code>. Save the example as <code>client.ts</code>, configure <code>X402_PRIVATE_KEY</code> privately in your own environment, then run <code>npx tsx client.ts</code>. Your private key is never sent to this API.</p>
 <pre class="audit-client"><code>${escape(client)}</code></pre>
 <h2>Read the evidence before acting</h2><p>Check each package verdict, affected/fixed ranges, retrieval timestamps, failed lookups and incomplete advisory/EPSS coverage. Unavailable evidence is unknown, not zero risk. This client does not install packages or edit your project.</p>
-<p><a href="/guides/dependency-audit.md">Markdown guide for agents</a> Â· <a href="/openapi.json">OpenAPI</a> Â· <a href="/llms.txt">All tools</a></p>
+<p><strong>No wallet?</strong> Pay by card from $1 and the key appears right after payment: <a href="/credits">credits and plans</a>. The same key works on every tool.</p><p><a href="/guides/dependency-audit.md">Markdown guide for agents</a> Â· <a href="/openapi.json">OpenAPI</a> Â· <a href="/llms.txt">All tools</a></p>
 </main></body></html>`;
 }
