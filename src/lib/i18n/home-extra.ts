@@ -29,6 +29,16 @@ export interface HomeExtra {
   /** The button that buys the one-off $1 pack. */
   packCta: string;
   compare: string;
+  /** The hero's primary button: straight into Studio (29 Nov 2026, the owner: the studio must be easy to reach). */
+  openStudio: string;
+  /** The hero's secondary button, for a visitor who is not sure where to start; it leads to /start. */
+  startQ: string;
+  /** The badge on the free Studio tools. */
+  freeBadge: string;
+  /** The badge on the tool that has a paid tier. */
+  proBadge: string;
+  /** One line of what a monthly plan's balance buys, from the constants. */
+  allowance: (chars: string, hours: string) => string;
   /** The hero fact about plans: "Starter $3 a month or $1 once". */
   factPlans: (name: string, dollars: number) => string;
   faqLangQ: string;
@@ -63,6 +73,11 @@ const EN: HomeExtra = {
   faqLangA: (v, l, t) => `Text to speech has ${v} voices in ${l} languages: English (US and UK), Spanish, French, Italian, Brazilian Portuguese, Hindi, Japanese and Mandarin Chinese. Transcription in your browser covers ${t} languages, and our servers transcribe more than 90 with a paid plan.`,
   faqUploadQ: "Is my text or audio uploaded?",
   faqUploadA: "Not in the free tools. They run on your own device, so your text and recordings are not uploaded. Server jobs send the file to us only for that job, and we do not keep it.",
+    openStudio: "Open Studio free",
+    startQ: "Not sure where to start?",
+    freeBadge: "Free on your device",
+    proBadge: "Longer recordings with Pro",
+  allowance: (c, h) => `about ${c} characters of hosted voices, or ${h} of audio`,
 };
 
 const DE: HomeExtra = {
@@ -86,6 +101,11 @@ const DE: HomeExtra = {
   faqLangA: (v, l, t) => `Text zu Sprache bietet ${v} Stimmen in ${l} Sprachen: Englisch (US und UK), Spanisch, Französisch, Italienisch, brasilianisches Portugiesisch, Hindi, Japanisch und Mandarin. Die Transkription in deinem Browser deckt ${t} Sprachen ab, unsere Server transkribieren mit einem Bezahlplan mehr als 90.`,
   faqUploadQ: "Werden mein Text oder mein Audio hochgeladen?",
   faqUploadA: "Nicht in den kostenlosen Werkzeugen. Sie laufen auf deinem eigenen Gerät, deshalb werden Text und Aufnahmen nicht hochgeladen. Serveraufträge senden uns die Datei nur für diesen Auftrag, und wir behalten sie nicht.",
+    openStudio: "Studio kostenlos öffnen",
+    startQ: "Noch nicht sicher, wo du anfangen willst?",
+    freeBadge: "Kostenlos auf deinem Gerät",
+    proBadge: "Längere Aufnahmen mit Pro",
+  allowance: (c, h) => `etwa ${c} Zeichen gehostete Stimmen, oder ${h} Audio`,
 };
 
 const ES: HomeExtra = {
@@ -109,6 +129,11 @@ const ES: HomeExtra = {
   faqLangA: (v, l, t) => `El texto a voz tiene ${v} voces en ${l} idiomas: inglés (EE. UU. y Reino Unido), español, francés, italiano, portugués de Brasil, hindi, japonés y chino mandarín. La transcripción en tu navegador cubre ${t} idiomas, y nuestros servidores transcriben más de 90 con un plan de pago.`,
   faqUploadQ: "¿Se suben mi texto o mi audio?",
   faqUploadA: "No en las herramientas gratuitas. Funcionan en tu propio dispositivo, así que tu texto y tus grabaciones no se suben. Los trabajos en servidor nos envían el archivo solo para ese trabajo, y no lo conservamos.",
+    openStudio: "Abrir Studio gratis",
+    startQ: "¿No sabes por dónde empezar?",
+    freeBadge: "Gratis en tu dispositivo",
+    proBadge: "Grabaciones más largas con Pro",
+  allowance: (c, h) => `unos ${c} caracteres de voces alojadas, o ${h} de audio`,
 };
 
 const FR: HomeExtra = {
@@ -132,6 +157,11 @@ const FR: HomeExtra = {
   faqLangA: (v, l, t) => `La synthèse vocale propose ${v} voix en ${l} langues : anglais (États-Unis et Royaume-Uni), espagnol, français, italien, portugais du Brésil, hindi, japonais et mandarin. La transcription dans votre navigateur couvre ${t} langues, et nos serveurs en transcrivent plus de 90 avec une formule payante.`,
   faqUploadQ: "Mon texte ou mon audio est-il envoyé ?",
   faqUploadA: "Pas dans les outils gratuits. Ils fonctionnent sur votre appareil, donc votre texte et vos enregistrements ne sont pas envoyés. Les travaux sur serveur nous envoient le fichier uniquement pour ce travail, et nous ne le conservons pas.",
+    openStudio: "Ouvrir Studio gratuitement",
+    startQ: "Vous ne savez pas par où commencer ?",
+    freeBadge: "Gratuit sur votre appareil",
+    proBadge: "Enregistrements plus longs avec Pro",
+  allowance: (c, h) => `environ ${c} caractères de voix hébergées, ou ${h} d'audio`,
 };
 
 const SV: HomeExtra = {
@@ -155,6 +185,11 @@ const SV: HomeExtra = {
   faqLangA: (v, l, t) => `Text till tal har ${v} röster på ${l} språk: engelska (USA och Storbritannien), spanska, franska, italienska, brasiliansk portugisiska, hindi, japanska och mandarin. Transkription i din webbläsare täcker ${t} språk, och våra servrar transkriberar över 90 med en betalplan.`,
   faqUploadQ: "Laddas min text eller mitt ljud upp?",
   faqUploadA: "Inte i de gratis verktygen. De körs på din egen enhet, så din text och dina inspelningar laddas inte upp. Serverjobb skickar filen till oss bara för just det jobbet, och vi sparar den inte.",
+    openStudio: "Öppna Studio gratis",
+    startQ: "Osäker på var du ska börja?",
+    freeBadge: "Gratis på din enhet",
+    proBadge: "Längre inspelningar med Pro",
+  allowance: (c, h) => `cirka ${c} tecken hostade röster, eller ${h} ljud`,
 };
 
 const NL: HomeExtra = {
@@ -178,6 +213,11 @@ const NL: HomeExtra = {
   faqLangA: (v, l, t) => `Tekst-naar-spraak heeft ${v} stemmen in ${l} talen: Engels (VS en VK), Spaans, Frans, Italiaans, Braziliaans Portugees, Hindi, Japans en Mandarijn. Transcriptie in je browser dekt ${t} talen, en onze servers transcriberen er meer dan 90 met een betaald abonnement.`,
   faqUploadQ: "Worden mijn tekst of audio geüpload?",
   faqUploadA: "Niet in de gratis tools. Ze draaien op je eigen apparaat, dus je tekst en opnamen worden niet geüpload. Serverklussen sturen ons het bestand alleen voor die klus, en we bewaren het niet.",
+    openStudio: "Open Studio gratis",
+    startQ: "Weet je niet waar je moet beginnen?",
+    freeBadge: "Gratis op je apparaat",
+    proBadge: "Langere opnames met Pro",
+  allowance: (c, h) => `ongeveer ${c} tekens gehoste stemmen, of ${h} audio`,
 };
 
 const LT: HomeExtra = {
@@ -201,6 +241,11 @@ const LT: HomeExtra = {
   faqLangA: (v, l, t) => `Teksto į kalbą paslauga turi ${v} balsų ${l} kalbomis: anglų (JAV ir JK), ispanų, prancūzų, italų, Brazilijos portugalų, hindi, japonų ir mandarinų. Transkripcija jūsų naršyklėje apima ${t} kalbų, o mūsų serveriai su mokamu planu transkribuoja daugiau nei 90.`,
   faqUploadQ: "Ar mano tekstas ar garsas keliamas į serverį?",
   faqUploadA: "Ne nemokamuose įrankiuose. Jie veikia jūsų įrenginyje, todėl tekstas ir įrašai nekeliami. Serverio darbai mums siunčia failą tik tam darbui, ir mes jo nesaugome.",
+    openStudio: "Atidaryti Studio nemokamai",
+    startQ: "Nežinote, nuo ko pradėti?",
+    freeBadge: "Nemokamai jūsų įrenginyje",
+    proBadge: "Ilgesni įrašai su Pro",
+  allowance: (c, h) => `apie ${c} simbolių talpinamų balsų, ar ${h} garso`,
 };
 
 const TH: HomeExtra = {
@@ -224,6 +269,11 @@ const TH: HomeExtra = {
   faqLangA: (v, l, t) => `การแปลงข้อความเป็นเสียงมี ${v} เสียงใน ${l} ภาษา ได้แก่ อังกฤษ (สหรัฐฯ และสหราชอาณาจักร) สเปน ฝรั่งเศส อิตาลี โปรตุเกสบราซิล ฮินดี ญี่ปุ่น และจีนกลาง การถอดเสียงในเบราว์เซอร์ของคุณครอบคลุม ${t} ภาษา และเซิร์ฟเวอร์ของเราถอดเสียงได้มากกว่า 90 ภาษาด้วยแผนแบบชำระเงิน`,
   faqUploadQ: "ข้อความหรือเสียงของฉันถูกอัปโหลดไหม",
   faqUploadA: "ไม่ใช่ในเครื่องมือฟรี เครื่องมือเหล่านี้ทำงานบนอุปกรณ์ของคุณเอง ข้อความและเสียงบันทึกจึงไม่ถูกอัปโหลด งานบนเซิร์ฟเวอร์จะส่งไฟล์ให้เราเฉพาะสำหรับงานนั้น และเราไม่เก็บไว้",
+    openStudio: "เปิด Studio ฟรี",
+    startQ: "ไม่แน่ใจว่าจะเริ่มจากไหน?",
+    freeBadge: "ฟรีบนอุปกรณ์ของคุณ",
+    proBadge: "ไฟล์เสียงที่ยาวกว่านั้นใช้ Pro",
+  allowance: (c, h) => `ประมาณ ${c} ตัวอักษรของเสียงโฮสต์ หรือ ${h} ชั่วโมงเสียง`,
 };
 
 const PT: HomeExtra = {
@@ -247,6 +297,11 @@ const PT: HomeExtra = {
   faqLangA: (v, l, t) => `O texto para fala tem ${v} vozes em ${l} idiomas: inglês (EUA e Reino Unido), espanhol, francês, italiano, português do Brasil, hindi, japonês e mandarim. A transcrição no seu navegador cobre ${t} idiomas, e nossos servidores transcrevem mais de 90 com um plano pago.`,
   faqUploadQ: "Meu texto ou áudio é enviado?",
   faqUploadA: "Não nas ferramentas gratuitas. Elas funcionam no seu próprio dispositivo, então seu texto e suas gravações não são enviados. Os trabalhos em servidor nos enviam o arquivo apenas para aquele trabalho, e não o guardamos.",
+    openStudio: "Abrir o Studio grátis",
+    startQ: "Não sabe por onde começar?",
+    freeBadge: "Grátis no seu dispositivo",
+    proBadge: "Gravações mais longas com o Pro",
+  allowance: (c, h) => `cerca de ${c} caracteres de vozes hospedadas, ou ${h} de áudio`,
 };
 
 const RU: HomeExtra = {
@@ -270,6 +325,11 @@ const RU: HomeExtra = {
   faqLangA: (v, l, t) => `В преобразовании текста в речь ${v} голосов на ${l} языках: английский (США и Великобритания), испанский, французский, итальянский, бразильский португальский, хинди, японский и китайский (мандаринский). Расшифровка в вашем браузере охватывает ${t} языков, а наши серверы с платным тарифом расшифровывают более 90.`,
   faqUploadQ: "Загружаются ли мой текст или аудио?",
   faqUploadA: "В бесплатных инструментах нет. Они работают на вашем устройстве, поэтому текст и записи не загружаются. Серверные задачи отправляют нам файл только для этой задачи, и мы его не храним.",
+    openStudio: "Открыть Studio бесплатно",
+    startQ: "Не знаете, с чего начать?",
+    freeBadge: "Бесплатно на вашем устройстве",
+    proBadge: "Более длинные записи с Pro",
+  allowance: (c, h) => `около ${c} символов размещённых голосов, или ${h} аудио`,
 };
 
 const ZH: HomeExtra = {
@@ -293,6 +353,11 @@ const ZH: HomeExtra = {
   faqLangA: (v, l, t) => `文字转语音提供 ${v} 种声音，覆盖 ${l} 种语言：英语（美国和英国）、西班牙语、法语、意大利语、巴西葡萄牙语、印地语、日语和普通话。浏览器中的转写涵盖 ${t} 种语言，付费套餐下我们的服务器可转写 90 多种语言。`,
   faqUploadQ: "我的文字或音频会被上传吗？",
   faqUploadA: "免费工具不会。它们在你自己的设备上运行，所以你的文字和录音不会被上传。服务器任务只为该任务把文件发给我们，我们不会保留。",
+    openStudio: "免费打开 Studio",
+    startQ: "不知道从哪里开始？",
+    freeBadge: "免费，在你的设备上",
+    proBadge: "更长的录音用 Pro",
+  allowance: (c, h) => `约 ${c} 个字符的托管语音，或 ${h} 音频`,
 };
 
 const UK: HomeExtra = {
@@ -316,6 +381,11 @@ const UK: HomeExtra = {
   faqLangA: (v, l, t) => `Перетворення тексту на мовлення має ${v} голосів ${l} мовами: англійська (США та Велика Британія), іспанська, французька, італійська, бразильська португальська, гінді, японська та китайська (путунхуа). Розшифрування у вашому браузері охоплює ${t} мов, а наші сервери з платним планом розшифровують понад 90.`,
   faqUploadQ: "Чи завантажуються мій текст або аудіо?",
   faqUploadA: "У безкоштовних інструментах ні. Вони працюють на вашому пристрої, тому текст і записи не завантажуються. Серверні завдання надсилають нам файл лише для цього завдання, і ми його не зберігаємо.",
+    openStudio: "Відкрити Studio безкоштовно",
+    startQ: "Не знаєте, з чого почати?",
+    freeBadge: "Безкоштовно на вашому пристрої",
+    proBadge: "Довші записи з Pro",
+  allowance: (c, h) => `близько ${c} символів розміщених голосів, або ${h} аудіо`,
 };
 
 const HI: HomeExtra = {
@@ -339,6 +409,11 @@ const HI: HomeExtra = {
   faqLangA: (v, l, t) => `टेक्स्ट-टू-स्पीच में ${l} भाषाओं में ${v} आवाज़ें हैं: अंग्रेज़ी (अमेरिका और ब्रिटेन), स्पेनिश, फ़्रेंच, इतालवी, ब्राज़ीली पुर्तगाली, हिन्दी, जापानी और मंदारिन चीनी। आपके ब्राउज़र में ट्रांसक्रिप्शन ${t} भाषाओं को कवर करता है, और भुगतान वाले प्लान के साथ हमारे सर्वर 90 से अधिक भाषाओं में ट्रांसक्राइब करते हैं।`,
   faqUploadQ: "क्या मेरा टेक्स्ट या ऑडियो अपलोड होता है?",
   faqUploadA: "मुफ़्त टूल में नहीं। वे आपके अपने डिवाइस पर चलते हैं, इसलिए आपका टेक्स्ट और रिकॉर्डिंग अपलोड नहीं होती। सर्वर वाले काम केवल उसी काम के लिए फ़ाइल हमें भेजते हैं, और हम उसे रखते नहीं।",
+    openStudio: "Studio मुफ़्त खोलें",
+    startQ: "पता नहीं कहाँ से शुरू करें?",
+    freeBadge: "आपके डिवाइस पर मुफ़्त",
+    proBadge: "लंबी रिकॉर्डिंग Pro से",
+  allowance: (c, h) => `लगभग ${c} अक्षर होस्टेड आवाज़, या ${h} ऑडियो`,
 };
 
 const ID: HomeExtra = {
@@ -362,6 +437,11 @@ const ID: HomeExtra = {
   faqLangA: (v, l, t) => `Teks ke suara memiliki ${v} suara dalam ${l} bahasa: Inggris (AS dan Inggris Raya), Spanyol, Prancis, Italia, Portugis Brasil, Hindi, Jepang, dan Mandarin. Transkripsi di browser Anda mencakup ${t} bahasa, dan server kami mentranskripsi lebih dari 90 dengan paket berbayar.`,
   faqUploadQ: "Apakah teks atau audio saya diunggah?",
   faqUploadA: "Tidak di alat gratis. Alat itu berjalan di perangkat Anda sendiri, sehingga teks dan rekaman Anda tidak diunggah. Pekerjaan di server mengirim berkas kepada kami hanya untuk pekerjaan itu, dan kami tidak menyimpannya.",
+    openStudio: "Buka Studio gratis",
+    startQ: "Tidak yakin mau mulai dari mana?",
+    freeBadge: "Gratis di perangkat Anda",
+    proBadge: "Rekaman lebih panjang dengan Pro",
+  allowance: (c, h) => `sekitar ${c} karakter suara hosting, atau ${h} audio`,
 };
 
 /** The added homepage blocks in every language. A language missing here falls back to English in home-page.ts. */

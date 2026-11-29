@@ -27,8 +27,11 @@ test("the start page offers five choices, each with three steps and a button int
 
 test("the front page leads to the start page, with a picture on every choice", () => {
   const html = load("src/lib/home-page.ts").landingPage("Glyphcall", "https://glyphcall.com", true, { lang: "en" });
-  assert.match(html, /<a class="btn primary" href="\/start" data-ev="home_start_click">Get started<\/a>/);
-  const picks = [...html.matchAll(/<a class="tile" href="\/start#([a-z]+)" data-ev="home_pick_click"><svg class="art"/g)].map((m) => m[1]);
+  // 29 Nov 2026 (the owner: the Studio must be very easily reachable): the hero's PRIMARY button opens Studio
+  // itself, and /start is the secondary choice for a visitor who is not sure where to begin.
+  assert.match(html, /<a class="btn primary" href="https:\/\/voice\.glyphcall\.com\/studio" data-ev="nav_studio">Open Studio free<\/a><a class="btn" href="\/start" data-ev="home_start_click">Not sure where to start\?<\/a>/);
+  // 29 Nov 2026 (the owner: the Studio must be very easily reachable): every tool card opens Studio's own section.
+  const picks = [...html.matchAll(/<a class="tile" href="https:\/\/voice\.glyphcall\.com\/studio#([a-z]+)" data-ev="nav_studio"><svg class="art"/g)].map((m) => m[1]);
   assert.deepEqual(picks, ["tts", "audiobook", "podcast", "stt", "clean"]);
   assert.ok(!/Studio Director|A creative workspace/.test(html), "the long sections are gone");
 });

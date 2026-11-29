@@ -4,7 +4,8 @@ import { HOME_BODY, type HomeBody } from "./i18n/home-body";
 import { homePath, type Lang } from "./i18n/locales";
 import { LOGO, STYLE } from "./site-style";
 import { BROWSER_TRANSCRIBE_LANGUAGES, CONSOLE_VOICES, CONSOLE_VOICE_LANGS, VOICE_SITE, STUDIO_SITE } from "./voice-console";
-import { PLAN_LADDER, VOICE_HOURS_PACK_URL } from "./credits";
+import { PLAN_LADDER, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, speechCharacters } from "./credits";
+import { voicePrices, voiceProHours, type VoicePrices } from "./voice-pro";
 import { art } from "./home-art";
 import { HOME_EXTRA, type HomeExtra } from "./i18n/home-extra";
 import { PAYMENT_LOGOS } from "./payment-methods";
@@ -79,6 +80,8 @@ const productShot = (body: HomeBody, x: HomeExtra) => `<figure class="shot" aria
 <div class="wave" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<b style="height:${14 + Math.round(Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)) * 34)}px"></b>`).join("")}</div>
 <a class="btn primary shot-play" href="#hear">${escapeHtml(body.hearTitle)}</a></div>
 <figcaption>${escapeHtml(x.shotCaption)}</figcaption></figure>`;
+/** The payment methods, named where a buyer decides (29 Nov 2026): the same marks /credits and the footer carry. */
+const PAYMENT_MARKS = `<p class="pay-methods">Card · Apple Pay · Google Pay · Link, through Stripe. No account, nothing renews, and the key is on the very next page.</p>`;
 /** The offer in three cards, from the same plan list as /pricing. 29 Nov 2026: each card carries its own action
  * (open the free Studio, start the plan, buy the $1 pack), so a visitor who is ready to buy does not have to find
  * the Pricing page first. The links and the utm tags are the ones /pricing itself uses (one ladder, one Stripe link
@@ -91,15 +94,22 @@ const checkoutLink = (url: string, placement: string) => {
   link.searchParams.set("utm_content", placement);
   return escapeHtml(link.href);
 };
-const offerSection = (x: HomeExtra) => `<section class="offer wrap" id="offer" aria-labelledby="offer-title"><h2 id="offer-title">${escapeHtml(x.offerTitle)}</h2>
-<div class="cards3"><div class="card3"><h3>${escapeHtml(x.freeH)}</h3><p class="price">$0</p><p>${escapeHtml(x.freeP)}</p><a class="btn card-btn" href="${studio}#tts" data-ev="free_start">${escapeHtml(x.start)}</a></div>
-<div class="card3 hot"><h3>${escapeHtml(PLAN_LADDER[0]!.name)}</h3><p class="price">$${PLAN_LADDER[0]!.usdCents / 100}<small>${escapeHtml(x.perMonth)}</small></p><p>${escapeHtml(x.starterP(PLAN_LADDER[PLAN_LADDER.length - 1]!.name))}</p><a class="btn primary card-btn" href="${checkoutLink(PLAN_LADDER[0]!.url, "home-starter")}" data-ev="plan_click">${escapeHtml(x.starterCta(PLAN_LADDER[0]!.name))}</a></div>
-<div class="card3"><h3>${escapeHtml(x.payOnceH)}</h3><p class="price">$1</p><p>${escapeHtml(x.payOnceP)}</p><a class="btn primary card-btn" href="${checkoutLink(VOICE_HOURS_PACK_URL, "home-pack")}" data-ev="pack_click">${escapeHtml(x.packCta)}</a></div></div>
-<p class="offer-link"><a href="/pricing">${escapeHtml(x.compare)}</a></p></section>`;
+const offerSection = (x: HomeExtra, prices: VoicePrices) => {
+  const starter = PLAN_LADDER[0]!;
+  const pack = VOICE_HOURS_PACK_CREDITS;
+  const starterChars = speechCharacters(starter.credits);
+  const packChars = speechCharacters(pack);
+  return `<section class="offer wrap" id="offer" aria-labelledby="offer-title"><h2 id="offer-title">${escapeHtml(x.offerTitle)}</h2>
+<div class="cards3"><div class="card3"><h3>${escapeHtml(x.freeH)}</h3><p class="price">$0</p><p>${escapeHtml(x.freeP)}</p><a class="btn card-btn" href="${studio}#tts" data-ev="free_start">${escapeHtml(x.openStudio)}</a></div>
+<div class="card3 hot"><h3>${escapeHtml(starter.name)}</h3><p class="price">$${starter.usdCents / 100}<small>${escapeHtml(x.perMonth)}</small></p><p>${escapeHtml(x.starterP(PLAN_LADDER[PLAN_LADDER.length - 1]!.name))}</p><p class="allowance">${escapeHtml(x.allowance(starterChars.toLocaleString("en-US"), voiceProHours(prices.long, starter.credits).toLocaleString("en-US")))}</p><a class="btn primary card-btn" href="${checkoutLink(starter.url, "home-starter")}" data-ev="plan_click">${escapeHtml(x.starterCta(starter.name))}</a></div>
+<div class="card3"><h3>${escapeHtml(x.payOnceH)}</h3><p class="price">$1</p><p>${escapeHtml(x.payOnceP)}</p><p class="allowance">${escapeHtml(x.allowance(packChars.toLocaleString("en-US"), voiceProHours(prices.long, pack).toLocaleString("en-US")))}</p><a class="btn primary card-btn" href="${checkoutLink(VOICE_HOURS_PACK_URL, "home-pack")}" data-ev="pack_click">${escapeHtml(x.packCta)}</a></div></div>
+<p class="offer-link"><a href="/pricing">${escapeHtml(x.compare)}</a></p>${PAYMENT_MARKS}</section>`;
+};
 const styles = `
 .studio-home .dd{position:relative}.studio-home .dd summary{list-style:none;cursor:pointer;color:var(--muted);padding:8px 12px;border-radius:999px;font-size:.95rem}.studio-home .dd summary::-webkit-details-marker{display:none}.studio-home .dd summary:hover,.studio-home .dd[open] summary{color:var(--fg);background:var(--card2)}.studio-home .dd>div{position:absolute;top:100%;left:0;z-index:50;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.12);display:flex;flex-direction:column}.studio-home .dd>div a{padding:9px 12px;border-radius:8px;color:var(--fg);white-space:nowrap}.studio-home .dd>div a:hover{background:var(--card2)}
 .studio-home .shot{max-width:620px;margin:34px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.10);text-align:left;overflow:hidden}.studio-home .shot-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card2);font-size:.85rem;color:var(--muted)}.studio-home .shot-bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}.studio-home .shot-bar span{margin-left:8px}.studio-home .shot-body{padding:20px}.studio-home .shot-text{font-size:1.1rem;margin:0 0 14px}.studio-home .shot-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.studio-home .chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.85rem;color:var(--muted)}.studio-home .wave{display:flex;align-items:center;gap:3px;height:56px;margin-bottom:16px}.studio-home .wave b{flex:1;background:var(--fg);opacity:.75;border-radius:2px;min-width:2px}.studio-home .shot figcaption{padding:8px 14px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
 .studio-home .tiles.picks .art{width:100%;height:auto;border-radius:12px;margin-bottom:12px;display:block}.studio-home .offer{padding:24px 0 8px;text-align:center}.studio-home .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;text-align:left}.studio-home .card3{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card)}.studio-home .card3.hot{border-color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.08)}.studio-home .card3 h3{margin:0 0 4px}.studio-home .price{font-size:2rem;font-weight:700;margin:0 0 8px}.studio-home .price small{font-size:.9rem;font-weight:500;color:var(--muted)}.studio-home .card3 .card-btn{margin-top:14px;width:100%}.studio-home .offer-link{margin-top:16px}
+.studio-home .allowance{margin:2px 0 0;color:var(--muted);font-size:.95rem}.studio-home .pay-methods{margin:16px auto 0;color:var(--muted);font-size:.92rem}.studio-home .tile-badge{margin:2px 0 0;color:var(--c);font-size:.85rem;font-weight:650}
 @media(max-width:760px){.studio-home .cards3{grid-template-columns:1fr}.studio-home header.nav nav .dd{display:none}}
 
 .studio-home .skip{position:absolute;left:-9999px;top:0;z-index:100;background:var(--card);color:var(--fg);padding:10px 16px;border-radius:8px}
@@ -197,17 +207,17 @@ ${faqJsonLd(faq)}
 <section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
 <h1>${escapeHtml(x.heroH1)}<br><span class="gt">${escapeHtml(x.heroAccent)}</span></h1>
 <p class="sub">${escapeHtml(body.heroSub)}</p>
-<div class="ctas"><a class="btn primary" href="/start" data-ev="home_start_click">${escapeHtml(x.start)}</a></div>
+<div class="ctas"><a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(x.openStudio)}</a><a class="btn" href="/start" data-ev="home_start_click">${escapeHtml(x.startQ)}</a></div>
 <p class="after">${escapeHtml(body.heroAfter)}</p>
 ${productShot(body, x)}
 <ul class="facts"><li>${escapeHtml(body.factVoices(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</li><li>${escapeHtml(body.factFree)}</li><li>${escapeHtml(body.factNoAccount)}</li><li>${escapeHtml(x.factPlans(PLAN_LADDER[0]!.name, PLAN_LADDER[0]!.usdCents / 100))}<a href="/pricing">${escapeHtml(body.factPlansLink)}</a></li></ul>
 </div></section>
 ${hearSection(body)}
-${offerSection(x)}
+${offerSection(x, voicePrices())}
 <section class="studio-work wrap" id="studio-work" aria-labelledby="studio-work-title">
 <h2 id="studio-work-title">${escapeHtml(body.workTitle)}</h2>
 <div class="tiles picks">
-${body.tiles.slice(0, 5).map((tile, i) => `<a class="tile" href="/start#${PICK_IDS[i]}" data-ev="home_pick_click">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p><span class="go">${escapeHtml(x.start)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
+${body.tiles.slice(0, 5).map((tile, i) => `<a class="tile" href="${studio}#${PICK_IDS[i]}" data-ev="nav_studio">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p><p class="tile-badge">${escapeHtml(PICK_IDS[i] === "stt" ? x.proBadge : x.freeBadge)}</p><span class="go">${escapeHtml(x.openStudio)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
 </div>
 </section>
 <section class="home-faq wrap" aria-labelledby="home-faq-title">
