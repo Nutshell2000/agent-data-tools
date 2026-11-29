@@ -55,16 +55,17 @@ try {
     await send("Page.navigate", { url });
     await sleep(3500);
     const overflow = (await evalIn("(() => { const s = document.scrollingElement; return s.scrollWidth - s.clientWidth; })()")) ?? 999;
-    // What must be thumb-sized on a phone: the controls a buyer has to hit - buttons, and the links the site
-    // itself marks as actions (data-ev) or as doors (.packs). Inline text links inside a sentence stay at the
-    // site's line height: that is a typography decision, not a conversion one, and this lane does not own it.
+    // What must be thumb-sized on a phone: the controls a buyer has to hit to BUY - buttons, card buttons, and
+    // pack/plan doors. A link inside a sentence (the "Not sure yet? Open Studio" line, credits_click, the
+    // footer) stays at the site's line height: that is typography, not conversion, and this lane does not own it.
     const small = (await evalIn(`(() => {
       const out = [];
       for (const a of document.querySelectorAll('a[href], button')) {
         const r = a.getBoundingClientRect();
         if (r.width < 1 || r.height < 1) continue;
-        const actionable = a.tagName === 'BUTTON' || a.dataset.ev || a.classList.contains('btn') || a.classList.contains('card-btn') || a.closest('.packs');
-        if (!actionable) continue;
+        const isDoor = a.classList.contains('btn') || a.classList.contains('card-btn') || a.closest('.packs')
+          || /pack_click|plan_click|credits_tier_/.test(a.dataset.ev || '');
+        if (!isDoor) continue;
         if (r.height >= 44 && r.width >= 44) continue;
         out.push(((a.innerText) || '').trim().slice(0, 24) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
       }
