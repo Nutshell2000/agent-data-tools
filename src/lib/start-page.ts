@@ -28,7 +28,10 @@ const CSS = `
 .start-page ol{margin:4px 0 8px;padding-left:20px;color:var(--fg)}.start-page ol li{margin:3px 0}
 .start-page .choice .btn{margin-top:auto;align-self:flex-start}
 .start-page .tip{text-align:center;color:var(--muted);margin:10px 0 40px}
-.start-page .tip.bigger{margin:0 0 44px;font-size:1.02rem}`;
+.start-page .tip.bigger{margin:0 0 44px;font-size:1.02rem}
+/* The two doors in that line are the page's only buy actions, so they are touch-sized on a phone (29 Nov 2026:
+   measured 57x22 px in a real phone viewport - too small to hit with a thumb). */
+.start-page .tip.bigger a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;margin:0 -8px}`;
 
 /** Where a visitor with a bigger job goes (29 Nov 2026). Until now this page was entirely free-only: a visitor who
  * wanted a whole chapter or an hour-long meeting had to leave the page to learn that was even possible. One line,
