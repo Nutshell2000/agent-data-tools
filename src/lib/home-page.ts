@@ -4,7 +4,7 @@ import { HOME_BODY, type HomeBody } from "./i18n/home-body";
 import { homePath, type Lang } from "./i18n/locales";
 import { LOGO, STYLE } from "./site-style";
 import { BROWSER_TRANSCRIBE_LANGUAGES, CONSOLE_VOICES, CONSOLE_VOICE_LANGS, VOICE_SITE, STUDIO_SITE } from "./voice-console";
-import { PLAN_LADDER } from "./credits";
+import { PLAN_LADDER, VOICE_HOURS_PACK_URL } from "./credits";
 import { art } from "./home-art";
 import { HOME_EXTRA, type HomeExtra } from "./i18n/home-extra";
 import { PAYMENT_LOGOS } from "./payment-methods";
@@ -79,16 +79,27 @@ const productShot = (body: HomeBody, x: HomeExtra) => `<figure class="shot" aria
 <div class="wave" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<b style="height:${14 + Math.round(Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)) * 34)}px"></b>`).join("")}</div>
 <a class="btn primary shot-play" href="#hear">${escapeHtml(body.hearTitle)}</a></div>
 <figcaption>${escapeHtml(x.shotCaption)}</figcaption></figure>`;
-/** The offer in three cards, from the same plan list as /pricing. */
+/** The offer in three cards, from the same plan list as /pricing. 29 Nov 2026: each card carries its own action
+ * (open the free Studio, start the plan, buy the $1 pack), so a visitor who is ready to buy does not have to find
+ * the Pricing page first. The links and the utm tags are the ones /pricing itself uses (one ladder, one Stripe link
+ * per rung), and every click is counted by the page beacon like a /pricing click. */
+const checkoutLink = (url: string, placement: string) => {
+  const link = new URL(url);
+  link.searchParams.set("utm_source", "glyphcall");
+  link.searchParams.set("utm_medium", "website");
+  link.searchParams.set("utm_campaign", "home");
+  link.searchParams.set("utm_content", placement);
+  return escapeHtml(link.href);
+};
 const offerSection = (x: HomeExtra) => `<section class="offer wrap" id="offer" aria-labelledby="offer-title"><h2 id="offer-title">${escapeHtml(x.offerTitle)}</h2>
-<div class="cards3"><div class="card3"><h3>${escapeHtml(x.freeH)}</h3><p class="price">$0</p><p>${escapeHtml(x.freeP)}</p></div>
-<div class="card3 hot"><h3>${escapeHtml(PLAN_LADDER[0]!.name)}</h3><p class="price">$${PLAN_LADDER[0]!.usdCents / 100}<small>${escapeHtml(x.perMonth)}</small></p><p>${escapeHtml(x.starterP(PLAN_LADDER[PLAN_LADDER.length - 1]!.name))}</p></div>
-<div class="card3"><h3>${escapeHtml(x.payOnceH)}</h3><p class="price">$1</p><p>${escapeHtml(x.payOnceP)}</p></div></div>
+<div class="cards3"><div class="card3"><h3>${escapeHtml(x.freeH)}</h3><p class="price">$0</p><p>${escapeHtml(x.freeP)}</p><a class="btn card-btn" href="${studio}#tts" data-ev="free_start">${escapeHtml(x.start)}</a></div>
+<div class="card3 hot"><h3>${escapeHtml(PLAN_LADDER[0]!.name)}</h3><p class="price">$${PLAN_LADDER[0]!.usdCents / 100}<small>${escapeHtml(x.perMonth)}</small></p><p>${escapeHtml(x.starterP(PLAN_LADDER[PLAN_LADDER.length - 1]!.name))}</p><a class="btn primary card-btn" href="${checkoutLink(PLAN_LADDER[0]!.url, "home-starter")}" data-ev="plan_click">${escapeHtml(x.starterCta(PLAN_LADDER[0]!.name))}</a></div>
+<div class="card3"><h3>${escapeHtml(x.payOnceH)}</h3><p class="price">$1</p><p>${escapeHtml(x.payOnceP)}</p><a class="btn primary card-btn" href="${checkoutLink(VOICE_HOURS_PACK_URL, "home-pack")}" data-ev="pack_click">${escapeHtml(x.packCta)}</a></div></div>
 <p class="offer-link"><a href="/pricing">${escapeHtml(x.compare)}</a></p></section>`;
 const styles = `
 .studio-home .dd{position:relative}.studio-home .dd summary{list-style:none;cursor:pointer;color:var(--muted);padding:8px 12px;border-radius:999px;font-size:.95rem}.studio-home .dd summary::-webkit-details-marker{display:none}.studio-home .dd summary:hover,.studio-home .dd[open] summary{color:var(--fg);background:var(--card2)}.studio-home .dd>div{position:absolute;top:100%;left:0;z-index:50;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.12);display:flex;flex-direction:column}.studio-home .dd>div a{padding:9px 12px;border-radius:8px;color:var(--fg);white-space:nowrap}.studio-home .dd>div a:hover{background:var(--card2)}
 .studio-home .shot{max-width:620px;margin:34px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.10);text-align:left;overflow:hidden}.studio-home .shot-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card2);font-size:.85rem;color:var(--muted)}.studio-home .shot-bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}.studio-home .shot-bar span{margin-left:8px}.studio-home .shot-body{padding:20px}.studio-home .shot-text{font-size:1.1rem;margin:0 0 14px}.studio-home .shot-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.studio-home .chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.85rem;color:var(--muted)}.studio-home .wave{display:flex;align-items:center;gap:3px;height:56px;margin-bottom:16px}.studio-home .wave b{flex:1;background:var(--fg);opacity:.75;border-radius:2px;min-width:2px}.studio-home .shot figcaption{padding:8px 14px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
-.studio-home .tiles.picks .art{width:100%;height:auto;border-radius:12px;margin-bottom:12px;display:block}.studio-home .offer{padding:24px 0 8px;text-align:center}.studio-home .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;text-align:left}.studio-home .card3{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card)}.studio-home .card3.hot{border-color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.08)}.studio-home .card3 h3{margin:0 0 4px}.studio-home .price{font-size:2rem;font-weight:700;margin:0 0 8px}.studio-home .price small{font-size:.9rem;font-weight:500;color:var(--muted)}.studio-home .offer-link{margin-top:16px}
+.studio-home .tiles.picks .art{width:100%;height:auto;border-radius:12px;margin-bottom:12px;display:block}.studio-home .offer{padding:24px 0 8px;text-align:center}.studio-home .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;text-align:left}.studio-home .card3{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card)}.studio-home .card3.hot{border-color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.08)}.studio-home .card3 h3{margin:0 0 4px}.studio-home .price{font-size:2rem;font-weight:700;margin:0 0 8px}.studio-home .price small{font-size:.9rem;font-weight:500;color:var(--muted)}.studio-home .card3 .card-btn{margin-top:14px;width:100%}.studio-home .offer-link{margin-top:16px}
 @media(max-width:760px){.studio-home .cards3{grid-template-columns:1fr}.studio-home header.nav nav .dd{display:none}}
 
 .studio-home .skip{position:absolute;left:-9999px;top:0;z-index:100;background:var(--card);color:var(--fg);padding:10px 16px;border-radius:8px}

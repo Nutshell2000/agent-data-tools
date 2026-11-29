@@ -171,6 +171,27 @@ test('$1 pack from the voice site: never runs out, nothing to cancel', async () 
   assert.deepEqual([json.plan, json.hoursLeft, json.renewsOn, json.oneOff], ['pack', 20, null, true]);
 });
 
+test('$1 pack with no for=voice in the return URL: still the welcome page, never the curl page (28 Nov 2026)', async () => {
+  // The payment links keep their own success URL and only some of them were set with for=voice, so the page a
+  // first buyer lands on cannot depend on a query string we do not control. A one-off $1 pack is sold only for
+  // the voice tools, so the claim is answered with the welcome page, code fold and from-code details included.
+  const { html, json } = await claim(pack, 'cs_live_WelcomePackNoFlag', { query: '' });
+  const { key, seen } = common(html, json);
+  assert.match(html, /<h1 id="gcw-h" tabindex="-1">Welcome to Pro<\/h1>/);
+  assert.doesNotMatch(html, /<pre id="gc-key">|Details:/);
+  assert.match(seen, /You have about 20 hours of recordings to turn into text\. They never run out\./);
+  // The same balance pays for hosted studio voices, so the pack shows that card too.
+  assert.equal(cardHref(html, 'studio'), `https://voice.glyphcall.com/studio#k=${key}&go=studio-voices`);
+  assert.match(seen, /Try the \d+ studio voices/);
+  // The developer details that the key page used to own: the curl line and the connector URL, in their own fold.
+  const fold = /<details class="device"><summary>Use it from code<\/summary>[\s\S]*?<\/details>/.exec(html)[0];
+  assert.match(fold, new RegExp(`curl -H "Authorization: Bearer ${key}" "https://glyphcall\\.test/transcribe/long\\?url=https://example\\.com/episode\\.mp3&subtitles=srt"`));
+  assert.match(fold, /\/mcp\/account/);
+  assert.match(fold, /POST https:\/\/glyphcall\.test\/v1\/audio\/speech/);
+  assert.doesNotMatch(visible(html), /curl/, 'the curl line is folded away from the visible copy');
+  assert.deepEqual([json.plan, json.hoursLeft, json.oneOff], ['pack', 20, true]);
+});
+
 test('the developer view keeps the key, top-up links and curl, without Details; its JSON names the plan', async () => {
   const { html, json } = await claim(plan(300, 3000), 'cs_live_WelcomeDev0001', { query: '' });
   assert.match(html, /<pre id="gc-key">adt_/);

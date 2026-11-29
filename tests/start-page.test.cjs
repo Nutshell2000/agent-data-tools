@@ -38,6 +38,30 @@ test("the front page carries the Bing Webmaster verification tag (27 Nov 2026)",
   assert.match(html, /<meta name="msvalidate\.01" content="EB06615EA246079E760F3552B12F9667">/);
 });
 
+test("the front page's three offer cards each carry an action: free Studio, the entry plan, the $1 pack (28 Nov 2026)", () => {
+  // Measured before: the cards showed a price and one sentence with no button, so a visitor ready to buy had to
+  // find Pricing first. Each card now acts: free opens Studio, the other two go straight to the same Stripe
+  // links /pricing sells (one ladder, one link per rung), tagged for the home door and counted by the beacon.
+  const html = load("src/lib/home-page.ts").landingPage("Glyphcall", "https://glyphcall.com", true, { lang: "en" });
+  const cards = /<div class="cards3">([\s\S]*?)<\/div>\s*<p class="offer-link">/.exec(html)[1];
+  const buttons = [...cards.matchAll(/<a class="btn[^"]*" href="([^"]+)" data-ev="([^"]+)">([^<]*)<\/a>/g)];
+  assert.equal(buttons.length, 3, "one action per card");
+  const [free, starter, pack] = buttons;
+  // The hrefs are HTML-escaped, as the page requires.
+  const href = (m) => m[1].split("&" + "amp;").join("&");
+  assert.equal(href(free), "https://voice.glyphcall.com/studio#tts");
+  assert.equal(free[2], "free_start");
+  assert.equal(href(starter), "https://buy.stripe.com/5kQ8wP7uiflZcJYejjbII0h?utm_source=glyphcall&utm_medium=website&utm_campaign=home&utm_content=home-starter");
+  assert.equal(starter[2], "plan_click");
+  assert.equal(starter[3], "Start Starter");
+  assert.equal(href(pack), "https://buy.stripe.com/9B6aEX5ma5LpcJYgrrbII0a?utm_source=glyphcall&utm_medium=website&utm_campaign=home&utm_content=home-pack");
+  assert.equal(pack[2], "pack_click");
+  assert.equal(pack[3], "Get the $1 pack");
+  // The $1 card no longer undersells: it never says the pack is for a single job, and it says the balance keeps.
+  assert.doesNotMatch(html, /A one-time pack for a single job/);
+  assert.match(html, /One payment, no subscription\. The balance never expires\./);
+});
+
 test("/pricing compares our plans with ElevenLabs, dated, from the plan constants (27 Nov 2026)", () => {
   const esbuild2 = require("esbuild");
   const r = esbuild2.buildSync({ entryPoints: ["src/lib/pricing-page.ts"], bundle: true, platform: "node", format: "cjs", write: false });

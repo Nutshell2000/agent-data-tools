@@ -35,8 +35,8 @@ before(async () => {
     outboundService: async (r) => {
       const u = new URL(r.url);
       if (u.hostname === 'fixture.invalid') return Response.json({ kinds: [{ x402Version: 2, scheme: 'exact', network: 'eip155:8453', extra: { name: 'USD Coin', version: '2' } }], extensions: [] });
-      // A $1 pack bought through a link that carried a campaign reference.
-      if (u.hostname === 'api.stripe.com') return Response.json({ mode: 'payment', status: 'complete', payment_status: 'paid', currency: 'usd', amount_total: 100, metadata: { adt_credits: '1000' }, client_reference_id: 'utm_newsletter_email_nov' });
+      // A $5 pack (the developer packs keep the key page, with its top-up links) bought through a link that carried a campaign reference.
+      if (u.hostname === 'api.stripe.com') return Response.json({ mode: 'payment', status: 'complete', payment_status: 'paid', currency: 'usd', amount_total: 500, metadata: { adt_credits: '5000' }, client_reference_id: 'utm_newsletter_email_nov' });
       return new Response('not expected in this test', { status: 500 });
     } }));
   const lib = await build({ bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'silent',
@@ -254,7 +254,7 @@ test('top-up links keep their reference and the claim still reads it; a campaign
   for (const r of refs) assert.equal(r, `topup_${keyHash}`);
   assert.ok(!claimed.includes('client_reference_id=utm_'));
   const balance = await (await get('/credits/balance', { authorization: `Bearer ${key}` })).json();
-  assert.equal(balance.balanceCredits, 1000);
+  assert.equal(balance.balanceCredits, 5000);
 });
 
 test('the privacy page says what the measurement records', async () => {
