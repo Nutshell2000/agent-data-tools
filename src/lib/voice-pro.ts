@@ -110,9 +110,14 @@ export function renewsText(renewsOn: string | null): string {
   return m && Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `renews on ${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}` : "renews every month";
 }
 
-/** The page H1 for each plan, from the spec. */
-export function welcomeHeading(plan: WelcomePlan, topUp = false): string {
+/** The page H1 for each plan, from the spec. `ladderName` is the name of the ladder rung that was bought
+ * (Creator, Pro, Scale, Business), because a buyer must be welcomed to the plan they chose and can name:
+ * until 29 Nov 2026 a $9 Creator checkout was greeted with the retired "Voice and Transcribe Pro" name, which
+ * no page sells any more. The entry rung keeps its own name: its one link is sold under both "Starter" and
+ * "Transcribe Pro", so no single rung name is true for it. */
+export function welcomeHeading(plan: WelcomePlan, topUp = false, ladderName: string | null = null): string {
   if (topUp) return "More Pro time added";
+  if (ladderName) return `Welcome to ${ladderName}`;
   if (plan === "voice") return "Welcome to Voice Pro";
   if (plan === "bundle") return "Welcome to Voice and Transcribe Pro";
   if (plan === "pack") return "Welcome to Pro";
@@ -178,6 +183,8 @@ export interface WelcomeOptions {
   planCredits: number;
   prices: VoicePrices;
   topUp?: boolean;
+  /** The monthly amount that was paid, so the heading can name the ladder rung that was bought. */
+  usdCents?: number;
   /** The pattern a code must match before the page stores it for the studio voices on this site. */
   keyPattern?: string;
 }
@@ -224,7 +231,11 @@ export function welcomeProPage(o: WelcomeOptions): string {
   // they are already on, before they go looking for it. Nothing is promised that the product does not do: the
   // balance keeps, so what is left stays theirs. Plans and top-ups do not show it.
   const packMore = plan === "pack" && !topUp ? `<p class="more">Out of hours? <a href="${esc(VOICE_HOURS_PACK_URL)}" data-ev="welcome_card_pack">Get another pack</a> &mdash; what is left of this one is still yours.</p>` : "";
-  const h1 = welcomeHeading(plan, topUp);
+  // The rung's own name for the heading: the ladder a buyer chose between on /pricing and in Studio. The entry rung
+  // is left out (one link, two selling names), and the retired $5/$7 pairs keep the names their buyers chose.
+  const ladderName = o.usdCents === undefined ? null
+    : PLAN_LADDER.find((p) => p.id !== "starter" && p.usdCents === o.usdCents && p.credits === o.planCredits)?.name ?? null;
+  const h1 = welcomeHeading(plan, topUp, ladderName);
   const line2 = topUp ? "" : plan === "voice" ? `The ${HOSTED_VOICE_COUNT} studio voices are on for this phone or computer.`
     : plan === "bundle" ? "Both are on for this phone or computer."
     : plan === "pack" ? `You have about ${data.hoursLeft} hours of recordings to turn into text. They never run out.`
