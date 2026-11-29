@@ -94,10 +94,17 @@ export function toolDocPage(e: Endpoint, origin: string, freeCalls: boolean, liv
 <script type="application/ld+json">${jsonLd(breadcrumbs(origin, brand, [[category, "/tools"], [heading, `/tools/${slug}`]]))}</script>
 ${faq.length ? `<script type="application/ld+json">${jsonLd({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) })}</script>` : ""}
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--card:#f6f7f9;--line:#e3e5e8;--accent:#0b57d0;--accent-fg:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e8eaed;--muted:#a3a8ae;--card:#1c1f24;--line:#2c3036;--accent:#8ab4f8;--accent-fg:#0b1a33}}
+:root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--card:#f6f7f9;--line:#e3e5e8;--accent:#0b57d0;--accent-fg:#fff;--free:#0b6e4f;--grad:linear-gradient(100deg,#4f46e5,#0f766e)}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e8eaed;--muted:#a3a8ae;--card:#1c1f24;--line:#2c3036;--accent:#8ab4f8;--accent-fg:#0b1a33;--free:#5fd0a5}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 16px 48px}h1{font-size:1.6rem;line-height:1.25;margin:0 0 8px}
+main{max-width:820px;margin:0 auto;padding:0 16px 48px}h1{font-size:1.6rem;line-height:1.25;margin:0 0 8px}
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:20px}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--grad);display:grid;place-items:center;flex:none}
+.mark svg{width:17px;height:17px}.brand{font-weight:700;color:var(--fg);text-decoration:none}
+.bar nav{margin-left:auto;display:flex;gap:6px 14px;flex-wrap:wrap;font-size:.92rem}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.chip{font-size:.78rem;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.free{color:var(--free);border-color:var(--free)}
 nav.crumbs{color:var(--muted);font-size:.9rem;margin-bottom:12px}
 p.people{font-size:1.05rem;margin:4px 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 p.paid{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 14px;font-weight:600}
@@ -108,9 +115,13 @@ p.paid{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 14px
 h2{font-size:1.1rem;margin:30px 0 8px}pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font-size:.85rem;line-height:1.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}p{margin:8px 0}a{color:var(--accent)}
 table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
-.wrap{overflow-x:auto}ul.related{padding-left:20px}footer{margin-top:36px;color:var(--muted);font-size:.9rem}
+.wrap{overflow-x:auto}ul.related{padding-left:20px}footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;display:flex;gap:6px 14px;flex-wrap:wrap}
 ${freeCalls ? TRY_FORM_CSS : ""}
 </style></head><body><main>
+<div class="bar"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><rect x="4" y="9" width="3" height="6" rx="1.5"/><rect x="10" y="5" width="3" height="14" rx="1.5"/><rect x="16" y="8" width="3" height="8" rx="1.5"/></svg></span>
+<a class="brand" href="/">${esc(brand)}</a>
+<nav><a href="/tools">All ${TOOL_COUNT} tools</a><a href="/credits">Pricing</a><a href="/docs">Docs</a><a href="/guides">Guides</a><a href="/account">Sign in</a></nav></div>
+<div class="chips"><span class="chip">${esc(category)}</span>${freeEligible(e.path) ? `<span class="chip free">${FREE_HTTP_CALLS_PER_CALLER} free calls over HTTP</span>` : ""}<span class="chip">From ${esc(keyOffer ? keyOffer.price : e.price)} per call · failed calls are never charged</span></div>
 <nav class="crumbs"><a href="/">${esc(brand)}</a> › <a href="/tools">${esc(category)}</a></nav>${cloneOf ? `
 <p class="meta">The same method on other networks: <a href="/tools/${esc(toolSlug(cloneOf))}">${esc(cloneOf)}</a> and its related tools.</p>` : ""}
 <h1>${esc(heading)}</h1>${Object.hasOwn(PEOPLE_PAGE, e.path) ? `
@@ -143,31 +154,117 @@ ${live ? `<p class="muted">The real answer to the request above, read ${esc(live
 ${(e as Endpoint).details ? `<h2>Details and limits</h2>\n<p>${esc((e as Endpoint).details!)}</p>` : ""}
 ${faq.length ? `<h2>Questions</h2>${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}` : ""}
 ${related.length ? `<h2>Related tools</h2><ul class="related">${related.map((o) => `<li><a href="/tools/${esc(toolSlug(o.path))}">${esc(o.summary)}</a> · ${esc(o.price)}</li>`).join("")}</ul>` : ""}
-<footer><a href="/tools">All ${TOOL_COUNT} tools</a> · <a href="/llms.txt">Docs for agents</a> · <a href="/openapi.json">OpenAPI</a> · ${COMPANY_FOOTER}</footer>
+<footer><a href="/credits">Pricing</a><a href="/docs">Docs</a><a href="/guides">Guides</a><a href="/tools">All ${TOOL_COUNT} tools</a><a href="/llms.txt">Docs for agents</a><a href="/openapi.json">OpenAPI</a><a href="/status">Status</a><a href="/refunds">Refunds</a> · ${COMPANY_FOOTER}</footer>
 </main></body></html>`;
 }
 
-/** /tools: every tool page, grouped like the homepage catalog. */
+/** The tools the measured buyers pay for first: what a new buyer should try (29 Nov 2026, /revenue and Bazaar demand). */
+const START_HERE: [string, string][] = [
+  ["/extract", "Read any public web page as clean text or Markdown for an LLM."],
+  ["/pdf/text", "Read a PDF by URL page by page, with title, author and page count."],
+  ["/weather/forecast", "Current weather and a short forecast for a city or coordinates."],
+  ["/sanctions/check", "Screen a wallet address or a name against the OFAC SDN list."],
+  ["/pack/url-safety", "Is a link safe to open or pay? Phishing and scam signals."],
+  ["/ai/chat", "One question, one JSON answer, from an OpenAI-compatible endpoint."],
+];
+
+/** One inline SVG icon per catalogue category: no image requests, sharp at every size, themed by currentColor. */
+const CATEGORY_ICONS: Record<string, string> = {
+  "Prices and DeFi": "M3 17l5-6 4 3 5-7 4 4v6H3z",
+  "Chain data": "M12 2a10 10 0 100 20 10 10 0 000-20zm0 3a7 7 0 017 7h-3l2-2-1.5-1.5L13 12h-3l-2.5-2.5L10 8l2 2V5z",
+  "Web, documents and search": "M4 4h16v3H4zm0 5h10v3H4zm0 5h16v6H4z",
+  "Company, compliance and checks": "M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z",
+  AI: "M12 2l2.2 5.6L20 10l-5.8 2.4L12 18l-2.2-5.6L4 10l5.8-2.4z",
+  "Everyday data": "M6 10a6 6 0 1112 0c0 4-3 5-3 8H9c0-3-3-4-3-8z",
+  Utilities: "M14 3l-1 4h4l-1 4 6 10-4-2-2 4-3-6-3 6-2-4-4 2 6-10-1-4h4z",
+};
+
+/** /tools: the catalogue a buyer searches. Every tool page stays one plain link, so crawlers and no-JS buyers see all of it. */
 export function toolIndexPage(origin: string, groups: { name: string; tools: readonly Endpoint[] }[], brand: string = SERVICE_NAME): string {
   // Entry paths are second names for tools: the index and the sitemap list each tool once, under its own name.
   groups = groups.map((g) => ({ name: g.name, tools: g.tools.filter((e) => !Object.hasOwn(ENTRY_OF, e.path)) })).filter((g) => g.tools.length > 0);
+  const total = groups.reduce((n, g) => n + g.tools.length, 0);
   const heading = `All ${TOOL_COUNT} tools`;
   const title = seoTitle(`All ${TOOL_COUNT} data tools for AI agents`, brand);
+  // The shelf shows only the pages the catalogue links: an entry path is a second name, so it resolves to its own tool.
+  const listed = new Map(groups.flatMap((g) => g.tools).map((e) => [e.path, e as Endpoint]));
+  const startHere = START_HERE.flatMap(([path, line]) => {
+    const own = Object.hasOwn(ENTRY_OF, path) ? ENTRY_OF[path] : path;
+    const e = listed.get(own);
+    return e ? [{ path: own, line, summary: e.summary, price: e.price, free: freeEligible(e.path) }] : [];
+  });
+  const chips = groups.map((g) => g.name);
+  const row = (e: Endpoint, cat: string) =>
+    `<li class="row" data-cat="${esc(cat)}"><a class="name" href="/tools/${esc(toolSlug(e.path))}">${esc(e.summary)}</a>` +
+    `${freeEligible(e.path) ? '<span class="tag free" title="Free calls first: no key, no card">free</span>' : ""}` +
+    `<span class="tag price">${esc(e.price)}</span></li>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="Pay-per-call data tools for AI agents: web and PDF reading, OFAC sanctions checks, token prices, chain reads, FX, weather. No signup; free calls to start.">
 <link rel="canonical" href="${esc(origin)}/tools"><link rel="icon" href="/favicon.ico">
+<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="Search every pay-per-call tool: what it does, what it costs, and a request you can copy."><meta property="og:url" content="${esc(origin)}/tools"><meta property="og:image" content="${esc(origin)}/og.png"><meta name="twitter:card" content="summary_large_image">
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--line:#e3e5e8;--accent:#0b57d0}
-@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e8eaed;--muted:#a3a8ae;--line:#2c3036;--accent:#8ab4f8}}
+:root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--card:#f6f7f9;--line:#e3e5e8;--accent:#0b57d0;--free:#0b6e4f;--grad:linear-gradient(135deg,#2f4bd6,#0f8a8a)}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e8eaed;--muted:#a3a8ae;--card:#1c1f24;--line:#2c3036;--accent:#8ab4f8;--free:#5fd0a5}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 16px 48px}h1{font-size:1.6rem;margin:0 0 8px}h2{font-size:1.1rem;margin:28px 0 8px}
-ul{padding-left:20px}li{margin:3px 0}a{color:var(--accent)}.muted{color:var(--muted)}
-</style></head><body><main>
-<p class="muted"><a href="/">${esc(brand)}</a></p>
+a{color:var(--accent)}.wrap{max-width:1040px;margin:0 auto;padding:0 16px 56px}
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:22px}
+.mark{width:30px;height:30px;border-radius:8px;background:var(--grad);display:grid;place-items:center;flex:none}
+.mark svg{width:18px;height:18px}.brand{font-weight:700;font-size:1.05rem;color:var(--fg);text-decoration:none}
+.bar nav{margin-left:auto;display:flex;gap:6px 14px;flex-wrap:wrap;font-size:.95rem}
+h1{font-size:1.9rem;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+.lead{color:var(--muted);max-width:64ch;margin:0 0 18px}
+.lead code{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:.05em .35em;font-size:.9em}
+.find{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.find input{flex:1 1 320px;min-width:240px;font:inherit;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.find input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.count{color:var(--muted);font-size:.92rem;white-space:nowrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
+.chip{font:inherit;font-size:.92rem;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+h2{font-size:1.15rem;margin:26px 0 10px;display:flex;align-items:center;gap:9px}
+h2 .n{color:var(--muted);font-size:.85rem;font-weight:500}
+h2 svg{width:19px;height:19px;color:var(--accent);flex:none}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:1fr}
+@media (min-width:760px){ul{grid-template-columns:1fr 1fr}}
+.row{display:flex;gap:8px;align-items:baseline;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.row:hover{border-color:var(--accent)}
+.row .name{flex:1 1 auto;text-decoration:none;color:var(--fg);font-weight:500}
+.tag{font-size:.75rem;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.free{color:var(--free);border-color:var(--free)}
+.tag.price{font-variant-numeric:tabular-nums}
+.band{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px;margin:0 0 26px}
+.band h2{margin:0 0 4px}
+.band .why{color:var(--muted);font-size:.95rem;margin:0 0 14px}
+.band ul{gap:10px;grid-template-columns:1fr}
+@media (min-width:760px){.band ul{grid-template-columns:1fr 1fr}}
+.card{display:block;padding:13px 15px;border:1px solid var(--line);border-radius:11px;background:var(--bg);text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{display:block;margin-bottom:3px}
+.card span{color:var(--muted);font-size:.92rem;display:block}
+.card .k{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;display:flex;gap:6px 16px;flex-wrap:wrap}
+[hidden]{display:none!important}
+</style></head><body><div class="wrap">
+<div class="bar"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><rect x="4" y="9" width="3" height="6" rx="1.5"/><rect x="10" y="5" width="3" height="14" rx="1.5"/><rect x="16" y="8" width="3" height="8" rx="1.5"/></svg></span>
+<a class="brand" href="/">${esc(brand)}</a>
+<nav><a href="/docs">Docs</a><a href="/credits">Pricing</a><a href="/guides">Guides</a><a href="/llms.txt">For agents</a><a href="/account">Sign in</a></nav></div>
 <h1>${esc(heading)}</h1>
-<p class="muted">Each tool is one GET request that returns JSON, or an MCP tool at <code>${esc(origin)}/mcp</code>. ${FREE_CALLS_PER_CALLER} free calls through MCP (${FREE_HTTP_CALLS_PER_CALLER} over HTTP) on ${FREE_TOOLS_KIND}: ${FREE_NOT_FOR}. ${FREE_REST_PAID} After the free calls, pay per call by card credits, x402 or MPP.</p>
-${groups.map((g) => `<h2>${esc(g.name)} (${g.tools.length})</h2><ul>${g.tools.map((e) => `<li><a href="/tools/${esc(toolSlug(e.path))}">${esc(e.summary)}</a> <span class="muted">· ${esc(e.price)}</span></li>`).join("")}</ul>`).join("\n")}
-</main></body></html>`;
+<p class="lead">Each tool is one GET request that returns JSON, or an MCP tool at <code>${esc(origin)}/mcp</code>. ${FREE_CALLS_PER_CALLER} free calls through MCP (${FREE_HTTP_CALLS_PER_CALLER} over HTTP) on ${FREE_TOOLS_KIND}: ${FREE_NOT_FOR}. ${FREE_REST_PAID} After the free calls, pay per call by card credits, x402 or MPP.</p>
+${startHere.length ? `<div class="band"><h2><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 5.6L20 10l-5.8 2.4L12 18l-2.2-5.6L4 10l5.8-2.4z"/></svg>Start here</h2><p class="why">The tools buyers pay for most. Every one answers <code>402</code> without a key, so an agent can pay per call in USDC, or you can read a page and buy credits by card.</p><ul>${startHere.map((t) => `<a class="card" href="/tools/${esc(toolSlug(t.path))}"><b>${esc(t.summary)}</b><span>${esc(t.line)}</span><span class="k">${t.free ? '<span class="tag free">free calls first</span>' : ""}<span class="tag price">${esc(t.price)} per call</span></span></a>`).join("")}</ul></div>` : ""}
+<div class="find"><label class="count" for="q" hidden>Search tools</label><input id="q" type="search" placeholder="Search ${total} tools: pdf, markdown, wallet, weather, sanctions…" autocomplete="off" spellcheck="false"><span class="count" id="count" role="status" aria-live="polite">${total} tools</span></div>
+<div class="chips" id="chips">${["All", ...chips].map((c, i) => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${i === 0 ? "true" : "false"}">${esc(c === "All" ? "Everything" : c)}</button>`).join("")}</div>
+${groups.map((g) => `<section data-cat="${esc(g.name)}"><h2><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${CATEGORY_ICONS[g.name] ?? CATEGORY_ICONS.Utilities}"/></svg>${esc(g.name)} <span class="n">${g.tools.length}</span></h2><ul>${g.tools.map((e) => row(e, g.name)).join("")}</ul></section>`).join("\n")}
+<footer><a href="/credits">Pricing</a><a href="/docs">Docs</a><a href="/guides">Guides</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">Docs for agents</a><a href="/status">Status</a><a href="/refunds">Refunds</a> · ${COMPANY_FOOTER}</footer>
+</div>
+<script>
+(function(){var q=document.getElementById('q'),c=document.getElementById('count'),rows=[].slice.call(document.querySelectorAll('.row')),secs=[].slice.call(document.querySelectorAll('section[data-cat]')),chips=[].slice.call(document.querySelectorAll('.chip')),cat='All';
+function show(){var t=(q.value||'').trim().toLowerCase(),n=0;rows.forEach(function(r){var ok=(cat==='All'||r.dataset.cat===cat)&&(!t||r.textContent.toLowerCase().indexOf(t)>-1);r.hidden=!ok;if(ok)n++});
+secs.forEach(function(s){var any=s.querySelectorAll('.row:not([hidden])').length>0;s.hidden=!any});chips.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.cat===cat?'true':'false')});
+c.textContent=n+(n===1?' tool':' tools')+(cat==='All'?'':' in '+cat)+(t?' matching "'+q.value.trim()+'"':'')}
+q.addEventListener('input',show);chips.forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;show()})});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){q.value='';cat='All';show()}});show()})();
+</script>
+</body></html>`;
 }
