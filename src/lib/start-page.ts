@@ -4,6 +4,7 @@
 import { art, type ArtKind } from "./home-art";
 import { LOGO, STYLE } from "./site-style";
 import { VOICE_SITE } from "./voice-console";
+import { PLAN_LADDER, VOICE_HOURS_PACK_URL } from "./credits";
 
 export const START_PATH = "/start";
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -26,7 +27,21 @@ const CSS = `
 .start-page .art{width:100%;height:auto;border-radius:14px;display:block}
 .start-page ol{margin:4px 0 8px;padding-left:20px;color:var(--fg)}.start-page ol li{margin:3px 0}
 .start-page .choice .btn{margin-top:auto;align-self:flex-start}
-.start-page .tip{text-align:center;color:var(--muted);margin:10px 0 40px}`;
+.start-page .tip{text-align:center;color:var(--muted);margin:10px 0 40px}
+.start-page .tip.bigger{margin:0 0 44px;font-size:1.02rem}`;
+
+/** Where a visitor with a bigger job goes (29 Nov 2026). Until now this page was entirely free-only: a visitor who
+ * wanted a whole chapter or an hour-long meeting had to leave the page to learn that was even possible. One line,
+ * from the same plan constants as /pricing (never a typed figure), plain words only. */
+export function biggerJobLine(origin: string): string {
+  const entry = PLAN_LADDER[0]!;
+  const pack = new URL(VOICE_HOURS_PACK_URL);
+  pack.searchParams.set("utm_source", "glyphcall");
+  pack.searchParams.set("utm_medium", "website");
+  pack.searchParams.set("utm_campaign", "start");
+  pack.searchParams.set("utm_content", "start-pack");
+  return `<p class="tip bigger">Something bigger than a short clip? The free tools cover short jobs on your own device. A whole book or a long recording is <a href="${esc(pack.href)}" data-ev="pack_click">$1 once</a>, or from <a href="/pricing" data-ev="credits_click">$${entry.usdCents / 100} a month</a>.</p>`;
+}
 
 export function startPage(origin: string, brand = "Glyphcall"): string {
   const title = `What do you want to make? | ${brand}`;
@@ -46,7 +61,8 @@ export function startPage(origin: string, brand = "Glyphcall"): string {
 <section class="hero-s wrap"><h1>What do you want to make?</h1><p>Pick one. Three quick steps, then Studio opens with the right tool ready. Free, no account.</p></section>
 <section class="wrap"><div class="grid">
 ${cards}
-</div><p class="tip">Not sure yet? <a href="${studio}" data-ev="start_open_studio">Open Studio</a> and look around.</p></section>
+</div><p class="tip">Not sure yet? <a href="${studio}" data-ev="start_open_studio">Open Studio</a> and look around.</p>
+${biggerJobLine(origin)}</section>
 </main>
 <footer><div class="wrap"><p class="legal"><a href="/">Home</a> · <a href="/pricing">Pricing</a> · <a href="${VOICE_SITE}/how-to/">Guides</a> · <a href="/contact">Contact</a> · <a href="${VOICE_SITE}/terms">Terms</a> · <a href="${VOICE_SITE}/privacy">Privacy</a></p></div></footer>
 <script>(()=>{document.addEventListener("click",e=>{const a=e.target.closest("a[data-ev]");if(!a)return;try{navigator.sendBeacon("/e?"+new URLSearchParams({ev:a.dataset.ev,p:location.pathname}))}catch(_){}})})()</script>

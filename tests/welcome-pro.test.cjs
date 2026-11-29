@@ -171,6 +171,27 @@ test('$1 pack from the voice site: never runs out, nothing to cancel', async () 
   assert.deepEqual([json.plan, json.hoursLeft, json.renewsOn, json.oneOff], ['pack', 20, null, true]);
 });
 
+test('$1 pack with no for=voice in the return URL: still the welcome page, never the curl page (28 Nov 2026)', async () => {
+  // The payment links keep their own success URL and only some of them were set with for=voice, so the page a
+  // first buyer lands on cannot depend on a query string we do not control. A one-off $1 pack is sold only for
+  // the voice tools, so the claim is answered with the welcome page, code fold and from-code details included.
+  const { html, json } = await claim(pack, 'cs_live_WelcomePackNoFlag', { query: '' });
+  const { key, seen } = common(html, json);
+  assert.match(html, /<h1 id="gcw-h" tabindex="-1">Welcome to Pro<\/h1>/);
+  assert.doesNotMatch(html, /<pre id="gc-key">|Details:/);
+  assert.match(seen, /You have about 20 hours of recordings to turn into text\. They never run out\./);
+  // The same balance pays for hosted studio voices, so the pack shows that card too.
+  assert.equal(cardHref(html, 'studio'), `https://voice.glyphcall.com/studio#k=${key}&go=studio-voices`);
+  assert.match(seen, /Try the \d+ studio voices/);
+  // The developer details that the key page used to own: the curl line and the connector URL, in their own fold.
+  const fold = /<details class="device"><summary>Use it from code<\/summary>[\s\S]*?<\/details>/.exec(html)[0];
+  assert.match(fold, new RegExp(`curl -H "Authorization: Bearer ${key}" "https://glyphcall\\.test/transcribe/long\\?url=https://example\\.com/episode\\.mp3&subtitles=srt"`));
+  assert.match(fold, /\/mcp\/account/);
+  assert.match(fold, /POST https:\/\/glyphcall\.test\/v1\/audio\/speech/);
+  assert.doesNotMatch(visible(html), /curl/, 'the curl line is folded away from the visible copy');
+  assert.deepEqual([json.plan, json.hoursLeft, json.oneOff], ['pack', 20, true]);
+});
+
 test('the developer view keeps the key, top-up links and curl, without Details; its JSON names the plan', async () => {
   const { html, json } = await claim(plan(300, 3000), 'cs_live_WelcomeDev0001', { query: '' });
   assert.match(html, /<pre id="gc-key">adt_/);
@@ -178,6 +199,26 @@ test('the developer view keeps the key, top-up links and curl, without Details; 
   assert.match(html, /curl -H "Authorization: Bearer adt_/);
   assert.doesNotMatch(html, /Details:|Welcome to/);
   assert.deepEqual([json.plan, json.hoursLeft, json.oneOff, json.voicePro], ['developer', 60, false, undefined]);
+});
+
+test('a ladder checkout is welcomed to the rung it bought, not to a retired product name (29 Nov 2026)', async () => {
+  // Measured: a $9 Creator checkout was greeted "Welcome to Voice and Transcribe Pro" - a name no page sells any
+  // more, so the buyer's first words after paying did not name the thing they chose. The heading now comes from the
+  // ladder rung that was paid for. The entry rung keeps its own name (one link sold as Starter and Transcribe Pro).
+  const creator = await claim(plan(900, 9000), 'cs_live_WelcomeCreator01');
+  const { key } = common(creator.html, creator.json);
+  assert.match(creator.html, /<h1 id="gcw-h" tabindex="-1">Welcome to Creator<\/h1>/);
+  assert.doesNotMatch(creator.html, /Voice and Transcribe Pro|Welcome to Pro</);
+  assert.match(creator.html, /Both are on for this phone or computer\./);
+  assert.deepEqual(creator.json.plan, 'bundle');
+  assert.equal(cardHref(creator.html, 'studio'), `https://voice.glyphcall.com/studio#k=${key}&go=studio-voices`);
+
+  const scale = await claim(plan(12900, 129000), 'cs_live_WelcomeScale0001');
+  assert.match(scale.html, /<h1 id="gcw-h" tabindex="-1">Welcome to Scale<\/h1>/);
+  const entry = await claim(plan(300, 3000), 'cs_live_WelcomeEntry00001', { query: '&for=voice' });
+  assert.match(entry.html, /<h1 id="gcw-h" tabindex="-1">Welcome to Transcribe Pro<\/h1>/);
+  const bundle = await claim(plan(700, 7000), 'cs_live_WelcomeBundle0001');
+  assert.match(bundle.html, /<h1 id="gcw-h" tabindex="-1">Welcome to Voice and Transcribe Pro<\/h1>/, 'the retired pair keeps the name its buyers chose');
 });
 
 test('the fallback page has no Details line and logs the reason', async () => {

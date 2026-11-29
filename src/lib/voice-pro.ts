@@ -110,9 +110,14 @@ export function renewsText(renewsOn: string | null): string {
   return m && Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `renews on ${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}` : "renews every month";
 }
 
-/** The page H1 for each plan, from the spec. */
-export function welcomeHeading(plan: WelcomePlan, topUp = false): string {
+/** The page H1 for each plan, from the spec. `ladderName` is the name of the ladder rung that was bought
+ * (Creator, Pro, Scale, Business), because a buyer must be welcomed to the plan they chose and can name:
+ * until 29 Nov 2026 a $9 Creator checkout was greeted with the retired "Voice and Transcribe Pro" name, which
+ * no page sells any more. The entry rung keeps its own name: its one link is sold under both "Starter" and
+ * "Transcribe Pro", so no single rung name is true for it. */
+export function welcomeHeading(plan: WelcomePlan, topUp = false, ladderName: string | null = null): string {
   if (topUp) return "More Pro time added";
+  if (ladderName) return `Welcome to ${ladderName}`;
   if (plan === "voice") return "Welcome to Voice Pro";
   if (plan === "bundle") return "Welcome to Voice and Transcribe Pro";
   if (plan === "pack") return "Welcome to Pro";
@@ -150,7 +155,7 @@ h2{font-size:18px;margin:0 0 10px}section{margin:0 0 22px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;border:0;border-radius:999px;background:var(--grad);color:#ffffff;font:inherit;font-weight:650;text-align:center;text-decoration:none;cursor:pointer;width:100%}
 .more{font-size:15px;margin:12px 0 0}.linkish{font:inherit;color:var(--link);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 details.device{border:1px solid var(--line);border-radius:16px;padding:0 16px;margin:0 0 22px}details.device summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:15px;font-weight:600}
-details.device[open]{padding-bottom:14px}.opt{margin:12px 0}.opt .btn{width:auto;min-width:220px;max-width:100%}.help{margin:6px 0 0;font-size:14px;color:var(--muted)}
+details.device[open]{padding-bottom:14px}.opt{margin:12px 0}.opt .btn{width:auto;min-width:220px;max-width:100%}.help{margin:6px 0 0;font-size:14px;color:var(--muted)}details.device pre{margin:8px 0 0;padding:10px 12px;background:var(--soft);border-radius:10px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}details.device .dev-line{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .qr{margin:10px 0 0;padding:12px;background:#ffffff;border-radius:12px;width:220px;max-width:100%}.qr svg{display:block;width:100%;height:auto}
 .code{font-size:14px;color:var(--muted);overflow-wrap:anywhere}.code code{background:var(--soft);padding:2px 6px;border-radius:6px}.lost{font-size:14px;color:var(--muted)}
 .welcome-footer{font-size:15px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}.welcome-footer a{display:inline-flex;min-height:44px;align-items:center}`;
@@ -178,6 +183,8 @@ export interface WelcomeOptions {
   planCredits: number;
   prices: VoicePrices;
   topUp?: boolean;
+  /** The monthly amount that was paid, so the heading can name the ladder rung that was bought. */
+  usdCents?: number;
   /** The pattern a code must match before the page stores it for the studio voices on this site. */
   keyPattern?: string;
 }
@@ -200,6 +207,8 @@ export function welcomeProPage(o: WelcomeOptions): string {
   const phone = key ? ["phone"] : [];
   const order = plan === "voice" ? ["studio", "audiobook", "podcast", ...phone]
     : plan === "bundle" ? ["transcribe", "subtitles", "studio", "audiobook"]
+    // The one-off pack pays for hosted studio voices from the same balance, so it shows that card too.
+    : plan === "pack" ? ["transcribe", "subtitles", "studio", ...phone]
     : ["transcribe", "subtitles", "summary", ...phone];
   const card = (c: Card) => `<div class="card">${icon(c.name)}<h3>${esc(c.title)}</h3><p>${esc(c.line)}</p>${c.href
     ? `<a class="btn" href="${esc(c.href)}" data-ev="welcome_card_${c.name}">${esc(c.button)}</a>`
@@ -218,7 +227,15 @@ export function welcomeProPage(o: WelcomeOptions): string {
   else if (plan === "bundle") meter = `<h2>Your Pro time</h2><p class="lbl">Recordings to text: about ${data.hoursLeft} hours</p>${bar(data.hoursLeft, fullHours, "Recordings to text left")}<p class="lbl">Studio voices: about ${pages} pages</p>${bar(pages, fullPages, "Studio voices left")}<p>One balance pays for both · ${renews}</p>`;
   else meter = `<h2>Your Pro time</h2>${bar(data.hoursLeft, fullHours, "Pro time left")}<p>About ${data.hoursLeft} hours this month · ${renews}</p>`;
 
-  const h1 = welcomeHeading(plan, topUp);
+  // The one-off pack's own next sale (29 Nov 2026): a $1 buyer who runs out has one honest next step, on the page
+  // they are already on, before they go looking for it. Nothing is promised that the product does not do: the
+  // balance keeps, so what is left stays theirs. Plans and top-ups do not show it.
+  const packMore = plan === "pack" && !topUp ? `<p class="more">Out of hours? <a href="${esc(VOICE_HOURS_PACK_URL)}" data-ev="welcome_card_pack">Get another pack</a> &mdash; what is left of this one is still yours.</p>` : "";
+  // The rung's own name for the heading: the ladder a buyer chose between on /pricing and in Studio. The entry rung
+  // is left out (one link, two selling names), and the retired $5/$7 pairs keep the names their buyers chose.
+  const ladderName = o.usdCents === undefined ? null
+    : PLAN_LADDER.find((p) => p.id !== "starter" && p.usdCents === o.usdCents && p.credits === o.planCredits)?.name ?? null;
+  const h1 = welcomeHeading(plan, topUp, ladderName);
   const line2 = topUp ? "" : plan === "voice" ? `The ${HOSTED_VOICE_COUNT} studio voices are on for this phone or computer.`
     : plan === "bundle" ? "Both are on for this phone or computer."
     : plan === "pack" ? `You have about ${data.hoursLeft} hours of recordings to turn into text. They never run out.`
@@ -233,6 +250,14 @@ export function welcomeProPage(o: WelcomeOptions): string {
 <div class="opt"><button type="button" class="btn" id="gc-account" data-ev="welcome_account">Save this Pro code to an account</button><p class="help">Sign in or create an account to retrieve it on your other devices.</p></div>
 <p class="code">Your Pro code: <code id="gc-key">${esc(key)}</code></p>
 <p class="lost">Lost this page? Open it again from your browser history, or e-mail <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> with the e-mail you paid with.</p>
+</details>` : "";
+  // The same balance from code or an AI chat app (29 Nov 2026): the one-off pack is also sold on the API-credit
+  // pages, so a buyer who writes code must not lose the curl and the connector URL on the welcome page. It is a
+  // fold, so nobody sees a curl command until they want one, and it carries the code like the device fold does.
+  const fromCode = key ? `<details class="device"><summary>Use it from code</summary>
+<p class="dev-line">The same balance pays for calls from code or from an AI chat app:</p>
+<pre>curl -H "Authorization: Bearer ${esc(key)}" "${esc(origin)}/transcribe/long?url=https://example.com/episode.mp3&subtitles=srt"</pre>
+<p class="dev-line">In an AI chat app that takes a connector, add <code>${esc(origin)}/mcp/account</code> and sign in with the same code. Text to speech from code: <code>POST ${esc(origin)}/v1/audio/speech</code>. A call that fails costs nothing.</p>
 </details>` : "";
   const footer = data.oneOff
     ? `<footer class="welcome-footer">Questions? <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></footer>`
@@ -253,9 +278,9 @@ var a=d.getElementById("gc-account");if(a)a.onclick=function(){try{sessionStorag
 <main class="gcw">
 <section class="hero" role="status"><div class="orb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
 <h1 id="gcw-h" tabindex="-1">${esc(h1)}</h1><p class="l1">You're all set.</p>${line2 ? `<p class="l2">${esc(line2)}</p>` : ""}</section>
-<section class="meter" aria-label="${plan === "voice" ? "Your studio voice time" : "Your Pro time"}">${meter}</section>
+<section class="meter" aria-label="${plan === "voice" ? "Your studio voice time" : "Your Pro time"}">${meter}</section>${packMore}
 <section><h2>What you can do now</h2><div class="cards">${order.map((n) => card(C[n])).join("")}</div>${more}</section>
-${fold}${footer}
+${fold}${fromCode}${footer}
 </main>${script}</body></html>`;
 }
 
