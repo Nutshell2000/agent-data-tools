@@ -7,6 +7,7 @@ import type { Env } from "./env";
 import { buildFacilitator } from "./facilitator";
 import { ExactSvmScheme } from "@x402/svm/exact/server";
 import { paymentOptions, SOLANA_NETWORK } from "./networks";
+import { payoutWallets } from "./payout-wallets";
 import { settlementRecord } from "./settlement-ledger";
 import { activeTrace, markStage } from "./funnel";
 
@@ -115,7 +116,9 @@ export function resourceServer(env: Env): x402ResourceServer {
     rememberSettledDelivery(context);
     markStage("settled");
     try {
-      const record = await settlementRecord(context, env.PAY_TO, env.SOLANA_PAY_TO);
+      // Every wallet we are paid at, not only the current one: a receipt that paid an earlier wallet a catalogue
+      // still shows is our income too (29 Nov 2026, lib/settlement-ledger.ts receiptParties).
+      const record = await settlementRecord(context, payoutWallets(env), env.SOLANA_PAY_TO);
       if (!record || !env.METRICS) { console.error("settlement-ledger: unsupported or unavailable receipt storage"); return; }
       await env.METRICS.get(env.METRICS.idFromName("global")).recordSettlement(record);
     } catch {
