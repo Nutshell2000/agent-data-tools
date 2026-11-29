@@ -159,3 +159,39 @@ test('the seven extra Spanish voices ride the Deepgram route; the ten Workers AI
     assert.equal((await tool('/ai/speech').run({ AI: ai }, q({ text: 'Hola.', lang: 'es' }))).voice, 'aquila');
   } finally { globalThis.fetch = real; }
 });
+
+test('one upstream failure is retried, a persistent one is still a 502 and no part is fetched more than twice', async () => {
+  // Money safety (owner, 29 Nov 2026): a long call speaks up to five parts side by side and each part is billed
+  // by the voice service the moment it runs. One transient failure used to reject the whole call, throwing away
+  // the parts we had already paid for while charging nobody. speakOnce now retries once on an upstream failure.
+  const tool = (p) => AI_TEXT.find((e) => e.endpoint.path === p);
+  const q = (o) => (n) => o[n];
+  const real = globalThis.fetch;
+  const long = 'Das ist ein Satz. '.repeat(100); // several parts on /text-to-speech (1,900 characters)
+  try {
+    // A single dropped connection, then answers: the call succeeds and every part was fetched at most twice.
+    let calls = 0;
+    globalThis.fetch = async (url, init) => { calls++; if (calls === 2) throw new TypeError('fetch failed'); return new Response(new Uint8Array([0xff, 0xfb, 0x90, 0x00, 1, 2, 3, 4]), { status: 200 }); };
+    const out = await tool('/text-to-speech').run({ DEEPGRAM_API_KEY: 'k' }, q({ text: long, lang: 'de' }));
+    assert.ok(out.bytes > 0);
+    const parts = out.parts;
+    assert.ok(calls <= parts * 2, `each part fetched at most twice: ${calls} fetches for ${parts} parts`);
+    // A persistent 5xx: 502 (the contract buyers read), nothing charged. Promise.all rejects on the first
+    // part's second failure, so the count races the other parts' retries: each part retries at most once and
+    // at least one retry proves itself here.
+    let calls2 = 0;
+    globalThis.fetch = async () => { calls2++; return new Response('no', { status: 500 }); };
+    await assert.rejects(tool('/text-to-speech').run({ DEEPGRAM_API_KEY: 'k' }, q({ text: long, lang: 'de' })), (e) => e.status === 502 && /voice service answered 500/.test(e.message));
+    assert.ok(calls2 > parts && calls2 <= parts * 2, `a persistent 5xx retries each part at most once: ${calls2} fetches for ${parts} parts`);
+    // A definitive answer is not retried: a 4xx from the service fails each part at once.
+    let calls3 = 0;
+    globalThis.fetch = async () => { calls3++; return new Response('bad', { status: 400 }); };
+    await assert.rejects(tool('/text-to-speech').run({ DEEPGRAM_API_KEY: 'k' }, q({ text: long, lang: 'de' })), (e) => e.status === 502 && /voice service answered 400/.test(e.message));
+    assert.equal(calls3, parts, `a 4xx is not retried: ${calls3} fetches for ${parts} parts`);
+    // Without the key the 503 is definitive too: no retry, and no request leaves.
+    let calls4 = 0;
+    globalThis.fetch = async () => { calls4++; return new Response('', { status: 200 }); };
+    await assert.rejects(tool('/text-to-speech').run({}, q({ text: long, lang: 'de' })), (e) => e.status === 503 && /not switched on/.test(e.message));
+    assert.equal(calls4, 0, 'no key: no upstream call at all');
+  } finally { globalThis.fetch = real; }
+});
