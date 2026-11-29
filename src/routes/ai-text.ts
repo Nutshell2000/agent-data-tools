@@ -9,7 +9,7 @@ import { MODELS, runAi } from "../lib/ai";
 import { messagesAsArray } from "../lib/chat-messages";
 import { DOCUMENT_RULES, fieldHints } from "../lib/extract-hints";
 import { HttpError, type Env } from "../lib/env";
-import { DEEPGRAM_ES_VOICES, DEEPGRAM_VOICES, deepgramModel, isDeepgramEsVoice, isDeepgramLang, speakDeepgram, DEEPGRAM_PREFIX } from "../lib/deepgram-tts";
+import { DEEPGRAM_ES_VOICES, DEEPGRAM_VOICES, deepgramModel, isDeepgramEsVoice, isDeepgramLang, retryableUpstream, speakDeepgram, DEEPGRAM_PREFIX } from "../lib/deepgram-tts";
 import { HOSTED_LANGUAGES_TEXT, HOSTED_LANGUAGE_COUNT, MELO_MAX_CHARS, MELO_MODEL, MELO_PART_MAX, SPEECH_LANGS, isMeloLang, languageCode, meloSentences, meloSpeech, retiredSpeechLang, speechLangOf } from "../lib/melo";
 
 export const AI_PRICE = "$0.01";
@@ -605,10 +605,28 @@ export function speechVoice(q: Input) {
   const direct = isDeepgramLang(lang) || (lang === "es" && isDeepgramEsVoice(voice));
   return { lang, voice, model: direct ? deepgramModel(voice, lang) : lang === "es" ? AI_MODELS.speechEs : AI_MODELS.speech };
 }
+/**
+ * One part spoken, with one retry on a transient upstream failure (29 Nov 2026).
+ *
+ * Why (money safety, the owner's "never lose money"): a long call speaks up to five parts side by side, and each
+ * part is billed by the voice service the moment it runs. Before this, a single transient failure (a dropped
+ * connection, one 5xx) rejected the whole call, so the parts that had already been paid for were thrown away AND
+ * the buyer was not charged - the service was paid and nobody paid us. One retry rides out that case; a
+ * persistent failure still answers the same 502 (and nothing is charged), so the contract buyers read is
+ * unchanged. A definitive answer (a refused input, a 4xx from the service, a missing key) is never retried.
+ */
+const SPEECH_PART_RETRY_MS = 250;
 export async function speakOnce(env: Env, model: string, voice: string, t: string, params: Record<string, string | number> = { encoding: "mp3" }): Promise<string> {
-  const audioBase64 = model.startsWith(DEEPGRAM_PREFIX) ? await speakDeepgram(env, model, t, params) : await audioToBase64(await runAi<unknown>(env, model, { text: t, speaker: voice, ...params }));
-  if (!audioBase64) throw new HttpError(502, "the AI model returned no audio");
-  return audioBase64;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const audioBase64 = model.startsWith(DEEPGRAM_PREFIX) ? await speakDeepgram(env, model, t, params) : await audioToBase64(await runAi<unknown>(env, model, { text: t, speaker: voice, ...params }));
+      if (!audioBase64) throw new HttpError(502, "the AI model returned no audio");
+      return audioBase64;
+    } catch (e) {
+      if (attempt >= 2 || !retryableUpstream(e)) throw e;
+      await new Promise((r) => setTimeout(r, SPEECH_PART_RETRY_MS));
+    }
+  }
 }
 /** The byte length a base64 string decodes to (padding counted). */
 export const base64Bytes = (b64: string) => Math.floor(b64.length * 3 / 4) - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0);

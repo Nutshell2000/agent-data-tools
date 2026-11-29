@@ -44,18 +44,41 @@ export const deepgramOn = (env: Env) => Boolean((env as { DEEPGRAM_API_KEY?: str
 /** One part (at most 2,000 characters) spoken; the audio as base64. `params` are the Aura-2 format parameters (encoding, container, sample_rate). */
 export async function speakDeepgram(env: Env, model: string, text: string, params: Record<string, string | number>): Promise<string> {
   const key = (env as { DEEPGRAM_API_KEY?: string }).DEEPGRAM_API_KEY;
-  if (!key) throw new HttpError(503, "voices in this language are not switched on yet (nothing was charged)");
+  if (!key) throw definitive(new HttpError(503, "voices in this language are not switched on yet (nothing was charged)"));
   const q = new URLSearchParams({ model: model.slice(DEEPGRAM_PREFIX.length) });
   for (const [k, v] of Object.entries(params)) q.set(k, String(v));
-  const res = await fetch(`https://api.deepgram.com/v1/speak?${q}`, {
-    method: "POST",
-    headers: { authorization: `Token ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({ text }),
-  });
-  if (!res.ok) throw new HttpError(502, `the voice service answered ${res.status}; nothing was charged`);
+  let res: Response;
+  try {
+    res = await fetch(`https://api.deepgram.com/v1/speak?${q}`, {
+      method: "POST",
+      headers: { authorization: `Token ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+  } catch { throw new HttpError(502, "the voice service could not be reached; nothing was charged"); }
+  if (!res.ok) {
+    // A 5xx from the voice service is usually transient, so speakOnce retries it; a 4xx is a definitive answer.
+    const e = new HttpError(502, `the voice service answered ${res.status}; nothing was charged`);
+    if (res.status < 500) throw definitive(e);
+    throw e;
+  }
   const bytes = new Uint8Array(await res.arrayBuffer());
-  if (!bytes.length) throw new HttpError(502, "the voice service returned no audio; nothing was charged");
+  if (!bytes.length) throw definitive(new HttpError(502, "the voice service returned no audio; nothing was charged"));
   let s = "";
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
+
+/**
+ * Marks an error as a definitive answer: speakOnce retries a network failure or an upstream 5xx once (they cost
+ * money only when the call actually ran, and a multi-part call that lost one part after its siblings were billed
+ * would otherwise answer an error and charge nobody), but never retries this. Used where the answer is already
+ * known: a refused input, a missing key, a 4xx from the service.
+ */
+export const definitive = <E extends object>(e: E): E => Object.assign(e, { definitive: true });
+/** True when speakOnce may retry this error once (routes/ai-text.ts). */
+export const retryableUpstream = (e: unknown): boolean => {
+  if ((e as { definitive?: boolean }).definitive) return false;
+  const status = (e as { status?: number }).status;
+  // A thrown error without a status is a dropped connection (fetch threw): nothing was proven to run, so a retry is free.
+  return status === undefined || status >= 500;
+};
