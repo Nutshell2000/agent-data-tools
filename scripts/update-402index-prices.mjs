@@ -2,18 +2,24 @@
 // verified-domain PATCH. Reads the domain token from .402index-token (git-ignored) and never prints it.
 //   node scripts/update-402index-prices.mjs [--dry]
 import { readFile } from "node:fs/promises";
+import { ownListings, servicePage, walkEnds } from "./402index-listings.mjs";
 
 const ORIGIN = "https://agent-data-tools.revmesh2074.workers.dev";
 const DOMAIN = new URL(ORIGIN).host;
+const PAGE = 200;
 const DRY = process.argv.includes("--dry");
 const token = (await readFile(new URL("../.402index-token", import.meta.url), "utf8")).trim();
 const spec = await (await fetch(`${ORIGIN}/openapi.json`)).json();
 
 const ours = [];
-for (let offset = 0; offset < 2000; offset += 200) {
-  const r = await (await fetch(`https://402index.io/api/v1/services?q=agent-data-tools.revmesh2074&limit=200&offset=${offset}`)).json();
-  ours.push(...r.services.filter((s) => s.url.startsWith(ORIGIN)));
-  if (r.services.length < 200) break;
+for (let offset = 0; offset < 2000; offset += PAGE) {
+  const res = await fetch(`https://402index.io/api/v1/services?q=agent-data-tools.revmesh2074&limit=${PAGE}&offset=${offset}`);
+  const page = servicePage(await res.json().catch(() => ({})));
+  // 28 Nov 2026: a page with no `services` list used to throw here (TypeError, 'filter' of undefined) and
+  // kill the job after it had already walked most of the directory. It now ends the walk with what we have.
+  if (!page.length) { console.log(`stop at offset ${offset}: ${res.status} and no service list in the answer`); break; }
+  ours.push(...ownListings(page, ORIGIN));
+  if (walkEnds(page, PAGE)) break;
 }
 
 let changed = 0, failed = 0;
