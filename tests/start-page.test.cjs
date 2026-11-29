@@ -72,7 +72,9 @@ test("the start page tells a visitor with a bigger job what it costs, from the p
   assert.match(html, /<a href="\/pricing" data-ev="credits_click">\$3 a month<\/a>/);
   // The page stays plain: no rival, no technical terms (the test above this one pins that rule for the whole page).
   for (const word of ["ElevenLabs", "server", "API", "x402", "USDC"]) assert.ok(!html.includes(word), word);
-  assert.ok(!html.replace(/<[^>]+>/g, " ").includes("credit"), "no credit jargon in the visible copy either");
+  // Visible copy: scripts and styles stripped first (29 Nov 2026: a CSS comment was read as page copy).
+  const visibleCopy = html.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ");
+  assert.ok(!visibleCopy.includes("credit"), "no credit jargon in the visible copy either");
 });
 
 test("/pricing compares our plans with ElevenLabs, dated, from the plan constants (27 Nov 2026)", () => {

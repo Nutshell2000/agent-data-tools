@@ -62,7 +62,9 @@ h2{font-size:clamp(1.9rem,4vw,3rem);line-height:1.08;letter-spacing:-.03em;margi
 .plan .p{font-size:2.3rem;font-weight:850;letter-spacing:-.03em}.plan .p small{font-size:1rem;color:var(--muted);font-weight:500}
 .plan ul{list-style:none;padding:0;margin:14px 0 18px;color:var(--muted);font-size:.94rem}.plan li{padding:5px 0;border-bottom:1px dashed #ece8e1}.plan li b{color:var(--fg)}
 .plan .btn{width:100%}.ribbon{float:right;font-size:.75rem;font-weight:700;color:#ffffff;background:var(--grad);padding:3px 9px;border-radius:999px}
-.packs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:.94rem;margin:0 0 14px}.packs a{padding:7px 13px;border-radius:999px;border:1px solid var(--line);color:var(--fg)}.packs a:hover{border-color:var(--c);text-decoration:none}
+/* Pack and credit doors, so they are a 44px touch target on a phone (29 Nov 2026: measured 42px in a real phone
+   viewport). Every page that shows a pack row shares this one rule. */
+.packs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:.94rem;margin:0 0 14px}.packs a{display:inline-flex;align-items:center;min-height:44px;padding:9px 15px;border-radius:999px;border:1px solid var(--line);color:var(--fg)}.packs a:hover{border-color:var(--c);text-decoration:none}
 details{border:1px solid var(--line);border-radius:16px;background:var(--card);margin:0 0 10px;text-align:left}summary{cursor:pointer;padding:18px 20px;font-weight:650;list-style:none}summary::-webkit-details-marker{display:none}
 summary::after{content:"+";float:right;color:var(--c);font-weight:800}details[open] summary::after{content:"\\2212"}
 details>div{padding:0 20px 18px;color:var(--muted)}details .scroll{overflow-x:auto}
