@@ -1631,7 +1631,7 @@ app.notFound((c) => {
   // catalogue as its primary action. The voice-brand page is unchanged and carries no developer links.
   if (wantsHtml(c.req.header("accept"), c.req.header("sec-fetch-mode"))) {
     const host = new URL(c.req.url).hostname;
-    const toolsHost = host === "tools.funwords.eu" || host.endsWith(".tools.funwords.eu");
+    const toolsHost = host === toolHostOf(c.env) || host === "tools.funwords.eu" || host.endsWith(".tools.funwords.eu");
     const audience = toolsHost || c.req.path.startsWith("/tools/") || /^\/[a-z0-9-]{3,60}-api$/.test(c.req.path) ? "tools" : "voice";
     return c.html(notFoundPage(audience), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
   }

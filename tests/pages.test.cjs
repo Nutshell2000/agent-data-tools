@@ -22,6 +22,7 @@ test('the indexing test host keeps workers.dev on and does not serve hosted page
   assert.match(core, /"name": "agent-data-tools-core",/);
   assert.doesNotMatch(core, /"custom_domain": true/, 'the routes stay attached to the front');
   assert.match(config, /"pattern": "tools\.funwords\.eu", "custom_domain": true/);
+  assert.match(config, /"pattern": "www\.glyphtools\.com", "custom_domain": true/);
   assert.match(config, /"pattern": "glyphcall\.com", "custom_domain": true/);
   assert.match(config, /"pattern": "www\.glyphcall\.com", "custom_domain": true/);
   assert.match(fs.readFileSync(require.resolve('../src/index.ts'), 'utf8'), /=== INDEXING_TEST_HOST\) return c\.notFound\(\)/);
