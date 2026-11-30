@@ -22,9 +22,12 @@ test("the start page offers five choices, each with three steps and a button int
     assert.match(body, new RegExp(`href="https://voice\.glyphcall\.com/studio#${id}"`), `${id}: the button opens that part of Studio`);
     assert.match(body, /<svg class="art"/, `${id}: a picture`);
   }
-  // 29 Nov 2026: the offer strip closes the sale in the site's own plain-money words — /pricing's own headline is
-  // "Pay only for our servers", so "servers" is allowed; rivals and technical terms stay banned.
-  assert.ok(!/ElevenLabs|API|x402|USDC|credits/i.test(html), "plain words only, no rival and no technical terms");
+  // 29 Nov 2026: the money line closes the sale in the site's own plain-money words. The check reads the VISIBLE
+  // TEXT (tags stripped), so a data-ev attribute is not mistaken for prose: rivals and technical terms stay banned,
+  // and /pricing's own headline ("Pay only for our servers") shows "servers" is our plain word.
+  const visible = html.replace(/<[^>]+>/g, " ");
+  assert.ok(!/ElevenLabs|API|x402|USDC|credits/i.test(visible), "plain words only, no rival and no technical terms");
+  assert.match(visible, /\$1 once|\$3 a month/, "the money is said in plain figures");
 });
 
 test("the front page leads to the start page, with a picture on every choice", () => {
