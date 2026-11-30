@@ -742,12 +742,16 @@ app.use(async (c, next) => {
   // Orthogonal bills its buyer at our listed price before forwarding, so every price passes.
   if (market === "rapidapi" || market === "orthogonal" || (market === "fluxa" && Number(endpoint?.price.slice(1) ?? Infinity) <= 0.01)) return next();
   // Free calls (lib/free-calls.ts): opt-in with trial=1 over HTTP so plain unpaid requests still get the 402.
-  // Set when a free call was asked for but could not be counted; the caller is told why it got the paywall.
+  // `freePaused` is only for a pause the operator made. A counter that could not be written is a different
+  // thing (30 Nov 2026): it used to set the same flag, so one slow write to the METRICS Durable Object - which
+  // holds this counter and the money ledger in one instance - told every visitor "free calls are paused until
+  // 00:00 UTC" and answered 503, which request-metrics counts as a server error. Now it falls through to the
+  // ordinary paywall, which says the same thing honestly and is not an error.
   let freePaused = false;
   // The capped PDF try (lib/pdf-try.ts): off unless PDF_TRY=on; a browser only, inside the day's total.
   const pdfTry = Boolean(endpoint) && trialable && c.req.method === "GET" && c.req.query("trial") === "1" && !c.req.header("payment-signature") && pdfTryFor(c.env, c.req.path, c.req.header("accept"), c.req.header("user-agent"));
   if (endpoint && trialable && (httpFree(c.req.path) || pdfTry) && c.req.method === "GET" && c.req.query("trial") === "1" && !c.req.header("payment-signature")) {
-    let free = await useFreeCall(c.env, c.req.header("cf-connecting-ip"), () => { freePaused = true; }, FREE_HTTP_CALLS_PER_CALLER, undefined, "http");
+    let free = await useFreeCall(c.env, c.req.header("cf-connecting-ip"), (reason) => { if (reason === "off") freePaused = true; }, FREE_HTTP_CALLS_PER_CALLER, undefined, "http");
     // A PDF try also needs room in the day's total; it is taken only once the visitor's own free call is in hand, so a
     // visitor who is out of tries cannot use up the total for everyone else.
     if (free && pdfTry) {
@@ -756,7 +760,12 @@ app.use(async (c, next) => {
     }
     if (activeTrace()?.stages.has("free_exhausted")) markStage("free_exhausted_by", `/caller/${callerFamily(c.req.header("user-agent")).replace(/_/g, "-")}`);
     if (freePaused && isBrowser(c.req.header("accept"), c.req.header("user-agent"))) {
-      return c.html(browserTrialPausedPage(endpoint, c.req.url), 503, { "Retry-After": String(hoursToUtcMidnight() * 3600), "Cache-Control": "no-store" });
+            // 29 Nov 2026: this answered 503, and lib/request-metrics.ts counts every 5xx as `errored`, so a
+      // deliberate "today's free calls are used up" page was recorded as a server failure: /status showed
+      // "503 non-JSON text/html" on 702 of 782 tools, including /hash and /keccak, which have no upstream and
+      // cannot fail any other way. A used-up daily allowance is a rate limit, so 429 is the honest status
+      // (Retry-After already says when it clears) and it leaves the reliability number to real failures.
+      return c.html(browserTrialPausedPage(endpoint, c.req.url), 429, { "Retry-After": String(hoursToUtcMidnight() * 3600), "Cache-Control": "no-store" });
     }
     if (free) {
       // A tool that throws (a "not found" 404, an upstream 502) never reaches the status check below, so without
