@@ -94,3 +94,48 @@ test("a dead link opened in a browser gets a Glyphcall page; agents keep the JSO
   assert.match(html, /href="https:\/\/voice\.glyphcall\.com\/studio"/);
   assert.doesNotMatch(html, /\/agents|\/tools|x402|USDC|llms\.txt|openapi/);
 });
+
+test("switching voice previews during loading plays only the latest selection", async () => {
+  const { landingPage } = loadTs("src/lib/home-page.ts");
+  const html = landingPage("Glyphcall", "https://glyphcall.com", true);
+  const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map(match => match[1]).find(source => source.includes(".hear .voices"));
+  const handlers = {};
+  const players = [];
+  const responses = [];
+  const listen = (name, fn) => { handlers[name] = fn; };
+  require("node:vm").runInNewContext(script, {
+    document: { querySelector: () => ({ addEventListener: listen }) },
+    window: { addEventListener: listen },
+    fetch: () => new Promise(resolve => responses.push(resolve)),
+    Audio: class {
+      constructor(url) { this.url = url; players.push(this); }
+      play() { return new Promise((_, reject) => { this.reject = reject; }); }
+      pause() { this.paused = true; }
+    },
+  });
+  const button = voice => ({
+    dataset: { voice }, closest() { return this; },
+    setAttribute(_, value) { this.pressed = value; },
+  });
+  const a = button("first"), b = button("second");
+  const press = target => handlers.click({ target });
+  const first = press(a), second = press(b);
+  assert.equal(responses.length, 1);
+  responses[0]({ ok: true, json: () => ({ previews: { first: "a.wav", second: "b.wav" } }) });
+  await first;
+  assert.equal(players.length, 1);
+  assert.match(players[0].url, /\/b\.wav$/);
+  const third = press(a);
+  players[0].reject(new Error("Playback interrupted"));
+  await second;
+  assert.equal(a.pressed, "true");
+  assert.equal(players[0].paused, true);
+  assert.equal(players.length, 2);
+  assert.match(players[1].url, /\/a\.wav$/);
+  await press(a);
+  assert.equal(a.pressed, "false");
+  assert.equal(players[1].paused, true);
+  players[1].reject(new Error("Playback interrupted"));
+  await third;
+});

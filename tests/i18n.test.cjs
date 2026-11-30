@@ -179,10 +179,10 @@ test("an English-only page carries the switcher and the site bar, and no alterna
 
 test("the language pages carry every section of the English page", () => {
   const en = sectionIds(landingPage("Glyphcall", ORIGIN, true)).filter((id) => id !== undefined);
-  assert.deepEqual(en, ["studio-intro", "hear", "offer", "studio-work"]);
+  assert.deepEqual(en, ["studio-intro", "hear", "studio-work", "offer"]);
   for (const lang of L.OTHER_LANGS) {
     const ids = sectionIds(page(lang));
-    for (const id of en) assert.ok(ids.includes(id), `${lang} is missing section #${id} (the English page changed; add it to lib/i18n/home-localized.ts)`);
+    assert.deepEqual(ids.filter(id => id !== undefined), en, `${lang} should follow the same Studio-first order as English`);
   }
 });
 

@@ -48,14 +48,56 @@ const faqOf = (body: HomeBody, x: HomeExtra): readonly (readonly [string, string
 const plainText = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 const faqJsonLd = (faq: readonly (readonly [string, string])[]) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: plainText(a) } })) }).replace(/</g, "\\u003c")}</script>`;
 const PICK_IDS = ["tts", "audiobook", "podcast", "stt", "clean"] as const;
-const hearSection = (body: HomeBody) => `<section class="hear wrap" id="hear" aria-labelledby="hear-title">
+const hearSection = (body: HomeBody) => `<section class="hear" id="hear" aria-labelledby="hear-title">
 <h2 id="hear-title">${escapeHtml(body.hearTitle)}</h2>
 <p>${escapeHtml(body.hearSub(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</p>
 <ul class="voices">${SAMPLE_VOICES.map(({ lang, voice }) => `<li><button type="button" aria-pressed="false" data-voice="${escapeHtml(voice!.id)}" data-ev="sample_play" aria-label="Play ${escapeHtml(voice!.name)}, ${escapeHtml(lang.label)}" title="${escapeHtml(voice!.hello)}"><span class="ic" aria-hidden="true"></span>${escapeHtml(voice!.name)} <small>${escapeHtml(lang.label)}</small></button></li>`).join("")}</ul>
+<a class="sample-studio" href="${studio}#tts" data-ev="nav_studio">${escapeHtml(body.heroCta)} <span aria-hidden="true">→</span></a>
 </section>`;
 // One player for the whole row: a press stops whatever is playing; the file name comes from the voice host's sample
 // index on the first press, so nothing is downloaded until someone asks to listen.
-const HEAR_SCRIPT = `<script>(()=>{const row=document.querySelector(".hear .voices");if(!row)return;let idx,au,cur;const S="${VOICE_SITE}/samples/";const off=()=>{if(cur)cur.setAttribute("aria-pressed","false");cur=null};row.addEventListener("click",async e=>{const b=e.target.closest("button[data-voice]");if(!b)return;if(au){au.pause();au.onended=null}if(cur===b){off();return}off();cur=b;b.setAttribute("aria-pressed","true");try{idx=idx||await (await fetch(S+"index.json")).json();const f=(idx.previews||{})[b.dataset.voice];if(!f||cur!==b){off();return}au=new Audio(S+f);au.onended=off;au.onerror=off;await au.play()}catch{off()}})})();</script>`;
+const HEAR_SCRIPT = `<script>(() => {
+  const row = document.querySelector(".hear .voices");
+  if (!row) return;
+  const base = "${VOICE_SITE}/samples/";
+  let index, selected, player, generation = 0;
+  function stop() {
+    generation++;
+    if (selected) selected.setAttribute("aria-pressed", "false");
+    selected = null;
+    if (player) {
+      player.onended = player.onerror = null;
+      player.pause();
+      player = null;
+    }
+  }
+  row.addEventListener("click", async event => {
+    const button = event.target.closest("button[data-voice]");
+    if (!button) return;
+    const toggleOff = selected === button;
+    stop();
+    if (toggleOff) return;
+    const current = generation;
+    selected = button;
+    button.setAttribute("aria-pressed", "true");
+    try {
+      if (!index) index = fetch(base + "index.json").then(response => {
+        if (!response.ok) throw new Error("Voice samples unavailable");
+        return response.json();
+      }).catch(error => { index = null; throw error; });
+      const manifest = await index;
+      if (generation !== current) return;
+      const file = manifest.previews?.[button.dataset.voice];
+      if (!file) { stop(); return; }
+      player = new Audio(base + file);
+      player.onended = player.onerror = () => { if (generation === current) stop(); };
+      await player.play();
+    } catch {
+      if (generation === current) stop();
+    }
+  });
+  window.addEventListener("pagehide", stop);
+})();</script>`;
 
 // The homepage sells Glyphcall Studio only. Its footer points at the voice product's own
 // pages (terms, privacy, refunds on the voice site) and never at the developer tool catalog.
@@ -71,14 +113,6 @@ const STUDIO_FOOTER = (body: HomeBody) => [
 ].join(" · ");
 const PRODUCT_LINKS = (studio: string, body: HomeBody) => body.tiles.slice(0, 5).map((tile, i) => `<a href="${studio}#${["tts", "audiobook", "podcast", "stt", "clean"][i]}" data-ev="nav_studio">${escapeHtml(tile.h3)}</a>`).join("");
 const USE_LINKS = USES.map(([href, title]) => `<a href="${href}" data-ev="home_use_click">${escapeHtml(title)}</a>`).join("");
-/** What the product looks like: a drawn picture of Studio's text-to-speech view, labelled as an illustration. */
-const productShot = (body: HomeBody, x: HomeExtra) => `<figure class="shot" aria-label="${escapeHtml(x.shotAlt)}">
-<div class="shot-bar"><i></i><i></i><i></i><span>Studio</span></div>
-<div class="shot-body"><p class="shot-text">${escapeHtml(x.shotText)}</p>
-<div class="shot-row"><span class="chip">${escapeHtml(body.factVoices(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</span><span class="chip">${escapeHtml(x.chipDevice)}</span></div>
-<div class="wave" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<b style="height:${14 + Math.round(Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)) * 34)}px"></b>`).join("")}</div>
-<a class="btn primary shot-play" href="#hear">${escapeHtml(body.hearTitle)}</a></div>
-<figcaption>${escapeHtml(x.shotCaption)}</figcaption></figure>`;
 /** The offer in three cards, from the same plan list as /pricing. 29 Nov 2026: each card carries its own action
  * (open the free Studio, start the plan, buy the $1 pack), so a visitor who is ready to buy does not have to find
  * the Pricing page first. The links and the utm tags are the ones /pricing itself uses (one ladder, one Stripe link
@@ -98,7 +132,7 @@ const offerSection = (x: HomeExtra) => `<section class="offer wrap" id="offer" a
 <p class="offer-link"><a href="/pricing">${escapeHtml(x.compare)}</a></p></section>`;
 const styles = `
 .studio-home .dd{position:relative}.studio-home .dd summary{list-style:none;cursor:pointer;color:var(--muted);padding:8px 12px;border-radius:999px;font-size:.95rem}.studio-home .dd summary::-webkit-details-marker{display:none}.studio-home .dd summary:hover,.studio-home .dd[open] summary{color:var(--fg);background:var(--card2)}.studio-home .dd>div{position:absolute;top:100%;left:0;z-index:50;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.12);display:flex;flex-direction:column}.studio-home .dd>div a{padding:9px 12px;border-radius:8px;color:var(--fg);white-space:nowrap}.studio-home .dd>div a:hover{background:var(--card2)}
-.studio-home .shot{max-width:620px;margin:34px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.10);text-align:left;overflow:hidden}.studio-home .shot-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card2);font-size:.85rem;color:var(--muted)}.studio-home .shot-bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}.studio-home .shot-bar span{margin-left:8px}.studio-home .shot-body{padding:20px}.studio-home .shot-text{font-size:1.1rem;margin:0 0 14px}.studio-home .shot-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.studio-home .chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.85rem;color:var(--muted)}.studio-home .wave{display:flex;align-items:center;gap:3px;height:56px;margin-bottom:16px}.studio-home .wave b{flex:1;background:var(--fg);opacity:.75;border-radius:2px;min-width:2px}.studio-home .shot figcaption{padding:8px 14px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+
 .studio-home .tiles.picks .art{width:100%;height:auto;border-radius:12px;margin-bottom:12px;display:block}.studio-home .offer{padding:24px 0 8px;text-align:center}.studio-home .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;text-align:left}.studio-home .card3{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card)}.studio-home .card3.hot{border-color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.08)}.studio-home .card3 h3{margin:0 0 4px}.studio-home .price{font-size:2rem;font-weight:700;margin:0 0 8px}.studio-home .price small{font-size:.9rem;font-weight:500;color:var(--muted)}.studio-home .card3 .card-btn{margin-top:14px;width:100%}.studio-home .offer-link{margin-top:16px}
 @media(max-width:760px){.studio-home .cards3{grid-template-columns:1fr}.studio-home header.nav nav .dd{display:none}}
 
@@ -135,7 +169,34 @@ const styles = `
 .studio-home .payment-marks img{display:block;width:64px;height:22px;object-fit:contain}
 .studio-home .facts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:14px auto 0;padding:0;list-style:none;color:var(--muted);font-size:.95rem}
 .studio-home .facts li::before{content:"✓ ";color:var(--c);font-weight:700}
-.studio-home .hear{padding-bottom:56px;text-align:center}
+.studio-home .hero-grid{position:relative;display:grid;align-items:center;gap:clamp(24px,4vw,60px)}
+.studio-home .hero-copy{min-width:0}
+.studio-home .hear{padding:clamp(18px,3vw,32px);border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:0 12px 32px rgba(22,22,29,.06);text-align:left;min-width:0}
+.studio-home .hear h2{font-size:clamp(1.55rem,3vw,2.2rem)}
+.studio-home .hear .voices{justify-content:flex-start}
+.studio-home .sample-studio{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:12px;font-weight:650}
+.studio-home .offer{padding:20px 16px 48px}
+.studio-home .card3{display:flex;flex-direction:column;align-items:flex-start}
+.studio-home .card3 .card-btn{margin-top:auto;white-space:normal;text-align:center}
+.studio-home .hero h1,.studio-home .tile h3{overflow-wrap:anywhere}
+@media(min-width:900px){
+  .studio-home .hero-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+  .studio-home .hero{padding-top:40px}
+  .studio-home .hero h1{font-size:clamp(2.45rem,3.85vw,3.45rem);max-width:none;text-wrap:balance}
+  .studio-home .hero-copy,.studio-home .hero-copy .sub,.studio-home .hero-copy .after{text-align:left}
+  .studio-home .hero-copy h1,.studio-home .hero-copy .sub{margin-left:0}
+  .studio-home .hero-copy .ctas,.studio-home .hero-copy .facts{justify-content:flex-start}
+}
+@media(max-width:620px){
+  .studio-home .tiles.picks .tile{display:grid;grid-template-columns:3.5rem minmax(0,1fr);column-gap:14px;align-content:center;padding:16px}
+  .studio-home .tiles.picks .art{grid-row:1 / span 3;align-self:center;margin:0}
+  .studio-home .tiles.picks .tile h3,.studio-home .tiles.picks .tile p,.studio-home .tiles.picks .tile .go{grid-column:2;margin:0}
+  .studio-home .tiles.picks .tile .go{margin-top:4px}
+  .studio-home header.nav .wrap{gap:6px}
+  .studio-home .nav-cta{gap:4px}
+  .studio-home .nav-cta>.btn,.studio-home .menu summary{padding:9px 12px}
+  .studio-home .menu>div{max-height:calc(100dvh - 70px);overflow-y:auto}
+}
 .studio-home .hear h2{margin-bottom:8px}
 .studio-home .hear>p{margin:0 auto 20px;color:var(--muted)}
 .studio-home .voices{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0;padding:0;list-style:none}
@@ -194,22 +255,22 @@ ${faqJsonLd(faq)}
 <div class="nav-cta"><a class="account-link" href="/account">${escapeHtml(body.signIn)}</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a><a href="/account">${escapeHtml(body.signIn)}</a></div></details></div>
 </div></header>
 <main lang="${body === HOME_BODY.en ? "en" : lang}">
-<section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
+<section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap hero-grid"><div class="hero-copy">
 <h1>${escapeHtml(x.heroH1)}<br><span class="gt">${escapeHtml(x.heroAccent)}</span></h1>
 <p class="sub">${escapeHtml(body.heroSub)}</p>
-<div class="ctas"><a class="btn primary" href="/start" data-ev="home_start_click">${escapeHtml(x.start)}</a></div>
+<div class="ctas"><a class="btn primary" href="${studio}#tts" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
 <p class="after">${escapeHtml(body.heroAfter)}</p>
-${productShot(body, x)}
 <ul class="facts"><li>${escapeHtml(body.factVoices(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</li><li>${escapeHtml(body.factFree)}</li><li>${escapeHtml(body.factNoAccount)}</li><li>${escapeHtml(x.factPlans(PLAN_LADDER[0]!.name, PLAN_LADDER[0]!.usdCents / 100))}<a href="/pricing">${escapeHtml(body.factPlansLink)}</a></li></ul>
-</div></section>
+</div>
 ${hearSection(body)}
-${offerSection(x)}
+</div></section>
 <section class="studio-work wrap" id="studio-work" aria-labelledby="studio-work-title">
 <h2 id="studio-work-title">${escapeHtml(body.workTitle)}</h2>
 <div class="tiles picks">
-${body.tiles.slice(0, 5).map((tile, i) => `<a class="tile" href="/start#${PICK_IDS[i]}" data-ev="home_pick_click">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p><span class="go">${escapeHtml(x.start)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
+${body.tiles.slice(0, 5).map((tile, i) => `<a class="tile" href="${studio}#${PICK_IDS[i]}" data-ev="nav_studio">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p><span class="go">${escapeHtml(x.start)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
 </div>
 </section>
+${offerSection(x)}
 <section class="home-faq wrap" aria-labelledby="home-faq-title">
 <h2 id="home-faq-title">${escapeHtml(body.faqTitle)}</h2>
 ${faq.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${a}</p></details>`).join("\n")}
@@ -220,7 +281,7 @@ ${faq.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${a}</p></
 <p class="legal">${STUDIO_FOOTER(body)}</p>
 ${cardReady ? `<ul class="payment-marks" aria-label="Payment methods available at checkout">${PAYMENT_LOGOS.map(([alt, file]) => `<li><img src="/payment-logos/${file}" alt="${alt}" width="64" height="22" loading="lazy" decoding="async"></li>`).join("")}</ul>` : ""}
 </div></footer>
-<script>(()=>{document.addEventListener("click",e=>{const a=e.target.closest('a[data-ev="nav_studio"]');if(!a)return;try{navigator.sendBeacon("/e?"+new URLSearchParams({ev:"studio_home_click",p:location.pathname,src:a.closest(".tile")?"home_tool_card":a.closest(".nav")?"home_nav":"home_cta"}))}catch{}})})();</script>
+<script>(()=>{document.addEventListener("click",e=>{const a=e.target.closest('a[data-ev="nav_studio"]');if(!a)return;try{navigator.sendBeacon("/e?"+new URLSearchParams({ev:"studio_home_click",p:location.pathname,src:a.closest(".tile")?"home_tool_card":a.closest(".hear")?"home_samples":a.closest(".nav")?"home_nav":"home_cta"}))}catch{}})})();</script>
 ${HEAR_SCRIPT}
 </body></html>`;
 }
