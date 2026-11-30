@@ -51,6 +51,14 @@ export interface HomeBody {
   /** Four question/answer pairs; the answers may carry the English anchors, translated around them. */
   faq: readonly (readonly [string, string])[];
   footer: Readonly<{ pricing: string; guides: string; contact: string; terms: string; privacy: string; refunds: string }>;
+  /**
+   * The ten "Use cases" links in the top bar, in the same order as USES in home-page.ts (29 Nov 2026: they were
+   * English in every language, so a non-English top bar opened into an English list).
+   */
+  uses: readonly [string, string, string, string, string, string, string, string, string, string];
+  /** The footer's link to the comparison page, and the line that names who makes Glyphcall. */
+  alternatives: string;
+  madeBy: string;
 }
 
 const EN: HomeBody = {
@@ -97,6 +105,9 @@ const EN: HomeBody = {
     ["Where do I find setup help?", `Browse the <a href="https://voice.glyphcall.com/how-to/">voice and audio how-to guides</a> for practical walkthroughs, or <a href="/contact">contact support</a> if you get stuck.`],
   ],
   footer: { pricing: "Pricing", guides: "Guides", contact: "Contact", terms: "Terms", privacy: "Privacy", refunds: "Refunds" },
+  uses: ["PDF to audio", "EPUB to audiobook", "Read a PDF aloud", "Podcast from a script", "Text to MP3", "Voice-over for videos", "Free voice generator", "Read text aloud", "Subtitles for a video", "Speech to text"],
+  alternatives: "Alternatives",
+  madeBy: "Glyphcall is made by SpellzCode",
 };
 
 export { EN as EN_BODY };

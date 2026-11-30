@@ -163,6 +163,9 @@ const DEFERRED_PATHS = [
 // Registered first, so it wraps whatever the page handlers answer.
 const LANGUAGE_PAGES: ReadonlySet<string> = new Set([
   VOICE_PRO_PATH, PRICING_PATH, ALTERNATIVES_ELEVENLABS_PATH, "/docs", "/contact", "/support", "/faq", "/about", "/changelog", "/terms", "/privacy", "/refunds",
+  // The choices page between the front page and Studio: a visitor who chose a language and then took this step
+  // kept no way to switch back (29 Nov 2026).
+  START_PATH,
   ...PRODUCT_PAGES.map((p) => `/${p.slug}`),
   // The install page in each language: it is real in all of them, so it carries the alternates and the picker.
   ...OTHER_LANGS.map((l) => appPath(l)),
