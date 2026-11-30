@@ -25,8 +25,10 @@ const fail = (m) => { console.log(`FAIL ${m}`); bad++; };
 const ok = (m) => console.log(`ok   ${m}`);
 const has = (re, m) => (re.test(html) ? ok(m) : fail(m));
 
-// The owner's headline: the studio must be very easily reachable from the frontpage.
-has(/<a class="btn primary" href="https:\/\/voice\.glyphcall\.com\/studio" data-ev="nav_studio">[^<]*<\/a><a class="btn" href="\/start"/, "the hero's primary button opens Studio; /start is the secondary");
+// The owner's headline: the studio must be very easily reachable from the frontpage. 30 Nov: the shipped hero
+// deep-links to the free text-to-speech tool inside Studio (#718's page, kept because arriving at a working tool
+// beats arriving at a shell), so the primary is "…/studio#tts" and /start stays the explicit secondary door.
+has(/<a class="btn primary" href="https:\/\/voice\.glyphcall\.com\/studio#tts" data-ev="nav_studio">[^<]*<\/a><a class="btn" href="\/start" data-ev="home_start_click">[^<]*<\/a>/, "the hero's primary button opens Studio at the free tool; /start is the secondary");
 const studioHrefs = [...html.matchAll(/href="(https:\/\/voice\.glyphcall\.com\/studio[^"]*)"/g)].map((m) => m[1]);
 ok(`${studioHrefs.length} direct Studio links (nav, hero, every tool card, the final CTA)`);
 if (studioHrefs.length < 8) fail(`only ${studioHrefs.length} Studio links on the page`);
@@ -41,6 +43,13 @@ has(new RegExp(`about ${credits.speechCharacters(credits.VOICE_HOURS_PACK_CREDIT
 // Cost badges and the payment promise.
 has(/class="tile-badge">Free on your device</, "the free tools are badged free");
 has(/class="tile-badge">Longer recordings with Pro</, "the paid tool is badged Pro");
-has(/Card · Apple Pay · Google Pay · Link, through Stripe/, "the payment promise stands under the offer cards");
+// The payment promise stands under the offer cards. It is an i18n key (14 languages, not an English-only
+// literal), so the English render is checked for the meaning and every language for its own sentence.
+has(/Card, Apple Pay, Google Pay or Link, through Stripe\. No account, nothing renews, and the key is on the very next page\./, "the payment promise stands under the offer cards");
+for (const [lang, needle] of [["en", "through Stripe"], ["de", "über Stripe"], ["es", "con Stripe"], ["fr", "via Stripe"], ["sv", "via Stripe"], ["nl", "via Stripe"], ["lt", "per Stripe"], ["th", "ผ่าน Stripe"], ["pt", "pelo Stripe"], ["ru", "через Stripe"], ["zh", "通过 Stripe"], ["uk", "через Stripe"], ["hi", "Stripe के ज़रिए"], ["id", "melalui Stripe"]]) {
+  const page = landingPage("Glyphcall", "https://glyphcall.com", true, { lang });
+  if (!needle.split(" ").every((w) => page.includes(w))) fail(`the payment promise is in ${lang}`);
+}
+ok("the payment promise is written in all 14 languages");
 has(/href="\/pricing">Compare every plan</, "the full comparison is one link away");
 console.log(bad ? `render-home-check: ${bad} FAILURES` : "render-home-check: ALL OK");

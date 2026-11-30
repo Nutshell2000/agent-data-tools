@@ -6,8 +6,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const require = createRequire(import.meta.url);
-const WebSocket = require("ws");
 const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), "stripe-link-"));
 const PORT = 47898;
@@ -38,8 +36,8 @@ let id = 0;
 const pending = new Map();
 const reqs = new Map();
 const log = [];
-ws.on("message", (raw) => {
-  const m = JSON.parse(raw);
+ws.addEventListener("message", (event) => {
+  const m = JSON.parse(event.data);
   if (m.id && pending.has(m.id)) { const { resolve } = pending.get(m.id); pending.delete(m.id); resolve(m.result); return; }
   if (m.method === "Network.requestWillBeSent") reqs.set(m.params.requestId, m.params.request.url);
   if (m.method === "Network.responseReceived") {

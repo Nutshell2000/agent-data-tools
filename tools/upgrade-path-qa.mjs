@@ -5,8 +5,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const require = createRequire(import.meta.url);
-const WebSocket = require("ws");
 const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), "upgrade-qa-"));
 const PORT = 47897;
@@ -28,8 +26,8 @@ const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--no-sandbox",
 const ws = new WebSocket(await cdpTarget());
 await new Promise((res, rej) => { ws.on("open", res); ws.on("error", rej); setTimeout(() => rej(new Error("ws timeout")), 15000); });
 let id = 0; const pending = new Map(); const errors = [];
-ws.on("message", (raw) => {
-  const m = JSON.parse(raw);
+ws.addEventListener("message", (event) => {
+  const m = JSON.parse(event.data);
   if (m.id && pending.has(m.id)) { const { resolve } = pending.get(m.id); pending.delete(m.id); resolve(m.result); return; }
   if (m.method === "Runtime.exceptionThrown") errors.push((m.params.exceptionDetails?.exception?.description || "").slice(0, 200));
   if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push((m.params.args || []).map((a) => a.value ?? "").join(" ").slice(0, 200));

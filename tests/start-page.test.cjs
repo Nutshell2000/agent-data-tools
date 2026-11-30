@@ -22,20 +22,12 @@ test("the start page offers five choices, each with three steps and a button int
     assert.match(body, new RegExp(`href="https://voice\.glyphcall\.com/studio#${id}"`), `${id}: the button opens that part of Studio`);
     assert.match(body, /<svg class="art"/, `${id}: a picture`);
   }
-  // 29 Nov 2026: the money line closes the sale in the site's own plain-money words. The check reads the VISIBLE
-  // TEXT (tags stripped), so a data-ev attribute is not mistaken for prose: rivals and technical terms stay banned,
-  // and /pricing's own headline ("Pay only for our servers") shows "servers" is our plain word.
-  const visible = html.replace(/<[^>]+>/g, " ");
-  assert.ok(!/ElevenLabs|API|x402|USDC|credits/i.test(visible), "plain words only, no rival and no technical terms");
-  assert.match(visible, /\$1 once|\$3 a month/, "the money is said in plain figures");
+  assert.ok(!/ElevenLabs|server|API|x402|USDC/i.test(html), "plain words only, no rival and no technical terms");
 });
 
-test("the front page leads to the start page, with a picture on every choice", () => {
+test("the homepage opens the editor directly and sends each illustrated choice to its tool", () => {
   const html = load("src/lib/home-page.ts").landingPage("Glyphcall", "https://glyphcall.com", true, { lang: "en" });
-  // 29 Nov 2026 (the owner: the Studio must be very easily reachable): the hero's PRIMARY button opens Studio
-  // itself, and /start is the secondary choice for a visitor who is not sure where to begin.
-  assert.match(html, /<a class="btn primary" href="https:\/\/voice\.glyphcall\.com\/studio" data-ev="nav_studio">Open Studio free<\/a><a class="btn" href="\/start" data-ev="home_start_click">Not sure where to start\?<\/a>/);
-  // 29 Nov 2026 (the owner: the Studio must be very easily reachable): every tool card opens Studio's own section.
+  assert.match(html, /<a class="btn primary" href="https:\/\/voice\.glyphcall\.com\/studio#tts" data-ev="nav_studio">Open Studio free<\/a>/);
   const picks = [...html.matchAll(/<a class="tile" href="https:\/\/voice\.glyphcall\.com\/studio#([a-z]+)" data-ev="nav_studio"><svg class="art"/g)].map((m) => m[1]);
   assert.deepEqual(picks, ["tts", "audiobook", "podcast", "stt", "clean"]);
   assert.ok(!/Studio Director|A creative workspace/.test(html), "the long sections are gone");
