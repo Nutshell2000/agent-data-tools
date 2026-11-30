@@ -22,6 +22,21 @@ before(async () => {
   L = await loadTypeScript(require.resolve("../src/lib/voice-clone.ts"));
   R = await loadTypeScript(require.resolve("../src/routes/voice-clone.ts"));
 });
+
+test("the price is above the measured GPU floor and the idle break-even is stated", () => {
+  // Never lose money (owner, 30 Nov 2026): a clone call is priced per call, and its cost is GPU time.
+  // Worst case (12 Hz 0.6B model, 120 s timeout, a pessimistic 0.8 RTF on the dearest card we would rent):
+  //   gpu seconds = 120 x 0.8 = 96 s; at $0.69/h that is $0.0184 per call.
+  const gpuSeconds = L.CLONE_GPU_SECONDS_MAX * 0.8;
+  const worstCost = (gpuSeconds / 3600) * L.CLONE_GPU_RATE_L4;
+  const price = Number(L.VOICE_CLONE_PRICE.replace("$", ""));
+  assert.ok(price > worstCost * 5, `$${price} is not 5x above the worst-case compute $${worstCost.toFixed(4)}`);
+  // The idle floor is the real one: a warm endpoint costs CLONE_IDLE_PER_DAY whatever the volume; the price must
+  // break even at a volume we can say out loud, not one we have to hope for.
+  const breakEvenPerDay = L.CLONE_IDLE_PER_DAY / price;
+  assert.ok(breakEvenPerDay <= 60, `at $${price} a warm endpoint needs ${breakEvenPerDay.toFixed(0)} calls/day to break even - price it higher or run scale-to-zero`);
+  assert.equal(L.VOICE_CLONE_MAX_CHARS, 1000, "the text cap bounds the compute per call");
+});
 const call = (env, method, path, init = {}) => R.voiceClone.fetch(new Request("https://x.test" + path, { method, ...init }), env);
 const auth = (k) => ({ authorization: "Bearer " + k });
 
@@ -93,4 +108,39 @@ test("the clone paths are in no catalogue, listing or discovery file", async () 
     try { if (/voice\/clone/.test(fs.readFileSync(f, "utf8"))) hits.push(f); } catch {}
   }
   assert.deepEqual(hits, []);
+});
+
+test("a transient upstream failure is retried once; a persistent one refunds; a 4xx is not retried", async () => {
+  // Money safety (owner, 30 Nov 2026): the GPU service is charged the moment it runs, so one dropped connection
+  // used to refund the buyer AND cost us the call. One retry rides it out; a definitive refusal is not retried.
+  const real = globalThis.fetch;
+  const env = { VOICE_CLONE_UPSTREAM: "https://gpu.invalid", VOICE_CLONE_SECRET: "s" };
+  const body = new FormData();
+  body.set("text", "hello");
+  const headers = await L.upstreamHeaders(env);
+  try {
+    let calls = 0;
+    globalThis.fetch = async () => { calls++; if (calls === 1) throw new TypeError("fetch failed"); return new Response(new Uint8Array([1, 2, 3]), { status: 200 }); };
+    const ok = await L.callCloneUpstream(env, body, headers);
+    assert.equal(ok && ok.status, 200, "one dropped connection must not lose the call");
+    assert.equal(calls, 2, "exactly one retry");
+
+    let calls2 = 0;
+    globalThis.fetch = async () => { calls2++; return new Response("no", { status: 500 }); };
+    const still = await L.callCloneUpstream(env, body, headers);
+    assert.equal(still && still.status, 500, "a persistent 5xx comes back after one retry (the route refunds it)");
+    assert.equal(calls2, 2, "one retry, then the answer");
+
+    let calls3 = 0;
+    globalThis.fetch = async () => { calls3++; throw new TypeError("fetch failed"); };
+    const gone = await L.callCloneUpstream(env, body, headers);
+    assert.equal(gone, null, "a service that never answers returns null (the route answers 503 and refunds)");
+    assert.equal(calls3, 2, "one retry, then give up");
+
+    let calls4 = 0;
+    globalThis.fetch = async () => { calls4++; return new Response(JSON.stringify({ error: "the phrase did not match" }), { status: 422 }); };
+    const refused = await L.callCloneUpstream(env, body, headers);
+    assert.equal(refused && refused.status, 422, "a 4xx is a definitive answer");
+    assert.equal(calls4, 1, "a 4xx is never retried - it is a refusal, not a failure");
+  } finally { globalThis.fetch = real; }
 });

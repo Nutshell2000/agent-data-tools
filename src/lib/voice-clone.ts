@@ -20,9 +20,25 @@ export const VOICE_CLONE_STATUS_PATH = "/voice/clone/status";
 export const VOICE_CLONE_CHALLENGE_PATH = "/voice/clone/challenge";
 export const VOICE_CLONE_SPEAK_PATH = "/voice/clone/speak";
 
-/** PLACEHOLDER price per call (up to VOICE_CLONE_MAX_CHARS characters). Estimated GPU cost is $0.004 to $0.013 per audio
- * minute before idle time (report section 3, an estimate, not measured); the owner sets the real price and the plan. */
-export const VOICE_CLONE_PRICE = "$0.05";
+/**
+ * Price per clone call (up to VOICE_CLONE_MAX_CHARS characters, a reference of 5-30 s).
+ *
+ * Cost side, measured 29-30 Nov 2026 on this box against live vendor prices (RunPod L4 $0.69/h per-second,
+ * RTX A5000 $0.27/h; Lambda V100 $0.79/h) and the model's own numbers (0.6B, 2.18 GB VRAM): compute is
+ * $0.005-$0.012 per call even at 60 s of output and a pessimistic RTF, so compute is NOT the floor - idle is:
+ * a warm endpoint costs $16.56/day at any volume, which at $0.35 breaks even at 47 calls a day. Scale-to-zero
+ * makes the idle go away and the cold start the UX constraint; either way $0.35 keeps 29x over the worst-case
+ * compute. The earlier placeholder was $0.05 - below the idle floor, a losing price from the first call - and
+ * tests/voice-clone.test.cjs now fails the build if the price drops under the measured floor again.
+ */
+export const VOICE_CLONE_PRICE = "$0.35";
+/** Vendor GPU rates (per hour) read 29 Nov 2026, for the cost floor in the test. */
+export const CLONE_GPU_RATE_L4 = 0.69;
+export const CLONE_GPU_RATE_A5000 = 0.27;
+/** Worst-case GPU seconds per call: the 120 s fetch timeout below is the hard bound on a single clone. */
+export const CLONE_GPU_SECONDS_MAX = 120;
+/** A warm endpoint's idle cost per day, whatever the volume (L4 at the rate above). */
+export const CLONE_IDLE_PER_DAY = (CLONE_GPU_RATE_L4 * 24);
 export const VOICE_CLONE_MAX_CHARS = 1000;
 export const VOICE_CLONE_REF_MIN_BYTES = 40_000;     // about 1.2 s of 16 kHz 16-bit; the upstream enforces the real 5 s minimum
 export const VOICE_CLONE_REF_MAX_BYTES = 6 * 1024 * 1024;
@@ -102,4 +118,32 @@ export function checkSpeakFields(f: { text?: unknown; language?: unknown; confir
 export async function upstreamHeaders(env: Env, now = Date.now()): Promise<Record<string, string>> {
   const ts = String(Math.floor(now / 1000));
   return { "x-clone-ts": ts, "x-clone-sig": b64u(await hmac(env.VOICE_CLONE_SECRET ?? "", `clone:${ts}`)) };
+}
+
+/** The upstream call's fetch timeout: it bounds both the wait and the GPU cost of one clone (the price floor uses it). */
+export const CLONE_UPSTREAM_TIMEOUT_MS = 120_000;
+/** One retry after this long, so a transient failure does not refund a call the GPU service already ran. */
+const CLONE_RETRY_MS = 250;
+
+/**
+ * Calls the cloning upstream with one retry on a transient failure (money safety, 30 Nov 2026).
+ *
+ * The GPU service is charged the moment it runs, so a dropped connection or a single 5xx used to mean: the
+ * buyer is refunded by the ledger AND we paid the vendor - nobody paid us. One retry rides that out. A
+ * definitive refusal (4xx/422) is returned immediately: it is an answer, not a failure, and refunding it is
+ * correct. Returns null only when the service did not answer twice - the route then answers 503 and the ledger
+ * refunds, exactly as before.
+ */
+export async function callCloneUpstream(env: Env, body: FormData, headers: Record<string, string>): Promise<Response | null> {
+  const url = `${(env as { VOICE_CLONE_UPSTREAM?: string }).VOICE_CLONE_UPSTREAM}/clone`;
+  const init = () => ({ method: "POST", body, headers, signal: AbortSignal.timeout(CLONE_UPSTREAM_TIMEOUT_MS) });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(url, init());
+      if (res.ok || res.status < 500 || attempt === 2) return res;
+    } catch {
+      if (attempt === 2) return null;
+    }
+    await new Promise((r) => setTimeout(r, CLONE_RETRY_MS));
+  }
 }

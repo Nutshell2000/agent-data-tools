@@ -7,8 +7,8 @@ import { chargeCredits } from "../lib/credit-routes";
 import { voiceKeyKind } from "../lib/voice-keys";
 import {
   VOICE_CLONE_CHALLENGE_PATH, VOICE_CLONE_CONSENT_MAX_BYTES, VOICE_CLONE_PRICE, VOICE_CLONE_REF_MAX_BYTES, VOICE_CLONE_REF_MIN_BYTES,
-  VOICE_CLONE_SPEAK_PATH, VOICE_CLONE_STATUS_PATH, VOICE_CLONE_TOKEN_SECONDS, checkChallenge, checkSpeakFields, cloneOn, consentId,
-  consentPhrase, signChallenge, upstreamHeaders,
+  VOICE_CLONE_SPEAK_PATH, VOICE_CLONE_STATUS_PATH, VOICE_CLONE_TOKEN_SECONDS, callCloneUpstream, checkChallenge, checkSpeakFields, cloneOn,
+  consentId, consentPhrase, signChallenge, upstreamHeaders,
 } from "../lib/voice-clone";
 
 export const voiceClone = new Hono<{ Bindings: Env }>();
@@ -51,10 +51,10 @@ voiceClone.post(VOICE_CLONE_SPEAK_PATH, async (c, next) => {
     const out = new FormData();
     out.set("text", fields.text); out.set("language", fields.language); out.set("phrase", token.phrase);
     out.set("reference", reference, "reference"); out.set("consent", consent, "consent");
-    let up: Response;
-    try {
-      up = await fetch(`${c.env.VOICE_CLONE_UPSTREAM}/clone`, { method: "POST", body: out, headers: await upstreamHeaders(c.env), signal: AbortSignal.timeout(120_000) });
-    } catch {
+    // One retry on a transient failure (money safety, 30 Nov): the GPU service is charged the moment it runs, so
+    // a dropped connection or one 5xx used to refund the buyer AND cost us the call. See callCloneUpstream.
+    const up = await callCloneUpstream(c.env, out, await upstreamHeaders(c.env));
+    if (!up) {
       c.res = c.json({ error: "The voice service did not answer. You were not charged; try again in a minute.", code: "upstream_unavailable" }, 503, noStore); return;
     }
     if (!up.ok) {
