@@ -6,8 +6,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const require = createRequire(import.meta.url);
-const WebSocket = require("ws");
 const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), "firstsale-"));
 const PORT = 47899;
@@ -31,8 +29,8 @@ class Page {
   constructor(ws) {
     this.ws = ws; this.id = 0; this.pending = new Map();
     this.console = []; this.errors = []; this.failed = [];
-    ws.on("message", (raw) => {
-      const msg = JSON.parse(raw);
+    ws.addEventListener("message", (event) => {
+      const msg = JSON.parse(event.data);
       if (msg.id && this.pending.has(msg.id)) {
         const { resolve, reject } = this.pending.get(msg.id); this.pending.delete(msg.id);
         msg.error ? reject(new Error(JSON.stringify(msg.error))) : resolve(msg.result);
@@ -85,7 +83,7 @@ const step = (name, data) => { report.push({ name, ...data }); console.log(`\n==
 try {
   const wsUrl = await cdpTarget();
   const ws = new WebSocket(wsUrl);
-  await new Promise((resolve, reject) => { ws.on("open", resolve); ws.on("error", reject); setTimeout(() => reject(new Error("ws open timeout")), 15000); });
+  await new Promise((resolve, reject) => { ws.addEventListener("open", resolve, { once: true }); ws.addEventListener("error", reject, { once: true }); setTimeout(() => reject(new Error("ws open timeout")), 15000); });
   const page = new Page(ws);
   await page.send("Page.enable");
   await page.send("Runtime.enable");
@@ -96,8 +94,20 @@ try {
   let url = await page.goto("https://glyphcall.com/");
   step("home", { url, title: await page.eval("document.title"), errors: page.errors, failed: page.failed.slice(0, 5), bodyChars: await page.eval("document.body.innerText.length") });
 
+  // The front door's primary action. 30 Nov 2026: #718 and the frontpage lane moved it from /start (a chooser page)
+  // to the Studio itself, so this reports where the hero actually leads instead of asserting the old target.
+  const hero = await page.eval(`(() => {
+    const btns = [...document.querySelectorAll('a.btn.primary, a.btn')].filter(b => /Get started|Open Studio|Studio/i.test(b.innerText) || b.getBoundingClientRect().top < 400);
+    const b = btns[0];
+    return b ? (b.innerText || '').trim() + ' -> ' + (b.getAttribute('href') || '') : null;
+  })()`);
   const started = await page.clickText("Get started");
-  step("home -> start", { clicked: started, url: await page.eval("location.href"), title: await page.eval("document.title"), errors: page.errors, failed: page.failed.slice(0, 5) });
+  const afterHero = await page.eval("location.href");
+  step("home's primary action", { hero, clicked: started, landedOn: afterHero, title: await page.eval("document.title"), errors: page.errors, failed: page.failed.slice(0, 5) });
+
+  // /start is still a live route in its own right (the front page's secondary path and the phone funnel's page).
+  const startUrl = await page.goto("https://glyphcall.com/start");
+  step("/start still serves", { url: startUrl, title: await page.eval("document.title"), bodyChars: await page.eval("document.body.innerText.length"), errors: page.errors, failed: page.failed.slice(0, 5) });
 
   const studio = await page.clickText("Make a voiceover");
   step("start -> studio", { clicked: studio, url: await page.eval("location.href"), title: await page.eval("document.title"), errors: page.errors, failed: page.failed.slice(0, 6) });
