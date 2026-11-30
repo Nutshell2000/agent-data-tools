@@ -120,6 +120,11 @@ ${VOICE_CONSOLE_CSS}
 /* On a phone the top bar stays one row (29 Nov 2026: /pricing measured 102px because brand + Sign in + the
    Studio button + Menu could not fit in 390px; Sign in is inside the Menu, so it is the one that stands down). */
 @media (max-width:600px){header.nav .wrap{gap:10px;padding:0 12px}header.nav .nav-cta .account-link{display:none}}
+/* The narrowest phones (320-360px) still could not fit /pricing: logo + wordmark + the Studio button + Menu
+   measured 331px of content in 296px of room, so the bar wrapped to 109px. The pages that emit a decorative
+   logo link beside their wordmark (aria-hidden on the <a>, the wordmark carries the link) drop the logo and
+   set the wordmark a size down; the brand link itself is never hidden, so the way home is untouched. */
+@media (max-width:400px){header.nav .wrap{padding:0 8px}header.nav .home>a[aria-hidden]{display:none}header.nav .home>a.brand{font-size:.9rem}header.nav .nav-cta .btn.sm{padding-left:10px;padding-right:10px}}
 @media (max-width:620px){body{font-size:16px}.hero{padding-top:36px}.tiles,.steps{grid-template-columns:1fr}.tile{min-height:0}.nav-cta .btn:not(.primary){display:none}.freebox{padding:24px}.freebox .p{font-size:2.6rem}.sec{padding-top:72px}.ctas .btn{flex:1 1 100%}.trust{justify-content:flex-start;padding:0 4px}}
 @media (prefers-reduced-motion:reduce){.wave i{animation:none;height:45%}.card,.btn,.tile{transition:none}html{scroll-behavior:auto}}`;
 

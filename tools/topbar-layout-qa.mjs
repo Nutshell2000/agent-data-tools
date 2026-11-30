@@ -114,8 +114,12 @@ const MEASURE = `(() => {
 })()`;
 
 const report = {};
-for (const [w, hgt, label] of [[1280, 900, "desktop"], [390, 844, "phone"]]) {
-  await send("Emulation.setDeviceMetricsOverride", { width: w, height: hgt, deviceScaleFactor: 1, mobile: label === "phone" });
+// Every width a real device uses: 320px is the smallest phone, 1440 the widest laptop, and 720/960 are the
+// two breakpoints the header's own CSS switches at (the nav hides at 960, Sign in at 600).
+const WIDTHS = [[320, 800, "w320"], [360, 800, "w360"], [390, 844, "w390"], [414, 896, "w414"], [600, 900, "w600"], [720, 900, "w720"], [960, 900, "w960"], [1024, 900, "w1024"], [1280, 900, "w1280"], [1440, 900, "w1440"]];
+for (const [w, hgt, label] of WIDTHS) {
+  // Phone widths emulate a phone (touch + the viewport meta honoured); the wider ones are desktop windows.
+  await send("Emulation.setDeviceMetricsOverride", { width: w, height: hgt, deviceScaleFactor: 1, mobile: w <= 600 });
   for (const [name, file] of Object.entries(files)) {
     await send("Page.navigate", { url: "file:///" + file.replace(/\\/g, "/") });
     await sleep(900);
