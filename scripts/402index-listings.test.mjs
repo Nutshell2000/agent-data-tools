@@ -10,13 +10,9 @@ test("a page we can read lists its services", () => {
   assert.equal(servicePage({ services: [], total: 0 }).length, 0);
 });
 
-test("an answer with no service list ends the walk instead of throwing", () => {
-  // The body 402Index gave at 03:00 UTC on 28 Nov 2026, and the other shapes a rate limiter or a gateway
-  // error page can turn into. Each one read as "no services": the walk stops, nothing throws.
-  for (const body of [undefined, null, {}, { error: "rate limited" }, { services: null }, { services: {} }, { services: "many" }, { message: "upstream timeout" }]) {
-    const page = servicePage(body);
-    assert.deepEqual(page, [], `no services in ${JSON.stringify(body)}`);
-    assert.equal(walkEnds(page, PAGE), true, `${JSON.stringify(body)} ends the walk`);
+test("a missing service list fails an incomplete walk", () => {
+  for (const body of [null, {}, { services: null }, { error: "rate limited" }]) {
+    assert.throws(() => servicePage(body), /services array/);
   }
 });
 
@@ -31,6 +27,7 @@ test("only our own listings are picked off a page", () => {
   const page = [
     { id: "ours", url: `${ORIGIN}/time` },
     { id: "ours-longer", url: `${ORIGIN}/law/search?act=ABC` },
+    { id: "suffix", url: ORIGIN + ".example/time" },
     { id: "theirs", url: "https://someone-else.example.com/time" },
     { id: "prefixed", url: `https://evil-${ORIGIN.slice("https://".length)}/time` },
     { id: "no-url" },

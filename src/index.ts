@@ -63,7 +63,7 @@ import { plainToolPath, rejoinedTargetUrl } from "./lib/target-url";
 /** Tools whose `url` input is used exactly as sent: the URL-safety pack and its entry path are never changed. */
 const TARGET_URL_AS_SENT: ReadonlySet<string> = new Set(["/pack/url-safety", "/url/safety-check"]);
 import { callerFamily } from "./lib/caller";
-import { measurement } from "./lib/beacon";
+import { writeEvent, measurement } from "./lib/beacon";
 import { activeTrace, isCatalogFile, isDiscoveryVisit, isHumanPage, markStage, referrerFamily, withRequestTrace } from "./lib/funnel";
 import { handleMcp } from "./mcp";
 import { Metrics } from "./metrics";
@@ -592,6 +592,14 @@ app.use(async (c, next) => withRequestTrace(c.env, c.req.path, c.req.header("X40
     // The one retry of a payment refused for its form (RETRY_HEADER) is the same attempt: its first pass counted it.
     if (c.req.method === "GET" && ENDPOINTS.some(e => e.path === c.req.path) && c.req.header("payment-signature") && !c.req.header(RETRY_HEADER)) markStage("attempt");
     await next();
+    const trace = activeTrace()!;
+    if (trace.storefront && c.req.method === "POST" && c.req.routePath.startsWith("/v1/")) {
+      writeEvent(c.env, "compatibility_post", [trace.storefront, c.req.routePath, String(c.res.status), trace.requestId]);
+    }
+    if (trace.storefront && c.res.status >= 500 && (PAID_PATHS.has(c.req.path) || c.req.routePath.startsWith("/v1/"))) {
+      console.warn("tool_response_error", { storefront: trace.storefront, route: c.req.routePath, status: c.res.status,
+        requestId: trace.requestId, entryRequestId: trace.entryRequestId, contentType: c.res.headers.get("content-type")?.split(";")[0] });
+    }
     if (isDiscoveryVisit(c.req.method, c.req.path, c.res.status)) markStage("visit");
     // Which software reads our catalogs (crawler or agent family only), so a first payment can be traced back to
     // the directory whose crawler found us. The JSON service card at / counts too; the HTML homepage does not.
@@ -616,7 +624,7 @@ app.use(async (c, next) => withRequestTrace(c.env, c.req.path, c.req.header("X40
       if (c.res.status >= 400 && activeTrace()?.stages.has("verified") && !activeTrace()?.stages.has("settlement_failed")) markStage("execution_failed");
       if (c.res.ok && (c.res.headers.has("PAYMENT-RESPONSE") || c.res.headers.has("X-PAYMENT-RESPONSE") || c.res.headers.has("Payment-Receipt"))) markStage("completed");
     }
-  }));
+  }, new URL(c.req.url).hostname));
 
 // Paused store purchases answer 503 here, before the paywall and before the counters: a crawler retrying
 // /buy/* is neither a sale nor a server error worth counting against the tools' reliability.
@@ -942,6 +950,10 @@ const PAUSED_SUCCESSORS: Readonly<Record<string, { to: string; add?: Readonly<Re
 for (const [path, reason] of Object.entries(PAUSED_FAMILY_TOOLS)) {
   const successor = Object.hasOwn(PAUSED_SUCCESSORS, path) ? PAUSED_SUCCESSORS[path] : undefined;
   app.all(path, (c) => {
+    if (activeTrace()?.storefront && (path === "/batch/url-safety" || path === "/batch/phishing-check")) {
+      const single = path === "/batch/url-safety" ? "/pack/url-safety" : "/phishing/check";
+      return c.json({ code: "TOOL_PAUSED", error: reason, singleItemTool: single, charged: false }, 403, { "Cache-Control": "no-store" });
+    }
     if (!successor) return c.json({ code: "TOOL_PAUSED", error: reason + " This request was not charged." }, 503);
     const url = new URL(c.req.url);
     for (const [name, value] of Object.entries(successor.add ?? {})) if (!url.searchParams.has(name)) url.searchParams.set(name, value);
@@ -1387,7 +1399,7 @@ app.get("/revenue", (c) => report(c, async ({ owner, flush }) => {
   if (!c.env.METRICS) return c.json({ error: "revenue storage unavailable" }, 503);
   const global = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
   if (flush) await sendBatchNow(global);
-  const x402 = await global.revenueSummary();
+  const x402 = await global.revenueSummary(owner);
   // Card-credit sales are private business figures: shown only with the owner's REVENUE_TOKEN.
   if (!owner) return c.json(x402);
   const cardCredits = await c.env.METRICS.get(c.env.METRICS.idFromName("credits")).creditSummary();

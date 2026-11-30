@@ -1,7 +1,7 @@
 import type { SettleResultContext } from "@x402/core/server";
 import { ENDPOINTS } from "../endpoints";
 import { PRODUCTS } from "../store/catalog";
-import { activeTrace } from "./funnel";
+import { activeTrace, toolStorefront } from "./funnel";
 import { USDC_PACKS, usdcPackPath } from "./credits";
 import { SOLANA_NETWORK, SOLANA_USDC, TEMPO_STABLECOIN, USDC_BY_NETWORK } from "./networks";
 
@@ -21,6 +21,8 @@ const object = (value: unknown): Record<string, unknown> | null =>
   value !== null && typeof value === "object" ? value as Record<string, unknown> : null;
 
 export interface SettlementRecord {
+  storefront?: string;
+  entryRequestId?: string;
   requestId?: string;
   id: string;
   transaction: string;
@@ -86,14 +88,23 @@ export async function settlementRecord(context: SettleResultContext, recipient: 
   if (!PATHS.has(path)) return null;
   const bytes = new TextEncoder().encode(`${result.network}:${usdc}:${payer}:${nonce}`);
   const id = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(b => b.toString(16).padStart(2, "0")).join("");
-  return { id, requestId: activeTrace()?.requestId, transaction, network: String(result.network), asset: usdc, recipient: to, payer,
+  return { id, requestId: activeTrace()?.requestId, storefront: activeTrace()?.storefront, entryRequestId: activeTrace()?.entryRequestId, transaction, network: String(result.network), asset: usdc, recipient: to, payer,
     authorizationNonce: nonce, amountAtomic: amount,
     amountEvidence: result.amount === undefined ? "accepted-requirements" : "facilitator-result",
     path, transport, recordedAt: new Date().toISOString(),
     selfPayment: payer === to || OWNED_WALLETS.has(payer), reconciliation: "pending" };
 }
 
+type Totals = Record<string, { settlements: number; grossAtomic: string }>;
+function addTotals(totals: Totals, key: string, count: number, amount: string) {
+  const row = totals[key] ??= { settlements: 0, grossAtomic: "0" };
+  row.settlements += count;
+  row.grossAtomic = (BigInt(row.grossAtomic) + BigInt(amount)).toString();
+}
+
 interface LedgerDay {
+  byStorefront?: Totals;
+  byAsset?: Totals;
   settlements: number;
   grossAtomic: string;
   selfPayments: number;
@@ -129,9 +140,9 @@ export async function saveSettlement(storage: DurableObjectStorage, record: Sett
     else {
       day.settlements++;
       day.grossAtomic = (BigInt(day.grossAtomic) + BigInt(record.amountAtomic)).toString();
-      const endpoint = day.byEndpoint[record.path] ??= { settlements: 0, grossAtomic: "0" };
-      endpoint.settlements++;
-      endpoint.grossAtomic = (BigInt(endpoint.grossAtomic) + BigInt(record.amountAtomic)).toString();
+      addTotals(day.byEndpoint, record.path, 1, record.amountAtomic);
+      addTotals(day.byStorefront ??= {}, toolStorefront(record.storefront) ?? "unattributed", 1, record.amountAtomic);
+      addTotals(day.byAsset ??= {}, `${record.network}/${record.asset}`, 1, record.amountAtomic);
     }
     await txn.put(key, record);
     await txn.put(dayKey, day);
@@ -143,11 +154,23 @@ export async function saveSettlement(storage: DurableObjectStorage, record: Sett
 }
 
 /** Public aggregate only. Payers, nonces and transaction identifiers remain private. */
-export async function ledgerSummary(storage: DurableObjectStorage) {
+export async function ledgerSummary(storage: DurableObjectStorage, includeBreakdown = false) {
   const from = new Date(Date.now() - 29 * 86400_000).toISOString().slice(0, 10);
   const days = await storage.list<LedgerDay>({ prefix: "settlement:day:", start: `settlement:day:${from}` });
   const total = emptyDay();
+  const byStorefront: Totals = {}, byAsset: Totals = {};
   for (const day of days.values()) {
+    if (includeBreakdown) {
+      for (const [output, entries] of [[byStorefront, day.byStorefront], [byAsset, day.byAsset]] as const) {
+        let count = day.settlements, amount = BigInt(day.grossAtomic);
+        for (const [key, row] of Object.entries(entries ?? {})) {
+          addTotals(output, key, row.settlements, row.grossAtomic);
+          count -= row.settlements;
+          amount -= BigInt(row.grossAtomic);
+        }
+        if (count) addTotals(output, "unattributed", count, amount.toString());
+      }
+    }
     total.settlements += day.settlements;
     total.selfPayments += day.selfPayments;
     total.grossAtomic = (BigInt(total.grossAtomic) + BigInt(day.grossAtomic)).toString();
@@ -168,12 +191,12 @@ export async function ledgerSummary(storage: DurableObjectStorage) {
     if (!pairs.has(pair)) pairs.set(pair, new Set());
     pairs.get(pair)!.add(row.day);
   }
-  return { sinceUtc: from, ...total, asset: "USDC", decimals: 6,
+  return { sinceUtc: from, ...total, ...(includeBreakdown ? { byStorefront, byAsset } : {}), asset: "USDC", decimals: 6,
     payerActivity: { distinctExternalWallets: payers.size, returningOnAnotherUtcDay: [...payers.values()].filter(days => days.size > 1).length,
       repeatPayerToolPairs: [...pairs.values()].filter(days => days.size > 1).length,
       coverage: activity.size < 10_000 ? "complete since activity tracking began" : "bounded scan; counts are lower bounds",
       demandEvidence: "External wallet identities are not verified customers. Sweeps, tests and buyer task confirmation require operator review." },
     evidence: "facilitator-reported; independent chain reconciliation pending",
     fees: "unmeasured", netIncome: null,
-    note: "Historical paid counters are not backfilled using current prices. Self-payments are excluded from grossAtomic." };
+    note: "Gross combines six-decimal USDC settlement amounts across networks, including bridged USDC.e. Historical paid counters are not backfilled using current prices. Self-payments are excluded from grossAtomic." };
 }

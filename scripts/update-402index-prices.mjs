@@ -12,13 +12,26 @@ const token = (await readFile(new URL("../.402index-token", import.meta.url), "u
 const spec = await (await fetch(`${ORIGIN}/openapi.json`)).json();
 
 const ours = [];
-for (let offset = 0; offset < 2000; offset += PAGE) {
-  const res = await fetch(`https://402index.io/api/v1/services?q=agent-data-tools.revmesh2074&limit=${PAGE}&offset=${offset}`);
-  const page = servicePage(await res.json().catch(() => ({})));
-  // 28 Nov 2026: a page with no `services` list used to throw here (TypeError, 'filter' of undefined) and
-  // kill the job after it had already walked most of the directory. It now ends the walk with what we have.
-  if (!page.length) { console.log(`stop at offset ${offset}: ${res.status} and no service list in the answer`); break; }
-  ours.push(...ownListings(page, ORIGIN));
+const seen = new Set();
+for (let offset = 0; ; offset += PAGE) {
+  const url = new URL("https://402index.io/api/v1/services");
+  url.search = new URLSearchParams({ q: "agent-data-tools.revmesh2074", limit: String(PAGE), offset: String(offset) }).toString();
+  let page;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      if (!res.ok) throw new Error(`directory HTTP ${res.status}`);
+      page = servicePage(await res.json());
+      break;
+    } catch (error) {
+      if (attempt === 2) throw new Error(`Incomplete directory at offset ${offset}`, { cause: error });
+      await new Promise(resolve => setTimeout(resolve, 5000 * (attempt + 1)));
+    }
+  }
+  const fresh = page.filter(row => typeof row?.id === "string" && !seen.has(row.id));
+  if (page.length && !fresh.length) throw new Error(`Directory repeated a page at offset ${offset}`);
+  for (const row of fresh) seen.add(row.id);
+  ours.push(...ownListings(fresh, ORIGIN));
   if (walkEnds(page, PAGE)) break;
 }
 
@@ -42,3 +55,4 @@ for (const s of ours) {
   await new Promise((r) => setTimeout(r, 1_500));
 }
 console.log(`${ours.length} listings, ${changed} ${DRY ? "would change" : "updated"}, ${failed} failed`);
+if (failed) process.exitCode = 1;

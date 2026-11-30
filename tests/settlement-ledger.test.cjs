@@ -177,3 +177,21 @@ test('Solana: offered only with a valid SOLANA_PAY_TO; receipts must match Solan
   const wrongMint = structuredClone(c); wrongMint.requirements.asset = 'So11111111111111111111111111111111111111112';
   assert.equal(await settlementRecord(wrongMint, recipient, sol), null, 'not USDC');
 });
+
+test('owner breakdowns preserve unknown history, asset, host and retry deduplication', async () => {
+  const { records, storage } = storageFixture();
+  const record = await settlementRecord(context(), recipient);
+  const date = record.recordedAt.slice(0, 10);
+  records.set(`settlement:day:${date}`, { settlements: 2, grossAtomic: '4500', selfPayments: 0, byEndpoint: {} });
+  const sale = { ...record, storefront: 'tools.funwords.eu' };
+  await saveSettlement(storage, sale);
+  await saveSettlement(storage, sale);
+  assert.equal((await ledgerSummary(storage)).byStorefront, undefined);
+  const owner = await ledgerSummary(storage, true);
+  assert.deepEqual(owner.byStorefront, {
+    'tools.funwords.eu': { settlements: 1, grossAtomic: '2000' },
+    unattributed: { settlements: 2, grossAtomic: '4500' }
+  });
+  assert.deepEqual(owner.byAsset[`${record.network}/${asset}`], { settlements: 1, grossAtomic: '2000' });
+  assert.equal(owner.byAsset.unattributed.grossAtomic, '4500');
+});
