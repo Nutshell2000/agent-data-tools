@@ -188,6 +188,10 @@ const styles = `
   .studio-home .hero-copy .ctas,.studio-home .hero-copy .facts{justify-content:flex-start}
 }
 @media(max-width:620px){
+  .studio-home .tiles.picks .tile{display:grid;grid-template-columns:3.5rem minmax(0,1fr);column-gap:14px;align-content:center;padding:16px}
+  .studio-home .tiles.picks .art{grid-row:1 / span 3;align-self:center;margin:0}
+  .studio-home .tiles.picks .tile h3,.studio-home .tiles.picks .tile p,.studio-home .tiles.picks .tile .go{grid-column:2;margin:0}
+  .studio-home .tiles.picks .tile .go{margin-top:4px}
   .studio-home header.nav .wrap{gap:6px}
   .studio-home .nav-cta{gap:4px}
   .studio-home .nav-cta>.btn,.studio-home .menu summary{padding:9px 12px}
