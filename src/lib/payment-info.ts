@@ -19,7 +19,14 @@ export function paymentInfo(price: { amount: string } | { min: string; max: stri
     amount: fixed === null ? null : baseUnits(fixed, m.currency), currency: m.currency, method: m.method, intent: m.intent,
   }));
   return {
-    price: fixed !== null ? { mode: "fixed", currency: "USD", amount: fixed } : { mode: "dynamic", currency: "USD", min: usd((price as { min: string }).min), max: usd((price as { max: string }).max) },
+    price: fixed !== null
+      ? { mode: "fixed", currency: "USD", amount: fixed }
+      // A price that depends on the request carries its range, and ALSO the amount the door charges by default
+      // (the cheapest route). 30 Nov 2026: the directories named above read `price` for a decimal USD and used
+      // to find no amount at all on a dynamic door - /v1/chat/completions answered 402 with its terms and still
+      // read as unpriced in /openapi.json, so a strict reader saw a free endpoint. min/max stay the authority;
+      // `amount` is what an unnamed request pays.
+      : { mode: "dynamic", currency: "USD", min: usd((price as { min: string }).min), max: usd((price as { max: string }).max), amount: usd((price as { min: string }).min) },
     protocols: [...(x402 ? [{ x402: {} }] : []), ...mpp],
     ...(offers.length ? { offers } : {}),
   };
