@@ -25,10 +25,10 @@ test("the start page offers five choices, each with three steps and a button int
   assert.ok(!/ElevenLabs|server|API|x402|USDC/i.test(html), "plain words only, no rival and no technical terms");
 });
 
-test("the front page leads to the start page, with a picture on every choice", () => {
+test("the homepage opens the editor directly and sends each illustrated choice to its tool", () => {
   const html = load("src/lib/home-page.ts").landingPage("Glyphcall", "https://glyphcall.com", true, { lang: "en" });
-  assert.match(html, /<a class="btn primary" href="\/start" data-ev="home_start_click">Get started<\/a>/);
-  const picks = [...html.matchAll(/<a class="tile" href="\/start#([a-z]+)" data-ev="home_pick_click"><svg class="art"/g)].map((m) => m[1]);
+  assert.match(html, /<a class="btn primary" href="https:\/\/voice\.glyphcall\.com\/studio#tts" data-ev="nav_studio">Open Studio free<\/a>/);
+  const picks = [...html.matchAll(/<a class="tile" href="https:\/\/voice\.glyphcall\.com\/studio#([a-z]+)" data-ev="nav_studio"><svg class="art"/g)].map((m) => m[1]);
   assert.deepEqual(picks, ["tts", "audiobook", "podcast", "stt", "clean"]);
   assert.ok(!/Studio Director|A creative workspace/.test(html), "the long sections are gone");
 });
