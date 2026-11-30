@@ -12,17 +12,34 @@ export function wantsHtml(accept: string | undefined | null, fetchMode?: string 
   return fetchMode == null || fetchMode === "" || fetchMode === "navigate";
 }
 
-/** A Glyphcall-branded page for people who follow a dead link. It points at Studio, never the tool catalog. */
-export function notFoundPage(): string {
+/**
+ * A Glyphcall-branded page for people who follow a dead link.
+ *
+ * The voice page is the one that has always shipped: Studio first, and no developer or tool links in it. The
+ * tools page is for a dead tool link (a guessed `/tools/<slug>`, an `*-api` page that moved, or any path on the
+ * tools host): the same layout with the tool catalogue as the primary action, because that is the audience such
+ * a link brings and it had no way forward before (29 Nov 2026).
+ */
+export function notFoundPage(audience: "voice" | "tools" = "voice"): string {
   const studio = `${VOICE_SITE}/studio`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  const tools = audience === "tools";
+  const head = tools
+    ? `<p>The link may be old or mistyped. Every data tool an agent can call is in the catalogue, and everything you can make with voice is in Studio.</p>`
+    : `<p>The link may be old or mistyped. Everything you can make with Glyphcall is in Studio.</p>`;
+  const ctas = tools
+    ? `<div class="ctas"><a class="btn primary" href="/tools">Browse the tool catalogue</a><a class="btn" href="${studio}">Open Studio</a><a class="btn" href="/">Go to the homepage</a></div>`
+    : `<div class="ctas"><a class="btn primary" href="${studio}">Open Studio</a><a class="btn" href="/">Go to the homepage</a></div>`;
+  const links = tools
+    ? `<ul><li><a href="/credits">Pricing from $1</a></li><li><a href="/docs">API docs</a></li><li><a href="/guides">How-to guides</a></li><li><a href="/llms.txt">Docs for agents</a></li><li><a href="/contact">Contact</a></li></ul>`
+    : `<ul><li><a href="${studio}#plans">Pricing</a></li><li><a href="${VOICE_SITE}/how-to/">How-to guides</a></li><li><a href="/contact">Contact</a></li></ul>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page not found | Glyphcall</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<style>${STYLE}.nf{max-width:560px;margin:0 auto;padding:96px 0 72px;text-align:center}.nf h1{font-size:clamp(1.8rem,4vw,2.4rem);margin:0 0 12px}.nf p{color:var(--muted);margin:0 0 28px}.nf .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.nf ul{list-style:none;padding:0;margin:32px 0 0;display:flex;gap:18px;justify-content:center;flex-wrap:wrap}.nf ul a{display:inline-block;min-height:44px;line-height:44px}</style></head><body>
+<style>${STYLE}.nf{max-width:${tools ? "640" : "560"}px;margin:0 auto;padding:96px 0 72px;text-align:center}.nf h1{font-size:clamp(1.8rem,4vw,2.4rem);margin:0 0 12px}.nf p{color:var(--muted);margin:0 0 28px}.nf .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.nf ul{list-style:none;padding:0;margin:32px 0 0;display:flex;gap:18px;justify-content:center;flex-wrap:wrap}.nf ul a{display:inline-block;min-height:44px;line-height:44px}</style></head><body>
 <header class="nav"><div class="wrap"><a class="home brand" href="/">${LOGO}Glyphcall</a></div></header>
 <main class="wrap"><section class="nf">
-<h1>This page doesn’t exist</h1>
-<p>The link may be old or mistyped. Everything you can make with Glyphcall is in Studio.</p>
-<div class="ctas"><a class="btn primary" href="${studio}">Open Studio</a><a class="btn" href="/">Go to the homepage</a></div>
-<ul><li><a href="${studio}#plans">Pricing</a></li><li><a href="${VOICE_SITE}/how-to/">How-to guides</a></li><li><a href="/contact">Contact</a></li></ul>
+<h1>This page doesn${tools ? String.fromCharCode(8217) : String.fromCharCode(39)}t exist</h1>
+${head}
+${ctas}
+${links}
 </section></main></body></html>`;
 }

@@ -21,7 +21,7 @@ import { salesOrdered } from "./lib/discovery-index";
 export * from "./endpoints";
 
 /** Version of the MCP tool catalog (server.json and serverInfo); raised when tools are added or changed. */
-export const MCP_SERVER_VERSION = "1.352.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
+export const MCP_SERVER_VERSION = "1.353.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
 export const READER_VERSION = "1.7.7";
 
 // Always carries at least one parameter so "path?query" stays well-formed.
@@ -38,10 +38,19 @@ const trialNote = (enabled: boolean) =>
 /** Every way a buyer can pay per call: the x402 networks (primary first) and the MPP methods (Tempo first). */
 export type PaymentRails = { networks: readonly string[]; mpp: readonly string[] };
 
+// 30 Nov 2026: the marketplace identity. Coinbase's Agentic Market shows our rows with an empty description,
+// category and providerUrl while the rows that win the same searches (Exa, Tavily, CoinGecko, Parallel) carry
+// all four, so a buyer comparing services by use case cannot see us at all. Both fields are additive for any
+// reader that ignores them.
+export const SERVICE_CATEGORY = "Data";
+export const SERVICE_PROVIDER_URL = "https://glyphcall.com/about";
+
 export function serviceCard(origin: string, payTo: string, network: string, rails?: PaymentRails) {
   return {
     name: SERVICE_NAME,
     description: SERVICE_SUMMARY,
+    category: SERVICE_CATEGORY,
+    providerUrl: SERVICE_PROVIDER_URL,
     // `network` stays the primary one for older readers; `networks` and `mpp` list every accepted rail.
     payment: { protocol: "x402", version: 2, scheme: "exact", network, ...(rails ? { networks: rails.networks, mpp: rails.mpp } : {}), asset: "USDC", payTo },
     endpoints: salesOrdered(ENDPOINTS).map((e) => ({
@@ -52,7 +61,7 @@ export function serviceCard(origin: string, payTo: string, network: string, rail
       params: e.params,
       example: `${origin}${e.path}?${exampleQuery(e)}`,
     })),
-    docs: { buyerSkill: `${origin}/skills/spellzcode-x402-reader/SKILL.md`, buyerSkillIndex: `${origin}/skills/index.json`, readerSingleChecksum: `${origin}/clients/reader/${READER_VERSION}/reader-client.mjs.sha256`, localMcpChecksum: `${origin}/clients/reader/${READER_VERSION}/reader-mcp.mjs.sha256`, localMcpGuide: `${origin}/guides/local-mcp`, localMcpClient: `${origin}/clients/reader/${READER_VERSION}/reader-mcp.mjs`, readerClient: `${origin}/clients/reader/${READER_VERSION}/reader-client.mjs`, readerChecksum: `${origin}/clients/reader/${READER_VERSION}/SHA256SUMS`, readerExamples: `${origin}/examples/extract/manifest.json`, webReading: `${origin}/guides/web-reading`, bitcoinFees: `${origin}/guides/bitcoin-fees`, sitemap: `${origin}/guides/sitemap`, openapi: `${origin}/openapi.json`, llms: `${origin}/llms.txt`, mcp: `${origin}/mcp`, dependencyAudit: `${origin}/guides/dependency-audit` },
+    docs: { buyerSkill: `${origin}/skills/spellzcode-x402-reader/SKILL.md`, buyerSkillIndex: `${origin}/skills/index.json`, readerSingleChecksum: `${origin}/clients/reader/${READER_VERSION}/reader-client.mjs.sha256`, localMcpChecksum: `${origin}/clients/reader/${READER_VERSION}/reader-mcp.mjs.sha256`, localMcpGuide: `${origin}/guides/local-mcp`, localMcpClient: `${origin}/clients/reader/${READER_VERSION}/reader-mcp.mjs`, readerClient: `${origin}/clients/reader/${READER_VERSION}/reader-client.mjs`, readerChecksum: `${origin}/clients/reader/${READER_VERSION}/SHA256SUMS`, readerExamples: `${origin}/examples/extract/manifest.json`, webReading: `${origin}/guides/web-reading`, bitcoinFees: `${origin}/guides/bitcoin-fees`, sitemap: `${origin}/guides/sitemap`, openapi: `${origin}/openapi.json`, llms: `${origin}/llms.txt`, llmsInstall: `${origin}/llms-install.md`, mcp: `${origin}/mcp`, dependencyAudit: `${origin}/guides/dependency-audit` },
   };
 }
 
@@ -115,7 +124,7 @@ export function agentCard(origin: string, networks: readonly string[] = ["eip155
       apiKey: { type: "apiKey", in: "header", name: "Authorization", description: `Prepaid card credits from ${origin}/credits: "Bearer adt_…" (or api_key=adt_… in the URL).` },
     },
     payment: { protocol: "x402", asset: "USDC", networks, freeCalls: FREE_CALLS_PER_CALLER, credits: `${origin}/credits` },
-    interfaces: { openapi: `${origin}/openapi.json`, mcp: `${origin}/mcp`, llms: `${origin}/llms.txt`, discovery: `${origin}/discovery/resources`, evidence: `${origin}/.well-known/seller-evidence.json` },
+    interfaces: { openapi: `${origin}/openapi.json`, mcp: `${origin}/mcp`, llms: `${origin}/llms.txt`, llmsInstall: `${origin}/llms-install.md`, discovery: `${origin}/discovery/resources`, evidence: `${origin}/.well-known/seller-evidence.json` },
     skills: lead.map((e) => ({ id: mcpName(e.path), name: bazaarName(e.summary), description: e.description, tags: e.tags.slice(0, 5), price: e.price, examples: [`${origin}${e.path}?${exampleQuery(e)}`], inputModes: ["application/json"], outputModes: ["application/json"] })),
   };
 }

@@ -139,7 +139,9 @@ f.addEventListener("submit",async(ev)=>{const q=new URLSearchParams();for(const 
 if(!q.has("vat")&&!q.has("name")){ev.preventDefault();show("<p>Type a VAT number, or a company name.</p>");return;}
 ev.preventDefault();q.set("trial","1");const b=f.querySelector("button");b.disabled=true;show("<p>Checking...</p>");
 try{const r=await fetch(f.action+"?"+q,{headers:{accept:"application/json"}});
-if(r.status===503){show("<p>"+esc(L.busy)+"</p>");return;}
+// 30 Nov 2026: the paused answer moved from 503 to 429 (a used-up allowance is a rate limit, and a 5xx was
+// counted as a server error in /status). Accept both so an older cached page still reads correctly.
+if(r.status===429||r.status===503){show("<p>"+esc(L.busy)+"</p>");return;}
 if(r.status===402){buy(r.headers.get("x-free-trial-unavailable")?L.paused:L.used);return;}
 const d=await r.json().catch(()=>({}));const left=r.headers.get("x-free-trial-remaining");const tail=left!==null?'<p class="small">'+esc(left)+" free checks left.</p>":"";
 if(!r.ok){show("<p>"+esc(d.error||"That check did not work.")+" Nothing was charged.</p>"+tail);return;}

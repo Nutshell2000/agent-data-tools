@@ -1,6 +1,7 @@
 import { sitemapGuideHtml, sitemapGuideMarkdown } from "./guides/sitemap";
 import { sendBatchNow } from "./lib/metrics-batch";
 import { localMcpHtml, localMcpMarkdown } from "./guides/local-mcp";
+import { installMcpMarkdown } from "./guides/install-mcp";
 import { VOICE_SITE } from "./lib/voice-console";
 import { aiSdkHtml, aiSdkMarkdown } from "./guides/ai-sdk";
 import { readerSkillMarkdown, readerSkillIndex, READER_SKILL_NAME, READER_SKILL_DESCRIPTION } from "./guides/reader-skill";
@@ -117,6 +118,7 @@ import { OPENAI_IMAGES_PATH, openAiImages } from "./lib/openai-images";
 import { OPENAI_SPEECH_PATH, openAiSpeech } from "./lib/openai-speech";
 import { OPENAI_VOICES_PATH, audioModels, openAiVoiceList } from "./lib/openai-voices";
 import { chargeVoiceKey, voiceKeyKind, voiceKeys, voiceTestKeysOn } from "./lib/voice-keys";
+import { voiceClone } from "./routes/voice-clone";
 import { frontKeyPrice } from "./lib/voice-billing";
 import { ELEVEN_STT_PATH, ELEVEN_TTS_PATH, ELEVEN_TTS_STREAM_PATH, OPENAI_TRANSCRIPTIONS_PATH, admitTrialUpload, elevenLabsSpeech, transcribeFront } from "./lib/voice-fronts";
 import { ELEVEN_TTS_TIMESTAMPS_PATH, elevenSpeechWithTimestamps } from "./lib/eleven-timestamps";
@@ -136,6 +138,7 @@ import { loggable } from "./lib/url-keys";
 import { beaconed } from "./lib/page-beacon";
 import { readUpTo } from "./lib/fetch";
 import { notFoundPage, wantsHtml } from "./lib/not-found-page";
+import { statusPage } from "./lib/status-page";
 
 const app = new Hono<{ Bindings: Env }>();
 const PAID_PATHS = new Set([...ENDPOINTS.map((e) => e.path), ...BUY_PATHS]);
@@ -163,6 +166,10 @@ const DEFERRED_PATHS = [
 // Registered first, so it wraps whatever the page handlers answer.
 const LANGUAGE_PAGES: ReadonlySet<string> = new Set([
   VOICE_PRO_PATH, PRICING_PATH, ALTERNATIVES_ELEVENLABS_PATH, "/docs", "/contact", "/support", "/faq", "/about", "/changelog", "/terms", "/privacy", "/refunds",
+  // The choices page between the front page and Studio: a visitor who chose a language and then took this step
+  // kept no way to switch back (29 Nov 2026). The sign-in page is the other one: the top bar of every language
+  // links to it, and the way out now returns to the visitor's own language, so the switcher belongs there too.
+  START_PATH, "/account",
   ...PRODUCT_PAGES.map((p) => `/${p.slug}`),
   // The install page in each language: it is real in all of them, so it carries the alternates and the picker.
   ...OTHER_LANGS.map((l) => appPath(l)),
@@ -742,12 +749,16 @@ app.use(async (c, next) => {
   // Orthogonal bills its buyer at our listed price before forwarding, so every price passes.
   if (market === "rapidapi" || market === "orthogonal" || (market === "fluxa" && Number(endpoint?.price.slice(1) ?? Infinity) <= 0.01)) return next();
   // Free calls (lib/free-calls.ts): opt-in with trial=1 over HTTP so plain unpaid requests still get the 402.
-  // Set when a free call was asked for but could not be counted; the caller is told why it got the paywall.
+  // `freePaused` is only for a pause the operator made. A counter that could not be written is a different
+  // thing (30 Nov 2026): it used to set the same flag, so one slow write to the METRICS Durable Object - which
+  // holds this counter and the money ledger in one instance - told every visitor "free calls are paused until
+  // 00:00 UTC" and answered 503, which request-metrics counts as a server error. Now it falls through to the
+  // ordinary paywall, which says the same thing honestly and is not an error.
   let freePaused = false;
   // The capped PDF try (lib/pdf-try.ts): off unless PDF_TRY=on; a browser only, inside the day's total.
   const pdfTry = Boolean(endpoint) && trialable && c.req.method === "GET" && c.req.query("trial") === "1" && !c.req.header("payment-signature") && pdfTryFor(c.env, c.req.path, c.req.header("accept"), c.req.header("user-agent"));
   if (endpoint && trialable && (httpFree(c.req.path) || pdfTry) && c.req.method === "GET" && c.req.query("trial") === "1" && !c.req.header("payment-signature")) {
-    let free = await useFreeCall(c.env, c.req.header("cf-connecting-ip"), () => { freePaused = true; }, FREE_HTTP_CALLS_PER_CALLER, undefined, "http");
+    let free = await useFreeCall(c.env, c.req.header("cf-connecting-ip"), (reason) => { if (reason === "off") freePaused = true; }, FREE_HTTP_CALLS_PER_CALLER, undefined, "http");
     // A PDF try also needs room in the day's total; it is taken only once the visitor's own free call is in hand, so a
     // visitor who is out of tries cannot use up the total for everyone else.
     if (free && pdfTry) {
@@ -756,7 +767,12 @@ app.use(async (c, next) => {
     }
     if (activeTrace()?.stages.has("free_exhausted")) markStage("free_exhausted_by", `/caller/${callerFamily(c.req.header("user-agent")).replace(/_/g, "-")}`);
     if (freePaused && isBrowser(c.req.header("accept"), c.req.header("user-agent"))) {
-      return c.html(browserTrialPausedPage(endpoint, c.req.url), 503, { "Retry-After": String(hoursToUtcMidnight() * 3600), "Cache-Control": "no-store" });
+            // 29 Nov 2026: this answered 503, and lib/request-metrics.ts counts every 5xx as `errored`, so a
+      // deliberate "today's free calls are used up" page was recorded as a server failure: /status showed
+      // "503 non-JSON text/html" on 702 of 782 tools, including /hash and /keccak, which have no upstream and
+      // cannot fail any other way. A used-up daily allowance is a rate limit, so 429 is the honest status
+      // (Retry-After already says when it clears) and it leaves the reliability number to real failures.
+      return c.html(browserTrialPausedPage(endpoint, c.req.url), 429, { "Retry-After": String(hoursToUtcMidnight() * 3600), "Cache-Control": "no-store" });
     }
     if (free) {
       // A tool that throws (a "not found" 404, an upstream 502) never reaches the status check below, so without
@@ -1028,6 +1044,7 @@ app.route("/", credits);
 app.route("/", account);
 app.route("/", freeKeys);
 app.route("/", voiceKeys);
+app.route("/", voiceClone);
 // Privacy policy, terms and support.
 app.route("/", legal);
 // OAuth sign-in for MCP apps.
@@ -1127,6 +1144,9 @@ app.get("/openapi.json", (c) => {
 app.get("/openapi-marketplace.json", (c) => c.json(marketplaceOpenApi(origin(c.req.url), trialsEnabled(c.env))));
 // The short file (lib/first-call.ts, under 8 KB); the long one, unchanged, is /llms-full.txt below.
 app.get("/llms.txt", (c) => c.text(llmsShortTxt(origin(c.req.url), firstCallFacts(c.env))));
+// The public install document for the MCP server (29 Nov 2026): the repository's own llms-install.md is
+// private, so the marketplace and the agents were pointed at a 404; this one is served from the service.
+app.get("/llms-install.md", (c) => c.text(installMcpMarkdown(origin(c.req.url), firstCallFacts(c.env))));
 app.get("/guides/local-mcp", c => c.html(localMcpHtml(origin(c.req.url), READER_VERSION)));
 app.get("/guides/local-mcp.md", c => c.text(localMcpMarkdown(origin(c.req.url), READER_VERSION)));
 app.get("/guides/ai-sdk", c => c.html(aiSdkHtml(origin(c.req.url))));
@@ -1375,14 +1395,32 @@ app.get("/metrics/callers", (c) => report(c, async ({ flush }) => {
   return c.json({ http, mcpConnections: mcp });
 }));
 // Reliability per tool over 7 days: executed calls only (unpaid quotes are not counted).
-app.get("/status", (c) => report(c, async ({ flush }) => {
-  const generatedAt = new Date().toISOString();
+// A browser gets a human reliability page; a program (Accept: application/json, or any non-HTML client) keeps
+// the exact JSON answer it always had, so monitors and the agent docs are untouched. Both are built from the
+// same counters. /status is in NEGOTIATED_PATHS, so the answer is cached per Accept.
+// A browser gets a human reliability page; a program (Accept: application/json, or any non-HTML client) keeps
+// the exact JSON answer it always had, so monitors and the agent docs are untouched. Both are built from the
+// same counters. /status is in NEGOTIATED_PATHS, so the answer is cached per Accept, and both branches ride
+// the report outage path (a Metrics outage is a retryable 503, never a bare 500).
+app.get("/status", async (c) => {
+  const wantHtml = wantsHtml(c.req.header("accept"), c.req.header("sec-fetch-mode"));
+  const paths = ENDPOINTS.map((e) => e.path);
   const note = "Counts calls the tool actually ran (paid, marketplace or trial). successRate excludes caller errors (4xx, and a target URL that did not answer), which are never charged; server errors (5xx) are never charged either. `recent` is the same count over the newest 3 UTC days (today included); byDay shows each day.";
-  if (!c.env.METRICS) return c.json({ generatedAt, note, windowDays: 7, served: 0, serverErrors: 0, successRate: null, tools: [] });
-  const metrics = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
-  if (flush) await sendBatchNow(metrics);
-  return c.json({ generatedAt, note, ...await metrics.status(ENDPOINTS.map((e) => e.path)) });
-}));
+  if (!wantHtml) return report(c, async ({ flush }) => {
+    if (!c.env.METRICS) return c.json({ generatedAt: new Date().toISOString(), note, windowDays: 7, served: 0, serverErrors: 0, successRate: null, tools: [] });
+    const metrics = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
+    if (flush) await sendBatchNow(metrics);
+    return c.json({ generatedAt: new Date().toISOString(), note, ...await metrics.status(paths) });
+  });
+  return fromMetrics(async () => {
+    if (!c.env.METRICS) {
+      return c.html(statusPage(origin(c.req.url), { windowDays: 7, served: 0, serverErrors: 0, successRate: null, recent: { days: 3, served: 0, serverErrors: 0, successRate: null }, medianDailySuccessRate: null, daysAt99: 0, byDay: [], tools: [] }, note), 200, { "Cache-Control": "public, max-age=300" });
+    }
+    const metrics = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
+    await sendBatchNow(metrics);
+    return c.html(statusPage(origin(c.req.url), await metrics.status(paths), note), 200, { "Cache-Control": "public, max-age=300" });
+  });
+});
 app.get("/revenue", (c) => report(c, async ({ owner, flush }) => {
   if (!c.env.METRICS) return c.json({ error: "revenue storage unavailable" }, 503);
   const global = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
@@ -1548,8 +1586,13 @@ app.on(["GET", "HEAD"], "/payment-logos/*", (c) => c.env.ASSETS.fetch(c.req.raw)
 // A guessed URL gets the closest tools and every catalog instead of a dead end.
 app.notFound((c) => {
   // A person following a dead link in a browser gets a Glyphcall page; every other client keeps the JSON below.
+  // The page is audience-aware (29 Nov 2026): a guessed tool URL, or any path on the tools host, gets the tool
+  // catalogue as its primary action. The voice-brand page is unchanged and carries no developer links.
   if (wantsHtml(c.req.header("accept"), c.req.header("sec-fetch-mode"))) {
-    return c.html(notFoundPage(), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+    const host = new URL(c.req.url).hostname;
+    const toolsHost = host === "tools.funwords.eu" || host.endsWith(".tools.funwords.eu");
+    const audience = toolsHost || c.req.path.startsWith("/tools/") || /^\/[a-z0-9-]{3,60}-api$/.test(c.req.path) ? "tools" : "voice";
+    return c.html(notFoundPage(audience), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
   }
   const o = origin(c.req.url);
   const suggestions = suggestTools(c.req.path);

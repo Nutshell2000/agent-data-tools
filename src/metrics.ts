@@ -3,7 +3,7 @@ import { reserveAmount, claimTransfer, type AmountReservation, type TransferClai
 import { saveSettlement, ledgerSummary, type SettlementRecord } from "./lib/settlement-ledger";
 import { saveFunnel, funnelSummary, assertFunnelEvent, funnelLabel, COUNTED_ONLY, type FunnelEvent } from "./lib/funnel";
 import { creditSession, finishRecoveryEmail, grantPlanInvoices, grantSubscriptionInvoice, issueCredits, issueFreeKey, reserveRecoveryEmail, spendCredits, refundCredits, rebateCredits, creditBalance, creditSummary, rotateKey } from "./lib/credits";
-import { takeFreeCall, refundFreeCall, readFreeTrialState, takeDailyCall, refundDailyCall } from "./lib/free-calls";
+import { takeFreeCall, refundFreeCall, readFreeTrialState, takeDailyCall, refundDailyCall, compactFreeCallRows } from "./lib/free-calls";
 import { freeSessionSecret, takeSessionFreeCall } from "./lib/free-calls";
 import { giveBackFreeBudgetIn, takeFreeBudgetIn, type FreeCharge } from "./lib/free-budget";
 import { claimReplay, swapReplay } from "./lib/mpp-store";
@@ -199,6 +199,36 @@ export class Metrics extends DurableObject {
   async alarm() {
     this.alarmSet = false;
     await this.flush();
+    await this.compactOnce();
+  }
+
+  /**
+   * Keeps this object's stored rows bounded (30 Nov 2026): the day-keyed counters and the free-call rows of days
+   * nobody reads any more are deleted. Without it each day added rows that were never removed, and Cloudflare
+   * refused every write with "Exceeded allowed rows written in Durable Objects free tier" - which stopped the free
+   * trials and the money ledger together, because they share this one object. Readers only look at KEEP_DAYS, so
+   * deleting older days changes nothing a reader can see. Runs at most once per UTC day, and a failure never
+   * escapes into the alarm, which also covers the counter flush.
+   */
+  private async compactOnce(): Promise<void> {
+    const day = today();
+    try {
+      if ((await this.ctx.storage.get<string>("compact:last")) === day) return;
+      const dead: string[] = [];
+      for (const prefix of ["day:", "errors:", "funnel:day:", "callers:", "mcpclients:"]) {
+        let start: string | undefined;
+        for (;;) {
+          const page = await this.ctx.storage.list({ prefix, limit: 200, ...(start ? { start } : {}) });
+          if (!page.size) break;
+          dead.push(...[...page.keys()].filter((key) => key < prefix + day));
+          if (page.size < 200) break;
+          start = ([...page.keys()].pop() as string) + "\u0000";
+        }
+      }
+      if (dead.length) await this.ctx.storage.delete(dead);
+      await compactFreeCallRows(this.ctx.storage, day);
+      await this.ctx.storage.put("compact:last", day);
+    } catch (err) { noteWriteError(err); }
   }
 
   /**

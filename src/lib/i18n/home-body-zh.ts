@@ -43,4 +43,7 @@ export const ZH: HomeBody = {
     ["在哪里可以找到设置帮助？", `浏览<a href="https://voice.glyphcall.com/how-to/">语音与音频操作指南</a>获取实用步骤，遇到问题时也可以<a href="/contact">联系支持团队</a>。`],
   ],
   footer: { pricing: "价格", guides: "指南", contact: "联系我们", terms: "条款", privacy: "隐私", refunds: "退款说明" },
+  uses: ["PDF 转音频", "EPUB 转有声书", "朗读 PDF", "脚本生成播客", "文本转 MP3", "视频配音", "免费语音生成器", "朗读文本", "视频字幕", "语音转文字"],
+  alternatives: "替代方案",
+  madeBy: "Glyphcall 由 SpellzCode 制作",
 };

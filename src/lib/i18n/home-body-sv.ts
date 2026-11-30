@@ -22,7 +22,7 @@ export const SV: HomeBody = {
   tiles: [
     { h3: "Text till tal", p: "Bläddra i röstbiblioteket, prova favoriter, forma din uppläsning och exportera ljud." },
     { h3: "Ljudböcker", p: "Forma uppläsningen kapitel för kapitel, justera uttal och exportera din ljudbok." },
-    { h3: "Podddialoger", p: "Skriv raderna för varje talare, ge var och en en egen röst och forma avsnittet." },
+    { h3: "Poddialoger", p: "Skriv raderna för varje talare, ge var och en en egen röst och forma avsnittet." },
     { h3: "Transkript och undertexter", p: "Transkribera inspelningar, redigera undertexter och exportera text eller undertexter. Pro lägger till sammanfattningar av långa inspelningar och att-göra-listor." },
     { h3: "Rena ljud", p: "Minska bakgrundsljud, jämför resultatet och exportera en renare inspelning." },
     { h3: "Projekt och filer", p: "Öppna ett ljudboks- eller poddprojekt igen, och behåll sparat arbete på din enhet." },
@@ -38,9 +38,12 @@ export const SV: HomeBody = {
   faqTitle: "Kom igång",
   faq: [
     ["Kan jag utforska Studio utan att skapa ett konto?", "Ja. Öppna Studio och utforska de verktyg som finns. Vissa värdröst- och Pro-funktioner är betalda; Studio visar det aktuella priset innan en betald åtgärd."],
-    ["Vad kan jag skapa i Studio?", "Gör röstinspelningar, förbered ljudbokskapitel, skriv podddialoger med flera talare, transkribera inspelningar, redigera undertexter och rena ljud. Arbetsflödena och tillgängligheten varierar mellan funktionerna."],
+    ["Vad kan jag skapa i Studio?", "Gör röstinspelningar, förbered ljudbokskapitel, skriv poddialoger med flera talare, transkribera inspelningar, redigera undertexter och rena ljud. Arbetsflödena och tillgängligheten varierar mellan funktionerna."],
     ["Vad kostar det?", `Kort text till tal och korta transkriptioner är gratis och utan konto. Ljudböcker, poddar, undertexter, ljudrengöring och längre jobb kräver en plan från $3 i månaden, eller ett paket för $1. Se <a href="/pricing">priser</a>.`],
     ["Var hittar jag hjälp med inställningen?", `Bläddra bland <a href="https://voice.glyphcall.com/how-to/">guider för röst och ljud</a> för praktiska genomgångar, eller <a href="/contact">kontakta supporten</a> om du fastnar.`],
   ],
   footer: { pricing: "Priser", guides: "Guider", contact: "Kontakt", terms: "Villkor", privacy: "Integritet", refunds: "Återbetalningar" },
+  uses: ["PDF till ljud", "EPUB till ljudbok", "Läs upp en PDF", "Podd från ett manus", "Text till MP3", "Röst till video", "Gratis röstgenerator", "Läs upp text", "Undertexter till en video", "Tal till text"],
+  alternatives: "Alternativ",
+  madeBy: "Glyphcall är gjort av SpellzCode",
 };

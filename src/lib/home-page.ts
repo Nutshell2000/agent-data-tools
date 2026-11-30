@@ -19,7 +19,11 @@ const studio = VOICE_SITE + "/studio";
 
 /** One sample voice per language, the first of each group in the console catalog (the files are on the voice host). */
 const SAMPLE_VOICES = CONSOLE_VOICE_LANGS.map((g) => ({ lang: g, voice: CONSOLE_VOICES.find((v) => v.lang === g.lang) })).filter((x) => x.voice);
-/** The searches people actually make, each answered by an existing page that names itself canonical (checked 26 Nov 2026). */
+/**
+ * The searches people actually make, each answered by an existing page that names itself canonical (checked 26 Nov 2026).
+ * `title` is the English wording; the top bar prints the language's own from `body.uses` (HomeBody) in the same order,
+ * so a visitor reading Spanish does not open an English list. The English pair is the source both come from.
+ */
 const USES: readonly [href: string, title: string, blurb: string][] = [
   [`${STUDIO_SITE}/pdf-to-audio`, "PDF to audio", "Turn a PDF into spoken audio, chapter by chapter."],
   [`${STUDIO_SITE}/epub-to-audiobook`, "EPUB to audiobook", "Convert an EPUB into an audiobook you can download."],
@@ -104,16 +108,24 @@ const HEAR_SCRIPT = `<script>(() => {
 // pages (terms, privacy, refunds on the voice site) and never at the developer tool catalog.
 const STUDIO_FOOTER = (body: HomeBody) => [
   `<a href="/pricing">${escapeHtml(body.footer.pricing)}</a>`,
-  `<a href="/alternatives/elevenlabs">Alternatives</a>`,
+  `<a href="/alternatives/elevenlabs">${escapeHtml(body.alternatives)}</a>`,
   `<a href="${VOICE_SITE}/how-to/">${escapeHtml(body.footer.guides)}</a>`,
   `<a href="/contact">${escapeHtml(body.footer.contact)}</a>`,
   `<a href="${VOICE_SITE}/terms">${escapeHtml(body.footer.terms)}</a>`,
   `<a href="${VOICE_SITE}/privacy">${escapeHtml(body.footer.privacy)}</a>`,
   `<a href="${VOICE_SITE}/refunds">${escapeHtml(body.footer.refunds)}</a>`,
-  `Glyphcall is made by SpellzCode`,
+  escapeHtml(body.madeBy),
 ].join(" · ");
 const PRODUCT_LINKS = (studio: string, body: HomeBody) => body.tiles.slice(0, 5).map((tile, i) => `<a href="${studio}#${["tts", "audiobook", "podcast", "stt", "clean"][i]}" data-ev="nav_studio">${escapeHtml(tile.h3)}</a>`).join("");
-const USE_LINKS = USES.map(([href, title]) => `<a href="${href}" data-ev="home_use_click">${escapeHtml(title)}</a>`).join("");
+const USE_LINKS = (body: HomeBody) => USES.map(([href], i) => `<a href="${href}" data-ev="home_use_click">${escapeHtml(body.uses[i])}</a>`).join("");
+/** What the product looks like: a drawn picture of Studio's text-to-speech view, labelled as an illustration. */
+const productShot = (body: HomeBody, x: HomeExtra) => `<figure class="shot" aria-label="${escapeHtml(x.shotAlt)}">
+<div class="shot-bar"><i></i><i></i><i></i><span>Studio</span></div>
+<div class="shot-body"><p class="shot-text">${escapeHtml(x.shotText)}</p>
+<div class="shot-row"><span class="chip">${escapeHtml(body.factVoices(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</span><span class="chip">${escapeHtml(x.chipDevice)}</span></div>
+<div class="wave" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<b style="height:${14 + Math.round(Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)) * 34)}px"></b>`).join("")}</div>
+<a class="btn primary shot-play" href="#hear">${escapeHtml(body.hearTitle)}</a></div>
+<figcaption>${escapeHtml(x.shotCaption)}</figcaption></figure>`;
 /** The offer in three cards, from the same plan list as /pricing. 29 Nov 2026: each card carries its own action
  * (open the free Studio, start the plan, buy the $1 pack), so a visitor who is ready to buy does not have to find
  * the Pricing page first. The links and the utm tags are the ones /pricing itself uses (one ladder, one Stripe link
@@ -252,7 +264,7 @@ ${faqJsonLd(faq)}
 <a class="skip" href="#studio-intro">${escapeHtml(body.skip)}</a>
 <header class="nav"><div class="wrap">
 <a class="home brand" href="${homePath(lang)}">${LOGO}${name}</a>
-<nav aria-label="Main"><details class="dd"><summary>${escapeHtml(x.products)}</summary><div>${PRODUCT_LINKS(studio, body)}</div></details><details class="dd"><summary>${escapeHtml(x.useCases)}</summary><div>${USE_LINKS}</div></details><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a></nav>
+<nav aria-label="Main"><details class="dd"><summary>${escapeHtml(x.products)}</summary><div>${PRODUCT_LINKS(studio, body)}</div></details><details class="dd"><summary>${escapeHtml(x.useCases)}</summary><div>${USE_LINKS(body)}</div></details><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a></nav>
 <div class="nav-cta"><a class="account-link" href="/account">${escapeHtml(body.signIn)}</a>${open}<details class="menu"><summary>${escapeHtml(labels.menu.label)}</summary><div><a href="/pricing">${escapeHtml(labels.nav.pricing)}</a><a href="${VOICE_SITE}/how-to/">${escapeHtml(labels.nav.guides)}</a><a href="/account">${escapeHtml(body.signIn)}</a></div></details></div>
 </div></header>
 <main lang="${body === HOME_BODY.en ? "en" : lang}">
@@ -275,7 +287,7 @@ ${offerSection(x, voicePrices())}
 <section class="home-faq wrap" aria-labelledby="home-faq-title">
 <h2 id="home-faq-title">${escapeHtml(body.faqTitle)}</h2>
 ${faq.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${a}</p></details>`).join("\n")}
-<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
+<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}#tts" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
 </section>
 </main>
 <footer><div class="wrap">

@@ -3,6 +3,7 @@ import { ENDPOINTS } from "../endpoints";
 import { PRODUCTS } from "../store/catalog";
 import { activeTrace } from "./funnel";
 import { USDC_PACKS, usdcPackPath } from "./credits";
+import { PREVIOUS_PAY_TO } from "./payout-wallets";
 import { SOLANA_NETWORK, SOLANA_USDC, TEMPO_STABLECOIN, USDC_BY_NETWORK } from "./networks";
 
 const ADDRESS = /^0x[0-9a-f]{40}$/;
@@ -43,7 +44,7 @@ const SOLANA_ACCOUNT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const SOLANA_SIGNATURE = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
 
 /** Identity fields of one receipt, validated per network family. */
-function receiptParties(context: SettleResultContext, recipient: string, solanaRecipient?: string) {
+function receiptParties(context: SettleResultContext, wallets: readonly string[], solanaRecipient?: string) {
   const result = context.result, requirements = context.requirements;
   if (requirements.network !== result.network) return null;
   if (result.network === SOLANA_NETWORK) {
@@ -57,7 +58,13 @@ function receiptParties(context: SettleResultContext, recipient: string, solanaR
   const payer = String(result.payer ?? "").toLowerCase();
   const to = String(requirements.payTo ?? "").toLowerCase();
   const usdc = USDC_BY_NETWORK[String(result.network)];
-  if (!usdc || String(requirements.asset).toLowerCase() !== usdc || to !== recipient.toLowerCase() ||
+  // Every wallet this service is paid at (lib/payout-wallets.ts `payoutWallets`): the current one, the Tempo
+  // one and the earlier ones a catalogue may still show. A buyer who paid from a quote naming an earlier wallet
+  // still paid us — the USDC is in our own wallet — so that receipt is income. Measured 29 Nov 2026: the check
+  // used to be `to !== env.PAY_TO`, which dropped exactly those receipts; the buyer's USDC reached our previous
+  // wallet while the ledger never recorded it, so the call looked unpaid and any payout watch reading the ledger
+  // saw an amount that went to a wallet it did not recognise as ours.
+  if (!usdc || String(requirements.asset).toLowerCase() !== usdc || !wallets.some((w) => w.toLowerCase() === to) ||
       !ADDRESS.test(to) || !ADDRESS.test(payer) || !HASH.test(transaction)) return null;
   const authorization = object(context.paymentPayload.payload.authorization);
   const nonce = String(authorization?.nonce ?? "").toLowerCase();
@@ -68,10 +75,10 @@ function receiptParties(context: SettleResultContext, recipient: string, solanaR
 }
 
 /** Receipts originate in the trusted settle hook, never in an incoming request header. */
-export async function settlementRecord(context: SettleResultContext, recipient: string, solanaRecipient?: string): Promise<SettlementRecord | null> {
+export async function settlementRecord(context: SettleResultContext, wallets: readonly string[], solanaRecipient?: string): Promise<SettlementRecord | null> {
   if (context.phase !== "after-handler" || context.result.success !== true) return null;
   const result = context.result, requirements = context.requirements;
-  const parties = receiptParties(context, recipient, solanaRecipient);
+  const parties = receiptParties(context, wallets, solanaRecipient);
   if (!parties) return null;
   const { usdc, transaction, payer, to, nonce } = parties;
   const amount = result.amount ?? requirements.amount;
@@ -90,7 +97,8 @@ export async function settlementRecord(context: SettleResultContext, recipient: 
     authorizationNonce: nonce, amountAtomic: amount,
     amountEvidence: result.amount === undefined ? "accepted-requirements" : "facilitator-result",
     path, transport, recordedAt: new Date().toISOString(),
-    selfPayment: payer === to || OWNED_WALLETS.has(payer), reconciliation: "pending" };
+    selfPayment: payer === to || wallets.some((w) => w.toLowerCase() === payer) || OWNED_WALLETS.has(payer),
+    reconciliation: "pending" };
 }
 
 interface LedgerDay {
@@ -114,7 +122,12 @@ export async function saveSettlement(storage: DurableObjectStorage, record: Sett
   if (!/^[0-9a-f]{64}$/.test(record.id) || !partiesValid || !PATHS.has(record.path) ||
       !/^[1-9]\d{0,29}$/.test(record.amountAtomic) || record.reconciliation !== "pending" ||
       !Number.isFinite(Date.parse(record.recordedAt))) throw new Error("invalid settlement record");
-  record = { ...record, selfPayment: record.payer === record.recipient || OWNED_WALLETS.has(record.payer) };
+  // The recipient was validated against the wallets this service is paid at when the receipt was built
+  // (receiptParties), so it is one of ours. A payer equal to it, or any other wallet we own, is a self-payment;
+  // the settle hook classified with the full wallet set, so this guard can only add knowledge, never remove it.
+  // PREVIOUS_PAY_TO is the earlier payout wallet a catalogue can still carry (lib/payout-wallets.ts).
+  const ours = new Set([...OWNED_WALLETS, ...PREVIOUS_PAY_TO.map((a) => a.toLowerCase()), record.recipient.toLowerCase()]);
+  record = { ...record, selfPayment: record.selfPayment === true || ours.has(record.payer.toLowerCase()) };
   return storage.transaction(async txn => {
     const key = `settlement:receipt:${record.id}`;
     const previous = await txn.get<SettlementRecord>(key);

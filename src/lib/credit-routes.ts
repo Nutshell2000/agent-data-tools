@@ -29,6 +29,12 @@ import { readCapped } from "./read-capped";
 type C = Context<{ Bindings: Env }>;
 const ledger = (env: Env) => env.METRICS?.get(env.METRICS.idFromName("credits"));
 type Ledger = NonNullable<ReturnType<typeof ledger>>;
+/**
+ * Per-isolate free-call counts, used only while the Durable Object counter cannot be written (30 Nov 2026).
+ * One isolate's guests share it, so the per-caller limit still holds for a caller who returns; a caller who
+ * hops isolates can exceed it, which is accepted: the alternative was refusing every free trial for hours.
+ */
+const memoryFreeCalls = new Map<string, number>();
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /** A key that is out of credits reads its plan again at most this often, so a failing key cannot make us call Stripe per request. */
@@ -270,11 +276,13 @@ credits.get("/credits", (c) => {
   // the developer pages' own $3/$19 rows: the same $3 twice on one page and a $19 rung no other page mentions.
   // The voice tiers (PLAN_LADDER): one balance for studio voices and transcription, so characters OR hours.
   const longPrice = voicePrices().long;
-  const tiers = info.cardReady ? `<h2>Plans for voices and transcription</h2><p class="paycard">Secure checkout with Stripe. No account needed.</p><div class="tiers">${PLAN_LADDER.map((p) => `<a class="buy tier-${p.id}" href="${esc(p.url)}" data-ev="credits_tier_${p.id}"><b>${esc(p.name)}: $${p.usdCents / 100} a month</b><br><small>about ${speechCharacters(p.credits).toLocaleString("en-US")} characters of studio voices, or about ${voiceProHours(longPrice, p.credits).toLocaleString("en-US")} hours of transcription, or any mix</small></a>`).join("")}</div><p><small>One balance pays for every tool; what you do not use carries over to next month. <a href="${esc(PLAN_PORTAL_URL)}">Manage or cancel</a> any time.</small></p><p class="paycard">Pay by card, Apple Pay, Google Pay or Link through Stripe - we never see your card number. Your key appears on the page right after payment, works on every tool, and needs no account. Nothing renews unless you choose a plan, and you can cancel any time.</p>` : "";
+// The /credits block keeps the shipped reorder (30 Nov, #724: "voice, transcription and every data tool", with the
+  // per-tier PDF/small-tool equivalents) and adds the payment promise sentence the frontpage branch wrote.
+  const tiers = info.cardReady ? `<h2>Monthly plans: one balance for voice, transcription and every data tool</h2><p class="paycard">Secure checkout with Stripe. No account needed.</p><div class="tiers">${PLAN_LADDER.map((p) => `<a class="buy tier-${p.id}" href="${esc(p.url)}" data-ev="credits_tier_${p.id}"><b>${esc(p.name)}: $${p.usdCents / 100} a month</b><br><small>about ${speechCharacters(p.credits).toLocaleString("en-US")} characters of studio voices, or about ${voiceProHours(longPrice, p.credits).toLocaleString("en-US")} hours of transcription, or about ${callsAt(p.credits, "$0.005")} PDF reads and ${callsAt(p.credits, "$0.001")} small tool calls, or any mix</small></a>`).join("")}</div><p><small>One balance pays for every tool; what you do not use carries over to next month. <a href="${esc(PLAN_PORTAL_URL)}">Manage or cancel</a> any time.</small></p><p class="paycard">Pay by card, Apple Pay, Google Pay or Link through Stripe - we never see your card number. Your key appears on the page right after payment, works on every tool, and needs no account. Nothing renews unless you choose a plan, and you can cancel any time.</p>` : "";
   // The plan terms sentence now rides with the ladder block above, where the buyer chooses.
   // 20 Nov 2026: the page has shown monthly plans since 1.298 ($3/mo entry), so the old "no subscription" title lied.
   const planTitle = WEB_PLANS.length ? `, or $${WEB_PLANS[0].usdCents / 100} a month` : "";
-  return c.html(page(`API credits by card: from $1${planTitle}`, `<p class="crumbs"><a href="/">Glyphcall</a> · <a href="/transcribe-pro">Transcribe Pro</a> · <a href="https://voice.glyphcall.com/studio">Free voice tools</a></p><div class="beginner"><b>Just want transcripts or voices?</b> You don't need this page: <a href="/transcribe-pro">Transcribe Pro</a> or <a href="/pricing">see the plans</a>. This page is for developers and AI apps that call the tools from code.</div>${tiers}<h1>One API key: a monthly plan, or pay once from $1. No account, and credits never expire.</h1><p class="paycard">Secure checkout with Stripe. Your key appears right after payment, with no account.</p><p>What $1 buys:</p><ul>${dollarBuys}</ul><p>Failed calls are never charged. Try the ${FREE_TOOLS_KIND} free first, with no card: ${FREE_HTTP_CALLS_PER_CALLER} calls from a browser or plain HTTP, ${FREE_CALLS_PER_CALLER} through an AI app (MCP); ${FREE_NOT_FOR}. ${FREE_REST_PAID} ${freeKeysOn(c.env) ? `Or <a href="/keys/free">get a free API key</a>: ${FREE_KEY_CALLS} calls a month, by e-mail. ` : ""}${esc(info.what)}</p><h2>Or pay once</h2><p>${packs}</p>
+  return c.html(page(`API credits by card: from $1${planTitle}`, `<p class="crumbs"><a href="/">Glyphcall</a> · <a href="/transcribe-pro">Transcribe Pro</a> · <a href="https://voice.glyphcall.com/studio">Free voice tools</a></p><div class="beginner"><b>Building voices or transcripts instead?</b> Those run in <a href="/transcribe-pro">Transcribe Pro</a> and on <a href="/pricing">the Studio plans page</a>. This page sells API credits for the data tools below, and the same key works for both.</div><h1>One API key: a monthly plan, or pay once from $1. No account, and credits never expire.</h1><p class="paycard">Secure checkout with Stripe. Your key appears right after payment, with no account.</p><p>What $1 buys:</p><ul>${dollarBuys}</ul><p>Failed calls are never charged. Try the ${FREE_TOOLS_KIND} free first, with no card: ${FREE_HTTP_CALLS_PER_CALLER} calls from a browser or plain HTTP, ${FREE_CALLS_PER_CALLER} through an AI app (MCP); ${FREE_NOT_FOR}. ${FREE_REST_PAID} ${freeKeysOn(c.env) ? `Or <a href="/keys/free">get a free API key</a>: ${FREE_KEY_CALLS} calls a month, by e-mail. ` : ""}${esc(info.what)}</p><h2>Or pay once</h2><p>${packs}</p>
 <h2>Use it in your AI app</h2><ul>
 <li><b>AI chat apps that take a connector URL:</b> add a custom connector with the URL <code>${esc(origin)}/mcp/account</code> and enter your key when the app asks.</li>
 <li><b>Code editors and other MCP clients:</b> connect to <code>${esc(origin)}/mcp</code> with the header <code>Authorization: Bearer adt_…</code>, or use <code>${esc(origin)}/mcp/k/&lt;key&gt;</code> where only a URL fits.</li>
@@ -282,7 +290,7 @@ credits.get("/credits", (c) => {
 <li><b>Fetch-only clients</b> (an agent's URL reader that cannot set headers): <code>${esc(origin)}/eth/balance?address=0x…&amp;api_key=adt_…</code>. A key in a URL can end up in logs; rotate it at <code>POST /credits/rotate</code> if it was shared.</li></ul>
 <h2>See what you get (free previews)</h2><ul>${previews}</ul><p>All tools and prices: <a href="/tools">catalog</a>.</p>
 <h2>Agents with a USDC wallet: prepay once</h2><p style="overflow-wrap:anywhere">${esc(usdcPrepayLine(origin))} Packs: ${usdcPackList(origin).map((p) => `<code>${esc(p.buy.replace(origin, ""))}</code> ${p.price} = ${p.credits.toLocaleString("en-US")} credits`).join(", ")}. To top up a key, send it as <code>X-API-Key</code> on the same request.</p>
-${info.agentPurchase ? `<h2>Agents: buy without a checkout page</h2><p>${esc(info.agentPurchase)}</p>` : ""}<h2>After paying</h2><p>${esc(info.afterPayment)}</p><h2>Charging and refunds</h2><p>${esc(info.charging)}</p><p>Unused credits do not expire. <a href="/refunds">Refunds</a></p><p>Prefer USDC? Every tool also takes x402 payments: see <a href="/llms.txt">llms.txt</a>. <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/support">Support</a></p>`, true, undefined, { origin, path: "/credits" }));
+${info.agentPurchase ? `<h2>Agents: buy without a checkout page</h2><p>${esc(info.agentPurchase)}</p>` : ""}${tiers}<h2>After paying</h2><p>${esc(info.afterPayment)}</p><h2>Charging and refunds</h2><p>${esc(info.charging)}</p><p>Unused credits do not expire. <a href="/refunds">Refunds</a></p><p>Prefer USDC? Every tool also takes x402 payments: see <a href="/llms.txt">llms.txt</a>. <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/support">Support</a></p>`, true, undefined, { origin, path: "/credits" }));
 });
 
 credits.get("/credits/claim", async (c) => {
@@ -546,11 +554,19 @@ export async function freeCallStatus(env: Env, ip: string | undefined, limit = F
 }
 
 /** One free call for this caller, or null. The returned refund gives it back when the tool fails. */
-export async function useFreeCall(env: Env, ip: string | undefined, onUnavailable?: () => void, limit: number = FREE_CALLS_PER_CALLER, session?: string, surface?: string) {
+/**
+ * Why a free call could not be given: the operator switched the offer off (`off`, a real pause), or the
+ * counter could not be written (`unavailable`). 30 Nov 2026: both used to call one callback, so a transient
+ * failure of the METRICS Durable Object - which holds this counter and the money ledger in one instance -
+ * told every visitor "free calls are paused until 00:00 UTC": a false statement about capacity, served as a
+ * 503 that request-metrics counts as a server error. A caller is only told about a pause the operator made.
+ */
+export type FreeCallUnavailable = "off" | "unavailable";
+export async function useFreeCall(env: Env, ip: string | undefined, onUnavailable?: (reason: FreeCallUnavailable) => void, limit: number = FREE_CALLS_PER_CALLER, session?: string, surface?: string) {
   const store = ledger(env);
   if (!store || !trialsEnabled(env)) return null;
   // The operator's off-switch (lib/switches.ts): the caller gets the payment request, with the "unavailable" note.
-  if (await switchedOff(env, "free")) { onUnavailable?.(); return null; }
+  if (await switchedOff(env, "free")) { onUnavailable?.("off"); return null; }
   // HTTP (3 calls) and MCP (10; 25 until 21 Nov 2026) must not share one counter: a shared-IP MCP user spending 25 used to lock out every
   // HTTP trial=1 caller at that address (25 >= 3), and an HTTP trial user got only 22 MCP calls. Namespace the hash.
   const address = (surface ? `${surface}:` : "") + await callerHash(ip ?? "unknown");
@@ -561,14 +577,28 @@ export async function useFreeCall(env: Env, ip: string | undefined, onUnavailabl
   // while this address may still admit one today, otherwise on the address; `caller` is the counter that was used.
   const taken = await (session ? store.takeSessionFreeCall(session, address, day, limit) : store.takeFreeCall(address, day, limit).then((left) => ({ left, caller: address })))
     .catch((err: unknown) => { console.error(`free calls: unavailable (${err instanceof Error ? err.message : err})`); return undefined; });
-  if (taken === undefined) { onUnavailable?.(); return null; }
+  if (taken === undefined) {
+    onUnavailable?.("unavailable");
+    // 30 Nov 2026: the METRICS Durable Object holds this counter AND the money ledger in one instance, and a
+    // free-tier daily row-write limit ("Exceeded allowed rows written in Durable Objects free tier") stopped
+    // every free call for hours on 26 Nov - which also stalled the paid path - and each refused trial was
+    // answered with a capacity page that then counted as a server error. A free call runs only the
+    // unmetered tools (lib/capacity.ts httpFree), so an uncounted call costs requests: give it from a
+    // per-isolate counter with the same per-caller limit, and let the day's total be approximate.
+    const key = `${day}:${address}`;
+    const used = memoryFreeCalls.get(key) ?? 0;
+    if (used >= limit) return null;
+    memoryFreeCalls.set(key, used + 1);
+    const left = limit - used - 1;
+    return { left, refund: async () => { const now = memoryFreeCalls.get(key) ?? 0; if (now > 0) memoryFreeCalls.set(key, now - 1); } };
+  }
   const { left, caller } = taken;
   if (left === null) {
     // The single null return covers two very different cases (free-calls.ts:57): this caller spent its allowance,
     // or everybody hit the shared 500/day ceiling. Tell the caller which, so a capacity pause is not sold back as
     // "you used your 3 free calls" (the audit of 24 Nov 2026).
     const why = await store.freeTrialStatus(caller, day, limit).catch(() => "exhausted" as const);
-    if (why === "global") onUnavailable?.(); else markStage("free_exhausted");
+    if (why === "global") onUnavailable?.("off"); else markStage("free_exhausted");
     return null;
   }
   markUnpaidCall();
@@ -581,13 +611,13 @@ export async function useFreeCall(env: Env, ip: string | undefined, onUnavailabl
  * One call of the day for a signed-in ChatGPT user (lib/free-calls.ts takeDailyCall), or null when the user or the day
  * is used up. Not tied to TRIALS_ENABLED: inside ChatGPT this allowance is the whole product.
  */
-export async function useDailyCall(env: Env, caller: string, perCaller: number, total: number, onUnavailable?: () => void) {
+export async function useDailyCall(env: Env, caller: string, perCaller: number, total: number, onUnavailable?: (reason: FreeCallUnavailable) => void) {
   const store = ledger(env);
-  if (!store) { onUnavailable?.(); return null; }
+  if (!store) { onUnavailable?.("off"); return null; }
   const hash = await callerHash(caller);
   const day = utcDay();
   const left = await store.takeDailyCall(hash, day, perCaller, total).catch((err: unknown) => { console.error(`daily calls: unavailable (${err instanceof Error ? err.message : err})`); return undefined; });
-  if (left === undefined) { onUnavailable?.(); return null; }
+  if (left === undefined) { onUnavailable?.("unavailable"); return null; }
   if (left === null) markStage("free_exhausted"); else markUnpaidCall();
   return left === null ? null : { left, refund: () => store.refundDailyCall(hash, day).catch((e: unknown) => console.error("daily call: refund failed; reconcile", e)) };
 }

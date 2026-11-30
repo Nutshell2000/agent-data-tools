@@ -2,6 +2,9 @@ const assert = require('node:assert/strict');
 const { before, after, test } = require('node:test');
 const { build } = require('esbuild');
 const { Miniflare, convertV4MiniflareOptions } = require('miniflare');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const read = (file) => readFileSync(join(__dirname, '..', file), 'utf8');
 
 const asset = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
 let mf;
@@ -71,6 +74,24 @@ test('a free trial opened in a browser shows its result as a page; code still ge
   assert.equal(json.status, 200);
   assert.match(json.headers.get('content-type'), /application\/json/);
   await json.json();
+});
+
+// 29 Nov 2026: the paused page (today's free calls used up, the operator switched them off, or the KV write
+// limit stopped the count) answered 503, which lib/request-metrics.ts counts every 5xx as `errored`, so a
+// deliberate capacity answer was recorded as a server failure: /status showed "503 non-JSON text/html" on 702
+// of 782 tools, /hash and /keccak included, though they have no upstream and cannot fail any other way. A
+// used-up daily allowance is a rate limit, so 429 is the honest status and it leaves the reliability number to
+// real failures.
+test('the paused free-call page is a rate limit (429 + Retry-After), never a server error', () => {
+  const index = read('src/index.ts');
+  const paused = /browserTrialPausedPage\([^)]*\)\s*,\s*(\d{3})/.exec(index);
+  assert.ok(paused, 'the paused page is still served');
+  assert.equal(paused[1], '429');
+  assert.match(index, /browserTrialPausedPage\([^)]*\),\s*429,\s*\{[^}]*Retry-After/, 'and it says when it clears');
+  // The classification keeps 5xx as a server error, so the fix is what keeps a 429 out of that count.
+  const metrics = read('src/lib/request-metrics.ts');
+  assert.match(metrics, /c\.res\.status >= 500\)\s*outcome = "errored"/);
+  assert.match(metrics, /else if \(c\.res\.status >= 400\)\s*outcome = "failed"/, 'a 429 is a refusal, not an error');
 });
 
 test('"Try it with your own inputs": a GET form with the example prefilled on the tool page and the 402 page', async () => {
