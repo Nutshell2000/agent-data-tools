@@ -95,7 +95,7 @@
     // www.glyphcall.com is listed too (15 Nov 2026): its pages answer 301 to the apex, the one canonical home.
     "RETIRED_PUBLIC_HOSTS": "www.glyphcall.com",
     // Tool-catalog pages live on tools.funwords.eu (26 Nov 2026, owner: stop competing with the voice product in search). Only browsers' GETs of those human pages move; every machine route stays on every host (lib/tool-pages.ts).
-    "TOOL_PAGES_ORIGIN": "https://tools.funwords.eu",
+    "TOOL_PAGES_ORIGIN": "https://www.glyphtools.com",
     // The paid origin keeps every API, MCP, payment, /credits and tool path; only a browser's GET (Accept: text/html)
     // of a human page there answers 301 to the same path on glyphcall.com (16 Nov 2026, movedBrowserPageUrl).
     "BROWSER_PAGES_MOVED_HOSTS": "agent-data-tools.revmesh2074.workers.dev",

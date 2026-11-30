@@ -22,7 +22,8 @@
     { "pattern": "lex.funwords.eu", "custom_domain": true },
     { "pattern": "tts.glyphcall.com", "custom_domain": true },
     { "pattern": "web.glyphcall.com", "custom_domain": true },
-    { "pattern": "tools.funwords.eu", "custom_domain": true }
+    { "pattern": "tools.funwords.eu", "custom_domain": true },
+    { "pattern": "www.glyphtools.com", "custom_domain": true }
   ],
   "observability": { "enabled": true, "head_sampling_rate": 0.01 },
   "services": [{ "binding": "CORE", "service": "agent-data-tools-core" }],
