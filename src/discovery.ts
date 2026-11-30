@@ -21,7 +21,7 @@ import { salesOrdered } from "./lib/discovery-index";
 export * from "./endpoints";
 
 /** Version of the MCP tool catalog (server.json and serverInfo); raised when tools are added or changed. */
-export const MCP_SERVER_VERSION = "1.352.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
+export const MCP_SERVER_VERSION = "1.353.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
 export const READER_VERSION = "1.7.7";
 
 // Always carries at least one parameter so "path?query" stays well-formed.
@@ -38,10 +38,19 @@ const trialNote = (enabled: boolean) =>
 /** Every way a buyer can pay per call: the x402 networks (primary first) and the MPP methods (Tempo first). */
 export type PaymentRails = { networks: readonly string[]; mpp: readonly string[] };
 
+// 30 Nov 2026: the marketplace identity. Coinbase's Agentic Market shows our rows with an empty description,
+// category and providerUrl while the rows that win the same searches (Exa, Tavily, CoinGecko, Parallel) carry
+// all four, so a buyer comparing services by use case cannot see us at all. Both fields are additive for any
+// reader that ignores them.
+export const SERVICE_CATEGORY = "Data";
+export const SERVICE_PROVIDER_URL = "https://glyphcall.com/about";
+
 export function serviceCard(origin: string, payTo: string, network: string, rails?: PaymentRails) {
   return {
     name: SERVICE_NAME,
     description: SERVICE_SUMMARY,
+    category: SERVICE_CATEGORY,
+    providerUrl: SERVICE_PROVIDER_URL,
     // `network` stays the primary one for older readers; `networks` and `mpp` list every accepted rail.
     payment: { protocol: "x402", version: 2, scheme: "exact", network, ...(rails ? { networks: rails.networks, mpp: rails.mpp } : {}), asset: "USDC", payTo },
     endpoints: salesOrdered(ENDPOINTS).map((e) => ({

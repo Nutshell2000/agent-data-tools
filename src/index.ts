@@ -138,6 +138,7 @@ import { loggable } from "./lib/url-keys";
 import { beaconed } from "./lib/page-beacon";
 import { readUpTo } from "./lib/fetch";
 import { notFoundPage, wantsHtml } from "./lib/not-found-page";
+import { statusPage } from "./lib/status-page";
 
 const app = new Hono<{ Bindings: Env }>();
 const PAID_PATHS = new Set([...ENDPOINTS.map((e) => e.path), ...BUY_PATHS]);
@@ -1390,14 +1391,32 @@ app.get("/metrics/callers", (c) => report(c, async ({ flush }) => {
   return c.json({ http, mcpConnections: mcp });
 }));
 // Reliability per tool over 7 days: executed calls only (unpaid quotes are not counted).
-app.get("/status", (c) => report(c, async ({ flush }) => {
-  const generatedAt = new Date().toISOString();
+// A browser gets a human reliability page; a program (Accept: application/json, or any non-HTML client) keeps
+// the exact JSON answer it always had, so monitors and the agent docs are untouched. Both are built from the
+// same counters. /status is in NEGOTIATED_PATHS, so the answer is cached per Accept.
+// A browser gets a human reliability page; a program (Accept: application/json, or any non-HTML client) keeps
+// the exact JSON answer it always had, so monitors and the agent docs are untouched. Both are built from the
+// same counters. /status is in NEGOTIATED_PATHS, so the answer is cached per Accept, and both branches ride
+// the report outage path (a Metrics outage is a retryable 503, never a bare 500).
+app.get("/status", async (c) => {
+  const wantHtml = wantsHtml(c.req.header("accept"), c.req.header("sec-fetch-mode"));
+  const paths = ENDPOINTS.map((e) => e.path);
   const note = "Counts calls the tool actually ran (paid, marketplace or trial). successRate excludes caller errors (4xx, and a target URL that did not answer), which are never charged; server errors (5xx) are never charged either. `recent` is the same count over the newest 3 UTC days (today included); byDay shows each day.";
-  if (!c.env.METRICS) return c.json({ generatedAt, note, windowDays: 7, served: 0, serverErrors: 0, successRate: null, tools: [] });
-  const metrics = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
-  if (flush) await sendBatchNow(metrics);
-  return c.json({ generatedAt, note, ...await metrics.status(ENDPOINTS.map((e) => e.path)) });
-}));
+  if (!wantHtml) return report(c, async ({ flush }) => {
+    if (!c.env.METRICS) return c.json({ generatedAt: new Date().toISOString(), note, windowDays: 7, served: 0, serverErrors: 0, successRate: null, tools: [] });
+    const metrics = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
+    if (flush) await sendBatchNow(metrics);
+    return c.json({ generatedAt: new Date().toISOString(), note, ...await metrics.status(paths) });
+  });
+  return fromMetrics(async () => {
+    if (!c.env.METRICS) {
+      return c.html(statusPage(origin(c.req.url), { windowDays: 7, served: 0, serverErrors: 0, successRate: null, recent: { days: 3, served: 0, serverErrors: 0, successRate: null }, medianDailySuccessRate: null, daysAt99: 0, byDay: [], tools: [] }, note), 200, { "Cache-Control": "public, max-age=300" });
+    }
+    const metrics = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
+    await sendBatchNow(metrics);
+    return c.html(statusPage(origin(c.req.url), await metrics.status(paths), note), 200, { "Cache-Control": "public, max-age=300" });
+  });
+});
 app.get("/revenue", (c) => report(c, async ({ owner, flush }) => {
   if (!c.env.METRICS) return c.json({ error: "revenue storage unavailable" }, 503);
   const global = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
@@ -1563,8 +1582,13 @@ app.on(["GET", "HEAD"], "/payment-logos/*", (c) => c.env.ASSETS.fetch(c.req.raw)
 // A guessed URL gets the closest tools and every catalog instead of a dead end.
 app.notFound((c) => {
   // A person following a dead link in a browser gets a Glyphcall page; every other client keeps the JSON below.
+  // The page is audience-aware (29 Nov 2026): a guessed tool URL, or any path on the tools host, gets the tool
+  // catalogue as its primary action. The voice-brand page is unchanged and carries no developer links.
   if (wantsHtml(c.req.header("accept"), c.req.header("sec-fetch-mode"))) {
-    return c.html(notFoundPage(), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+    const host = new URL(c.req.url).hostname;
+    const toolsHost = host === "tools.funwords.eu" || host.endsWith(".tools.funwords.eu");
+    const audience = toolsHost || c.req.path.startsWith("/tools/") || /^\/[a-z0-9-]{3,60}-api$/.test(c.req.path) ? "tools" : "voice";
+    return c.html(notFoundPage(audience), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
   }
   const o = origin(c.req.url);
   const suggestions = suggestTools(c.req.path);

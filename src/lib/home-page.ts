@@ -274,7 +274,7 @@ ${offerSection(x)}
 <section class="home-faq wrap" aria-labelledby="home-faq-title">
 <h2 id="home-faq-title">${escapeHtml(body.faqTitle)}</h2>
 ${faq.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${a}</p></details>`).join("\n")}
-<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
+<div class="ctas studio-work-cta"><a class="btn primary" href="${studio}#tts" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
 </section>
 </main>
 <footer><div class="wrap">

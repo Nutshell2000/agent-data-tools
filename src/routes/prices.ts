@@ -105,8 +105,8 @@ export { tokenAddress };
 const poolOut = (p: PoolQuote | null) => p && { address: p.pool, feeTier: p.feeTier, quoteReserve: sig(p.quoteReserve), quoteReserveUsd: sig(p.quoteReserveUsd) };
 
 const PRICE_TOOLS: Entry[] = [
-  entry("/price/token", "Crypto price and token price: USD price of a token from Uniswap v3 pools",
-    "Token price in USD for a crypto token by symbol, coin name or CoinGecko id from a built-in list of main tokens (ETH, BTC, USDC, AERO, ARB, OP, LINK, PEPE…) or any ERC-20 0x address on Base, Ethereum, Arbitrum or Optimism, from the deepest Uniswap v3 pool against USDC or WETH, read live. Returns pool, fee tier, reserve and a thin-liquidity flag. Spot price; no pool is 422, uncharged. Use to value a token or check a quote before a swap or payment.",
+  entry("/price/token", "Crypto prices and token price: USD price of a token from Uniswap v3 pools",
+    "Crypto prices: USD price for a token by symbol, coin name or CoinGecko id from a built-in list of main tokens (ETH, BTC, USDC, AERO, ARB, OP, LINK, PEPE…) or any ERC-20 0x address on Base, Ethereum, Arbitrum or Optimism, from the deepest Uniswap v3 pool against USDC or WETH, read live. Returns pool, fee tier, reserve and a thin-liquidity flag. Spot price; no pool is 422, uncharged. Use to value a token or check a quote before a swap or payment.",
     ["price", "token", "crypto", "market-data", "uniswap", "defi"], {
       // symbol and address are alternatives (16 Nov 2026). The listing said `required: ["symbol"]` and gave both an
       // example, so a planner could not send an address alone, and one that fills every input from its example sent

@@ -10,6 +10,7 @@ import { httpFree } from "./capacity";
 import { CREDIT_PACKS, CREDIT_PLANS, USDC_PACKS, VOICE_PRO_CENTS, WEB_PLANS, usdcPackPath } from "./credits";
 import { PRODUCTS } from "./product-pages";
 import { salesFirstPaths } from "./discovery-index";
+import { SERVICE_CATEGORY, SERVICE_PROVIDER_URL } from "../discovery";
 import { FREE_CALLS_PER_CALLER, FREE_CALLS_PER_DAY, FREE_HTTP_CALLS_PER_CALLER, FREE_KEY_CALLS_PER_MONTH as FREE_KEY_CALLS, FREE_NOT_FOR, FREE_REST_PAID, FREE_TOOLS_KIND, HTTP_FREE_EXCLUDED } from "./free-calls";
 import { NETWORK_NAMES, SOLANA_NETWORK } from "./networks";
 
@@ -128,6 +129,10 @@ export function rootCard(origin: string, f: FirstCallFacts & { payTo: string }) 
     name: f.brand,
     id: SERVICE_ID,
     description: `${f.brand}, by SpellzCode: pay-per-call tools for AI agents and developers over HTTP and MCP. One GET per tool, JSON back, a fixed price, failed calls never charged.`,
+    // 30 Nov 2026: the same two marketplace-identity fields the full card carries (discovery.ts), so the one
+    // card a marketplace reads first is not missing what the other has.
+    category: SERVICE_CATEGORY,
+    providerUrl: SERVICE_PROVIDER_URL,
     ...(call ? { firstCall: { what: `No key, no wallet: add trial=1 to a GET. ${FREE_HTTP_CALLS_PER_CALLER} free successful calls per caller over HTTP, ${FREE_CALLS_PER_CALLER} over MCP, on ${FREE_TOOLS_KIND}: ${FREE_NOT_FOR} (a tool's 402 starts with freeTrial when it is covered).`, url: call.url } } : {}),
     findATool: `${origin}/find?need=<the job in plain words>`,
     pay: {

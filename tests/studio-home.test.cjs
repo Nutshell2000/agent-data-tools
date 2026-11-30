@@ -16,7 +16,12 @@ test("the public homepage sends creators to Studio and keeps checkout logos disc
   // The English page keeps its exact copy (the shipped page has not changed one word); every other language
   // prints its own words, so the assertions there check the same structure and targets, not English literals.
   const en = render("Glyphcall", "https://glyphcall.com", true, { lang: "en" });
-  assert.match(en, /href="https:\/\/voice\.glyphcall\.com\/studio"[^>]*>Open Studio free/);
+  // 30 Nov 2026: the hero CTA deep-links into Studio's free text-to-speech tool instead of the app shell's
+  // tool dashboard, because the day rows showed 37 engaged visits with 0 jobs when it opened the dashboard
+  // (the shell's first screen is SECTIONS[0] = home). The header nav still points at the Studio address for
+  // someone who wants the workspace, and every tile already deep-links to its own tool.
+  assert.match(en, /href="https:\/\/voice\.glyphcall\.com\/studio#tts"[^>]*>Open Studio free/);
+  assert.match(en, /href="https:\/\/voice\.glyphcall\.com\/studio"[^>]*>Studio</);
   assert.doesNotMatch(en, /href="[^"]*(?:transcrib|text-to-speech|lex\.glyphcall)|<(?:textarea|audio|iframe)\b/i);
   assert.match(en, /<footer>[\s\S]*payment-marks[\s\S]*visa\.svg[\s\S]*apple-pay\.svg/);
   assert.doesNotMatch(en, /Payment options|Local payment methods|USDC|<h2>.*Pay/);
