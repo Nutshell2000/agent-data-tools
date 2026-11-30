@@ -22,7 +22,7 @@ export const LT: HomeBody = {
   tiles: [
     { h3: "Tekstas į garsą", p: "Naršykite balsų biblioteką, išbandykite mėgstamiausius, formuokite savo įgarsinimą ir eksportuokite garsą." },
     { h3: "Garso knygos", p: "Formuokite įgarsinimą skyrius po skyriaus, taisykite tarimą ir eksportuokite savo garso knygą." },
-    { h3: "Tinklalaidės dialogas", p: "Rašykite kiekvieno kalbėtojo frazes, duokite kiekvienam nuosavą balsą ir formuokite epizodą." },
+    { h3: "Tinklalaidžių dialogas", p: "Rašykite kiekvieno kalbėtojo frazes, duokite kiekvienam nuosavą balsą ir formuokite epizodą." },
     { h3: "Transkriptai ir subtitrai", p: "Transkribuokite įrašus, taisykite subtitrus ir eksportuokite tekstą ar subtitrus. Pro prideda ilgų įrašų santraukas ir užduočių sąrašus." },
     { h3: "Garso valymas", p: "Sumažinkite foninį triukšmą, palyginkite rezultatą ir eksportuokite švaresnį įrašą." },
     { h3: "Projektai ir failai", p: "Vėl atidarykite garso knygos ar tinklalaidės projektą ir laikykite išsaugotą darbą savo įrenginyje." },
@@ -43,4 +43,7 @@ export const LT: HomeBody = {
     ["Kur rasti pagalbos dėl sąrankos?", `Peržiūrėkite <a href="https://voice.glyphcall.com/how-to/">balso ir garso gidus</a>, kur rasite praktinius paaiškinimus, arba <a href="/contact">susisiekite su pagalba</a>, jei kyla problemų.`],
   ],
   footer: { pricing: "Kainos", guides: "Gidai", contact: "Kontaktai", terms: "Sąlygos", privacy: "Privatumas", refunds: "Grąžinimai" },
+  uses: ["PDF į garsą", "EPUB į garso knygą", "Skaityti PDF garsiai", "Podcastas iš scenarijaus", "Tekstas į MP3", "Įgarsinimas vaizdo įrašams", "Nemokamas balsų generatorius", "Skaityti tekstą garsiai", "Subtitrai vaizdo įrašui", "Kalba į tekstą"],
+  alternatives: "Alternatyvos",
+  madeBy: "Glyphcall sukūrė SpellzCode",
 };

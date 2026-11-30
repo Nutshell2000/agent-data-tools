@@ -43,4 +43,7 @@ export const ID: HomeBody = {
     ["Di mana saya bisa menemukan bantuan setup?", `Telusuri <a href="https://voice.glyphcall.com/how-to/">panduan suara dan audio</a> untuk langkah praktis, atau <a href="/contact">hubungi dukungan</a> jika Anda mengalami kendala.`],
   ],
   footer: { pricing: "Harga", guides: "Panduan", contact: "Kontak", terms: "Ketentuan", privacy: "Privasi", refunds: "Pengembalian dana" },
+  uses: ["PDF ke audio", "EPUB ke audiolibro", "Baca PDF dengan suara", "Podcast dari naskah", "Teks ke MP3", "Suara untuk video", "Generator suara gratis", "Baca teks dengan suara", "Subtitel untuk video", "Ucapan ke teks"],
+  alternatives: "Alternatif",
+  madeBy: "Glyphcall dibuat oleh SpellzCode",
 };
