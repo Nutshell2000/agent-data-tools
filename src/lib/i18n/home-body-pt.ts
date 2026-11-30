@@ -43,4 +43,7 @@ export const PT: HomeBody = {
     ["Onde encontro ajuda para começar?", `Consulte os <a href="https://voice.glyphcall.com/how-to/">guias de voz e áudio</a> com instruções práticas, ou <a href="/contact">fale com o suporte</a> se travar em algo.`],
   ],
   footer: { pricing: "Preços", guides: "Guias", contact: "Contato", terms: "Termos", privacy: "Privacidade", refunds: "Reembolsos" },
+  uses: ["PDF para áudio", "EPUB para audiolivro", "Ler um PDF em voz alta", "Podcast a partir de um roteiro", "Texto para MP3", "Voz para vídeos", "Gerador de voz gratuito", "Ler texto em voz alta", "Legendas para um vídeo", "Voz para texto"],
+  alternatives: "Alternativas",
+  madeBy: "Glyphcall é feito pela SpellzCode",
 };

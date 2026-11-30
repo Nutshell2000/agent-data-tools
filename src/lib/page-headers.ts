@@ -20,7 +20,7 @@ export const PERMISSIONS_POLICY = "camera=(), geolocation=(), usb=(), microphone
 export const HSTS = "max-age=31536000; includeSubDomains";
 
 /** Paths whose body is HTML or JSON depending on the Accept header (lib/negotiate.ts prefersHtml and its callers). */
-export const NEGOTIATED_PATHS: ReadonlySet<string> = new Set(["/", "/credits", "/credits/claim", "/keys/free", "/keys/free/confirm", VOICE_TEST_PATH, CREDITS_TRIAL_PATH]);
+export const NEGOTIATED_PATHS: ReadonlySet<string> = new Set(["/", "/credits", "/credits/claim", "/keys/free", "/keys/free/confirm", "/status", VOICE_TEST_PATH, CREDITS_TRIAL_PATH]);
 
 /** Permissions-Policy on an HTML answer, when the route did not set one. Nothing else changes. */
 export function setHtmlHeaders(headers: Headers): void {

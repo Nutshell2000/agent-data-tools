@@ -115,6 +115,10 @@ export interface Env {
    * file a day per address for the voice site; CREDITS_TRIAL_MINUTES audio minutes a day, default 200).
    */
   VOICE_TEST_KEYS?: string;
+  /** Voice cloning (lib/voice-clone.ts): off unless "on" AND the https upstream URL and the HMAC secret below are set. */
+  VOICE_CLONE?: string;
+  VOICE_CLONE_UPSTREAM?: string;
+  VOICE_CLONE_SECRET?: string;
   VOICE_TEST_KEYS_PER_DAY?: string;
   CREDITS_TRIAL?: string;
   CREDITS_TRIAL_MINUTES?: string;

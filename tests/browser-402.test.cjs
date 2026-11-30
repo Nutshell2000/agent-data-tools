@@ -2,6 +2,9 @@ const assert = require('node:assert/strict');
 const { before, after, test } = require('node:test');
 const { build } = require('esbuild');
 const { Miniflare, convertV4MiniflareOptions } = require('miniflare');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const read = (file) => readFileSync(join(__dirname, '..', file), 'utf8');
 
 const asset = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
 let mf;
@@ -33,7 +36,7 @@ test('a browser opening a paid tool gets a page with the tool, a free trial and 
   assert.match(html, /<h1>[^<]*weather/i);
   assert.match(html, /href="\/weather\?lat=59.33&amp;lon=18.07&amp;trial=1"/, 'the trial keeps the caller\'s own inputs');
   assert.match(html, /href="\/weather\?lat=59.33&amp;lon=18.07&amp;sample=1"/);
-  assert.match(html, /href="\/credits"/);
+  assert.match(html, /buy\.stripe\.com[^"]*client_reference_id=tool:/, 'the card button names the request so the claim can continue it');
   assert.match(html, /href="\/credits\/buy\/1"/, 'MPP agents can fund a key without a checkout page');
   assert.match(html, /https:\/\/api\.test\/mcp/);
   assert.doesNotMatch(html.replace(/<script data-gc-beacon>[\s\S]*?<\/script>/g, ''), /<script/i, 'static page, nothing executes');
@@ -65,12 +68,30 @@ test('a free trial opened in a browser shows its result as a page; code still ge
   const html = await page.text();
   assert.match(html, /free calls left/);
   assert.match(html, /&quot;timezone&quot;|&quot;zone&quot;|UTC/);
-  assert.match(html, /href="\/credits"/);
+  assert.match(html, /href="\/credits\?back=/);
   assert.doesNotMatch(html.replace(/<script data-gc-beacon>[\s\S]*?<\/script>/g, ''), /<script/i);
   const json = await mf.dispatchFetch('https://api.test/time?zone=UTC&trial=1', { headers: { accept: 'application/json', 'cf-connecting-ip': '198.51.100.8' } });
   assert.equal(json.status, 200);
   assert.match(json.headers.get('content-type'), /application\/json/);
   await json.json();
+});
+
+// 29 Nov 2026: the paused page (today's free calls used up, the operator switched them off, or the KV write
+// limit stopped the count) answered 503, which lib/request-metrics.ts counts every 5xx as `errored`, so a
+// deliberate capacity answer was recorded as a server failure: /status showed "503 non-JSON text/html" on 702
+// of 782 tools, /hash and /keccak included, though they have no upstream and cannot fail any other way. A
+// used-up daily allowance is a rate limit, so 429 is the honest status and it leaves the reliability number to
+// real failures.
+test('the paused free-call page is a rate limit (429 + Retry-After), never a server error', () => {
+  const index = read('src/index.ts');
+  const paused = /browserTrialPausedPage\([^)]*\)\s*,\s*(\d{3})/.exec(index);
+  assert.ok(paused, 'the paused page is still served');
+  assert.equal(paused[1], '429');
+  assert.match(index, /browserTrialPausedPage\([^)]*\),\s*429,\s*\{[^}]*Retry-After/, 'and it says when it clears');
+  // The classification keeps 5xx as a server error, so the fix is what keeps a 429 out of that count.
+  const metrics = read('src/lib/request-metrics.ts');
+  assert.match(metrics, /c\.res\.status >= 500\)\s*outcome = "errored"/);
+  assert.match(metrics, /else if \(c\.res\.status >= 400\)\s*outcome = "failed"/, 'a 429 is a refusal, not an error');
 });
 
 test('"Try it with your own inputs": a GET form with the example prefilled on the tool page and the 402 page', async () => {
@@ -126,7 +147,7 @@ test('every tool has an indexable page (200, canonical, in the sitemap); the too
   assert.match(html, /<link rel="canonical" href="https:\/\/api\.test\/tools\/check-counterparty">/);
   assert.match(html, /<script type="application\/ld\+json">\{"@context":"https:\/\/schema\.org","@type":"WebAPI"/);
   assert.match(html, /href="\/check\/counterparty\?[^"]*trial=1"/);
-  assert.match(html, /href="\/credits"/);
+  assert.match(html, /href="\/credits\?back=/, 'the page carries the request into /credits so the claim can continue it');
   assert.match(html, /check_counterparty/);
   assert.equal((await mf.dispatchFetch('https://api.test/tools/no-such-tool')).status, 404);
 
@@ -247,4 +268,26 @@ test('free-trial links are nofollow, robots.txt disallows them and trial answers
   assert.equal(trial.status, 200);
   assert.equal(trial.headers.get('x-robots-tag'), 'noindex, nofollow');
   await trial.arrayBuffer();
+});
+
+// The first-sale pass (28 Nov 2026): the paywall now says the plan beside the pack, what payment buys and that
+// nothing renews, and its buttons carry data-ev so the framework beacon counts the funnel into /revenue.
+test('the 402 page offers the plan beside the pack, states what payment buys, and carries measured buttons', async () => {
+  const res = await mf.dispatchFetch('https://api.test/weather?lat=59.33&lon=18.07', { headers: browser });
+  const html = await res.text();
+  assert.match(html, /Using it every month\?<\/strong> Starter is \$3 a month: 3,000 credits added to one key/, 'the ladder, from the constants');
+  assert.match(html, /href="\/pricing">See the plans<\/a>/);
+  assert.match(html, /Your key appears on the very next page and works on every tool/, 'what payment buys, said where they decide');
+  assert.match(html, /No account, no subscription, nothing renews/);
+  assert.match(html, /data-ev="pack_click"/, 'the card button is counted in the funnel');
+  assert.match(html, /data-ev="trial_start"/, 'the free-trial button is counted');
+  assert.doesNotMatch(html.replace(/<script data-gc-beacon>[\s\S]*?<\/script>/g, ''), /<script/i, 'still a static page: the middleware injects the beacon, not this file');
+});
+
+test('the free trial result page says the plan and the payment promise beside the result', async () => {
+  const res = await mf.dispatchFetch('https://api.test/time?zone=Europe%2FStockholm&trial=1', { headers: browser });
+  const html = await res.text();
+  assert.match(html, /Using it every month\?<\/strong>/);
+  assert.match(html, /nothing renews/);
+  assert.match(html, /href="\/credits\?back=/, 'the result keeps the /credits door, carrying the request so the claim can continue it');
 });

@@ -52,6 +52,22 @@ export const usdcPrepayLine = (origin: string) => {
  * SHA-256 of the key travels through Stripe; anyone may pay into a key, nobody can spend from one.
  */
 export const topUpReference = (keyHash: string) => `topup_${keyHash}`;
+/**
+ * The tool request a buyer came from, as the paywall's card button carries it (28 Nov 2026, the first-sale pass):
+ * `client_reference_id=tool:<encoded path>`. Stripe keeps the reference on the Checkout Session, so the claim page
+ * can build "continue where you left off" with the new key already in the link — no cookie, no storage, and it works
+ * on the device that paid. Only our own single-origin paths are accepted: an absolute URL, a protocol-relative
+ * address or another origin never becomes a link on the claim page.
+ */
+export const toolReferenceFor = (pathWithQuery: string): string => `tool:${encodeURIComponent(pathWithQuery)}`;
+export const toolPathFromReference = (ref: unknown): string | undefined => {
+  if (typeof ref !== "string" || !ref.startsWith("tool:")) return undefined;
+  let path = "";
+  try { path = decodeURIComponent(ref.slice(5)); } catch { return undefined; }
+  if (path.length < 2 || path.length > 300) return undefined;
+  if (path[0] !== "/" || path[1] === "/" || path.includes("://")) return undefined;
+  return path;
+};
 export const keyHashFromReference = (ref: unknown) => typeof ref === "string" && /^topup_[0-9a-f]{64}$/.test(ref) ? ref.slice(6) : undefined;
 /** The packs with a Stripe checkout page: what browsers, hints and top-up lists show. MPP sells every pack. */
 /** How many calls a pack pays for at a tool's price, for hints (1 credit = $0.001). */
@@ -231,6 +247,8 @@ export interface CheckoutPurchase {
   topUpKeyHash?: string;
   /** Opaque, signed account reference from the account's Stripe Payment Link redirect. */
   accountReference?: string;
+  /** The tool path+query the buyer came from (paywall card button); the claim page offers to continue it. */
+  toolReference?: string;
   plan?: { subscriptionId: string; invoiceId: string };
   renewsOn?: string;
 }
@@ -592,6 +610,8 @@ export function checkoutPurchase(s: StripeCheckoutSession, renewsOn?: string): C
   const priced = <T extends { usdCents: number; credits: number }>(list: readonly T[]) =>
     list.find((p) => p.usdCents === usdTotal && String(p.credits) === s.metadata?.adt_credits)
     ?? (typeof usdTotal === "number" && typeof usdSubtotal === "number" && usdTotal < usdSubtotal ? list.find((p) => p.usdCents === usdSubtotal && String(p.credits) === s.metadata?.adt_credits) : undefined);
+  /** The tool request a buyer came from, carried in client_reference_id by the paywall's card button. */
+  const toolReference = toolPathFromReference(s.client_reference_id);
   const topUpKeyHash = keyHashFromReference(s.client_reference_id);
   const accountReference = typeof s.client_reference_id === "string" && /^gcacct_[A-Za-z0-9_-]{30,40}_[A-Za-z0-9_-]{40,50}$/.test(s.client_reference_id) ? s.client_reference_id : undefined;
   const email = typeof s.customer_details?.email === "string" ? s.customer_details.email : undefined;
@@ -614,6 +634,7 @@ export function checkoutPurchase(s: StripeCheckoutSession, renewsOn?: string): C
     credits: pack.credits,
     topUpKeyHash,
     ...(accountReference ? { accountReference } : {}),
+    ...(toolReference ? { toolReference } : {}),
     plan: undefined,
     ...(email ? { email } : {}),
   };

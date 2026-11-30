@@ -43,4 +43,7 @@ export const NL: HomeBody = {
     ["Waar vind ik hulp bij de instellingen?", `Bekijk de <a href="https://voice.glyphcall.com/how-to/">how-to-gidsen voor stem en audio</a> voor praktische uitleg, of <a href="/contact">neem contact op met support</a> als je vastloopt.`],
   ],
   footer: { pricing: "Prijzen", guides: "Gidsen", contact: "Contact", terms: "Voorwaarden", privacy: "Privacy", refunds: "Terugbetalingen" },
+  uses: ["PDF naar audio", "EPUB naar luisterboek", "PDF voorlezen", "Podcast uit een script", "Tekst naar MP3", "Voice-over voor video’s", "Gratis stemgenerator", "Tekst voorlezen", "Ondertitels voor een video", "Spraak naar tekst"],
+  alternatives: "Alternatieven",
+  madeBy: "Glyphcall is gemaakt door SpellzCode",
 };

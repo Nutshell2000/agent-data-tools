@@ -14,10 +14,14 @@ a{color:var(--c);text-decoration:none}a:hover{text-decoration:underline}.sr{posi
 .grid-bg{display:none;position:absolute;inset:0;height:900px;pointer-events:none;background-image:linear-gradient(rgba(22,22,29,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(22,22,29,0.025) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse at 50% 0,#000 30%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at 50% 0,#000 30%,transparent 75%);z-index:0}
 header.nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(251,250,247,0.85);border-bottom:1px solid rgba(22,22,29,0.042)}
 header.nav .wrap{display:flex;align-items:center;gap:18px;height:64px}
+/* The top bar's own tap targets are thumb-sized on a phone (29 Nov 2026: the brand link measured 30px tall and
+   the Sign in link 39px, both under the 44px a finger needs; every page carries the same bar). */
+header.nav a.home,header.nav .home>a{min-height:44px;display:inline-flex;align-items:center}
 .home{display:flex;align-items:center;gap:10px}.logo{width:30px;height:30px;flex:none}a.brand{color:var(--fg);font-weight:800;font-size:1.15rem;letter-spacing:-.01em}a.brand:hover{text-decoration:none}
 header.nav nav{display:flex;gap:2px;margin-left:14px}header.nav nav a{color:var(--muted);padding:8px 12px;border-radius:999px;font-size:.95rem;white-space:nowrap}header.nav nav a:hover{color:var(--fg);background:rgba(22,22,29,0.042);text-decoration:none}
 .nav-cta{margin-left:auto;display:flex;gap:8px;align-items:center}
-.nav-cta .account-link{color:var(--fg);font-size:.9rem;font-weight:600;padding:8px 6px;white-space:nowrap}
+.nav-cta .account-link{color:var(--fg);font-size:.9rem;font-weight:600;padding:8px 6px;white-space:nowrap;display:inline-flex;align-items:center;min-height:44px}
+.nav-cta .menu>summary{display:inline-flex;align-items:center;min-height:44px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 24px;border-radius:999px;font-weight:650;font-size:1rem;border:1px solid var(--line);color:var(--fg);background:rgba(22,22,29,0.028);transition:transform .15s,border-color .15s,background .15s;white-space:nowrap}
 .btn:hover{text-decoration:none;border-color:#cfc9bf;background:rgba(22,22,29,0.056);transform:translateY(-1px)}
 .btn.primary{border:0;color:#ffffff;background:#16161d;box-shadow:0 6px 18px -8px rgba(22,22,29,.45)}.btn.primary:hover{background:#2a2a33}
@@ -113,6 +117,14 @@ footer ul{list-style:none;padding:0;margin:0}footer li{padding:3px 0}footer a{co
 .menu{border:0;background:none;margin:0}.menu div{position:absolute;right:0;top:48px;display:grid;min-width:230px;padding:8px;border-radius:16px;border:1px solid var(--line);background:#f3f1ec;box-shadow:0 20px 50px rgba(22,22,29,0.125)}.menu div a{color:var(--fg);padding:11px 12px;border-radius:10px}.menu div a:hover{background:rgba(22,22,29,0.042);text-decoration:none}
 ${VOICE_CONSOLE_CSS}
 @media (max-width:960px){header.nav nav{display:none}.menu{display:block}.tiles{grid-template-columns:1fr 1fr}.dev{grid-template-columns:1fr}.freebox{grid-template-columns:1fr}footer .cols{grid-template-columns:1fr 1fr}.devbox{padding:24px}}
+/* On a phone the top bar stays one row (29 Nov 2026: /pricing measured 102px because brand + Sign in + the
+   Studio button + Menu could not fit in 390px; Sign in is inside the Menu, so it is the one that stands down). */
+@media (max-width:600px){header.nav .wrap{gap:10px;padding:0 12px}header.nav .nav-cta .account-link{display:none}}
+/* The narrowest phones (320-360px) still could not fit /pricing: logo + wordmark + the Studio button + Menu
+   measured 331px of content in 296px of room, so the bar wrapped to 109px. The pages that emit a decorative
+   logo link beside their wordmark (aria-hidden on the <a>, the wordmark carries the link) drop the logo and
+   set the wordmark a size down; the brand link itself is never hidden, so the way home is untouched. */
+@media (max-width:400px){header.nav .wrap{padding:0 8px}header.nav .home>a[aria-hidden]{display:none}header.nav .home>a.brand{font-size:.9rem}header.nav .nav-cta .btn.sm{padding-left:10px;padding-right:10px}}
 @media (max-width:620px){body{font-size:16px}.hero{padding-top:36px}.tiles,.steps{grid-template-columns:1fr}.tile{min-height:0}.nav-cta .btn:not(.primary){display:none}.freebox{padding:24px}.freebox .p{font-size:2.6rem}.sec{padding-top:72px}.ctas .btn{flex:1 1 100%}.trust{justify-content:flex-start;padding:0 4px}}
 @media (prefers-reduced-motion:reduce){.wave i{animation:none;height:45%}.card,.btn,.tile{transition:none}html{scroll-behavior:auto}}`;
 

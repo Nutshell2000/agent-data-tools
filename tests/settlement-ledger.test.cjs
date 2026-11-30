@@ -38,12 +38,12 @@ function storageFixture(records = new Map()) {
 }
 
 test('receipt amounts preserve settlement evidence rather than today\'s catalog price', async () => {
-  const c = context(), record = await settlementRecord(c, recipient);
+  const c = context(), record = await settlementRecord(c, [recipient]);
   assert.equal(record.amountAtomic, '2000'); // Current /btc-fees catalog is 200 atomic units.
   assert.equal(record.amountEvidence, 'facilitator-result');
   assert.equal(record.reconciliation, 'pending');
   delete c.result.amount;
-  assert.equal((await settlementRecord(c, recipient)).amountEvidence, 'accepted-requirements');
+  assert.equal((await settlementRecord(c, [recipient])).amountEvidence, 'accepted-requirements');
   const serialized = JSON.stringify(record);
   assert.ok(!serialized.includes('signature')); assert.ok(!serialized.includes('fixture-never-stored'));
 });
@@ -54,21 +54,21 @@ test('invalid, failed, wrong-chain and unsupported authorization receipts are no
     c => c.result.transaction = 'invalid', c => c.result.amount = '-1', c => c.result.amount = '0',
     c => delete c.paymentPayload.payload.authorization, c => c.transportContext.request.path = '/unknown',
     c => c.paymentPayload.payload.authorization.from = recipient, c => c.paymentPayload.payload.authorization.value = '1'];
-  for (const change of cases) { const c = context(); change(c); assert.equal(await settlementRecord(c, recipient), null); }
+  for (const change of cases) { const c = context(); change(c); assert.equal(await settlementRecord(c, [recipient]), null); }
 });
 
 test('HTTP and MCP share payment identity; batched transactions retain separate authorizations', async () => {
   const http = context(), mcp = context();
   delete mcp.transportContext; mcp.paymentPayload.resource.url = 'mcp://tool/btc-fees';
-  const first = await settlementRecord(http, recipient), same = await settlementRecord(mcp, recipient);
+  const first = await settlementRecord(http, [recipient]), same = await settlementRecord(mcp, [recipient]);
   assert.equal(first.id, same.id); assert.equal(same.transport, 'mcp'); assert.equal(same.path, '/btc-fees');
   mcp.paymentPayload.payload.authorization.nonce = '0x' + '4'.repeat(64);
-  assert.notEqual(first.id, (await settlementRecord(mcp, recipient)).id);
+  assert.notEqual(first.id, (await settlementRecord(mcp, [recipient])).id);
 });
 
 test('concurrent and restarted receipt recording is idempotent, detects conflicts and exposes aggregates only', async () => {
   const { storage, records } = storageFixture();
-  const record = await settlementRecord(context(), recipient);
+  const record = await settlementRecord(context(), [recipient]);
   assert.deepEqual(await Promise.all([saveSettlement(storage, record), saveSettlement(storage, record)]), [true, false]);
   const restart = storageFixture(records).storage;
   assert.equal(await saveSettlement(restart, record), false);
@@ -83,7 +83,7 @@ test('known self-payments are excluded even if a caller supplies a false classif
   const { storage } = storageFixture();
   for (const address of [recipient, '0x60c51dd9c16fdad84165474279c70cc91eb7b15f', '0x279bdcc64cee279dcd2ca0e4cc45ec2d8950ae66']) {
     const c = context(); c.result.payer = address; c.paymentPayload.payload.authorization.from = address;
-    const record = await settlementRecord(c, recipient);
+    const record = await settlementRecord(c, [recipient]);
     await saveSettlement(storage, { ...record, selfPayment: false });
   }
   const summary = await ledgerSummary(storage);
@@ -92,7 +92,7 @@ test('known self-payments are excluded even if a caller supplies a false classif
 
 test('repeat wallet and payer-tool counts require settlements on different days and exclude self-payments', async () => {
   const { storage } = storageFixture();
-  const record = await settlementRecord(context(), recipient);
+  const record = await settlementRecord(context(), [recipient]);
   await saveSettlement(storage, record);
   await saveSettlement(storage, { ...record, id: 'a'.repeat(64), authorizationNonce: '0x'+'a'.repeat(64), recordedAt: new Date(Date.now()-86400000).toISOString() });
   const summary = await ledgerSummary(storage);
@@ -132,15 +132,15 @@ test('receipts on Polygon, Arbitrum and Monad count with their own USDC; a token
   const fixture = storageFixture();
   for (const [network, token] of Object.entries(usdc)) {
     const c = context(); c.requirements.network = network; c.requirements.asset = token; c.result.network = network;
-    const record = await settlementRecord(c, recipient);
+    const record = await settlementRecord(c, [recipient]);
     assert.equal(record.network, network); assert.equal(record.asset, token);
     assert.equal(await saveSettlement(fixture.storage, record), true);
     const wrong = context(); wrong.requirements.network = network; wrong.result.network = network; // still Base USDC
-    assert.equal(await settlementRecord(wrong, recipient), null, network);
+    assert.equal(await settlementRecord(wrong, [recipient]), null, network);
   }
   const unknown = context(); unknown.requirements.network = 'eip155:1'; unknown.result.network = 'eip155:1';
-  assert.equal(await settlementRecord(unknown, recipient), null);
-  const base = await settlementRecord(context(), recipient);
+  assert.equal(await settlementRecord(unknown, [recipient]), null);
+  const base = await settlementRecord(context(), [recipient]);
   assert.equal(base.network, 'eip155:8453');
 });
 
@@ -168,14 +168,14 @@ test('Solana: offered only with a valid SOLANA_PAY_TO; receipts must match Solan
   c.requirements = { ...c.requirements, network: SOLANA_NETWORK, asset: SOLANA_USDC, payTo: sol, amount: '1000' };
   c.result = { success: true, transaction: signature, payer: payerSol, network: SOLANA_NETWORK, amount: '1000' };
   c.paymentPayload = { ...c.paymentPayload, accepted: c.requirements, payload: { transaction: 'base64-fixture' } };
-  const record = await settlementRecord(c, recipient, sol);
+  const record = await settlementRecord(c, [recipient], sol);
   assert.equal(record.network, SOLANA_NETWORK); assert.equal(record.payer, payerSol); assert.equal(record.authorizationNonce, signature);
   const fixture = storageFixture(); assert.equal(await saveSettlement(fixture.storage, record), true);
   assert.equal(await saveSettlement(fixture.storage, record), false, 'the same signature counts once');
-  assert.equal(await settlementRecord(c, recipient, undefined), null, 'no Solana address configured');
-  assert.equal(await settlementRecord(c, recipient, '9'.repeat(44)), null, 'paid to another Solana address');
+  assert.equal(await settlementRecord(c, [recipient], undefined), null, 'no Solana address configured');
+  assert.equal(await settlementRecord(c, [recipient], '9'.repeat(44)), null, 'paid to another Solana address');
   const wrongMint = structuredClone(c); wrongMint.requirements.asset = 'So11111111111111111111111111111111111111112';
-  assert.equal(await settlementRecord(wrongMint, recipient, sol), null, 'not USDC');
+  assert.equal(await settlementRecord(wrongMint, [recipient], sol), null, 'not USDC');
 });
 
 test('owner breakdowns preserve unknown history, asset, host and retry deduplication', async () => {
