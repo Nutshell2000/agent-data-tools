@@ -402,6 +402,13 @@ test('new-key claim page offers top-up links for that same key', async () => {
     assert.match(html, /JSON\.stringify\(JSON\.stringify\(/, 'the text is JSON-escaped, not interpolated into HTML');
     const script = /<script>([\s\S]*?)<\/script>/.exec(html)[1];
     assert.doesNotThrow(() => new Function(script), 'the inline command is valid JavaScript (quotes escaped)');
+    // 28 Nov 2026 (the first-sale pass): the pack claim says what the credits are, offers the plan, and closes the
+    // loop for whoever came from a tool page: the click that started the checkout stashed the tool URL, so the claim
+    // page builds "continue where you left off" with the new key already in the link.
+    assert.match(html, /These credits are yours\.<\/strong> They never expire, and nothing renews\./, 'what a pack is');
+    assert.match(html, /Using it every month\?<\/strong> Starter is \$3 a month: 3,000 credits added to this key every month/, 'the plan beside the pack');
+    assert.doesNotMatch(html, /Continue where you left off/, 'no continuation without a tool reference');
+    assert.doesNotMatch(html, /gc-pending-tool/, 'the continuation rides the Stripe session, not browser storage');
   } finally { globalThis.fetch = realFetch; }
 });
 
@@ -461,5 +468,23 @@ test('rotate: the balance moves to a new key, the old key stops working, purchas
     const text = JSON.stringify(await reload.json());
     assert.ok(!text.includes(old) && !text.includes(body.apiKey), 'the purchase page shows neither key after rotation');
     assert.match(text, /replaced/);
+  } finally { globalThis.fetch = realFetch; }
+});
+
+// The full first-sale loop (28 Nov 2026): a paywall card button carries client_reference_id=tool:<the request>;
+// the claim page turns it into "Continue where you left off" with the key in the link; a foreign or absolute value
+// never becomes a link.
+test('the claim page continues the tool request the buyer came from, with the key in the link', async () => {
+  const s = storage();
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify({ ...paid, client_reference_id: 'tool:' + encodeURIComponent('/pdf/text?url=https%3A%2F%2Fexample.com%2Fa.pdf') }));
+    const html = await (await app({ METRICS: metricsFor(s), STRIPE_READ_KEY: 'rk_test_key' }).fetch('/credits/claim?session_id=cs_live_Tool0000001', { accept: 'text/html', 'user-agent': 'Mozilla/5.0' })).text();
+    const key = /<pre id="gc-key">(adt_[A-Za-z0-9_-]+)<\/pre>/.exec(html)[1];
+    assert.match(html, /Continue where you left off:<\/b> <a class="buy" href="\/pdf\/text\?url=https%3A%2F%2Fexample\.com%2Fa\.pdf(&#38;|&)api_key=/, 'the request continues with the key already in it');
+    assert.ok(html.includes(`href="/pdf/text?url=https%3A%2F%2Fexample.com%2Fa.pdf&#38;api_key=${key}"`), 'the link carries the issued key');
+    globalThis.fetch = async () => new Response(JSON.stringify({ ...paid, client_reference_id: 'tool:' + encodeURIComponent('https://evil.example/x') }));
+    const hostile = await (await app({ METRICS: metricsFor(s), STRIPE_READ_KEY: 'rk_test_key' }).fetch('/credits/claim?session_id=cs_live_Tool0000002', { accept: 'text/html', 'user-agent': 'Mozilla/5.0' })).text();
+    assert.doesNotMatch(hostile, /evil\.example/, 'a foreign tool reference never becomes a link');
   } finally { globalThis.fetch = realFetch; }
 });

@@ -65,7 +65,7 @@ function beaconReferrer(r: string | undefined, own: string[]): string {
  * read from /revenue without the Analytics Engine token nobody holds: every one of these had gone unread since 16 Nov.
  * Only these names and only our own site hosts become labels, so the funnel row stays small whatever a page sends.
  */
-export const FUNNEL_BEACON_EVENTS: ReadonlySet<string> = new Set(["page_view", "engaged_15s", "play", "trial_start", "trial_end", "download", "install_app", "credits_click", "pro_click", "checkout_click",
+export const FUNNEL_BEACON_EVENTS: ReadonlySet<string> = new Set(["page_view", "engaged_15s", "play", "trial_start", "trial_end", "download", "install_app", "credits_click", "pack_click", "pro_click", "checkout_click",
   "studio_voiceover_click", "studio_captions_click", "studio_home_click", "voiceover_ready", "transcript_ready", "voiceover_export", "transcript_export"]);
 
 /** Queues one counted-only funnel event `/beacon/<site>/<event>` in the isolate's batch. Never throws. */
