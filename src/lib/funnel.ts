@@ -18,7 +18,7 @@ export interface FunnelEvent {
   requestId: string; path: string; transport: "http" | "mcp";
   source?: string; stage: FunnelStage; at: string;
 }
-const toolStorefronts = new Set(["agent-data-tools.revmesh2074.workers.dev", "tools.funwords.eu", "lex.funwords.eu",
+const toolStorefronts = new Set(["www.glyphtools.com", "agent-data-tools.revmesh2074.workers.dev", "tools.funwords.eu", "lex.funwords.eu",
   "defi-yields.revmesh2074.workers.dev", "prediction-markets.revmesh2074.workers.dev"]);
 export const toolStorefront = (host?: string) => host && toolStorefronts.has(host) ? host : undefined;
 
