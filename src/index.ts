@@ -18,7 +18,7 @@ import { browserTrialErrorPage, browserTrialPausedPage, browserTrialResultPage, 
 import { toolBySlug, toolDocPage, toolIndexPage } from "./lib/tool-pages";
 import { PRODUCTS as PRODUCT_PAGES, productPage } from "./lib/product-pages";
 import { removedPageTarget } from "./lib/removed-pages";
-import { LEXGLYPH_EXPORT_PATH, LEXGLYPH_PATH, LEXGLYPH_SECURITY_PATH, LEXGLYPH_VERSION_PATH, LEX_ORIGIN, lexglyphHtml } from "./lib/lexglyph-page";
+import { GLYPHTOOLS_LEX_PATH, GLYPHTOOLS_ORIGIN, glyphToolsLexPath, LEXGLYPH_EXPORT_PATH, LEXGLYPH_PATH, LEXGLYPH_SECURITY_PATH, LEXGLYPH_VERSION_PATH, LEX_ORIGIN, lexglyphHtml } from "./lib/lexglyph-page";
 import { lexglyphExport, lexglyphVersionHtml } from "./lib/lexglyph-extra";
 import { lexglyphSecurityHtml } from "./lib/lexglyph-security";
 import { pickUiLang } from "./lib/lexglyph-i18n";
@@ -333,12 +333,33 @@ const toolHostOf = (env: { TOOL_PAGES_ORIGIN?: string }) => { try { return env.T
 // IndexNow (Bing, Yandex, Seznam, Naver): the key is public by design; it proves the submitter controls this host.
 const INDEXNOW_KEY = "d0d511e1d96310e1565397ebc5e3fe54";
 const LEX_OWN_PATHS = new Set([LEXGLYPH_SECURITY_PATH, LEXGLYPH_VERSION_PATH, LEXGLYPH_EXPORT_PATH, "/favicon.ico", "/favicon.svg", "/og.png", "/og-glyphcall.png", `/${INDEXNOW_KEY}.txt`, "/health", "/.well-known/security.txt"]);
+// Keep API calls and credentials on the host buyers already use during the storefront move.
+app.use(async (c, next) => {
+  if (c.env.TOOL_PAGES_ORIGIN !== GLYPHTOOLS_ORIGIN || !["GET", "HEAD"].includes(c.req.method)) return next();
+  const url = new URL(c.req.url);
+  if (url.hostname !== "tools.funwords.eu") return next();
+  if (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt") return c.redirect(GLYPHTOOLS_ORIGIN + url.pathname, 301);
+  if (url.pathname === "/" && c.req.header("accept")?.includes("text/html") &&
+      !["authorization", "payment-signature", "x-payment", "x-api-key"].some(name => c.req.header(name))) {
+    return c.redirect(`${GLYPHTOOLS_ORIGIN}/tools${url.search}`, 301);
+  }
+  return next();
+});
 // tts.glyphcall.com (1.260.0): the speech tools only, so routers that group listings by host see a text-to-speech service.
 app.use(async (c, next) => ttsHostAnswer(c.req.url) ?? next());
 app.use(async (c, next) => {
   const url = new URL(c.req.url);
   if (url.hostname !== LEX_HOST) return next();
   const read = c.req.method === "GET" || c.req.method === "HEAD";
+  if (c.env.TOOL_PAGES_ORIGIN === GLYPHTOOLS_ORIGIN) {
+    const target = glyphToolsLexPath(url.pathname);
+    if (target && (read || url.pathname === LEXGLYPH_EXPORT_PATH)) {
+      return c.redirect(`${GLYPHTOOLS_ORIGIN}${target}${url.search}`, read ? 301 : 308);
+    }
+    if (read && (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt")) {
+      return c.redirect(GLYPHTOOLS_ORIGIN + url.pathname, 301);
+    }
+  }
   if (url.pathname === "/" && read) {
     return c.html(await lexglyphHtml(c.env, LEX_ORIGIN, url.searchParams, c.req.header("cf-connecting-ip"), c.req.header("accept-language")));
   }
@@ -373,6 +394,10 @@ app.use(async (c, next) => {
   const url = new URL(c.req.url);
   // The old host never reaches here: the middleware above has already sent it to the new one.
   if (url.hostname === LEX_HOST) return next();
+  if (url.origin === GLYPHTOOLS_ORIGIN && c.env.TOOL_PAGES_ORIGIN === GLYPHTOOLS_ORIGIN) {
+    const target = glyphToolsLexPath(url.pathname);
+    if (target && target !== url.pathname && url.pathname !== "/") return c.redirect(target + url.search, 301);
+  }
   if (url.pathname === LEXGLYPH_PATH) return new Response(null, { status: 301, headers: { Location: `${LEX_ORIGIN}/${url.search}`, "Cache-Control": "public, max-age=3600" } });
   if (url.pathname === LEXGLYPH_SECURITY_PATH || url.pathname === LEXGLYPH_VERSION_PATH) return new Response(null, { status: 301, headers: { Location: `${LEX_ORIGIN}${url.pathname}${url.search}`, "Cache-Control": "public, max-age=3600" } });
   return next();
@@ -1063,6 +1088,9 @@ app.get("/", async (c) => {
   if (!prefersHtml(c.req.header("accept"), c.req.header("user-agent")))
     // Programs get the short card (lib/first-call.ts, under 4 KB); the full one moved to SERVICE_CARD_PATH.
     return c.json(rootCard(origin(c.req.url), { ...firstCallFacts(c.env), payTo: c.env.PAY_TO }));
+  if (origin(c.req.url) === GLYPHTOOLS_ORIGIN && c.env.TOOL_PAGES_ORIGIN === GLYPHTOOLS_ORIGIN) {
+    return c.redirect(`/tools${new URL(c.req.url).search}`, 302);
+  }
   if (!c.env.PUBLIC_BRAND?.trim()) return c.html(homePage(origin(c.req.url), c.env.PAY_TO, trialsEnabled(c.env), await loadReaderDemo(c.env.ASSETS, origin(c.req.url))));
   const country = (c.req.raw as unknown as { cf?: { country?: unknown } }).cf?.country;
   const decision = decideHome({ userAgent: c.req.header("user-agent"), acceptLanguage: c.req.header("accept-language"), cookie: c.req.header("cookie"), country: typeof country === "string" ? country : undefined });
@@ -1209,7 +1237,20 @@ app.get(LEXGLYPH_PATH, async (c) => c.html(await lexglyphHtml(c.env, origin(c.re
 app.get(LEXGLYPH_SECURITY_PATH, (c) => c.html(lexglyphSecurityHtml(origin(c.req.url), pickUiLang(c.req.query("lang") ?? null, c.req.header("accept-language")), LEXGLYPH_PATH)));
 // Phase B (18 Nov 2026): an article as it read on a date, and the answer as a Word document (lib/lexglyph-extra.ts).
 app.get(LEXGLYPH_VERSION_PATH, async (c) => c.html(await lexglyphVersionHtml(c.env, new URL(c.req.url).searchParams, pickUiLang(c.req.query("lang") ?? null, c.req.header("accept-language")), LEXGLYPH_PATH)));
-app.post(LEXGLYPH_EXPORT_PATH, async (c) => {
+app.get(GLYPHTOOLS_LEX_PATH, async (c) => {
+  if (origin(c.req.url) !== GLYPHTOOLS_ORIGIN || c.env.TOOL_PAGES_ORIGIN !== GLYPHTOOLS_ORIGIN) return c.notFound();
+  return c.html(await lexglyphHtml(c.env, GLYPHTOOLS_ORIGIN, new URL(c.req.url).searchParams, c.req.header("cf-connecting-ip"), c.req.header("accept-language")));
+});
+app.get(`${GLYPHTOOLS_LEX_PATH}/security`, (c) => {
+  if (origin(c.req.url) !== GLYPHTOOLS_ORIGIN || c.env.TOOL_PAGES_ORIGIN !== GLYPHTOOLS_ORIGIN) return c.notFound();
+  return c.html(lexglyphSecurityHtml(GLYPHTOOLS_ORIGIN, pickUiLang(c.req.query("lang") ?? null, c.req.header("accept-language")), GLYPHTOOLS_LEX_PATH));
+});
+app.get(`${GLYPHTOOLS_LEX_PATH}/version`, async (c) => {
+  if (origin(c.req.url) !== GLYPHTOOLS_ORIGIN || c.env.TOOL_PAGES_ORIGIN !== GLYPHTOOLS_ORIGIN) return c.notFound();
+  return c.html(await lexglyphVersionHtml(c.env, new URL(c.req.url).searchParams, pickUiLang(c.req.query("lang") ?? null, c.req.header("accept-language")), GLYPHTOOLS_LEX_PATH));
+});
+app.on("POST", [LEXGLYPH_EXPORT_PATH, `${GLYPHTOOLS_LEX_PATH}/export`], async (c) => {
+  if (c.req.path !== LEXGLYPH_EXPORT_PATH && (origin(c.req.url) !== GLYPHTOOLS_ORIGIN || c.env.TOOL_PAGES_ORIGIN !== GLYPHTOOLS_ORIGIN)) return c.notFound();
   const body = await c.req.parseBody().catch(() => ({} as Record<string, unknown>));
   const data = typeof body.data === "string" ? body.data : "";
   try {
@@ -1222,7 +1263,7 @@ app.post(LEXGLYPH_EXPORT_PATH, async (c) => {
 const voicePriceOf = (path: string) => ENDPOINTS.find((e) => e.path === path)?.price ?? "$0.05";
 setVoicePrices({ long: voicePriceOf("/transcribe/long"), short: voicePriceOf("/transcribe"), summary: voicePriceOf("/transcribe/summary") });
 app.get(VOICE_PRO_PATH, (c) => c.html(voiceProPage(origin(c.req.url), voicePrices())));
-app.get("/tools", (c) => c.html(toolIndexPage(origin(c.req.url), byCategory(), publicBrand(c.env, SERVICE_NAME))));
+app.get("/tools", (c) => c.html(toolIndexPage(origin(c.req.url), byCategory(), origin(c.req.url) === GLYPHTOOLS_ORIGIN ? "GlyphTools" : publicBrand(c.env, SERVICE_NAME))));
 app.get("/tools/:slug", async (c) => {
   const tool = toolBySlug(c.req.param("slug"));
   if (!tool) return c.notFound();

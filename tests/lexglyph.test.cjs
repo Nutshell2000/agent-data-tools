@@ -91,3 +91,16 @@ test("LexGlyph is in its own host's sitemap, not the main one (21 Nov 2026)", ()
   assert.ok(!discovery.sitemapXml("https://x.test").includes("/lexglyph</loc>"));
   assert.ok(discovery.lexSitemapXml().includes("<loc>https://lex.funwords.eu/</loc>"));
 });
+
+test("GlyphTools Lex uses its own search, security, version and export routes", () => {
+  const origin = lex.GLYPHTOOLS_ORIGIN;
+  const html = lex.lexglyphPage(origin, "GlyphTools", { results: [result], claims: [{ text: "Example", quote: result.text, citation: result.citation, url: result.url }] });
+  for (const url of [`${origin}/lex`, 'action="/lex"', 'action="/lex/version"', 'action="/lex/export"', 'href="/lex/security']) {
+    assert.ok(html.includes(url), url);
+  }
+  assert.equal(lex.glyphToolsLexPath("/lexglyph/export"), "/lex/export");
+  assert.equal(lex.glyphToolsLexPath("/law/search"), undefined);
+  const sitemap = discovery.sitemapXml(origin, "tools");
+  assert.ok(sitemap.includes(`<loc>${origin}/lex</loc>`));
+  assert.ok(sitemap.includes(`<loc>${origin}/lex?lang=sv</loc>`));
+});

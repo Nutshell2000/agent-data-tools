@@ -43,6 +43,15 @@ export const LEXGLYPH_DAILY_CAP = 500;
  * hostname answers a 301 to this one so every link and ranking follows (LEX_OLD_ORIGIN in src/index.ts).
  */
 export const LEX_ORIGIN = "https://lex.funwords.eu";
+export const GLYPHTOOLS_ORIGIN = "https://www.glyphtools.com";
+export const GLYPHTOOLS_LEX_PATH = "/lex";
+
+export function glyphToolsLexPath(path: string): string | undefined {
+  if (path === "/" || path === LEXGLYPH_PATH || path === GLYPHTOOLS_LEX_PATH) return GLYPHTOOLS_LEX_PATH;
+  if (path === LEXGLYPH_SECURITY_PATH || path === LEXGLYPH_VERSION_PATH || path === LEXGLYPH_EXPORT_PATH) {
+    return GLYPHTOOLS_LEX_PATH + path.slice(LEXGLYPH_PATH.length);
+  }
+}
 const MAIN_SITE = "https://glyphcall.com";
 /** On LexGlyph's own host: relative links to the main site's pages made absolute (LexGlyph's own paths stay). */
 const toMainSite = (html: string) => html.replace(/href="\/(?!lexglyph|\?|"|favicon)/g,`href="${MAIN_SITE}/`);
@@ -124,8 +133,10 @@ export function lexglyphPage(origin: string, brand: string, s: LexState = {}): s
   const t = STRINGS[ui];
   const onLex = origin === LEX_ORIGIN;
   // On lex the page is the root; on any other host it is /lexglyph (the main site sends that path to lex).
-  const home = onLex ? "/" : LEXGLYPH_PATH;
-  const url = onLex ? `${LEX_ORIGIN}/` : `${origin}${LEXGLYPH_PATH}`;
+  const onGlyphTools = origin === GLYPHTOOLS_ORIGIN;
+  const home = onLex ? "/" : onGlyphTools ? GLYPHTOOLS_LEX_PATH : LEXGLYPH_PATH;
+  const pathFor = (path: string) => onGlyphTools ? glyphToolsLexPath(path) ?? path : path;
+  const url = origin + home;
   const api = onLex ? MAIN_SITE : origin;
   const title = s.q ? `${s.q.slice(0, 60)} | LexGlyph` : `LexGlyph: ${t.lead(LAW_ACTS.length).split(". ")[0]}`;
   const description = metaDescription(t.lead(LAW_ACTS.length));
@@ -140,7 +151,7 @@ export function lexglyphPage(origin: string, brand: string, s: LexState = {}): s
     const laws = (s.seImpl ?? []).filter((x) => x.short === short);
     return laws.length ? `<p class="note">${esc(more.implementedBy)}: ${laws.slice(0, 6).map((l) => `<a href="${esc(l.url)}" rel="noopener" lang="sv">${esc(l.name)}</a>`).join(", ")}</p>` : "";
   };
-  const dateForm = (r: LawResult) => `<form method="get" action="${LEXGLYPH_VERSION_PATH}" class="ondate"><input type="hidden" name="lang" value="${ui}"><input type="hidden" name="act" value="${esc(r.short)}"><input type="hidden" name="article" value="${esc(r.label.replace(/^Article /, ""))}"><label>${esc(more.onDate)} <input type="date" name="date" required max="${new Date().toISOString().slice(0, 10)}"></label> <button type="submit" class="tool">${esc(more.onDateGo)}</button></form>`;
+  const dateForm = (r: LawResult) => `<form method="get" action="${pathFor(LEXGLYPH_VERSION_PATH)}" class="ondate"><input type="hidden" name="lang" value="${ui}"><input type="hidden" name="act" value="${esc(r.short)}"><input type="hidden" name="article" value="${esc(r.label.replace(/^Article /, ""))}"><label>${esc(more.onDate)} <input type="date" name="date" required max="${new Date().toISOString().slice(0, 10)}"></label> <button type="submit" class="tool">${esc(more.onDateGo)}</button></form>`;
   // The official text in the asker's language: the question's language, else the interface language, unless English.
   const officialCode = s.qLang && s.qLang.eurlex !== "EN" ? s.qLang.eurlex : ui !== "en" ? ui.toUpperCase() : null;
   const keep = (lang: UiLang) => `${home}?${new URLSearchParams({ lang, ...(s.q ? { q: s.q } : {}), ...(s.act ? { act: s.act } : {}), ...(s.q && !s.explain ? { explain: "0" } : {}) })}`;
@@ -177,7 +188,7 @@ ${exportForm()}</div>`
   // The Word download posts the answer as shown; nothing is searched again and nothing is stored.
   function exportForm() {
     const data = JSON.stringify({ q: s.q, lang: s.qLang?.tag ?? ui, ui, claims: claims.map((c) => ({ text: c.text, quote: c.quote, citation: c.citation, url: c.url })), provisions: results.map((r) => ({ citation: r.citation, heading: r.heading, text: r.text, url: r.url, version: r.version })) });
-    return `<form method="post" action="${LEXGLYPH_EXPORT_PATH}" class="export"><input type="hidden" name="data" value="${esc(data)}"><button type="submit" class="tool">${esc(more.exportWord)}</button></form>`;
+    return `<form method="post" action="${pathFor(LEXGLYPH_EXPORT_PATH)}" class="export"><input type="hidden" name="data" value="${esc(data)}"><button type="submit" class="tool">${esc(more.exportWord)}</button></form>`;
   }
   const status = s.error
     ? `<p role="alert">${esc(s.error)}</p>`
@@ -242,7 +253,7 @@ ${s.q ? '<meta name="robots" content="noindex">' : ""}
 ${ld.map((x) => `<script type="application/ld+json">${jsonLd(x)}</script>`).join("\n")}
 <style>${STYLE}${PAGE_STYLE}</style></head><body><main>
 ${body}
-<footer>LexGlyph · ${esc(brand)}. <a href="${LEXGLYPH_SECURITY_PATH}?lang=${ui}">${esc(MORE[ui].security)}</a>. <span lang="en">Legal texts: © European Union, EUR-Lex, reused under the Commission's reuse policy.</span> ${COMPANY_FOOTER}</footer>
+<footer>LexGlyph · ${esc(brand)}. <a href="${pathFor(LEXGLYPH_SECURITY_PATH)}?lang=${ui}">${esc(MORE[ui].security)}</a>. <span lang="en">Legal texts: © European Union, EUR-Lex, reused under the Commission's reuse policy.</span> ${COMPANY_FOOTER}</footer>
 </main></body></html>`;
   return onLex ? toMainSite(doc) : doc;
 }
