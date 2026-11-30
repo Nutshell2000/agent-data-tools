@@ -14,7 +14,7 @@ const BROWSER = { accept: "text/html,application/xhtml+xml,application/xml;q=0.9
 const CURL = { accept: "*/*", "user-agent": "curl/8.5.0" };
 const JSON_CLIENT = { accept: "application/json", "user-agent": "node" };
 
-let S, moved, asBefore;
+let S, moved, asBefore, glyphTools;
 before(async () => {
   const entry = require.resolve("../src/lib/public-site.ts");
   const lib = await esbuild.build({ entryPoints: [entry], bundle: true, platform: "node", format: "cjs", write: false });
@@ -40,8 +40,9 @@ before(async () => {
     } }));
   moved = worker({ BROWSER_PAGES_MOVED_HOSTS: new URL(W).hostname });
   asBefore = worker({ TOOL_PAGES_ORIGIN: "" });
+  glyphTools = worker({ TOOL_PAGES_ORIGIN: "https://www.glyphtools.com" });
 });
-after(async () => { await moved?.dispose(); await asBefore?.dispose(); });
+after(async () => { await moved?.dispose(); await asBefore?.dispose(); await glyphTools?.dispose(); });
 
 const ask = (mf, url, { method = "GET", headers = BROWSER, body } = {}) => mf.dispatchFetch(url, { method, headers: { ...headers, ...(body ? { "content-type": "application/json" } : {}) }, body, redirect: "manual" });
 const TOOLS = "https://tools.funwords.eu";
@@ -101,4 +102,32 @@ test("each host's sitemap lists only its own pages, and robots on the tool host 
 test("without TOOL_PAGES_ORIGIN nothing moves", async () => {
   const r = await ask(asBefore, SITE + "/tools/time");
   assert.equal(r.status, 200, "got " + r.status + " " + loc(r)); await r.arrayBuffer();
+});
+
+test("GlyphTools serves Lex and keeps legacy tool API buyers on their original origin", async () => {
+  const target = "https://www.glyphtools.com";
+  const oldLex = "https://lex.funwords.eu";
+  const oldRoot = await ask(glyphTools, oldLex + "/?lang=sv");
+  assert.equal(oldRoot.status, 301);
+  assert.equal(loc(oldRoot), target + "/lex?lang=sv");
+  const oldExport = await ask(glyphTools, oldLex + "/lexglyph/export", { method: "POST", body: "{}" });
+  assert.equal(oldExport.status, 308);
+  assert.equal(loc(oldExport), target + "/lex/export");
+  const root = await ask(glyphTools, target + "/");
+  assert.equal(root.status, 302);
+  assert.equal(loc(root), "/tools");
+  const catalog = await ask(glyphTools, target + "/tools");
+  assert.equal(catalog.status, 200);
+  assert.match(await catalog.text(), /href="\/lex">LexGlyph/);
+  const lex = await ask(glyphTools, target + "/lex?lang=sv");
+  assert.equal(lex.status, 200);
+  assert.ok((await lex.text()).includes(`href="${target}/lex?lang=sv"`));
+  const api = await ask(glyphTools, TOOLS + "/btc-fees", { headers: JSON_CLIENT });
+  const newApi = await ask(glyphTools, target + "/btc-fees", { headers: JSON_CLIENT });
+  for (const [response, host] of [[api, TOOLS], [newApi, target]]) {
+    assert.equal(response.status, 402);
+    assert.equal(loc(response), null);
+    const quote = JSON.parse(Buffer.from(response.headers.get("PAYMENT-REQUIRED"), "base64"));
+    assert.ok(quote.resource.url.startsWith(host + "/btc-fees"));
+  }
 });
