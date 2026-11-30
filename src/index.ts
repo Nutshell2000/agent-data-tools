@@ -118,6 +118,7 @@ import { OPENAI_IMAGES_PATH, openAiImages } from "./lib/openai-images";
 import { OPENAI_SPEECH_PATH, openAiSpeech } from "./lib/openai-speech";
 import { OPENAI_VOICES_PATH, audioModels, openAiVoiceList } from "./lib/openai-voices";
 import { chargeVoiceKey, voiceKeyKind, voiceKeys, voiceTestKeysOn } from "./lib/voice-keys";
+import { voiceClone } from "./routes/voice-clone";
 import { frontKeyPrice } from "./lib/voice-billing";
 import { ELEVEN_STT_PATH, ELEVEN_TTS_PATH, ELEVEN_TTS_STREAM_PATH, OPENAI_TRANSCRIPTIONS_PATH, admitTrialUpload, elevenLabsSpeech, transcribeFront } from "./lib/voice-fronts";
 import { ELEVEN_TTS_TIMESTAMPS_PATH, elevenSpeechWithTimestamps } from "./lib/eleven-timestamps";
@@ -1038,6 +1039,7 @@ app.route("/", credits);
 app.route("/", account);
 app.route("/", freeKeys);
 app.route("/", voiceKeys);
+app.route("/", voiceClone);
 // Privacy policy, terms and support.
 app.route("/", legal);
 // OAuth sign-in for MCP apps.
