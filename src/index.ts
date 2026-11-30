@@ -1,6 +1,7 @@
 import { sitemapGuideHtml, sitemapGuideMarkdown } from "./guides/sitemap";
 import { sendBatchNow } from "./lib/metrics-batch";
 import { localMcpHtml, localMcpMarkdown } from "./guides/local-mcp";
+import { installMcpMarkdown } from "./guides/install-mcp";
 import { VOICE_SITE } from "./lib/voice-console";
 import { aiSdkHtml, aiSdkMarkdown } from "./guides/ai-sdk";
 import { readerSkillMarkdown, readerSkillIndex, READER_SKILL_NAME, READER_SKILL_DESCRIPTION } from "./guides/reader-skill";
@@ -1136,6 +1137,9 @@ app.get("/openapi.json", (c) => {
 app.get("/openapi-marketplace.json", (c) => c.json(marketplaceOpenApi(origin(c.req.url), trialsEnabled(c.env))));
 // The short file (lib/first-call.ts, under 8 KB); the long one, unchanged, is /llms-full.txt below.
 app.get("/llms.txt", (c) => c.text(llmsShortTxt(origin(c.req.url), firstCallFacts(c.env))));
+// The public install document for the MCP server (29 Nov 2026): the repository's own llms-install.md is
+// private, so the marketplace and the agents were pointed at a 404; this one is served from the service.
+app.get("/llms-install.md", (c) => c.text(installMcpMarkdown(origin(c.req.url), firstCallFacts(c.env))));
 app.get("/guides/local-mcp", c => c.html(localMcpHtml(origin(c.req.url), READER_VERSION)));
 app.get("/guides/local-mcp.md", c => c.text(localMcpMarkdown(origin(c.req.url), READER_VERSION)));
 app.get("/guides/ai-sdk", c => c.html(aiSdkHtml(origin(c.req.url))));
