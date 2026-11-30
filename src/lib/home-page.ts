@@ -55,7 +55,48 @@ const hearSection = (body: HomeBody) => `<section class="hear wrap" id="hear" ar
 </section>`;
 // One player for the whole row: a press stops whatever is playing; the file name comes from the voice host's sample
 // index on the first press, so nothing is downloaded until someone asks to listen.
-const HEAR_SCRIPT = `<script>(()=>{const row=document.querySelector(".hear .voices");if(!row)return;let idx,au,cur;const S="${VOICE_SITE}/samples/";const off=()=>{if(cur)cur.setAttribute("aria-pressed","false");cur=null};row.addEventListener("click",async e=>{const b=e.target.closest("button[data-voice]");if(!b)return;if(au){au.pause();au.onended=null}if(cur===b){off();return}off();cur=b;b.setAttribute("aria-pressed","true");try{idx=idx||await (await fetch(S+"index.json")).json();const f=(idx.previews||{})[b.dataset.voice];if(!f||cur!==b){off();return}au=new Audio(S+f);au.onended=off;au.onerror=off;await au.play()}catch{off()}})})();</script>`;
+const HEAR_SCRIPT = `<script>(() => {
+  const row = document.querySelector(".hear .voices");
+  if (!row) return;
+  const base = "${VOICE_SITE}/samples/";
+  let index, selected, player, generation = 0;
+  function stop() {
+    generation++;
+    if (selected) selected.setAttribute("aria-pressed", "false");
+    selected = null;
+    if (player) {
+      player.onended = player.onerror = null;
+      player.pause();
+      player = null;
+    }
+  }
+  row.addEventListener("click", async event => {
+    const button = event.target.closest("button[data-voice]");
+    if (!button) return;
+    const toggleOff = selected === button;
+    stop();
+    if (toggleOff) return;
+    const current = generation;
+    selected = button;
+    button.setAttribute("aria-pressed", "true");
+    try {
+      if (!index) index = fetch(base + "index.json").then(response => {
+        if (!response.ok) throw new Error("Voice samples unavailable");
+        return response.json();
+      }).catch(error => { index = null; throw error; });
+      const manifest = await index;
+      if (generation !== current) return;
+      const file = manifest.previews?.[button.dataset.voice];
+      if (!file) { stop(); return; }
+      player = new Audio(base + file);
+      player.onended = player.onerror = () => { if (generation === current) stop(); };
+      await player.play();
+    } catch {
+      if (generation === current) stop();
+    }
+  });
+  window.addEventListener("pagehide", stop);
+})();</script>`;
 
 // The homepage sells Glyphcall Studio only. Its footer points at the voice product's own
 // pages (terms, privacy, refunds on the voice site) and never at the developer tool catalog.
