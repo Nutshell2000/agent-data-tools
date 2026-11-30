@@ -38,10 +38,23 @@ export const HTTP_FREE_EXCLUDED: ReadonlySet<string> = new Set(["/pdf/text", "/p
 
 import { FREE_CALL_CHARGE, budgetDayOf, chargeInTxn, giveBackInTxn, type FreeCharge } from "./free-budget";
 
-interface Txn { get<T>(key: string): Promise<T | undefined>; put(key: string, value: unknown): Promise<void> }
+interface Txn {
+  get<T>(key: string): Promise<T | undefined>;
+  put(key: string, value: unknown): Promise<void>;
+  delete(key: string | string[]): Promise<void> | Promise<boolean>;
+  list(options?: { prefix?: string; limit?: number; start?: string; reverse?: boolean }): Promise<Map<string, unknown>>;
+}
 export interface FreeCallStorage { transaction<T>(callback: (txn: Txn) => Promise<T>): Promise<T> }
 
-const callerKey = (hash: string) => `free:caller:${hash}`;
+/**
+ * One caller's taken free calls, for one UTC day (30 Nov 2026). The key used to be `free:caller:<hash>` with no
+ * day in it, which did two kinds of damage: the row was written once per distinct caller and never deleted, so
+ * the Durable Object's stored rows grew without bound until Cloudflare refused writes with
+ * "Exceeded allowed rows written in Durable Objects free tier"; and a caller who came back the next UTC day
+ * was still counted at their previous day's three, so a returning visitor was refused for good. The day in the
+ * key also makes the row deletable: compactFreeCallRows() drops every day but the newest few.
+ */
+const callerKey = (day: string, hash: string) => `free:caller:${day}:${hash}`;
 const dayKey = (day: string) => `free:day:${day}`;
 
 // Every take below also charges the day's budget for all free work (lib/free-budget.ts) in the SAME transaction:
@@ -52,11 +65,11 @@ const dayKey = (day: string) => `free:day:${day}`;
 /** Takes one free call; returns how many the caller has left after it, or null when none can be given. */
 export async function takeFreeCall(storage: FreeCallStorage, callerHash: string, day: string, limit = FREE_CALLS_PER_CALLER, charge: FreeCharge | null = FREE_CALL_CHARGE): Promise<number | null> {
   return storage.transaction(async (txn) => {
-    const used = (await txn.get<number>(callerKey(callerHash))) ?? 0;
+    const used = (await txn.get<number>(callerKey(day, callerHash))) ?? 0;
     const today = (await txn.get<number>(dayKey(day))) ?? 0;
     if (used >= limit || today >= FREE_CALLS_PER_DAY) return null;
     if (charge && !await chargeInTxn(txn, budgetDayOf(day), charge.kind, charge.units)) return null;
-    await txn.put(callerKey(callerHash), used + 1);
+    await txn.put(callerKey(day, callerHash), used + 1);
     await txn.put(dayKey(day), today + 1);
     return limit - used - 1;
   });
@@ -68,19 +81,40 @@ export async function readFreeTrialState(storage: FreeCallStorage, callerHash: s
   return storage.transaction(async (txn) => {
     const today = (await txn.get<number>(dayKey(day))) ?? 0;
     if (today >= FREE_CALLS_PER_DAY) return "global";
-    const used = (await txn.get<number>(callerKey(callerHash))) ?? 0;
+    const used = (await txn.get<number>(callerKey(day, callerHash))) ?? 0;
     return used >= limit ? "exhausted" : "available";
   });
 }
 
-/** Gives back a free call whose tool failed, so only successful calls use the allowance. */
-export async function refundFreeCall(storage: FreeCallStorage, callerHash: string, day: string, charge: FreeCharge | null = FREE_CALL_CHARGE): Promise<void> {
-  await storage.transaction(async (txn) => {
-    const used = (await txn.get<number>(callerKey(callerHash))) ?? 0;
-    const today = (await txn.get<number>(dayKey(day))) ?? 0;
-    if (used > 0 && charge) await giveBackInTxn(txn, budgetDayOf(day), charge.kind, charge.units);
-    if (used > 0) await txn.put(callerKey(callerHash), used - 1);
-    if (today > 0) await txn.put(dayKey(day), today - 1);
+/**
+ * Deletes the free-call rows of days that are no longer needed (30 Nov 2026). The caller rows used to live under
+ * `free:caller:<hash>` forever: one row per distinct caller, never deleted, and Cloudflare eventually refused every
+ * write with "Exceeded allowed rows written in Durable Objects free tier" - which stopped the free trials AND the
+ * money ledger, because they share this one object. The rows are now day-scoped, so the days before `keepDays` can
+ * go. Returns how many rows were deleted, so an operator can see the compaction work.
+ */
+export async function compactFreeCallRows(storage: FreeCallStorage, today: string, keepDays = 3): Promise<number> {
+  const cutoff = new Date(`${today}T00:00:00Z`);
+  cutoff.setUTCDate(cutoff.getUTCDate() - keepDays);
+  const oldest = cutoff.toISOString().slice(0, 10);
+  const expired = (key: string) => {
+    const day = /^free:(caller|day|sessions):(\d{4}-\d{2}-\d{2})(?::|$)/.exec(key)?.[2];
+    return day !== undefined && day < oldest;
+  };
+  return storage.transaction(async (txn) => {
+    let removed = 0;
+    for (const prefix of ["free:caller:", "free:day:", "free:sessions:"]) {
+      let start: string | undefined;
+      for (;;) {
+        const page = await txn.list({ prefix, limit: 200, ...(start ? { start } : {}) });
+        if (!page.size) break;
+        const dead = [...page.keys()].filter(expired);
+        if (dead.length) { await txn.delete(dead); removed += dead.length; }
+        if (page.size < 200) break;
+        start = ([...page.keys()].pop() as string) + "\u0000";
+      }
+    }
+    return removed;
   });
 }
 
@@ -93,6 +127,16 @@ const DAILY_TOTAL_KEY = "daily:total";
 const usedOn = (c: DayCount | undefined, day: string) => (c && c.day === day ? c.used : 0);
 
 /** Takes one call of the day; returns how many the caller has left today, or null when the caller or the day is used up. */
+/** Gives back a free call whose tool failed, so only successful calls use the allowance. */
+export async function refundFreeCall(storage: FreeCallStorage, callerHash: string, day: string, charge: FreeCharge | null = FREE_CALL_CHARGE): Promise<void> {
+  await storage.transaction(async (txn) => {
+    const used = (await txn.get<number>(callerKey(day, callerHash))) ?? 0;
+    const today = (await txn.get<number>(dayKey(day))) ?? 0;
+    if (used > 0) await txn.put(callerKey(day, callerHash), used - 1);
+    if (today > 0) await txn.put(dayKey(day), today - 1);
+    if (charge) await giveBackInTxn(txn, budgetDayOf(day), charge.kind, charge.units);
+  });
+}
 export async function takeDailyCall(storage: FreeCallStorage, callerHash: string, day: string, perCaller: number, total: number): Promise<number | null> {
   return storage.transaction(async (txn) => {
     const mine = usedOn(await txn.get<DayCount>(dailyCallerKey(callerHash)), day);
@@ -198,15 +242,15 @@ export async function freeSessionSecret(storage: FreeCallStorage): Promise<strin
 export async function takeSessionFreeCall(storage: FreeCallStorage, sessionId: string, addressHash: string, day: string, limit = FREE_CALLS_PER_CALLER, perAddress = FREE_SESSIONS_PER_ADDRESS_PER_DAY): Promise<{ left: number | null; caller: string }> {
   return storage.transaction(async (txn) => {
     const own = sessionCaller(sessionId);
-    const known = (await txn.get<number>(callerKey(own))) !== undefined;
+    const known = (await txn.get<number>(callerKey(day, own))) !== undefined;
     const admitted = usedOn(await txn.get<DayCount>(admittedKey(addressHash)), day);
     const caller = known || admitted < perAddress ? own : addressHash;
-    const used = (await txn.get<number>(callerKey(caller))) ?? 0;
+    const used = (await txn.get<number>(callerKey(day, caller))) ?? 0;
     const today = (await txn.get<number>(dayKey(day))) ?? 0;
     if (used >= limit || today >= FREE_CALLS_PER_DAY) return { left: null, caller };
     if (!await chargeInTxn(txn, budgetDayOf(day), FREE_CALL_CHARGE.kind, FREE_CALL_CHARGE.units)) return { left: null, caller };
     if (caller === own && !known) await txn.put(admittedKey(addressHash), { day, used: admitted + 1 } satisfies DayCount);
-    await txn.put(callerKey(caller), used + 1);
+    await txn.put(callerKey(day, caller), used + 1);
     await txn.put(dayKey(day), today + 1);
     return { left: limit - used - 1, caller };
   });
