@@ -29,6 +29,12 @@ import { readCapped } from "./read-capped";
 type C = Context<{ Bindings: Env }>;
 const ledger = (env: Env) => env.METRICS?.get(env.METRICS.idFromName("credits"));
 type Ledger = NonNullable<ReturnType<typeof ledger>>;
+/**
+ * Per-isolate free-call counts, used only while the Durable Object counter cannot be written (30 Nov 2026).
+ * One isolate's guests share it, so the per-caller limit still holds for a caller who returns; a caller who
+ * hops isolates can exceed it, which is accepted: the alternative was refusing every free trial for hours.
+ */
+const memoryFreeCalls = new Map<string, number>();
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /** A key that is out of credits reads its plan again at most this often, so a failing key cannot make us call Stripe per request. */
@@ -534,11 +540,19 @@ export async function freeCallStatus(env: Env, ip: string | undefined, limit = F
 }
 
 /** One free call for this caller, or null. The returned refund gives it back when the tool fails. */
-export async function useFreeCall(env: Env, ip: string | undefined, onUnavailable?: () => void, limit: number = FREE_CALLS_PER_CALLER, session?: string, surface?: string) {
+/**
+ * Why a free call could not be given: the operator switched the offer off (`off`, a real pause), or the
+ * counter could not be written (`unavailable`). 30 Nov 2026: both used to call one callback, so a transient
+ * failure of the METRICS Durable Object - which holds this counter and the money ledger in one instance -
+ * told every visitor "free calls are paused until 00:00 UTC": a false statement about capacity, served as a
+ * 503 that request-metrics counts as a server error. A caller is only told about a pause the operator made.
+ */
+export type FreeCallUnavailable = "off" | "unavailable";
+export async function useFreeCall(env: Env, ip: string | undefined, onUnavailable?: (reason: FreeCallUnavailable) => void, limit: number = FREE_CALLS_PER_CALLER, session?: string, surface?: string) {
   const store = ledger(env);
   if (!store || !trialsEnabled(env)) return null;
   // The operator's off-switch (lib/switches.ts): the caller gets the payment request, with the "unavailable" note.
-  if (await switchedOff(env, "free")) { onUnavailable?.(); return null; }
+  if (await switchedOff(env, "free")) { onUnavailable?.("off"); return null; }
   // HTTP (3 calls) and MCP (10; 25 until 21 Nov 2026) must not share one counter: a shared-IP MCP user spending 25 used to lock out every
   // HTTP trial=1 caller at that address (25 >= 3), and an HTTP trial user got only 22 MCP calls. Namespace the hash.
   const address = (surface ? `${surface}:` : "") + await callerHash(ip ?? "unknown");
@@ -549,14 +563,28 @@ export async function useFreeCall(env: Env, ip: string | undefined, onUnavailabl
   // while this address may still admit one today, otherwise on the address; `caller` is the counter that was used.
   const taken = await (session ? store.takeSessionFreeCall(session, address, day, limit) : store.takeFreeCall(address, day, limit).then((left) => ({ left, caller: address })))
     .catch((err: unknown) => { console.error(`free calls: unavailable (${err instanceof Error ? err.message : err})`); return undefined; });
-  if (taken === undefined) { onUnavailable?.(); return null; }
+  if (taken === undefined) {
+    onUnavailable?.("unavailable");
+    // 30 Nov 2026: the METRICS Durable Object holds this counter AND the money ledger in one instance, and a
+    // free-tier daily row-write limit ("Exceeded allowed rows written in Durable Objects free tier") stopped
+    // every free call for hours on 26 Nov - which also stalled the paid path - and each refused trial was
+    // answered with a capacity page that then counted as a server error. A free call runs only the
+    // unmetered tools (lib/capacity.ts httpFree), so an uncounted call costs requests: give it from a
+    // per-isolate counter with the same per-caller limit, and let the day's total be approximate.
+    const key = `${day}:${address}`;
+    const used = memoryFreeCalls.get(key) ?? 0;
+    if (used >= limit) return null;
+    memoryFreeCalls.set(key, used + 1);
+    const left = limit - used - 1;
+    return { left, refund: async () => { const now = memoryFreeCalls.get(key) ?? 0; if (now > 0) memoryFreeCalls.set(key, now - 1); } };
+  }
   const { left, caller } = taken;
   if (left === null) {
     // The single null return covers two very different cases (free-calls.ts:57): this caller spent its allowance,
     // or everybody hit the shared 500/day ceiling. Tell the caller which, so a capacity pause is not sold back as
     // "you used your 3 free calls" (the audit of 24 Nov 2026).
     const why = await store.freeTrialStatus(caller, day, limit).catch(() => "exhausted" as const);
-    if (why === "global") onUnavailable?.(); else markStage("free_exhausted");
+    if (why === "global") onUnavailable?.("off"); else markStage("free_exhausted");
     return null;
   }
   markUnpaidCall();
@@ -569,13 +597,13 @@ export async function useFreeCall(env: Env, ip: string | undefined, onUnavailabl
  * One call of the day for a signed-in ChatGPT user (lib/free-calls.ts takeDailyCall), or null when the user or the day
  * is used up. Not tied to TRIALS_ENABLED: inside ChatGPT this allowance is the whole product.
  */
-export async function useDailyCall(env: Env, caller: string, perCaller: number, total: number, onUnavailable?: () => void) {
+export async function useDailyCall(env: Env, caller: string, perCaller: number, total: number, onUnavailable?: (reason: FreeCallUnavailable) => void) {
   const store = ledger(env);
-  if (!store) { onUnavailable?.(); return null; }
+  if (!store) { onUnavailable?.("off"); return null; }
   const hash = await callerHash(caller);
   const day = utcDay();
   const left = await store.takeDailyCall(hash, day, perCaller, total).catch((err: unknown) => { console.error(`daily calls: unavailable (${err instanceof Error ? err.message : err})`); return undefined; });
-  if (left === undefined) { onUnavailable?.(); return null; }
+  if (left === undefined) { onUnavailable?.("unavailable"); return null; }
   if (left === null) markStage("free_exhausted"); else markUnpaidCall();
   return left === null ? null : { left, refund: () => store.refundDailyCall(hash, day).catch((e: unknown) => console.error("daily call: refund failed; reconcile", e)) };
 }
