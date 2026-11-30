@@ -20,27 +20,41 @@ const ORIGIN = process.env.TOPBAR_ORIGIN || "https://www.glyphcall.com";
 const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const PORT = Number(process.env.TOPBAR_PORT || 47871);
 const PAGES = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const list = PAGES.length ? PAGES : ["/", "/pricing", "/start", "/account", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/"];
+// Every page the top bar appears on: the front page in all 14 languages, the choices page, the sign-in page,
+// the seven people pages and the ten product pages (they all share one header).
+const PRODUCTS = ["pdf-to-text-api", "bulk-web-reader-api", "web-page-to-markdown-api", "company-check-api", "invoice-data-extraction-api", "document-to-text-api", "eu-law-search-api", "eu-sanctions-screening-api", "speech-to-text-api", "text-to-speech-api"];
+const DEFAULT = ["/", "/pricing", "/start", "/account", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/",
+  "/docs", "/contact", "/support", "/faq", "/about", "/changelog", "/terms", "/privacy", "/refunds",
+  ...PRODUCTS.map((p) => `/${p}`)];
+const list = PAGES.length ? PAGES : DEFAULT;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function fetchPage(url) {
-  const r = await fetch(url, { redirect: "follow" });
-  return { status: r.status, url: r.url, html: await r.text() };
+// A page fetch with retries: this box's network drops a connection every few minutes and a single failure
+// reads like a dead link. Three strikes still reports -1, so a real outage stays visible.
+async function fetchPage(url, tries = 3) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url, { redirect: "follow" });
+      return { status: r.status, url: r.url, html: await r.text() };
+    } catch (e) { last = e; await new Promise((r) => setTimeout(r, 400)); }
+  }
+  throw last;
 }
 
 function headerOf(html) {
   const i = html.indexOf("<header");
-  if (i < 0) return { seg: "", css: "" };
+  if (i < 0) return { seg: "", css: "", hasHeader: false, note: "no <header> on this page" };
   const j = html.indexOf("</header>");
-  const seg = html.slice(i, j + 8);
+  // A page whose header is never closed (or whose markup differs) must report that, not read as zero links.
+  const seg = j < 0 ? "" : html.slice(i, j + 8);
   const css = [];
   const styles = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]);
-  for (const s of styles) {
-    if (/header\.nav|\.nav-cta|\.gc-langpick|\.details|\.dd\b/.test(s)) css.push(s);
-  }
-  return { seg, css: css.join("\n") };
+  for (const s of styles) if (/header\.nav|\.nav-cta|\.gc-langpick/.test(s)) css.push(s);
+  return { seg, css: css.join("\n"), hasHeader: j >= 0, note: j < 0 ? "no </header> found" : "" };
 }
+
 
 async function chrome() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "topbar-qa-"));
@@ -179,7 +193,8 @@ async function main() {
   // 1. structure + link resolution
   const hrefs = new Map();
   for (const p of list) {
-    const { status, html } = await fetchPage(ORIGIN + p);
+    let status = 0, html = "";
+    try { ({ status, html } = await fetchPage(ORIGIN + p)); } catch (e) { report.pages[p] = { status: -1, error: String(e).slice(0, 120) }; report.findings.push({ id: "fetch-failed", page: p, error: String(e).slice(0, 120) }); continue; }
     const { seg } = headerOf(html);
     const found = [...new Set([...seg.matchAll(/href="([^"]+)"/g)].map((m) => m[1]))];
     report.pages[p] = {
@@ -205,7 +220,7 @@ async function main() {
     const url = h2.startsWith("http") ? h2 : ORIGIN + h2;
     let status = 0, final = "";
     try {
-      const r = await fetch(url, { redirect: "follow" });
+      const r = await fetchPage(url, 3);
       status = r.status; final = r.url;
     } catch (e) { status = -1; final = String(e).slice(0, 80); }
     linkChecks.push({ href: h2, status, final, usedBy: hrefs.get(h2) });
