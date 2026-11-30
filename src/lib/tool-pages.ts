@@ -139,7 +139,7 @@ ${REGISTER_FOR_TOOL.has(e.path) ? `<p><strong><a href="${REGISTER_BASE}/${esc(RE
 ${GUIDE_FOR_TOOL.has(e.path) ? `<p>Guide: <a href="/guides/${esc(GUIDE_FOR_TOOL.get(e.path)!.slug)}">${esc(GUIDE_FOR_TOOL.get(e.path)!.phrase)}</a></p>` : ""}
 <div class="actions">
 ${freeCalls ? `<a class="btn primary" rel="nofollow" href="${esc(`${e.path}?${query}&trial=1`)}">${cappedTry ? esc(cappedTry) : `Run it free (${FREE_HTTP_CALLS_PER_CALLER} free calls)`}</a>` : ""}
-<a class="btn${freeCalls ? "" : " primary"}" href="/credits">Buy credits by card (from $1)</a>
+<a class="btn${freeCalls ? "" : " primary"}" href="/credits?back=${esc(encodeURIComponent(`${e.path}?${query}`))}">Buy credits by card (from $1)</a>
 <a class="btn" href="${esc(`${e.path}?${query}&sample=1`)}">Example result (JSON)</a>
 </div>
 ${keyOffer ? `<p><strong>${esc(keyOffer.price)} per call with prepaid credits:</strong> $1 by card pays for ${keyOffer.callsPerDollar} calls, with no account and no subscription.</p>` : ""}

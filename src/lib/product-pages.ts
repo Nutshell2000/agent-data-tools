@@ -9,7 +9,7 @@
 import { HOSTED_LANGUAGES_TEXT, HOSTED_LANGUAGE_COUNT, HOSTED_VOICE_COUNT } from "./hosted-voices";
 import { ENDPOINTS, SERVICE_NAME, exampleParams, toolSlug, type Endpoint } from "../endpoints";
 import { TOOL_COUNT } from "../endpoints";
-import { FREE_KEY_CALLS, WEB_PACKS, WEB_PLANS, PLAN_PORTAL_URL, callsAt } from "./credits";
+import { FREE_KEY_CALLS, WEB_PACKS, WEB_PLANS, PLAN_PORTAL_URL, callsAt, toolReferenceFor } from "./credits";
 import { keyPrice } from "./key-prices";
 import { FREE_CALLS_PER_CALLER } from "./free-calls";
 import { TRY_FORM_CSS, tryForm } from "./try-form";
@@ -359,14 +359,17 @@ export const PRODUCT_FOR_TOOL: ReadonlyMap<string, Product> = new Map(PRODUCTS.m
 /** What a prepaid key pays for a tool: its key price where one exists, otherwise the listed price. */
 const keyPriceOf = (e: Endpoint) => keyPrice(e.path, e.price);
 
-/** Plans first, then packs: each with how many of the product's unit it pays for at the key price. */
+/** Plans first, then packs: each with how many of the product's unit it pays for at the key price.
+ *  28 Nov 2026 (the first-sale pass): every offer names the tool it belongs to in its client_reference_id, so the
+ *  claim page can offer to finish the request the buyer came for — the same loop the paywall's card button runs. */
 export function productOffers(p: Product, cardReady = true): { label: string; calls: string; url: string; monthly: boolean }[] {
   if (!cardReady) return [];
   const e = BY_PATH.get(p.tool)!;
   const price = keyPriceOf(e);
+  const buy = (url: string) => `${url}${url.includes("?") ? "&" : "?"}client_reference_id=${toolReferenceFor(p.tool)}`;
   return [
-    ...WEB_PLANS.map((plan) => ({ label: `$${plan.usdCents / 100} a month`, calls: callsAt(plan.credits, price), url: plan.url as string, monthly: true })),
-    ...WEB_PACKS.map((pack) => ({ label: `$${pack.usdCents / 100} once`, calls: callsAt(pack.credits, price), url: pack.url as string, monthly: false })),
+    ...WEB_PLANS.map((plan) => ({ label: `$${plan.usdCents / 100} a month`, calls: callsAt(plan.credits, price), url: buy(plan.url), monthly: true })),
+    ...WEB_PACKS.map((pack) => ({ label: `$${pack.usdCents / 100} once`, calls: callsAt(pack.credits, price), url: buy(pack.url), monthly: false })),
   ];
 }
 

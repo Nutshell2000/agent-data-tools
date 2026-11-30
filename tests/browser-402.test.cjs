@@ -36,7 +36,7 @@ test('a browser opening a paid tool gets a page with the tool, a free trial and 
   assert.match(html, /<h1>[^<]*weather/i);
   assert.match(html, /href="\/weather\?lat=59.33&amp;lon=18.07&amp;trial=1"/, 'the trial keeps the caller\'s own inputs');
   assert.match(html, /href="\/weather\?lat=59.33&amp;lon=18.07&amp;sample=1"/);
-  assert.match(html, /href="\/credits"/);
+  assert.match(html, /buy\.stripe\.com[^"]*client_reference_id=tool:/, 'the card button names the request so the claim can continue it');
   assert.match(html, /href="\/credits\/buy\/1"/, 'MPP agents can fund a key without a checkout page');
   assert.match(html, /https:\/\/api\.test\/mcp/);
   assert.doesNotMatch(html.replace(/<script data-gc-beacon>[\s\S]*?<\/script>/g, ''), /<script/i, 'static page, nothing executes');
@@ -68,7 +68,7 @@ test('a free trial opened in a browser shows its result as a page; code still ge
   const html = await page.text();
   assert.match(html, /free calls left/);
   assert.match(html, /&quot;timezone&quot;|&quot;zone&quot;|UTC/);
-  assert.match(html, /href="\/credits"/);
+  assert.match(html, /href="\/credits\?back=/);
   assert.doesNotMatch(html.replace(/<script data-gc-beacon>[\s\S]*?<\/script>/g, ''), /<script/i);
   const json = await mf.dispatchFetch('https://api.test/time?zone=UTC&trial=1', { headers: { accept: 'application/json', 'cf-connecting-ip': '198.51.100.8' } });
   assert.equal(json.status, 200);
@@ -147,7 +147,7 @@ test('every tool has an indexable page (200, canonical, in the sitemap); the too
   assert.match(html, /<link rel="canonical" href="https:\/\/api\.test\/tools\/check-counterparty">/);
   assert.match(html, /<script type="application\/ld\+json">\{"@context":"https:\/\/schema\.org","@type":"WebAPI"/);
   assert.match(html, /href="\/check\/counterparty\?[^"]*trial=1"/);
-  assert.match(html, /href="\/credits"/);
+  assert.match(html, /href="\/credits\?back=/, 'the page carries the request into /credits so the claim can continue it');
   assert.match(html, /check_counterparty/);
   assert.equal((await mf.dispatchFetch('https://api.test/tools/no-such-tool')).status, 404);
 
@@ -268,4 +268,26 @@ test('free-trial links are nofollow, robots.txt disallows them and trial answers
   assert.equal(trial.status, 200);
   assert.equal(trial.headers.get('x-robots-tag'), 'noindex, nofollow');
   await trial.arrayBuffer();
+});
+
+// The first-sale pass (28 Nov 2026): the paywall now says the plan beside the pack, what payment buys and that
+// nothing renews, and its buttons carry data-ev so the framework beacon counts the funnel into /revenue.
+test('the 402 page offers the plan beside the pack, states what payment buys, and carries measured buttons', async () => {
+  const res = await mf.dispatchFetch('https://api.test/weather?lat=59.33&lon=18.07', { headers: browser });
+  const html = await res.text();
+  assert.match(html, /Using it every month\?<\/strong> Starter is \$3 a month: 3,000 credits added to one key/, 'the ladder, from the constants');
+  assert.match(html, /href="\/pricing">See the plans<\/a>/);
+  assert.match(html, /Your key appears on the very next page and works on every tool/, 'what payment buys, said where they decide');
+  assert.match(html, /No account, no subscription, nothing renews/);
+  assert.match(html, /data-ev="pack_click"/, 'the card button is counted in the funnel');
+  assert.match(html, /data-ev="trial_start"/, 'the free-trial button is counted');
+  assert.doesNotMatch(html.replace(/<script data-gc-beacon>[\s\S]*?<\/script>/g, ''), /<script/i, 'still a static page: the middleware injects the beacon, not this file');
+});
+
+test('the free trial result page says the plan and the payment promise beside the result', async () => {
+  const res = await mf.dispatchFetch('https://api.test/time?zone=Europe%2FStockholm&trial=1', { headers: browser });
+  const html = await res.text();
+  assert.match(html, /Using it every month\?<\/strong>/);
+  assert.match(html, /nothing renews/);
+  assert.match(html, /href="\/credits\?back=/, 'the result keeps the /credits door, carrying the request so the claim can continue it');
 });

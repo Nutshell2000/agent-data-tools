@@ -4,7 +4,8 @@ import { HOME_BODY, type HomeBody } from "./i18n/home-body";
 import { homePath, type Lang } from "./i18n/locales";
 import { LOGO, STYLE } from "./site-style";
 import { BROWSER_TRANSCRIBE_LANGUAGES, CONSOLE_VOICES, CONSOLE_VOICE_LANGS, VOICE_SITE, STUDIO_SITE } from "./voice-console";
-import { PLAN_LADDER, VOICE_HOURS_PACK_URL } from "./credits";
+import { PLAN_LADDER, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, speechCharacters } from "./credits";
+import { voiceProHours, voicePrices, type VoicePrices } from "./voice-pro";
 import { art } from "./home-art";
 import { HOME_EXTRA, type HomeExtra } from "./i18n/home-extra";
 import { PAYMENT_LOGOS } from "./payment-methods";
@@ -137,15 +138,15 @@ const checkoutLink = (url: string, placement: string) => {
   link.searchParams.set("utm_content", placement);
   return escapeHtml(link.href);
 };
-const offerSection = (x: HomeExtra) => `<section class="offer wrap" id="offer" aria-labelledby="offer-title"><h2 id="offer-title">${escapeHtml(x.offerTitle)}</h2>
+const offerSection = (x: HomeExtra, prices: VoicePrices) => `<section class="offer wrap" id="offer" aria-labelledby="offer-title"><h2 id="offer-title">${escapeHtml(x.offerTitle)}</h2>
 <div class="cards3"><div class="card3"><h3>${escapeHtml(x.freeH)}</h3><p class="price">$0</p><p>${escapeHtml(x.freeP)}</p><a class="btn card-btn" href="${studio}#tts" data-ev="free_start">${escapeHtml(x.start)}</a></div>
-<div class="card3 hot"><h3>${escapeHtml(PLAN_LADDER[0]!.name)}</h3><p class="price">$${PLAN_LADDER[0]!.usdCents / 100}<small>${escapeHtml(x.perMonth)}</small></p><p>${escapeHtml(x.starterP(PLAN_LADDER[PLAN_LADDER.length - 1]!.name))}</p><a class="btn primary card-btn" href="${checkoutLink(PLAN_LADDER[0]!.url, "home-starter")}" data-ev="plan_click">${escapeHtml(x.starterCta(PLAN_LADDER[0]!.name))}</a></div>
-<div class="card3"><h3>${escapeHtml(x.payOnceH)}</h3><p class="price">$1</p><p>${escapeHtml(x.payOnceP)}</p><a class="btn primary card-btn" href="${checkoutLink(VOICE_HOURS_PACK_URL, "home-pack")}" data-ev="pack_click">${escapeHtml(x.packCta)}</a></div></div>
-<p class="offer-link"><a href="/pricing">${escapeHtml(x.compare)}</a></p></section>`;
+<div class="card3 hot"><h3>${escapeHtml(PLAN_LADDER[0]!.name)}</h3><p class="price">$${PLAN_LADDER[0]!.usdCents / 100}<small>${escapeHtml(x.perMonth)}</small></p><p>${escapeHtml(x.starterP(PLAN_LADDER[PLAN_LADDER.length - 1]!.name))}</p><p class="allowance">${escapeHtml(x.allowance(speechCharacters(PLAN_LADDER[0]!.credits).toLocaleString("en-US"), voiceProHours(prices.long, PLAN_LADDER[0]!.credits).toLocaleString("en-US")))}</p><a class="btn primary card-btn" href="${checkoutLink(PLAN_LADDER[0]!.url, "home-starter")}" data-ev="plan_click">${escapeHtml(x.starterCta(PLAN_LADDER[0]!.name))}</a></div>
+<div class="card3"><h3>${escapeHtml(x.payOnceH)}</h3><p class="price">$1</p><p>${escapeHtml(x.payOnceP)}</p><p class="allowance">${escapeHtml(x.allowance(speechCharacters(VOICE_HOURS_PACK_CREDITS).toLocaleString("en-US"), voiceProHours(prices.long, VOICE_HOURS_PACK_CREDITS).toLocaleString("en-US")))}</p><a class="btn primary card-btn" href="${checkoutLink(VOICE_HOURS_PACK_URL, "home-pack")}" data-ev="pack_click">${escapeHtml(x.packCta)}</a></div></div>
+<p class="offer-link"><a href="/pricing">${escapeHtml(x.compare)}</a></p><p class="pay-promise">${escapeHtml(x.payPromise)}</p></section>`;
 const styles = `
 .studio-home .dd{position:relative}.studio-home .dd summary{list-style:none;cursor:pointer;color:var(--muted);padding:8px 12px;border-radius:999px;font-size:.95rem}.studio-home .dd summary::-webkit-details-marker{display:none}.studio-home .dd summary:hover,.studio-home .dd[open] summary{color:var(--fg);background:var(--card2)}.studio-home .dd>div{position:absolute;top:100%;left:0;z-index:50;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.12);display:flex;flex-direction:column}.studio-home .dd>div a{padding:9px 12px;border-radius:8px;color:var(--fg);white-space:nowrap}.studio-home .dd>div a:hover{background:var(--card2)}
 
-.studio-home .tiles.picks .art{width:100%;height:auto;border-radius:12px;margin-bottom:12px;display:block}.studio-home .offer{padding:24px 0 8px;text-align:center}.studio-home .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;text-align:left}.studio-home .card3{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card)}.studio-home .card3.hot{border-color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.08)}.studio-home .card3 h3{margin:0 0 4px}.studio-home .price{font-size:2rem;font-weight:700;margin:0 0 8px}.studio-home .price small{font-size:.9rem;font-weight:500;color:var(--muted)}.studio-home .card3 .card-btn{margin-top:14px;width:100%}.studio-home .offer-link{margin-top:16px}
+.studio-home .tiles.picks .art{width:100%;height:auto;border-radius:12px;margin-bottom:12px;display:block}.studio-home .offer{padding:24px 0 8px;text-align:center}.studio-home .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;text-align:left}.studio-home .card3{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card)}.studio-home .card3.hot{border-color:var(--fg);box-shadow:0 8px 24px rgba(0,0,0,.08)}.studio-home .card3 h3{margin:0 0 4px}.studio-home .price{font-size:2rem;font-weight:700;margin:0 0 8px}.studio-home .price small{font-size:.9rem;font-weight:500;color:var(--muted)}.studio-home .card3 .card-btn{margin-top:14px;width:100%}.studio-home .card3 .allowance{margin:2px 0 0;color:var(--muted);font-size:.95rem}.studio-home .tile-badge{margin:2px 0 0;color:var(--c);font-size:.85rem;font-weight:650}.studio-home .pay-promise{margin:16px auto 0;max-width:52ch;color:var(--muted);font-size:.95rem}.studio-home .offer-link{margin-top:16px}
 @media(max-width:760px){.studio-home .cards3{grid-template-columns:1fr}.studio-home header.nav nav .dd{display:none}}
 
 .studio-home .skip{position:absolute;left:-9999px;top:0;z-index:100;background:var(--card);color:var(--fg);padding:10px 16px;border-radius:8px}
@@ -270,7 +271,7 @@ ${faqJsonLd(faq)}
 <section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap hero-grid"><div class="hero-copy">
 <h1>${escapeHtml(x.heroH1)}<br><span class="gt">${escapeHtml(x.heroAccent)}</span></h1>
 <p class="sub">${escapeHtml(body.heroSub)}</p>
-<div class="ctas"><a class="btn primary" href="${studio}#tts" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
+<div class="ctas"><a class="btn primary" href="${studio}#tts" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a><a class="btn" href="/start" data-ev="home_start_click">${escapeHtml(x.startQ)}</a></div>
 <p class="after">${escapeHtml(body.heroAfter)}</p>
 <ul class="facts"><li>${escapeHtml(body.factVoices(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</li><li>${escapeHtml(body.factFree)}</li><li>${escapeHtml(body.factNoAccount)}</li><li>${escapeHtml(x.factPlans(PLAN_LADDER[0]!.name, PLAN_LADDER[0]!.usdCents / 100))}<a href="/pricing">${escapeHtml(body.factPlansLink)}</a></li></ul>
 </div>
@@ -279,10 +280,10 @@ ${hearSection(body)}
 <section class="studio-work wrap" id="studio-work" aria-labelledby="studio-work-title">
 <h2 id="studio-work-title">${escapeHtml(body.workTitle)}</h2>
 <div class="tiles picks">
-${body.tiles.slice(0, 5).map((tile, i) => `<a class="tile" href="${studio}#${PICK_IDS[i]}" data-ev="nav_studio">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p><span class="go">${escapeHtml(x.start)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
+${body.tiles.slice(0, 5).map((tile, i) => `<a class="tile" href="${studio}#${PICK_IDS[i]}" data-ev="nav_studio">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p><p class="tile-badge">${escapeHtml(PICK_IDS[i] === "stt" ? x.proBadge : x.freeBadge)}</p><span class="go">${escapeHtml(x.start)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
 </div>
 </section>
-${offerSection(x)}
+${offerSection(x, voicePrices())}
 <section class="home-faq wrap" aria-labelledby="home-faq-title">
 <h2 id="home-faq-title">${escapeHtml(body.faqTitle)}</h2>
 ${faq.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${a}</p></details>`).join("\n")}
