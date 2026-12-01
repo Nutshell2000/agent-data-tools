@@ -149,8 +149,8 @@ export async function hashCreditKey(key: string): Promise<string> {
  * (VOICE_PRO_URL).
  *
  * `PLAN_PORTAL_URL` is Stripe's customer portal login link, where a subscriber cancels; plans are offered only when it
- * is set. No webhook: renewals are read from Stripe when the key is used (lib/credit-routes.ts `syncPlans`), which
- * needs read access to Invoices on STRIPE_READ_KEY. The portal must not allow switching plans: a renewal grants the
+ * is set. A webhook grants paid renewals; `syncPlans` also reads Stripe as a recovery path and needs Invoice read
+ * access on STRIPE_READ_KEY. The portal must not allow switching plans: a renewal grants the
  * credits of the plan the key was bought with.
  */
 export type PlanKind = "developer" | "voice" | "retired";
