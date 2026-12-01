@@ -12,7 +12,7 @@ a{color:var(--c);text-decoration:none}a:hover{text-decoration:underline}.sr{posi
    what a thumb needs. The links that sit in running text get the 44px minimum; inline-flex keeps the underline
    and the line box, and min-height only grows the hit area, never the visual size. The li rule is scoped to
    prose lists (steps, faq, notes) and never the tool catalogue. */
-.legal a:not(.btn),.small a:not(.btn),p.fine a:not(.btn),p a:not(.btn),.facts a:not(.btn),.note a:not(.btn),.fine a:not(.btn),.hint a:not(.btn),details a:not(.btn),.agents a:not(.btn),.steps a:not(.btn),.related a:not(.btn),ol li a:not(.btn){display:inline-flex;align-items:center;min-height:44px;vertical-align:baseline}
+.legal a:not(.btn),.small a:not(.btn),p.fine a:not(.btn),p a:not(.btn),.facts a:not(.btn),.note a:not(.btn),.fine a:not(.btn),.hint a:not(.btn),details a:not(.btn),.agents a:not(.btn),.steps a:not(.btn),.related a:not(.btn),.card p a:not(.btn),.legal a:not(.btn),p.fine a:not(.btn){display:inline-flex;align-items:center;min-height:44px;vertical-align:baseline}
 /* The tool catalogue is a list of 674 rows: each stays its own size, or the page becomes a wall. */
 ul li.row a,ul li.row a.name,.related a{min-height:0;display:inline;align-items:initial}
 code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}

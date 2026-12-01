@@ -26,10 +26,12 @@ const pricing = load("src/lib/pricing-page.ts");
 const start = load("src/lib/start-page.ts");
 const pro = load("src/lib/voice-pro.ts");
 const alt = load("src/lib/alternatives-page.ts");
+const accounts = load("src/lib/account-routes.ts");
 const L = load("src/lib/i18n/locales.ts");
 const prices = { long: "$0.05", short: "$0.01", summary: "$0.05" };
 const DIR = path.join(os.tmpdir(), "body-layout");
 fs.mkdirSync(DIR, { recursive: true });
+const ACCOUNT_PAGE = typeof accounts.accountPage === "function" ? accounts.accountPage("https://glyphcall.com") : null;
 const pages = {
   "/": L.withLanguages(home.landingPage("Glyphcall", "https://glyphcall.com", true, { lang: "en" }), "https://glyphcall.com", "en"),
   "/de/": L.withLanguages(home.landingPage("Glyphcall", "https://glyphcall.com", true, { lang: "de" }), "https://glyphcall.com", "de"),
@@ -40,6 +42,7 @@ const pages = {
   "/start": L.withLanguages(start.startPage("https://glyphcall.com"), "https://glyphcall.com", "en", "sv", { offerSite: true }),
   "/transcribe-pro": L.withLanguages(pro.voiceProPage("https://glyphcall.com", prices), "https://glyphcall.com", "en"),
   "/alternatives/elevenlabs": L.withLanguages(alt.alternativesElevenLabsPage("https://glyphcall.com", prices), "https://glyphcall.com", "en"),
+  ...(ACCOUNT_PAGE ? { "/account": ACCOUNT_PAGE } : {}),
 };
 const files = {};
 for (const [name, html] of Object.entries(pages)) {
