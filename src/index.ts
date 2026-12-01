@@ -1075,6 +1075,10 @@ app.get("/", async (c) => {
   if (!prefersHtml(c.req.header("accept"), c.req.header("user-agent")))
     // Programs get the short card (lib/first-call.ts, under 4 KB); the full one moved to SERVICE_CARD_PATH.
     return c.json(rootCard(origin(c.req.url), { ...firstCallFacts(c.env), payTo: c.env.PAY_TO }));
+  const storefront = new URL(c.req.url);
+  if (["glyphtools.com", "www.glyphtools.com"].includes(storefront.hostname)) {
+    return c.redirect(`/tools${storefront.search}`, 302);
+  }
   if (!c.env.PUBLIC_BRAND?.trim()) return c.html(homePage(origin(c.req.url), c.env.PAY_TO, trialsEnabled(c.env), await loadReaderDemo(c.env.ASSETS, origin(c.req.url))));
   const country = (c.req.raw as unknown as { cf?: { country?: unknown } }).cf?.country;
   const decision = decideHome({ userAgent: c.req.header("user-agent"), acceptLanguage: c.req.header("accept-language"), cookie: c.req.header("cookie"), country: typeof country === "string" ? country : undefined });
