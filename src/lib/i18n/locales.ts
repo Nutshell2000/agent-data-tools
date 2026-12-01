@@ -160,7 +160,7 @@ export const LANGUAGE_CSS = `.gc-langbar{position:relative;z-index:22;display:fl
 .gc-langpick>summary::-webkit-details-marker{display:none}.gc-langpick>div{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:grid;min-width:150px;padding:6px;border-radius:14px;border:1px solid var(--line);background:#fff;box-shadow:0 18px 40px -18px rgba(22,22,29,.3)}
 .gc-langpick>div a{padding:10px 12px;border-radius:10px;color:var(--fg)}.gc-langpick>div a[aria-current]{font-weight:700;background:rgba(22,22,29,.05)}
 .gc-langpick>summary::after{content:none}
-.gc-langrow{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 0}.gc-langrow a{color:var(--muted);display:inline-flex;align-items:center;min-height:28px}.gc-langrow a[aria-current]{color:var(--fg);font-weight:700}
+.gc-langrow{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 0}.gc-langrow a{color:var(--muted);display:inline-flex;align-items:center;min-height:44px}.gc-langrow a[aria-current]{color:var(--fg);font-weight:700}
 .gc-menulangs{display:flex;flex-wrap:wrap;gap:4px 12px;padding-top:8px;margin-top:4px;border-top:1px solid var(--line)}.gc-menulangs a[aria-current]{font-weight:700}
 @media (max-width:720px){.gc-langpick{display:none}}
 @media (max-width:560px){.gc-langbar{padding:4px 48px 4px 12px;font-size:.85rem}.gc-langbar span{display:none}.gc-langbar .btn{min-height:40px;padding:6px 16px}}`;
