@@ -64,7 +64,7 @@ test('an unpaid POST /v1/responses is quoted like the chat tool, a large model a
   assert.equal(bare.status, 402);
   await bare.arrayBuffer();
   const api = await (await mf.dispatchFetch('https://api.test/openapi.json')).json();
-  assert.deepEqual(api.paths['/v1/responses'].post['x-payment-info'].price, { mode: 'dynamic', currency: 'USD', min: '0.003', max: '0.01' });
+  assert.deepEqual(api.paths['/v1/responses'].post['x-payment-info'].price, { mode: 'dynamic', currency: 'USD', min: '0.003', max: '0.01', amount: '0.003' });
   assert.deepEqual(api.paths['/v1/responses'].get['x-payment-info'], api.paths['/v1/responses'].post['x-payment-info']);
   assert.equal(api.paths['/v1/responses'].get.parameters[0].name, 'input');
 });

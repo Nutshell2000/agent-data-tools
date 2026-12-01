@@ -246,7 +246,7 @@ test('/v1/models is free; OpenAPI declares the POST, the GET variant and the mod
   assert.equal(models.data[0].id, '@cf/meta/llama-4-scout-17b-16e-instruct');
   const api = await (await mf.dispatchFetch('https://api.test/openapi.json')).json();
   const post = api.paths['/v1/chat/completions'].post;
-  assert.deepEqual(post['x-payment-info'].price, { mode: 'dynamic', currency: 'USD', min: '0.003', max: '0.01' });
+  assert.deepEqual(post['x-payment-info'].price, { mode: 'dynamic', currency: 'USD', min: '0.003', max: '0.01', amount: '0.003' });
   assert.deepEqual(post['x-payment-info'].protocols[0], { x402: {} });
   assert.ok(post.requestBody.content['application/json'].schema.properties.messages);
   const get = api.paths['/v1/chat/completions'].get;
