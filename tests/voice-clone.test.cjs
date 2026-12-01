@@ -71,7 +71,10 @@ test("the challenge is a fresh sentence with a token that only its key can use, 
   assert.equal(await L.checkChallenge(ON, t, "z".repeat(64), 1_000_000), null, "another key");
   assert.equal(await L.checkChallenge({ ...ON, VOICE_CLONE_SECRET: "other" }, t, kh, 1_000_000), null, "another secret");
   const [body, sig] = t.split(".");
-  assert.equal(await L.checkChallenge(ON, body + "." + sig.slice(0, -2) + "AA", kh, 1_000_000), null, "tampered signature");
+  // Change a significant base64url character. Replacing only the last character can alter unused pad bits
+  // and decode to the same signature bytes, so it does not reliably test tampering.
+  const tampered = (sig[0] === "A" ? "B" : "A") + sig.slice(1);
+  assert.equal(await L.checkChallenge(ON, body + "." + tampered, kh, 1_000_000), null, "tampered signature");
   assert.equal(await L.checkChallenge(ON, "", kh), null);
   assert.equal(typeof token, "string");
   const a = L.consentPhrase(), b = L.consentPhrase();
