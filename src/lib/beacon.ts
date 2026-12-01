@@ -66,6 +66,9 @@ function beaconReferrer(r: string | undefined, own: string[]): string {
  * Only these names and only our own site hosts become labels, so the funnel row stays small whatever a page sends.
  */
 export const FUNNEL_BEACON_EVENTS: ReadonlySet<string> = new Set(["page_view", "engaged_15s", "play", "trial_start", "trial_end", "download", "install_app", "credits_click", "pack_click", "pro_click", "checkout_click",
+  // The pricing-page one-tap check-in and its optional next step. These are aggregate clicks only: no free text,
+  // account, or identifier is sent.
+  "pricing_fit_yes", "pricing_fit_no", "pricing_try_free", "pricing_calculator", "pricing_contact",
   // The Studio's own workflow events (30 Nov 2026), measured on voice.glyphcall.com: the pages send
   // studio_click and the app sends its ws_* names. Without these, the counts a buyer's Studio session produces
   // reached Analytics Engine but never the funnel, so /revenue could show page views and plays and nothing else.
