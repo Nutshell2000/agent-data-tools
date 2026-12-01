@@ -56,7 +56,7 @@ const EN: HomeExtra = {
   products: "Products",
   useCases: "Use cases",
   heroH1: "Voiceovers, audiobooks and transcripts.",
-  heroAccent: "Free, on your device.",
+  heroAccent: "Start with free voice tools.",
   shotAlt: "Illustration of the Studio text to speech view",
   shotText: "Welcome back. Your audiobook, voiced and ready to export.",
   shotCaption: "Illustration of Studio. The real one opens free, no account.",

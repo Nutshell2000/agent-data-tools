@@ -70,7 +70,8 @@ export const FUNNEL_BEACON_EVENTS: ReadonlySet<string> = new Set(["page_view", "
   // studio_click and the app sends its ws_* names. Without these, the counts a buyer's Studio session produces
   // reached Analytics Engine but never the funnel, so /revenue could show page views and plays and nothing else.
   "studio_click", "transcribe_done", "ws_open", "ws_studio_speech", "ws_director_script_success", "ws_director_draft_success", "ws_director_revision_success", "ws_purchase_claimed", "ws_limit_buy_pack", "ws_limit_buy_monthly",
-  "studio_voiceover_click", "studio_captions_click", "studio_home_click", "voiceover_ready", "transcript_ready", "voiceover_export", "transcript_export"]);
+  "studio_voiceover_click", "studio_captions_click", "studio_home_click", "voiceover_ready", "transcript_ready", "voiceover_export", "transcript_export",
+  "ws_voice_preview", "ws_palette", "ws_tour", "ws_view", "ws_transcript_save_ok", "ws_result_save_ok", "ws_project_save_ok", "ws_files_backup_ok", "ws_limit_shown", "ws_unlock_shown", "ws_unlock_shown_studio", "ws_buy_pack", "ws_buy_monthly", "ws_checkout_return"]);
 
 /** Queues one counted-only funnel event `/beacon/<site>/<event>` in the isolate's batch. Never throws. */
 function countBeaconStep(c: Ctx, ev: string, site: string) {
