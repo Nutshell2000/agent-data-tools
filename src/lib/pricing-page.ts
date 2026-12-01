@@ -60,16 +60,16 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
   }).join("");
 
   const rows: [string, string, string][] = [
-    ["Where the work is done", "On your own device", "On our servers"],
+    ["Where the work is done", "On your own device", "Hosted voices and server transcription run on our servers; some Studio tools run on your device"],
     ["Account", "None", "None; you get a Pro code (an account is optional)"],
-    ["Speed", "Depends on your device", "Does not depend on your device"],
+    ["Speed", "Depends on your device", "Hosted processing does not depend on your device; on-device tools do"],
     ["Longest text and recording", "1,000 characters of text, 5 minutes of audio", LIMITS_SENTENCE],
     ["Audiobooks, podcasts, clean audio", "Plans and the $1 pack", "Included"],
     ["Voices", `${voices} voices in ${languages} languages`, `The free voices, plus hosted voices in ${HOSTED_LANGUAGES_TEXT}`],
     ["Transcription languages", "Chosen in the tool", "More than 90, detected or chosen"],
     ["Subtitles", "Plans and the $1 pack", "SRT and VTT, with word timings"],
     ["Summaries with action items", "No", "Yes"],
-    ["Your files", "Never leave your device", "Sent to our servers for the job, not kept"],
+    ["Your files", "Never leave your device", "Server jobs are sent for processing, not kept; on-device tools stay on your device"],
   ];
   // What a unit costs (28 Nov 2026). Every top seller publishes its per-unit price beside the plan allowances — a
   // buyer cannot compare 100,000 characters with 121,000 credits without it. Computed from the constants: one credit
@@ -113,8 +113,8 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
 <main>
 <section class="hero"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
 <span class="kicker">Pricing</span>
-<h1>Start free on your device.<br><span class="gt">Pay only for our servers.</span></h1>
-<p class="lede">Text to speech, transcription and subtitles run free in your browser, with no account. When you want long recordings, hosted voices or summaries done for you, pay $1 once or pick a monthly plan.</p>
+<h1>Start free on your device.<br><span class="gt">Upgrade when you need more.</span></h1>
+<p class="lede">Short text to speech and transcripts run free on your device, with no account. For subtitle files, longer recordings, hosted voices or summaries, pay $1 once or pick a monthly plan.</p>
 <div class="ctas" style="justify-content:center"><a class="btn primary" href="${VOICE_SITE}/studio" data-ev="free_start">Open Studio free</a><a class="btn" href="#monthly">Compare monthly plans</a></div>
 </div></section>
 
@@ -140,14 +140,14 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
 <tr><td>Every other tool, from code</td><td>1 credit = $0.001</td><td>$${entryPack.dollars} is 1,000 calls on a $0.001 tool</td></tr>
 <tr><td>Free tools on your device</td><td>$0</td><td>no account, nothing uploaded</td></tr>
 </table></div>
-<div class="center" style="margin-top:34px"><h2>Which plan covers your month?</h2><p class="sub">Say roughly what you do in a month. The answer is the cheapest plan that covers it, with nothing left over.</p></div>
+<div class="center" style="margin-top:34px"><h2>Which plan covers your month?</h2><p class="sub">Estimate your monthly use. Both tools share one balance; short files and request rounding can use more than this estimate.</p></div>
 <form class="calc" onsubmit="return false"><label>Hours of audio to transcribe a month<input id="c-h" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="Hours of audio a month"></label><label>Characters of hosted voices a month<input id="c-c" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="Characters a month"></label></form>
 <p id="c-out" class="sub" role="status" aria-live="polite">Free covers 1,000 characters of text and 5 minutes of audio on your own device. Anything longer is a server job.</p>
 <p class="fine" style="text-align:center">Runs in this page; nothing is sent anywhere. Every plan carries its unused balance into the next month.</p>
 </div></section>
 <script id="plans" type="application/json">${JSON.stringify(planData)}</script>
 <script>
-(function(){var P=JSON.parse(document.getElementById('plans').textContent),h=document.getElementById('c-h'),c=document.getElementById('c-c'),o=document.getElementById('c-out');function pick(){var H=Math.max(0,+h.value||0),C=Math.max(0,+c.value||0);if(!H&&!C){o.textContent='Free covers 1,000 characters of text and 5 minutes of audio on your own device. Anything longer is a server job.';return;}var s=null;for(var i=0;i<P.length;i++)if(P[i].hours>=H&&P[i].characters>=C){s=P[i];break;}if(s)o.textContent=s.name+' covers it: about '+s.hours.toLocaleString('en-US')+' hours or '+s.characters.toLocaleString('en-US')+' characters a month for $'+s.dollars+'.';else o.textContent='That is more than any monthly plan covers. Pay once with the packs above (they never expire), or write to us and we will size one.';}h.addEventListener('input',pick);c.addEventListener('input',pick);})();
+(function(){var P=JSON.parse(document.getElementById('plans').textContent),h=document.getElementById('c-h'),c=document.getElementById('c-c'),o=document.getElementById('c-out');function pick(){var H=Math.max(0,+h.value||0),C=Math.max(0,+c.value||0);if(!H&&!C){o.textContent='Free covers 1,000 characters of text and 5 minutes of audio on your own device. Anything longer is a server job.';return;}var s=null;for(var i=0;i<P.length;i++)if(H/P[i].hours+C/P[i].characters<=1){s=P[i];break;}if(s)o.textContent=s.name+' may cover this mix for $'+s.dollars+' a month. Short files and request rounding can cost more.';else o.textContent='That is more than any monthly plan covers. Pay once with the packs above (they never expire), or write to us and we will size one.';}h.addEventListener('input',pick);c.addEventListener('input',pick);})();
 </script>
 
 <section class="sec" id="rival"><div class="wrap">
@@ -167,7 +167,7 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
 <p class="small" style="margin-top:22px">Building an app? <a href="/credits">See API pricing</a>.</p>
 </div></section>
 
-<section class="final"><h2>Make your first recording. <span class="gt">It's free.</span></h2><p>No account, no card. Upgrade only when you need our servers.</p><div class="ctas"><a class="btn primary" href="${VOICE_SITE}/studio" data-ev="free_start">Open Studio free</a><a class="btn" href="${checkout(VOICE_HOURS_PACK_URL, "pricing-final-pack")}" data-ev="pack_click">Get the $1 pack</a></div></section>
+<section class="final"><h2>Make your first recording. <span class="gt">It's free.</span></h2><p>No account, no card. Upgrade when you need more tools or hosted processing.</p><div class="ctas"><a class="btn primary" href="${VOICE_SITE}/studio" data-ev="free_start">Open Studio free</a><a class="btn" href="${checkout(VOICE_HOURS_PACK_URL, "pricing-final-pack")}" data-ev="pack_click">Get the $1 pack</a></div></section>
 </main>
 <footer><div class="wrap"><p class="legal"><a href="/">Home</a> · <a href="${PRICING_PATH}">Pricing</a> · <a href="/alternatives/elevenlabs">ElevenLabs alternative</a> · <a href="${VOICE_SITE}/how-to/">How-to guides</a> · <a href="/contact">Contact</a> · <a href="${VOICE_SITE}/terms">Terms</a> · <a href="${VOICE_SITE}/privacy">Privacy</a> · <a href="${VOICE_SITE}/refunds">Refunds</a></p></div></footer></body></html>`;
 }

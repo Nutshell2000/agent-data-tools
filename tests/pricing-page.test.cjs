@@ -44,3 +44,16 @@ test('the dated competitor comparison is fresh: a rival price claim is re-read, 
   assert.ok(html.includes(`we read them on ${pricing.RIVAL_READ}`), 'the page names its own read date');
   assert.match(html, /Check their pricing page for the current figures/, 'the page sends the buyer to check');
 });
+
+test('the calculator accounts for voice and transcription spending the same balance', () => {
+  const html = pricing.pricingPage('https://glyphcall.com', { long: '$0.05', short: '$0.01', summary: '$0.05' }, 'Glyphcall');
+  const data = /<script id="plans" type="application\/json">([\s\S]*?)<\/script>/.exec(html)[1];
+  const script = /<script>\s*(\(function\(\)\{var P=JSON\.parse[\s\S]*?)<\/script>/.exec(html)[1];
+  const elements = { plans: { textContent: data }, 'c-h': { value: '60', addEventListener(_event, fn) { this.update = fn; } }, 'c-c': { value: '75000', addEventListener(_event, fn) { this.update = fn; } }, 'c-out': { textContent: '' } };
+  require('node:vm').runInNewContext(script, { document: { getElementById: (id) => elements[id] } });
+  elements['c-h'].update();
+  assert.match(elements['c-out'].textContent, /^Creator may cover/);
+  elements['c-c'].value = '0';
+  elements['c-h'].update();
+  assert.match(elements['c-out'].textContent, /^Starter may cover/);
+});

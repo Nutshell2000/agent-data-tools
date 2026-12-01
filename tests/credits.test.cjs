@@ -143,11 +143,16 @@ test('Stripe webhooks provision paid checkouts before redirects and retry idempo
   assert.equal((await firstRenewal.json()).renewed, true);
   const repeatedRenewal = await send('invoice.paid', renewal, 'evt_duplicate_invoice');
   assert.equal((await repeatedRenewal.json()).renewed, false);
+  const modernRenewal = { id: 'in_testmodern0001', parent: { type: 'subscription_details', subscription_details: { subscription: planSession.subscription } }, status: 'paid', paid: true, amount_paid: 300 };
+  assert.equal((await (await send('invoice.paid', modernRenewal)).json()).renewed, true);
+  assert.equal((await (await send('invoice.paid', modernRenewal, 'evt_modern_duplicate')).json()).renewed, false);
+  const zeroRenewal = { ...modernRenewal, id: 'in_testzero0001', amount_paid: 0 };
+  assert.equal((await (await send('invoice.paid', zeroRenewal)).json()).ignored, 'zero invoice');
   assert.equal((await send('invoice.payment_failed', { ...renewal, status: 'open', paid: false })).status, 200);
   assert.equal((await send('customer.subscription.deleted', { id: planSession.subscription, status: 'canceled' })).status, 200);
   const prior = await credits.creditSession(s, planSession.id);
   const planBalance = await credits.creditBalance(s, prior.keyHash);
-  assert.equal(planBalance.balanceMicros, 6_000_000, 'one initial invoice plus one paid renewal; failure adds nothing');
+  assert.equal(planBalance.balanceMicros, 9_000_000, 'one initial invoice plus two paid renewals; duplicates, zero invoices and failure add nothing');
   assert.equal(emails.length, 2);
 
   const bad = await a.fetch(new Request('https://x.test/credits/webhook/stripe', {

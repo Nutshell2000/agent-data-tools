@@ -51,7 +51,7 @@ const packPlanOffer = (): string => {
 export const PLAN_TERMS = "A plan is a monthly top-up of one key: the credits are added when each month's payment succeeds, unused credits stay, and it renews until you cancel.";
 
 /**
- * The monthly plan has no webhook: a key's paid renewals are read from Stripe here and their credits added once each
+ * As a recovery path for the webhook, a key's paid renewals are read from Stripe here and their credits added once each
  * (lib/credits.ts `grantPlanInvoices`). `onlyStale` reads a plan only when its last read is older than PLAN_SYNC_MS.
  * Never throws; a read that fails grants nothing, and a stale read that fails is stamped so the next calls do not repeat it.
  * Returns the balance after the last grant, or undefined when nothing was read.
@@ -241,11 +241,12 @@ credits.post("/credits/webhook/stripe", async (c) => {
       return c.json({ received: true, fulfilled: true, repeated: issued.repeated });
     }
     if (type === "invoice.paid") {
-      const invoice = object as { id?: unknown; subscription?: unknown; paid?: unknown; status?: unknown; amount_paid?: unknown };
-      if (typeof invoice.subscription === "string" && typeof invoice.id === "string" && invoice.status === "paid" && invoice.amount_paid === 0) return c.json({ received: true, ignored: "zero invoice" });
-      if (typeof invoice.subscription !== "string" || typeof invoice.id !== "string") return c.json({ received: true, ignored: "not a subscription invoice" });
-      const granted = await store.grantSubscriptionInvoice(invoice.subscription, invoice.id);
-      if (granted) console.log(`credits: Stripe renewal webhook added ${granted.added} credits for ${invoice.subscription}`);
+      const invoice = object as { id?: unknown; subscription?: unknown; parent?: { subscription_details?: { subscription?: unknown } | null } | null; paid?: unknown; status?: unknown; amount_paid?: unknown };
+      const subscription = invoice.parent?.subscription_details?.subscription ?? invoice.subscription;
+      if (typeof subscription === "string" && typeof invoice.id === "string" && invoice.status === "paid" && invoice.amount_paid === 0) return c.json({ received: true, ignored: "zero invoice" });
+      if (typeof subscription !== "string" || typeof invoice.id !== "string") return c.json({ received: true, ignored: "not a subscription invoice" });
+      const granted = await store.grantSubscriptionInvoice(subscription, invoice.id);
+      if (granted) console.log(`credits: Stripe renewal webhook added ${granted.added} credits for ${subscription}`);
       return c.json({ received: true, renewed: Boolean(granted) });
     }
     if (type === "invoice.payment_failed") console.warn("credits: Stripe renewal payment failed; existing purchased credits are unchanged");
