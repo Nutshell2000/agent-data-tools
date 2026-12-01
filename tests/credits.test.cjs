@@ -488,3 +488,13 @@ test('the claim page continues the tool request the buyer came from, with the ke
     assert.doesNotMatch(hostile, /evil\.example/, 'a foreign tool reference never becomes a link');
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('payment link preserves a URL tool request through Stripe reference decoding', () => {
+  const request = '/pack/url-safety?url=https%3A%2F%2Fexample.com%2Fpage%3Fx%3D1';
+  const link = credits.paymentLinkForTool('https://buy.stripe.com/test', request);
+  const reference = new URL(link).searchParams.get('client_reference_id');
+  assert.match(reference, /^[A-Za-z0-9_-]+$/);
+  assert.equal(credits.toolPathFromReference(reference), request);
+  assert.equal(credits.paymentLinkForTool('https://buy.stripe.com/test', '//evil.example/'), 'https://buy.stripe.com/test');
+  assert.equal(credits.paymentLinkForTool('https://buy.stripe.com/test', '/weather?api_key=secret'), 'https://buy.stripe.com/test');
+});
