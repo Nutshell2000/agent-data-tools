@@ -7,7 +7,15 @@ export const LOGO = `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><d
 
 export const STYLE = `:root{color-scheme:light;--bg:#fbfaf7;--bg2:#f3f1ec;--card:#ffffff;--card2:#f7f6f3;--line:#e7e3dc;--fg:#16161d;--muted:#55555f;--dim:#6b6b75;--v:#4f46e5;--c:#0f766e;--g:#0b7a54;--grad:linear-gradient(100deg,#4f46e5 0%,#0f766e 100%)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-a{color:var(--c);text-decoration:none}a:hover{text-decoration:underline}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.legal a,.small a,p.fine a,p a:not(.btn){text-decoration:underline;text-underline-offset:3px}code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+a{color:var(--c);text-decoration:none}a:hover{text-decoration:underline}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.legal a,.small a,p.fine a,p a:not(.btn){text-decoration:underline;text-underline-offset:3px}
+/* Links inside running text are tap targets too: measured 19-20px tall on a phone (1 Dec 2026), under half of
+   what a thumb needs. The links that sit in running text get the 44px minimum; inline-flex keeps the underline
+   and the line box, and min-height only grows the hit area, never the visual size. The li rule is scoped to
+   prose lists (steps, faq, notes) and never the tool catalogue. */
+.legal a:not(.btn),.small a:not(.btn),p.fine a:not(.btn),p a:not(.btn),.facts a:not(.btn),.note a:not(.btn),.fine a:not(.btn),.hint a:not(.btn),details a:not(.btn),.agents a:not(.btn),.steps a:not(.btn),.related a:not(.btn),ol li a:not(.btn){display:inline-flex;align-items:center;min-height:44px;vertical-align:baseline}
+/* The tool catalogue is a list of 674 rows: each stays its own size, or the page becomes a wall. */
+ul li.row a,ul li.row a.name,.related a{min-height:0;display:inline;align-items:initial}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 :focus-visible{outline:2px solid var(--c);outline-offset:2px}
 .wrap{max-width:1160px;margin:0 auto;padding:0 16px}
 .glow{position:absolute;inset:-160px 0 auto 0;height:980px;pointer-events:none;background:radial-gradient(640px 380px at 22% 18%,rgba(79,70,229,0.144),transparent 70%),radial-gradient(600px 360px at 78% 10%,rgba(15,118,110,0.110),transparent 70%);z-index:0}
@@ -22,7 +30,11 @@ header.nav nav{display:flex;gap:2px;margin-left:14px}header.nav nav a{color:var(
 .nav-cta{margin-left:auto;display:flex;gap:8px;align-items:center}
 .nav-cta .account-link{color:var(--fg);font-size:.9rem;font-weight:600;padding:8px 6px;white-space:nowrap;display:inline-flex;align-items:center;min-height:44px}
 .nav-cta .menu>summary{display:inline-flex;align-items:center;min-height:44px}
+/* A button whose label is a sentence must be allowed to wrap it: measured 1 Dec 2026 on the German front
+   page, where the long start-question rendered 360px wide inside a 320px phone and pushed the whole page
+   sideways. short labels keep one line. */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 24px;border-radius:999px;font-weight:650;font-size:1rem;border:1px solid var(--line);color:var(--fg);background:rgba(22,22,29,0.028);transition:transform .15s,border-color .15s,background .15s;white-space:nowrap}
+.btn.wrap,.ctas .btn,.hero .btn,section .btn.wrap{white-space:normal;text-align:center}
 .btn:hover{text-decoration:none;border-color:#cfc9bf;background:rgba(22,22,29,0.056);transform:translateY(-1px)}
 .btn.primary{border:0;color:#ffffff;background:#16161d;box-shadow:0 6px 18px -8px rgba(22,22,29,.45)}.btn.primary:hover{background:#2a2a33}
 .btn.white{border:0;color:#ffffff;background:#16161d}.btn.white:hover{background:#fff}
