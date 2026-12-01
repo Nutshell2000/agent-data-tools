@@ -80,14 +80,68 @@ export const FUNNEL_BEACON_EVENTS: ReadonlySet<string> = new Set(["page_view", "
   "ws_voice_preview", "ws_palette", "ws_tour", "ws_view", "ws_transcript_save_ok", "ws_result_save_ok", "ws_project_save_ok", "ws_files_backup_ok", "ws_limit_shown", "ws_unlock_shown", "ws_unlock_shown_studio", "ws_buy_pack", "ws_buy_monthly", "ws_checkout_return"]);
 
 /** Queues one counted-only funnel event `/beacon/<site>/<event>` in the isolate's batch. Never throws. */
-function countBeaconStep(c: Ctx, ev: string, site: string) {
-  if (!FUNNEL_BEACON_EVENTS.has(ev) || !c.env.METRICS) return;
+function countBeaconStep(c: Ctx, ev: string, site: string, countable = true) {
+  if (!countable || !FUNNEL_BEACON_EVENTS.has(ev) || !c.env.METRICS) return;
   const label = /^[a-z0-9.-]{1,60}$/.test(site) ? site : "other";
   try {
     const stub = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
     if (!canBatch(stub)) return;
     queueBatched(stub, (p) => c.executionCtx.waitUntil(p), (b) => b.funnel.push({ requestId: crypto.randomUUID(), path: `/beacon/${label}/${ev.replace(/_/g, "-")}`, transport: "http", stage: "beacon", at: new Date().toISOString() }));
   } catch { console.error("measurement: beacon step not counted"); }
+}
+
+/**
+ * The beacon events that mean a PERSON did something on a page for people (1 Dec 2026): a view, an engaged
+ * read, a play, a click toward buying, a completed job. These are the funnel's steps and the only ones a
+ * reader should treat as "real visitors".
+ *
+ * Owner: "we gotta have that sorted so it only shows real visitors — its supposed to be a real people funnel".
+ * The dataset already stored the software family on every point (blob4) and `beacon-by-referrer` already
+ * filtered `blob4 = 'browser'`, but the funnel counts did not: an agent running a headless browser fires the
+ * page beacon like any other, so its visit was counted beside a person's. Those points are still written to
+ * the dataset — nothing is lost, and `beacon-by-software` still names the automation — they simply stop
+ * inflating the people's funnel.
+ */
+const HUMAN_BEACON_EVENTS: ReadonlySet<string> = new Set([
+  "page_view", "engaged_15s", "play", "trial_start", "trial_end", "download", "install_app",
+  "credits_click", "pack_click", "pro_click", "checkout_click",
+  "studio_click", "transcribe_done",
+  "studio_voiceover_click", "studio_captions_click", "studio_home_click",
+  "voiceover_ready", "transcript_ready", "voiceover_export", "transcript_export",
+  // The Studio's own steps, counted from 1 Dec 2026.
+  "ws_open", "ws_studio_speech", "ws_voice_preview", "ws_palette", "ws_tour", "ws_view",
+  "ws_transcript_save_ok", "ws_result_save_ok", "ws_project_save_ok", "ws_files_backup_ok",
+  "ws_director_script_success", "ws_director_draft_success", "ws_director_revision_success",
+  "ws_limit_shown", "ws_limit_buy_pack", "ws_limit_buy_monthly", "ws_unlock_shown", "ws_unlock_shown_studio",
+  "ws_buy_pack", "ws_buy_monthly", "ws_checkout_return", "ws_purchase_claimed",
+]);
+
+/**
+ * Clients that name themselves automation even though their agent starts with Mozilla. The AI-crawler table
+ * (lib/ai-crawlers.ts) is deliberately conservative — only agents whose operators document them — so it does
+ * not contain Googlebot, Bingbot or a headless browser. A test written for this rule caught both: a Googlebot
+ * visit and a self-naming HeadlessChrome were being counted as people.
+ */
+const SELF_NAMED_AUTOMATION: RegExp[] = [
+  /googlebot|google-inspectiontool/i, /bingbot/i, /duckduckbot/i, /yandexbot|yandeximages/i, /baiduspider/i,
+  /applebot/i, /petalbot/i, /semrushbot/i, /ahrefsbot/i, /mj12bot/i, /dotbot/i, /dataforseobot/i, /screaming frog/i,
+  /headlesschrome|phantomjs|puppeteer|playwright|selenium|webdriver|chrome-lighthouse|lighthouse/i,
+  /wget|curl\/|python-requests|python-httpx|go-http-client|okhttp|java\/|axios|got\/|node-fetch|undici|postmanruntime/i,
+];
+
+/**
+ * True only for a browser a person drives. The measurement cannot tell a headless browser from a real one,
+ * and does not pretend to: this catches what announces itself. A named AI crawler is never a person (some
+ * send a Mozilla agent), every non-Mozilla client — an HTTP library, a payment agent, a probe — never was,
+ * and a missing User-Agent is automation too. What this cannot catch is a headless browser that lies; those
+ * stay counted, and the honest answer to "how many people" is "at least this many".
+ */
+export function isHumanBrowser(userAgent: string | undefined): boolean {
+  const ua = (userAgent ?? "").trim();
+  if (!ua) return false;
+  if (aiCrawlerName(ua)) return false;
+  if (SELF_NAMED_AUTOMATION.some((pattern) => pattern.test(ua))) return false;
+  return /^Mozilla\//.test(ua);
 }
 
 function beacon(c: Ctx): Response {
@@ -111,7 +165,10 @@ function beacon(c: Ctx): Response {
   if (ev && path && !SERVER_EVENTS.has(ev)) {
     const own = ownHosts(c);
     const from = hostOf(c.req.header("origin")) ?? hostOf(c.req.header("referer"));
-    countBeaconStep(c, ev, from && isOwn(from, own) ? from : "other");
+    // A person's step counts in the funnel; an agent's step was already written to the dataset above and is
+    // still named by beacon-by-software, so nothing is lost by not counting it as a visit.
+    const human = isHumanBrowser(c.req.header("user-agent")) || !HUMAN_BEACON_EVENTS.has(ev);
+    countBeaconStep(c, ev, from && isOwn(from, own) ? from : "other", human);
   }
   return c.body(null, 204);
 }
