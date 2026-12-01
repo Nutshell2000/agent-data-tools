@@ -10,7 +10,7 @@ import { FREE_CALLS_PER_CALLER, FREE_CALLS_PER_DAY, FREE_HTTP_CALLS_PER_CALLER, 
 
 import {
 CREDIT_PACKS, PLAN_PORTAL_URL, PLAN_SYNC_MS, WEB_PACKS, WEB_PLANS, VOICE_HOURS_PACK_CREDITS, CheckoutError, apiKeyFrom, callsAt, checkoutPurchase, creditsFromMicros, hashCreditKey, newCreditKey, paidPlanInvoices, planLinks, priceMicros, topUpLinks, usdcPackList, usdcPrepayLine, utcMonth, verifyCheckout,
-  type PlanRead, type SpendResult, PLAN_LADDER, speechCharacters, toolPathFromReference, toolReferenceFor,
+  type PlanRead, type SpendResult, PLAN_LADDER, speechCharacters, paymentLinkForTool,
   type CheckoutPurchase, type StripeCheckoutSession,
 } from "./credits";
 import { applyUnsavedCredits, buyCreditsWithUsdc } from "./usdc-credits";
@@ -264,11 +264,11 @@ credits.get("/credits", (c) => {
   // 28 Nov 2026 (the first-sale pass): a visitor sent here by a paywall carries ?back=<the tool request>; every pack
   // button then names that request in its client_reference_id, so the claim page can offer to finish it. An invalid
   // or foreign back value is dropped: the page sells the same packs either way.
-  const back = toolPathFromReference(`tool:${new URL(c.req.url).searchParams.get("back") ?? ""}`);
+  const back = new URL(c.req.url).searchParams.get("back");
   // A key pays the lower key price on most tools (lib/key-prices.ts), so one credit buys up to one call there, not
   // one call per $0.01. Quote the honest range: ~100 calls on a $0.01 tool, up to ~credits on a $0.001 tool.
   const calls = (credits: number) => `${callsAt(credits, "$0.01")}–${callsAt(credits, "$0.001")}`;
-  const packs = info.packs.map((p) => `<a class="buy" href="${esc(back ? `${p.buy}${p.buy.includes("?") ? "&" : "?"}client_reference_id=${toolReferenceFor(back)}` : p.buy)}">${p.price}: ${p.credits.toLocaleString("en-US")} credits<br><small>about ${calls(p.credits)} calls depending on the tool</small></a>`).join("");
+  const packs = info.packs.map((p) => `<a class="buy" href="${esc(back ? paymentLinkForTool(p.buy, back) : p.buy)}">${p.price}: ${p.credits.toLocaleString("en-US")} credits<br><small>about ${calls(p.credits)} calls depending on the tool</small></a>`).join("");
   const previews = [...CARD_JOBS, ...AGENT_JOBS].map(({ path, job }) => `<li><a href="${path}?sample=1">${esc(job)}</a> <code>${path}</code></li>`).join("");
   const dollarBuys = CARD_JOBS.map(({ job, credits: cost, unit }) => `<li><strong>${Math.floor(1000 / cost).toLocaleString("en-US")} ${esc(unit)}</strong>: ${esc(job)}</li>`).join("");
   // The plans this page sells are the ladder itself (the "Plans for voices and transcription" block below, built from

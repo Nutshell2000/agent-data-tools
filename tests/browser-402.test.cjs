@@ -36,7 +36,7 @@ test('a browser opening a paid tool gets a page with the tool, a free trial and 
   assert.match(html, /<h1>[^<]*weather/i);
   assert.match(html, /href="\/weather\?lat=59.33&amp;lon=18.07&amp;trial=1"/, 'the trial keeps the caller\'s own inputs');
   assert.match(html, /href="\/weather\?lat=59.33&amp;lon=18.07&amp;sample=1"/);
-  assert.match(html, /buy\.stripe\.com[^"]*client_reference_id=tool:/, 'the card button names the request so the claim can continue it');
+  assert.match(html, /buy\.stripe\.com[^"]*client_reference_id=tool_[A-Za-z0-9_-]+/, 'the card button names the request so the claim can continue it');
   assert.match(html, /href="\/credits\/buy\/1"/, 'MPP agents can fund a key without a checkout page');
   assert.match(html, /https:\/\/api\.test\/mcp/);
   assert.doesNotMatch(html.replace(/<script data-gc-beacon>[\s\S]*?<\/script>/g, ''), /<script/i, 'static page, nothing executes');

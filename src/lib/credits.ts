@@ -52,21 +52,37 @@ export const usdcPrepayLine = (origin: string) => {
  * SHA-256 of the key travels through Stripe; anyone may pay into a key, nobody can spend from one.
  */
 export const topUpReference = (keyHash: string) => `topup_${keyHash}`;
-/**
- * The tool request a buyer came from, as the paywall's card button carries it (28 Nov 2026, the first-sale pass):
- * `client_reference_id=tool:<encoded path>`. Stripe keeps the reference on the Checkout Session, so the claim page
- * can build "continue where you left off" with the new key already in the link — no cookie, no storage, and it works
- * on the device that paid. Only our own single-origin paths are accepted: an absolute URL, a protocol-relative
- * address or another origin never becomes a link on the claim page.
- */
-export const toolReferenceFor = (pathWithQuery: string): string => `tool:${encodeURIComponent(pathWithQuery)}`;
+// Keep the request local to the storefront when the buyer resumes after payment.
+function validToolRequest(path: string): boolean {
+  const pathname = path.split("?")[0];
+  return /^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(pathname)
+    && !/[#\\\u0000-\u001f\u007f]/.test(path);
+}
+
+export function paymentLinkForTool(link: string, request: string): string {
+  if (!validToolRequest(request) || request.length > 300) return link;
+  const params = new URL(request, "https://localhost").searchParams;
+  if (params.has("api_key") || params.has("access_token")) return link;
+  const bytes = new TextEncoder().encode(request);
+  const reference = "tool_" + btoa(String.fromCharCode(...bytes)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+  if (reference.length > 200) return link;
+  const checkout = new URL(link);
+  checkout.searchParams.set("client_reference_id", reference);
+  return checkout.href;
+}
+
 export const toolPathFromReference = (ref: unknown): string | undefined => {
-  if (typeof ref !== "string" || !ref.startsWith("tool:")) return undefined;
-  let path = "";
-  try { path = decodeURIComponent(ref.slice(5)); } catch { return undefined; }
-  if (path.length < 2 || path.length > 300) return undefined;
-  if (path[0] !== "/" || path[1] === "/" || path.includes("://")) return undefined;
-  return path;
+  if (typeof ref !== "string") return undefined;
+  try {
+    let path: string;
+    if (/^tool_[A-Za-z0-9_-]+$/.test(ref) && ref.length <= 200) {
+      const raw = atob(ref.slice(5).replace(/-/g, "+").replace(/_/g, "/"));
+      path = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(Uint8Array.from(raw, c => c.charCodeAt(0)));
+    } else if (ref.startsWith("tool:")) {
+      path = decodeURIComponent(ref.slice(5));
+    } else return undefined;
+    return path.length <= 300 && validToolRequest(path) ? path : undefined;
+  } catch { return undefined; }
 };
 export const keyHashFromReference = (ref: unknown) => typeof ref === "string" && /^topup_[0-9a-f]{64}$/.test(ref) ? ref.slice(6) : undefined;
 /** The packs with a Stripe checkout page: what browsers, hints and top-up lists show. MPP sells every pack. */

@@ -277,7 +277,7 @@ test('tool pages: the paid line sits right under the heading only when card paym
     const ready = toolDocPage(e, 'https://x.test', false, undefined, undefined, 'Brand', true);
     const notReady = toolDocPage(e, 'https://x.test', false, undefined, undefined, 'Brand', false);
     assert.equal((ready.match(/data-ev="toolpage_buy"/g) ?? []).length, 1, path);
-    assert.match(ready, /<a class="btn primary" href="\/credits" data-ev="toolpage_buy">/);
+    assert.match(ready, /<a class="btn primary" href="\/credits\?back=%2F[^"]+" data-ev="toolpage_buy">/);
     assert.ok(ready.includes(TOOL_PAGE_PAID_LINE), path);
     assert.ok(ready.indexOf('data-ev="toolpage_buy"') > ready.indexOf('<h1>') && ready.indexOf('data-ev="toolpage_buy"') < ready.indexOf('<p class="meta">'), `${path}: above the price line, under the heading`);
     assert.ok(!notReady.includes('toolpage_buy') && !notReady.includes(TOOL_PAGE_PAID_LINE), path);
@@ -286,7 +286,7 @@ test('tool pages: the paid line sits right under the heading only when card paym
     assert.equal(head(ready), head(notReady), path);
     // Links to /credits: one more with the line, and no other change in the number of buttons.
     const count = (html, re) => (html.match(re) ?? []).length;
-    assert.equal(count(ready, /href="\/credits"/g), count(notReady, /href="\/credits"/g) + 1, path);
+    assert.equal(count(ready, /href="\/credits\?back=/g), count(notReady, /href="\/credits\?back=/g) + 1, path);
     assert.equal(count(ready, /class="btn/g), count(notReady, /class="btn/g) + 1, path);
   }
 });

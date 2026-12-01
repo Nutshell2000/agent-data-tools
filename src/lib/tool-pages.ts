@@ -54,6 +54,7 @@ export function toolDocPage(e: Endpoint, origin: string, freeCalls: boolean, liv
   const cloneOf = Object.hasOwn(ENTRY_OF, e.path) ? undefined : chainCloneOf(e.path);
   const keyOffer = keyOfferNumbers(e.path, e.price);
   const query = exampleQuery(e);
+  const buyCredits = `/credits?back=${encodeURIComponent(`${e.path}?${query}`)}`;
   const request = `${origin}${e.path}?${query}`;
   const mcpName = e.path.slice(1).replace(/[/-]/g, "_");
   // The day this page's content last changed (git-derived, the same value the sitemap carries). A buyer reads it as
@@ -131,7 +132,7 @@ ${freeCalls ? TRY_FORM_CSS : ""}
 <p class="meta">The same method on other networks: <a href="/tools/${esc(toolSlug(cloneOf))}">${esc(cloneOf)}</a> and its related tools.</p>` : ""}
 <h1>${esc(heading)}</h1>${Object.hasOwn(PEOPLE_PAGE, e.path) ? `
 <p class="people"><strong><a href="${esc(PEOPLE_PAGE[e.path][0])}">${esc(PEOPLE_PAGE[e.path][1])}</a></strong></p>` : ""}${cardReady ? `
-<p class="paid"><span>${esc(TOOL_PAGE_PAID_LINE)}</span> <a class="btn primary" href="/credits" data-ev="toolpage_buy">Get a key by card</a></p>` : ""}
+<p class="paid"><span>${esc(TOOL_PAGE_PAID_LINE)}</span> <a class="btn primary" href="${esc(buyCredits)}" data-ev="toolpage_buy">Get a key by card</a></p>` : ""}
 <p class="meta"><span class="price">${keyOffer ? `${esc(keyOffer.price)} per call with a key` : `${esc(e.price)} per call`}</span>${keyOffer ? ` (${esc(e.price)} paid per call from a wallet)` : ""} · failed calls are never charged · no account needed: a card key or USDC</p>${PRODUCT_FOR_TOOL.has(e.path) ? `\n<p><strong><a href="/${esc(PRODUCT_FOR_TOOL.get(e.path)!.slug)}">${esc(PRODUCT_FOR_TOOL.get(e.path)!.name)}</a>:</strong> code samples in curl, Python and Node, and monthly plans.</p>` : ""}
 <p>${esc(e.description)}</p>
 ${seo ? `<h2>When to use it</h2><ul>${seo.uses.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : ""}
@@ -139,7 +140,7 @@ ${REGISTER_FOR_TOOL.has(e.path) ? `<p><strong><a href="${REGISTER_BASE}/${esc(RE
 ${GUIDE_FOR_TOOL.has(e.path) ? `<p>Guide: <a href="/guides/${esc(GUIDE_FOR_TOOL.get(e.path)!.slug)}">${esc(GUIDE_FOR_TOOL.get(e.path)!.phrase)}</a></p>` : ""}
 <div class="actions">
 ${freeCalls ? `<a class="btn primary" rel="nofollow" href="${esc(`${e.path}?${query}&trial=1`)}">${cappedTry ? esc(cappedTry) : `Run it free (${FREE_HTTP_CALLS_PER_CALLER} free calls)`}</a>` : ""}
-<a class="btn${freeCalls ? "" : " primary"}" href="/credits?back=${esc(encodeURIComponent(`${e.path}?${query}`))}">Buy credits by card (from $1)</a>
+<a class="btn${freeCalls ? "" : " primary"}" href="${esc(buyCredits)}">Buy credits by card (from $1)</a>
 <a class="btn" href="${esc(`${e.path}?${query}&sample=1`)}">Example result (JSON)</a>
 </div>
 ${keyOffer ? `<p><strong>${esc(keyOffer.price)} per call with prepaid credits:</strong> $1 by card pays for ${keyOffer.callsPerDollar} calls, with no account and no subscription.</p>` : ""}
@@ -173,11 +174,11 @@ ${related.length ? `<h2>Related tools</h2><ul class="related">${related.map((o) 
 
 /** The tools the measured buyers pay for first: what a new buyer should try (29 Nov 2026, /revenue and Bazaar demand). */
 const START_HERE: [string, string][] = [
+  ["/pack/url-safety", "Is a link safe to open or pay? Phishing and scam signals."],
   ["/extract", "Read any public web page as clean text or Markdown for an LLM."],
   ["/pdf/text", "Read a PDF by URL page by page, with title, author and page count."],
   ["/weather/forecast", "Current weather and a short forecast for a city or coordinates."],
   ["/sanctions/check", "Screen a wallet address or a name against the OFAC SDN list."],
-  ["/pack/url-safety", "Is a link safe to open or pay? Phishing and scam signals."],
   ["/ai/chat", "One question, one JSON answer, from an OpenAI-compatible endpoint."],
 ];
 
@@ -208,7 +209,7 @@ export function toolIndexPage(origin: string, groups: { name: string; tools: rea
   });
   const chips = groups.map((g) => g.name);
   const row = (e: Endpoint, cat: string) =>
-    `<li class="row" data-cat="${esc(cat)}"><a class="name" href="/tools/${esc(toolSlug(e.path))}">${esc(e.summary)}</a>` +
+    `<li class="row" data-cat="${esc(cat)}" data-path="${esc(e.path)}"><a class="name" href="/tools/${esc(toolSlug(e.path))}">${esc(e.summary)}</a>` +
     `${freeEligible(e.path) ? '<span class="tag free" title="Free calls first: no key, no card">free</span>' : ""}` +
     `<span class="tag price">${esc(e.price)}</span></li>`;
   return `<!doctype html>
@@ -273,7 +274,7 @@ ${groups.map((g) => `<section data-cat="${esc(g.name)}"><h2><svg viewBox="0 0 24
 </div>
 <script>
 (function(){var q=document.getElementById('q'),c=document.getElementById('count'),rows=[].slice.call(document.querySelectorAll('.row')),secs=[].slice.call(document.querySelectorAll('section[data-cat]')),chips=[].slice.call(document.querySelectorAll('.chip')),cat='All';
-function show(){var t=(q.value||'').trim().toLowerCase(),n=0;rows.forEach(function(r){var ok=(cat==='All'||r.dataset.cat===cat)&&(!t||r.textContent.toLowerCase().indexOf(t)>-1);r.hidden=!ok;if(ok)n++});
+function show(){var t=(q.value||'').trim().toLowerCase(),n=0;rows.forEach(function(r){var ok=(cat==='All'||r.dataset.cat===cat)&&(!t||(r.textContent+" "+r.dataset.path).toLowerCase().indexOf(t)>-1);r.hidden=!ok;if(ok)n++});
 secs.forEach(function(s){var any=s.querySelectorAll('.row:not([hidden])').length>0;s.hidden=!any});chips.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.cat===cat?'true':'false')});
 c.textContent=n+(n===1?' tool':' tools')+(cat==='All'?'':' in '+cat)+(t?' matching "'+q.value.trim()+'"':'')}
 q.addEventListener('input',show);chips.forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;show()})});

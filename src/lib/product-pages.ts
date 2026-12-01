@@ -9,7 +9,7 @@
 import { HOSTED_LANGUAGES_TEXT, HOSTED_LANGUAGE_COUNT, HOSTED_VOICE_COUNT } from "./hosted-voices";
 import { ENDPOINTS, SERVICE_NAME, exampleParams, toolSlug, type Endpoint } from "../endpoints";
 import { TOOL_COUNT } from "../endpoints";
-import { FREE_KEY_CALLS, WEB_PACKS, WEB_PLANS, PLAN_PORTAL_URL, callsAt, toolReferenceFor } from "./credits";
+import { FREE_KEY_CALLS, WEB_PACKS, WEB_PLANS, PLAN_PORTAL_URL, callsAt, paymentLinkForTool } from "./credits";
 import { keyPrice } from "./key-prices";
 import { FREE_CALLS_PER_CALLER } from "./free-calls";
 import { TRY_FORM_CSS, tryForm } from "./try-form";
@@ -366,7 +366,7 @@ export function productOffers(p: Product, cardReady = true): { label: string; ca
   if (!cardReady) return [];
   const e = BY_PATH.get(p.tool)!;
   const price = keyPriceOf(e);
-  const buy = (url: string) => `${url}${url.includes("?") ? "&" : "?"}client_reference_id=${toolReferenceFor(p.tool)}`;
+  const buy = (url: string) => paymentLinkForTool(url, p.tool);
   return [
     ...WEB_PLANS.map((plan) => ({ label: `$${plan.usdCents / 100} a month`, calls: callsAt(plan.credits, price), url: buy(plan.url), monthly: true })),
     ...WEB_PACKS.map((pack) => ({ label: `$${pack.usdCents / 100} once`, calls: callsAt(pack.credits, price), url: buy(pack.url), monthly: false })),
