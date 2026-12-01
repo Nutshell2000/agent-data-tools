@@ -278,7 +278,7 @@ async function recordTempo(env: Env, path: string, network: string, asset: strin
     const bytes = new TextEncoder().encode(`${network}:${asset}:${payer}:${tx}`);
     const id = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
     const record: SettlementRecord = {
-      id, requestId: activeTrace()?.requestId, transaction: tx, network, asset, recipient, payer,
+      id, requestId: activeTrace()?.requestId, storefront: activeTrace()?.storefront, entryRequestId: activeTrace()?.entryRequestId, transaction: tx, network, asset, recipient, payer,
       authorizationNonce: tx, amountAtomic, amountEvidence: "accepted-requirements",
       path, transport: "http", recordedAt: new Date().toISOString(), selfPayment: false, reconciliation: "pending",
     };

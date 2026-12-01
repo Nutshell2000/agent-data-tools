@@ -24,7 +24,7 @@ import { canBatch, queueBatched } from "./metrics-batch";
 
 export const BEACON_PATH = "/e";
 /** Events only the Worker itself may write; a beacon that names one is answered 204 and dropped. */
-export const SERVER_EVENTS: ReadonlySet<string> = new Set(["mcp_initialize", "ai_crawler"]);
+export const SERVER_EVENTS: ReadonlySet<string> = new Set(["mcp_initialize", "ai_crawler", "compatibility_post"]);
 
 // The binding is declared here, not in lib/env.ts, so this file is the only one that knows it.
 interface Dataset { writeDataPoint(point: { indexes?: string[]; blobs?: string[]; doubles?: number[] }): void }
