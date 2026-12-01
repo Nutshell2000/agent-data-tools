@@ -77,7 +77,7 @@ export const toolPathFromReference = (ref: unknown): string | undefined => {
     let path: string;
     if (/^tool_[A-Za-z0-9_-]+$/.test(ref) && ref.length <= 200) {
       const raw = atob(ref.slice(5).replace(/-/g, "+").replace(/_/g, "/"));
-      path = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(raw, c => c.charCodeAt(0)));
+      path = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(Uint8Array.from(raw, c => c.charCodeAt(0)));
     } else if (ref.startsWith("tool:")) {
       path = decodeURIComponent(ref.slice(5));
     } else return undefined;
