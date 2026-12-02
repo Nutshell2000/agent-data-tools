@@ -73,7 +73,7 @@ export function startPage(origin: string, brand = "Glyphcall"): string {
 <body class="start-page">
 <header class="nav"><div class="wrap"><a class="home brand" href="/">${LOGO}${esc(brand)}</a>
 <nav aria-label="Main"><a href="/pricing">Pricing</a><a href="${VOICE_SITE}/how-to/">Guides</a></nav>
-<div class="nav-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Studio</a></div></div></header>
+<div class="nav-cta"><a class="btn primary" href="${studio}" data-ev="start_open_studio">Studio</a></div></div></header>
 <main>
 <section class="hero-s wrap"><h1>What do you want to make?</h1><p>Pick one. Three quick steps, then Studio opens with the right tool ready. Free, no account.</p></section>
 <section class="wrap"><div class="grid">
@@ -82,6 +82,5 @@ ${cards}
 ${biggerJobLine(origin)}</section>
 </main>
 <footer><div class="wrap"><p class="legal"><a href="/">Home</a> · <a href="/pricing">Pricing</a> · <a href="${VOICE_SITE}/how-to/">Guides</a> · <a href="/contact">Contact</a> · <a href="${VOICE_SITE}/terms">Terms</a> · <a href="${VOICE_SITE}/privacy">Privacy</a></p></div></footer>
-<script>(()=>{document.addEventListener("click",e=>{const a=e.target.closest("a[data-ev]");if(!a)return;try{navigator.sendBeacon("/e?"+new URLSearchParams({ev:a.dataset.ev,p:location.pathname}))}catch(_){}})})()</script>
 </body></html>`;
 }

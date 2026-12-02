@@ -66,6 +66,11 @@ function beaconReferrer(r: string | undefined, own: string[]): string {
  * Only these names and only our own site hosts become labels, so the funnel row stays small whatever a page sends.
  */
 export const FUNNEL_BEACON_EVENTS: ReadonlySet<string> = new Set(["page_view", "engaged_15s", "play", "trial_start", "trial_end", "download", "install_app", "credits_click", "pack_click", "pro_click", "checkout_click",
+  // The home-to-Studio and pricing-to-Stripe choices. These actions were sent by page-beacon but silently omitted from
+  // the human funnel, hiding where a visitor chose a task, opened the free Studio, or selected a paid plan.
+  "home_start_click", "home_use_click", "sample_play", "free_start", "plan_click",
+  "start_choice_tts", "start_choice_audiobook", "start_choice_podcast", "start_choice_stt", "start_choice_clean", "start_open_studio",
+  "credits_tier_starter", "credits_tier_creator", "credits_tier_pro", "credits_tier_scale", "credits_tier_business",
   // The pricing-page one-tap check-in and its optional next step. These are aggregate clicks only: no free text,
   // account, or identifier is sent.
   "pricing_fit_yes", "pricing_fit_no", "pricing_try_free", "pricing_calculator", "pricing_contact",
