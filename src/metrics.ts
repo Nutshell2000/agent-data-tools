@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { reserveAmount, claimTransfer, type AmountReservation, type TransferClaim } from "./store/checkout-state";
 import { saveSettlement, ledgerSummary, type SettlementRecord } from "./lib/settlement-ledger";
 import { saveFunnel, funnelSummary, assertFunnelEvent, funnelLabel, COUNTED_ONLY, type FunnelEvent } from "./lib/funnel";
-import { creditSession, finishRecoveryEmail, grantPlanInvoices, grantSubscriptionInvoice, issueCredits, issueFreeKey, reserveRecoveryEmail, spendCredits, refundCredits, finishCreditCall, creditCallStatus, listPendingCreditCalls, rebateCredits, creditBalance, creditSummary, rotateKey } from "./lib/credits";
+import { creditSession, finishRecoveryEmail, grantPlanInvoices, grantSubscriptionInvoice, issueCredits, issueFreeKey, reserveRecoveryEmail, spendCredits, refundCredits, finishCreditCall, creditCallStatus, listPendingCreditCalls, compactCreditCalls, rebateCredits, creditBalance, creditSummary, rotateKey } from "./lib/credits";
 import { takeFreeCall, refundFreeCall, readFreeTrialState, takeDailyCall, refundDailyCall, compactFreeCallRows } from "./lib/free-calls";
 import { freeSessionSecret, takeSessionFreeCall } from "./lib/free-calls";
 import { giveBackFreeBudgetIn, takeFreeBudgetIn, type FreeCharge } from "./lib/free-budget";
@@ -208,8 +208,9 @@ export class Metrics extends DurableObject {
   }
 
   /**
-   * Keeps this object's stored rows bounded (30 Nov 2026): the day-keyed counters and the free-call rows of days
-   * nobody reads any more are deleted. Without it each day added rows that were never removed, and Cloudflare
+   * Keeps this object's stored rows bounded (30 Nov 2026): old counters, free-call rows, and settled credit-call
+   * journal entries outside the reporting window are deleted. Unresolved credit calls are retained for reconciliation.
+   * Without compaction each day added rows that were never removed, and Cloudflare
    * refused every write with "Exceeded allowed rows written in Durable Objects free tier" - which stopped the free
    * trials and the money ledger together, because they share this one object. Readers only look at KEEP_DAYS, so
    * deleting older days changes nothing a reader can see. Runs at most once per UTC day, and a failure never
@@ -233,6 +234,7 @@ export class Metrics extends DurableObject {
       }
       if (dead.length) await this.ctx.storage.delete(dead);
       await compactFreeCallRows(this.ctx.storage, day);
+      await compactCreditCalls(this.ctx.storage, `${oldest}T00:00:00.000Z`);
       await this.ctx.storage.put("compact:last", day);
     } catch (err) { noteWriteError(err); }
   }

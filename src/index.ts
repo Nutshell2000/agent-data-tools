@@ -1450,7 +1450,7 @@ app.get("/revenue", (c) => report(c, async ({ owner, flush }) => {
   const cardCredits = await c.env.METRICS.get(c.env.METRICS.idFromName("credits")).creditSummary();
   return c.json({ ...x402, cardCredits });
 }));
-// Signed seller evidence (1.251.0): verifiable, self-published proof of paid delivery and reliability.
+// Signed seller evidence (1.251.0): verifiable, self-published settlement totals and reliability, not proof of paid delivery.
 // Aggregates facts already public at /revenue and /status and signs them with the payee key published at
 // /.well-known/agent-payee-keys.json. No new claim, no spend, no account, no change to prices or routing.
 for (const path of ["/.well-known/seller-evidence.json", "/.well-known/seller-evidence"]) {

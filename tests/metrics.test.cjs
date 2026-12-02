@@ -341,6 +341,11 @@ test("compaction retains 30 UTC days across all counter families and reports exc
     records.set(prefix + day(29), { "/search": { paid: 1 } });
     records.set(prefix + day(30), { "/search": { paid: 99 } });
   }
+  for (let i = 0; i < 205; i++) {
+    records.set(`credit:call:resolved-old-${String(i).padStart(3, "0")}`, { status: "refunded", resolvedAt: `${day(30)}T23:59:59.999Z` });
+  }
+  records.set("credit:call:resolved-new", { status: "succeeded", resolvedAt: `${day(29)}T00:00:00.000Z` });
+  records.set("credit:call:pending-old", { status: "pending", createdAt: `${day(365)}T00:00:00.000Z` });
   const { metrics } = createMetrics(records);
   assert.deepEqual(Object.keys(await metrics.report()), [day(29)]);
   await metrics.alarm();
@@ -348,6 +353,9 @@ test("compaction retains 30 UTC days across all counter families and reports exc
     assert.ok(records.has(prefix + day(29)), prefix);
     assert.ok(!records.has(prefix + day(30)), prefix);
   }
+  assert.equal([...records.keys()].filter((key) => key.startsWith("credit:call:resolved-old-")).length, 0, "settled records outside the reporting window are removed across pages");
+  assert.ok(records.has("credit:call:resolved-new"), "settled records inside the reporting window are retained");
+  assert.ok(records.has("credit:call:pending-old"), "unresolved operations remain available for reconciliation");
 });
 
 test("caller family names the software, never the full User-Agent", async () => {

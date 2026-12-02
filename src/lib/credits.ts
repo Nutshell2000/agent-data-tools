@@ -577,6 +577,23 @@ export async function listPendingCreditCalls(storage: { list<T>(options: { prefi
   };
 }
 
+/** Keeps settled operation IDs for the reporting window; unresolved calls remain until an operator reconciles them. */
+export async function compactCreditCalls(storage: {
+  list<T>(options: { prefix: string; start?: string; limit: number }): Promise<Map<string, T>>;
+  delete(keys: string[]): Promise<unknown>;
+}, before: string): Promise<void> {
+  const prefix = "credit:call:";
+  let start: string | undefined;
+  for (;;) {
+    const page = await storage.list<CreditCall>({ prefix, limit: 200, ...(start ? { start } : {}) });
+    if (!page.size) return;
+    const dead = [...page].filter(([, call]) => call.status !== "pending" && call.resolvedAt !== undefined && call.resolvedAt < before).map(([key]) => key);
+    if (dead.length) await storage.delete(dead);
+    if (page.size < 200) return;
+    start = ([...page.keys()].pop() as string) + "\u0000";
+  }
+}
+
 /** Record a known outcome and refund a failed debit at most once, even after key rotation. */
 export async function finishCreditCall(storage: CreditStorage, operationId: string, outcome: "succeeded" | "failed", source: "handler" | "operator" = "handler"): Promise<CreditCall> {
   if (!validOperationId(operationId) || (outcome !== "succeeded" && outcome !== "failed") || (source !== "handler" && source !== "operator")) throw new Error("invalid credit operation");
