@@ -13,7 +13,7 @@ import type { Env } from "./env";
  * the free calls that belong to its own egress address. Tools that may read our own pages ask `selfFetch` /
  * `isSelfHost` and go through the service binding; the network path (`fetchPublic`) refuses every host named here.
  */
-export const SELF_HOSTS: ReadonlySet<string> = new Set(["agent-data-tools.revmesh2074.workers.dev", "tools.funwords.eu", "www.glyphtools.com", "glyphcall.com", "www.glyphcall.com"]);
+export const SELF_HOSTS: ReadonlySet<string> = new Set(["agent-data-tools.revmesh2074.workers.dev", "tools.funwords.eu", "glyphtools.com", "www.glyphtools.com", "glyphcall.com", "www.glyphcall.com"]);
 /**
  * Hosts that are ours but are NOT answered through the service binding: the other names of the same Worker and the
  * staging copy (a different Worker with testnet terms, which production must never answer for). `isOwnHost` is for the

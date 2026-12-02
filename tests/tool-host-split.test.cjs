@@ -119,6 +119,13 @@ test("GlyphTools serves Lex and keeps legacy tool API buyers on their original o
   const catalog = await ask(glyphTools, target + "/tools");
   assert.equal(catalog.status, 200);
   assert.match(await catalog.text(), /href="\/lex">LexGlyph/);
+  const oldCatalog = await ask(glyphTools, TOOLS + "/tools?ref=directory");
+  assert.equal(loc(oldCatalog), target + "/tools?ref=directory");
+  const detail = await ask(glyphTools, target + "/tools/btc-fees");
+  assert.equal(detail.status, 200);
+  assert.match(await detail.text(), /GlyphTools/);
+  const agentDocs = await ask(glyphTools, target + "/llms.txt", { headers: JSON_CLIENT });
+  assert.match(await agentDocs.text(), /^# GlyphTools/);
   const lex = await ask(glyphTools, target + "/lex?lang=sv");
   assert.equal(lex.status, 200);
   assert.ok((await lex.text()).includes(`href="${target}/lex?lang=sv"`));

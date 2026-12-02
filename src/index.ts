@@ -1099,7 +1099,7 @@ app.get("/", async (c) => {
   // cookie) is sent on to it; a person whose browser asks for one sees a one-tap bar; crawlers get the English page.
   if (!prefersHtml(c.req.header("accept"), c.req.header("user-agent")))
     // Programs get the short card (lib/first-call.ts, under 4 KB); the full one moved to SERVICE_CARD_PATH.
-    return c.json(rootCard(origin(c.req.url), { ...firstCallFacts(c.env), payTo: c.env.PAY_TO }));
+    return c.json(rootCard(origin(c.req.url), { ...firstCallFacts(c.env, c.req.url), payTo: c.env.PAY_TO }));
   const storefront = new URL(c.req.url);
   if (["glyphtools.com", "www.glyphtools.com"].includes(storefront.hostname)) {
     const catalog = storefront.hostname === "glyphtools.com" && c.env.TOOL_PAGES_ORIGIN === GLYPHTOOLS_ORIGIN ? GLYPHTOOLS_ORIGIN + "/tools" : "/tools";
@@ -1131,13 +1131,16 @@ for (const lang of OTHER_LANGS) {
 // The full service card: every tool with its inputs, price and example (what "/" answered programs before 16 Nov 2026).
 app.get(SERVICE_CARD_PATH, (c) => c.json(serviceCard(origin(c.req.url), c.env.PAY_TO, c.env.NETWORK, paymentRails(c.env))));
 /** What the short llms.txt and the short root card say about this deployment. */
-function firstCallFacts(env: Env): FirstCallFacts {
-  return { brand: publicBrand(env, SERVICE_NAME), trials: trialsEnabled(env), freeKeys: freeKeysOn(env), ...paymentRails(env) };
+function toolBrand(env: Env, url: string): string {
+  return origin(url) === GLYPHTOOLS_ORIGIN ? "GlyphTools" : publicBrand(env, SERVICE_NAME);
+}
+function firstCallFacts(env: Env, url: string): FirstCallFacts {
+  return { brand: toolBrand(env, url), trials: trialsEnabled(env), freeKeys: freeKeysOn(env), ...paymentRails(env) };
 }
 // The agent catalogue page, whatever "/" shows.
 app.get("/agents", async (c) => c.html(homePage(origin(c.req.url), c.env.PAY_TO, trialsEnabled(c.env), await loadReaderDemo(c.env.ASSETS, origin(c.req.url)))));
 // Quick-start docs for people who call the APIs with a key (lib/site-pages.ts); /pricing is the card page.
-app.get("/docs", (c) => c.html(docsPage(publicBrand(c.env, SERVICE_NAME), origin(c.req.url), freeKeysOn(c.env))));
+app.get("/docs", (c) => c.html(docsPage(toolBrand(c.env, c.req.url), origin(c.req.url), freeKeysOn(c.env))));
 // 21 Nov 2026: people who type /pricing want the plans for people (free tools, Transcribe Pro). Since Phase 0 the
 // front page no longer carries a #pricing anchor (its Pricing nav link goes to Studio#plans), so an English buyer
 // who typed /pricing landed on a dead anchor - and, worse, on the Swedish locale home. 25 Nov fix: send people to
@@ -1185,10 +1188,10 @@ app.get("/openapi.json", (c) => {
 });
 app.get("/openapi-marketplace.json", (c) => c.json(marketplaceOpenApi(origin(c.req.url), trialsEnabled(c.env))));
 // The short file (lib/first-call.ts, under 8 KB); the long one, unchanged, is /llms-full.txt below.
-app.get("/llms.txt", (c) => c.text(llmsShortTxt(origin(c.req.url), firstCallFacts(c.env))));
+app.get("/llms.txt", (c) => c.text(llmsShortTxt(origin(c.req.url), firstCallFacts(c.env, c.req.url))));
 // The public install document for the MCP server (29 Nov 2026): the repository's own llms-install.md is
 // private, so the marketplace and the agents were pointed at a 404; this one is served from the service.
-app.get("/llms-install.md", (c) => c.text(installMcpMarkdown(origin(c.req.url), firstCallFacts(c.env))));
+app.get("/llms-install.md", (c) => c.text(installMcpMarkdown(origin(c.req.url), firstCallFacts(c.env, c.req.url))));
 app.get("/guides/local-mcp", c => c.html(localMcpHtml(origin(c.req.url), READER_VERSION)));
 app.get("/guides/local-mcp.md", c => c.text(localMcpMarkdown(origin(c.req.url), READER_VERSION)));
 app.get("/guides/ai-sdk", c => c.html(aiSdkHtml(origin(c.req.url))));
@@ -1277,7 +1280,7 @@ app.on("POST", [LEXGLYPH_EXPORT_PATH, `${GLYPHTOOLS_LEX_PATH}/export`], async (c
 const voicePriceOf = (path: string) => ENDPOINTS.find((e) => e.path === path)?.price ?? "$0.05";
 setVoicePrices({ long: voicePriceOf("/transcribe/long"), short: voicePriceOf("/transcribe"), summary: voicePriceOf("/transcribe/summary") });
 app.get(VOICE_PRO_PATH, (c) => c.html(voiceProPage(origin(c.req.url), voicePrices())));
-app.get("/tools", (c) => c.html(toolIndexPage(origin(c.req.url), byCategory(), origin(c.req.url) === GLYPHTOOLS_ORIGIN ? "GlyphTools" : publicBrand(c.env, SERVICE_NAME))));
+app.get("/tools", (c) => c.html(toolIndexPage(origin(c.req.url), byCategory(), toolBrand(c.env, c.req.url))));
 app.get("/tools/:slug", async (c) => {
   const tool = toolBySlug(c.req.param("slug"));
   if (!tool) return c.notFound();
@@ -1285,7 +1288,7 @@ app.get("/tools/:slug", async (c) => {
   const live = await liveAnswer(tool, c.env, (p) => c.executionCtx.waitUntil(p));
   // Capacity-limited tools (AI media, rendering, transcription, search) are outside the free calls, so no free button.
   const capped = trialsEnabled(c.env) && pdfTryOn(c.env, tool.path);
-  return c.html(toolDocPage(tool, origin(c.req.url), trialsEnabled(c.env) && (httpFree(tool.path) || capped), live, capped ? `Try it free on your PDF (first ${PDF_TRY_PAGES} pages)` : undefined, publicBrand(c.env, SERVICE_NAME), Boolean(c.env.STRIPE_READ_KEY)));
+  return c.html(toolDocPage(tool, origin(c.req.url), trialsEnabled(c.env) && (httpFree(tool.path) || capped), live, capped ? `Try it free on your PDF (first ${PDF_TRY_PAGES} pages)` : undefined, toolBrand(c.env, c.req.url), Boolean(c.env.STRIPE_READ_KEY)));
 });
 // IndexNow: INDEXNOW_KEY is defined with the lex host's paths above.
 app.get(`/${INDEXNOW_KEY}.txt`, (c) => c.text(INDEXNOW_KEY));
@@ -1645,7 +1648,7 @@ app.notFound((c) => {
   // catalogue as its primary action. The voice-brand page is unchanged and carries no developer links.
   if (wantsHtml(c.req.header("accept"), c.req.header("sec-fetch-mode"))) {
     const host = new URL(c.req.url).hostname;
-    const toolsHost = host === toolHostOf(c.env) || host === toolHostOf(c.env) || host === "glyphtools.com" || host === "tools.funwords.eu" || host.endsWith(".tools.funwords.eu");
+    const toolsHost = host === toolHostOf(c.env) || host === "glyphtools.com" || host === "tools.funwords.eu" || host.endsWith(".tools.funwords.eu");
     const audience = toolsHost || c.req.path.startsWith("/tools/") || /^\/[a-z0-9-]{3,60}-api$/.test(c.req.path) ? "tools" : "voice";
     return c.html(notFoundPage(audience), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
   }
