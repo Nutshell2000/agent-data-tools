@@ -13,8 +13,7 @@ test("the public homepage sends creators to Studio and keeps checkout logos disc
   const homepage = { exports: {} };
   new Function("module", "exports", "require", result.outputFiles[0].text)(homepage, homepage.exports, require);
   const render = homepage.exports.landingPage;
-  // The English page keeps its exact copy (the shipped page has not changed one word); every other language
-  // prints its own words, so the assertions there check the same structure and targets, not English literals.
+  // Every language prints its own copy; these assertions check the shared structure and targets.
   const en = render("Glyphcall", "https://glyphcall.com", true, { lang: "en" });
   // 30 Nov 2026: the hero CTA deep-links into Studio's free text-to-speech tool instead of the app shell's
   // tool dashboard, because the day rows showed 37 engaged visits with 0 jobs when it opened the dashboard
@@ -62,6 +61,30 @@ const loadTs = (entry) => {
   new Function("module", "exports", "require", out.outputFiles[0].text)(mod, mod.exports, require);
   return mod.exports;
 };
+
+test("the homepage distinguishes free on-device tools from paid workflows in every language", () => {
+  const { HOME_BODY } = loadTs("src/lib/i18n/home-body.ts");
+  const { HOME_EXTRA } = loadTs("src/lib/i18n/home-extra.ts");
+  const { landingPage } = loadTs("src/lib/home-page.ts");
+  const langs = Object.keys(HOME_BODY);
+
+  for (const lang of langs) {
+    const html = landingPage("Glyphcall", "https://glyphcall.com", true, { lang });
+    const badges = [...html.matchAll(/<p class="tile-badge">([^<]+)<\/p>/g)].map((match) => match[1]);
+    assert.deepEqual(
+      badges,
+      [HOME_EXTRA[lang].freeBadge, HOME_EXTRA[lang].paidBadge, HOME_EXTRA[lang].paidBadge, HOME_EXTRA[lang].proBadge, HOME_EXTRA[lang].paidBadge],
+      `${lang}: TTS is free; audiobook, podcast and cleanup tiles are paid`,
+    );
+    assert.ok(html.includes(HOME_BODY[lang].factFree), `${lang}: free fact is present`);
+  }
+
+  const en = landingPage("Glyphcall", "https://glyphcall.com", true, { lang: "en" });
+  assert.match(en, /Create voiceovers and short transcripts free on your device\. Audiobooks, podcasts and audio cleanup are available with a monthly plan or the \$1 pack\./);
+  assert.match(en, /about \d[\d,]* characters of hosted voices, or about \d[\d,]* hours of transcription/);
+  assert.doesNotMatch(en, /Studio Pro adds audiobook, podcast and audio cleanup tools/);
+  assert.equal(HOME_EXTRA.en.allowance("75,000", "60"), "about 75,000 characters of hosted voices, or about 60 hours of transcription");
+});
 
 test("the Studio homepage never links people to the developer tool catalog", () => {
   const { landingPage } = loadTs("src/lib/home-page.ts");
