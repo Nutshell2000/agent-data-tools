@@ -231,8 +231,8 @@ export const VOICE_PAGES: Record<OtherLang, { tts: string; stt: string; srt: str
   es: { tts: "/texto-a-voz", stt: "/transcribir-audio", srt: "/generador-de-subtitulos", whisper: "spanish", voice: "ef_dora" },
   de: { tts: "/text-to-speech", stt: "/transkribieren", srt: "/untertitel-generator", whisper: "german" },
   fr: { tts: "/synthese-vocale", stt: "/transcrire-audio", srt: "/generateur-sous-titres", whisper: "french", voice: "ff_siwis" },
-  // Kokoro has no Swedish voice: TTS points at the English voice page; transcription and subtitles are Swedish.
-  sv: { tts: "/text-to-speech", stt: "/transkribera", srt: "/undertitel-generator", whisper: "swedish" },
+  // Kokoro has no Swedish voice, and there is no Swedish SRT page: those links use the published English pages.
+  sv: { tts: "/text-to-speech", stt: "/transkribera", srt: "/srt-generator", whisper: "swedish" },
   // Kokoro has no Dutch voice: TTS points at the English voice page; transcription and subtitles are Dutch.
   nl: { tts: "/text-to-speech", stt: "/audio-naar-tekst", srt: "/srt-generator", whisper: "dutch" },
   // Kokoro has no Lithuanian voice: TTS points at the English voice page; transcription and subtitles are Lithuanian.

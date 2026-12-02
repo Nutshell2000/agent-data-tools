@@ -186,6 +186,10 @@ test("the language pages carry every section of the English page", () => {
   }
 });
 
+test("the Swedish subtitle link falls back to the published SRT page instead of a missing slug", () => {
+  assert.equal(L.VOICE_PAGES.sv.srt, "/srt-generator");
+});
+
 test("the sitemap lists each language home", () => {
   const xml = sitemapXml(ORIGIN);
   assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);
