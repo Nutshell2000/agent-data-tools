@@ -1407,7 +1407,7 @@ app.get("/metrics", (c) => report(c, async ({ owner, flush }) => {
 // Requests per day by calling software family (bots, HTTP libraries, agents) and outcome.
 // Only the software name is stored, never the full User-Agent or any caller address.
 app.get("/metrics/callers", (c) => report(c, async ({ flush }) => {
-  if (!c.env.METRICS) return c.json({});
+  if (!c.env.METRICS) return c.json({ error: "metrics storage unavailable" }, 503);
   const metrics = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
   if (flush) await sendBatchNow(metrics);
   const [http, mcp] = await Promise.all([metrics.callers(), metrics.mcpClients()]);
