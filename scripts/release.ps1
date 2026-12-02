@@ -307,7 +307,7 @@ else {
   # The guard reads GitHub's run list, which can lag the CI wait above by a minute; give it three tries.
   $deploy = Step 'deploy-production' {
     for ($try = 1; ; $try++) {
-      $out = (npm run deploy:production -- --expected-version $uuid 2>&1 | ForEach-Object { "$_" })
+      $out = (npm run deploy:production -- --expected-version $uuid --keep-assets 2>&1 | ForEach-Object { "$_" })
       if (($out -join "`n") -notmatch 'No successful clean-install CI run' -or $try -ge 3) { $out; break }
       Write-Host "[retry] the guard does not see the CI run yet; retrying in 60 s" -ForegroundColor Yellow; Start-Sleep 60
     }

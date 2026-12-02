@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { writeFile, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
@@ -15,6 +15,38 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export async function runCommand(binary, args, cwd = root) {
   try { return (await execute(binary, args, { cwd, maxBuffer: 2 * 1024 * 1024 })).stdout; }
   catch { throw new Error(`Production command failed: ${binary === 'git' ? 'git' : binary === 'gh' ? 'GitHub checks' : 'Wrangler'}. No automatic retry. Inspect current production state before attempting another deployment.`); }
+}
+
+export function runCommandWithInput(binary, args, input, cwd = root) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(binary, args, { cwd, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    const output = [];
+    let outputBytes = 0;
+    let settled = false;
+    const fail = () => {
+      if (settled) return;
+      settled = true;
+      reject(new Error(`Production command failed: ${binary === 'git' ? 'git' : binary === 'gh' ? 'GitHub checks' : 'Wrangler'}. No automatic retry. Inspect current production state before attempting another deployment.`));
+    };
+    const collect = (chunk) => {
+      outputBytes += chunk.length;
+      if (outputBytes > 2 * 1024 * 1024) {
+        child.kill();
+        fail();
+      } else output.push(chunk);
+    };
+    child.stdout.on('data', collect);
+    child.stderr.on('data', collect);
+    child.once('error', fail);
+    child.stdin.once('error', fail);
+    child.once('close', (code) => {
+      if (settled) return;
+      if (code !== 0) return fail();
+      settled = true;
+      resolve(Buffer.concat(output).toString('utf8'));
+    });
+    child.stdin.end(input);
+  });
 }
 
 export async function checkRepository(run = runCommand) {
@@ -43,7 +75,34 @@ export function retainAssetConfig(raw) {
   return config;
 }
 
-export async function deployProduction(args, run = runCommand) {
+const reconciliationSecret = 'CREDIT_RECONCILIATION_TOKEN';
+const parseVersionId = (output) => {
+  const match = /(?:Worker Version ID:\s*|Created version\s+)([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/.exec(output);
+  return match?.[1];
+};
+const stripAnsi = (value) => value.replace(/\u001b\[[0-9;]*m/g, '');
+const readDeployments = async (run) => JSON.parse(await run(process.execPath, [wrangler, 'deployments', 'list', '--name', worker, '--json']));
+
+function assertDeployedVersion(deployments, versionId) {
+  const latest = [...deployments].sort((a, b) => Date.parse(b.created_on) - Date.parse(a.created_on))[0];
+  if (!latest || latest.versions?.length !== 1 || latest.versions[0].percentage !== 100 || latest.versions[0].version_id !== versionId) {
+    throw new Error('Production did not confirm the expected single-version deployment. Inspect current production state before attempting another deployment.');
+  }
+}
+
+async function localReconciliationToken(mode) {
+  if (process.platform !== 'win32') throw new Error('A Windows DPAPI-protected operator token store is required for the first production release.');
+  const script = resolve(root, 'scripts/reconciliation-token.ps1');
+  try {
+    return (await execute('pwsh', ['-NoProfile', '-NonInteractive', '-File', script, mode], { cwd: root, maxBuffer: 4096 })).stdout.trim();
+  } catch {
+    throw new Error('Could not read or create the DPAPI-protected reconciliation token. No production deployment was attempted.');
+  }
+}
+
+export async function deployProduction(args, run = runCommand, options = {}) {
+  const runWithInput = options.runWithInput ?? runCommandWithInput;
+  const getToken = options.getReconciliationToken ?? localReconciliationToken;
   const keepAssets = args.includes('--keep-assets');
   if (keepAssets) args = args.filter(arg => arg !== '--keep-assets');
   const expectedAt = args.indexOf('--expected-version');
@@ -58,23 +117,75 @@ export async function deployProduction(args, run = runCommand) {
   if (!checks.some(r => r.headSha === head && r.status === 'completed' && r.conclusion === 'success')) {
     throw new Error('No successful clean-install CI run for this exact commit. Wait for its checks before deploying.');
   }
-  const deployments = JSON.parse(await run(process.execPath, [wrangler, 'deployments', 'list', '--name', worker, '--json']));
+  const deployments = await readDeployments(run);
   checkBaseline(deployments, expected);
-  if (checkOnly) return { ok: true, mode: 'check-only', head, expectedProductionVersion: expected, deployed: false };
-  // The SDK build runs inside this invocation. This check is not a Cloudflare-side
-  // atomic lock: other operators must use the same production process.
-  const command = [wrangler, 'deploy', '--name', worker];
+  // The first release stages the token on the uploaded version, then activates that exact version.
+  // Subsequent code-only deploys retain the already-deployed secret.
+  const secretNames = stripAnsi(await run(process.execPath, [wrangler, 'versions', 'secret', 'list', '--name', worker]));
+  const needsSecret = !new RegExp(`Secret Name:\\s*${reconciliationSecret}\\b`).test(secretNames);
+  if (checkOnly) return {
+    ok: true,
+    mode: 'check-only',
+    head,
+    expectedProductionVersion: expected,
+    reconciliationSecret: needsSecret ? 'will-be-provisioned' : 'present',
+    deployed: false,
+  };
   const config = resolve(root, `.release-${randomUUID()}.json`);
-  if (keepAssets) {
-    const { experimental_readRawConfig } = await import('wrangler');
-    const { rawConfig } = experimental_readRawConfig({ config: resolve(root, 'wrangler.jsonc') });
-    await writeFile(config, JSON.stringify(retainAssetConfig(rawConfig)), { flag: 'wx' });
-    command.push('--config', config);
-  }
+  let token;
   try {
-    const output = await run(process.execPath, command);
-    return { ok: true, mode: 'deploy', head, expectedProductionVersion: expected, output };
+    let configPath;
+    if (keepAssets) {
+      const { experimental_readRawConfig } = await import('wrangler');
+      const { rawConfig } = experimental_readRawConfig({ config: resolve(root, 'wrangler.jsonc') });
+      await writeFile(config, JSON.stringify(retainAssetConfig(rawConfig)), { flag: 'wx' });
+      configPath = config;
+    }
+
+    if (!needsSecret) {
+      const output = await run(process.execPath, [wrangler, 'deploy', '--name', worker, ...(configPath ? ['--config', configPath] : [])]);
+      return { ok: true, mode: 'deploy', head, expectedProductionVersion: expected, output };
+    }
+
+    token = await getToken('get-or-create');
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new Error('The protected reconciliation token is invalid; no production deployment was attempted.');
+
+    const sourceTag = `source-${head.slice(0, 12)}-${randomUUID()}`;
+    const secretTag = `guarded-${head.slice(0, 12)}-${randomUUID()}`;
+    const uploadArgs = [wrangler, 'versions', 'upload', '--name', worker, '--message', 'Guarded production release source', '--tag', sourceTag,
+      ...(configPath ? ['--config', configPath] : [])];
+    const uploadedId = parseVersionId(await run(process.execPath, uploadArgs));
+    if (!uploadedId) throw new Error('Could not identify the uploaded production version. No traffic was changed.');
+    const uploadedDetails = stripAnsi(await run(process.execPath, [wrangler, 'versions', 'view', uploadedId, '--name', worker]));
+    if (!new RegExp(`Version ID:\\s*${uploadedId}`).test(uploadedDetails)
+      || !new RegExp(`Tag:\\s*${sourceTag}`).test(uploadedDetails)) {
+      throw new Error('The uploaded version did not match the guarded source. No traffic was changed.');
+    }
+    checkBaseline(await readDeployments(run), expected);
+
+    const input = Buffer.from(token, 'utf8');
+    let secretOutput;
+    try {
+      secretOutput = await runWithInput(process.execPath, [wrangler, 'versions', 'secret', 'put', reconciliationSecret, '--name', worker,
+        '--message', 'Guarded production release reconciliation token', '--tag', secretTag], input);
+    } finally { input.fill(0); }
+    const versionId = parseVersionId(secretOutput);
+    secretOutput = secretOutput.split(token).join('[redacted]');
+    token = undefined;
+    if (!versionId) throw new Error('Could not identify the secret-bearing production version. No traffic was changed.');
+
+    const versionDetails = stripAnsi(await run(process.execPath, [wrangler, 'versions', 'view', versionId, '--name', worker]));
+    if (!new RegExp(`Version ID:\\s*${versionId}`).test(versionDetails)
+      || !new RegExp(`Tag:\\s*${secretTag}`).test(versionDetails)
+      || !new RegExp(`Secret Name:\\s*${reconciliationSecret}\\b`).test(versionDetails)) {
+      throw new Error('The staged version did not match the guarded source and required secret. No traffic was changed.');
+    }
+    checkBaseline(await readDeployments(run), expected);
+    await run(process.execPath, [wrangler, 'versions', 'deploy', '--name', worker, '--version-id', versionId, '--percentage', '100', '--yes']);
+    assertDeployedVersion(await readDeployments(run), versionId);
+    return { ok: true, mode: 'versioned-deploy', head, expectedProductionVersion: expected, deployedVersion: versionId, output: `Current Version ID: ${versionId}` };
   } finally {
+    token = undefined;
     if (keepAssets) await unlink(config);
   }
 }
