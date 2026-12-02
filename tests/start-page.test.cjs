@@ -28,6 +28,24 @@ test("the start page offers five choices, each with three steps and a button int
   assert.ok(!/ElevenLabs|server|API|x402|USDC/i.test(html), "plain words only, no rival and no technical terms");
 });
 
+test("the start page distinguishes free voiceover/text transcription from paid workflows and subtitle exports", () => {
+  const html = load("src/lib/start-page.ts").startPage("https://glyphcall.com");
+  const { PLAN_LADDER, VOICE_HOURS_PACK_USD_CENTS } = load("src/lib/credits.ts");
+  const paidOptions = `a $${VOICE_HOURS_PACK_USD_CENTS / 100} one-time pack or a plan from $${PLAN_LADDER[0].usdCents / 100}/month`;
+  const costs = Object.fromEntries([...html.matchAll(/<article class="choice" id="([a-z]+)">[\s\S]*?<p class="cost">([^<]+)<\/p>[\s\S]*?<\/article>/g)]
+    .map(([, id, cost]) => [id, cost]));
+  assert.deepEqual(costs, {
+    tts: "Free, on your device",
+    audiobook: paidOptions,
+    podcast: paidOptions,
+    stt: `Free text transcript up to 5 minutes; subtitles or longer recordings need ${paidOptions}`,
+    clean: paidOptions,
+  });
+  assert.match(html, /No account needed\. Short voiceovers and text transcripts up to 5 minutes are free; other tools and subtitles need/);
+  assert.doesNotMatch(html, /Free, no account/);
+  assert.match(html, /<meta name="description" content="Short voiceovers and text transcripts up to 5 minutes are free\. Audiobooks, podcasts, subtitles and clean audio need/);
+});
+
 test("the homepage opens the editor directly and sends each illustrated choice to its tool", () => {
   const html = load("src/lib/home-page.ts").landingPage("Glyphcall", "https://glyphcall.com", true, { lang: "en" });
   assert.match(html, /<a class="btn primary" href="https:\/\/voice\.glyphcall\.com\/studio#tts" data-ev="nav_studio">Open Studio free<\/a>/);
