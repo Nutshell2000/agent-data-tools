@@ -186,6 +186,12 @@ test("the language pages carry every section of the English page", () => {
   }
 });
 
+test("the homepage dropdowns do not inherit card borders or the generic plus marker", () => {
+  const html = page("sv");
+  assert.match(html, /\.studio-home header\.nav \.dd\{[^}]*margin:0;border:0;border-radius:0;background:transparent/);
+  assert.match(html, /\.studio-home header\.nav \.dd>summary::after\{content:"";float:none/);
+});
+
 test("the Swedish subtitle link falls back to the published SRT page instead of a missing slug", () => {
   assert.equal(L.VOICE_PAGES.sv.srt, "/srt-generator");
 });
