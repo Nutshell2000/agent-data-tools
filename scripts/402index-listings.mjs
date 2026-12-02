@@ -8,5 +8,23 @@ export function servicePage(body) {
 export const ownListings = (page, origin) =>
   page.filter((s) => typeof s?.url === "string" && s.url.startsWith(origin + "/"));
 
-/** The walk stops at the last page (shorter than the page size) or at a page that carried no list. */
-export const walkEnds = (page, pageSize) => page.length < pageSize;
+/** Validate the entire page before counting any of its rows. */
+export function readDirectoryPage(body, offset, limit, total, seen) {
+  const rows = servicePage(body);
+  if (!Number.isSafeInteger(body.total) || body.total < offset ||
+      (total !== undefined && body.total !== total) ||
+      body.offset !== offset || body.limit !== limit ||
+      rows.length !== Math.min(limit, body.total - offset)) {
+    throw new Error("Directory pagination metadata changed or the page is incomplete");
+  }
+  const ids = new Set();
+  for (const row of rows) {
+    const id = row?.id;
+    if ((!Number.isSafeInteger(id) && (typeof id !== "string" || !id.trim())) ||
+        ids.has(String(id)) || seen.has(String(id))) {
+      throw new Error("Directory returned a missing or repeated listing ID");
+    }
+    ids.add(String(id));
+  }
+  return { rows, ids, total: body.total };
+}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ownListings, servicePage, walkEnds } from "./402index-listings.mjs";
+import { ownListings, servicePage, readDirectoryPage } from "./402index-listings.mjs";
 
 const ORIGIN = "https://agent-data-tools.revmesh2074.workers.dev";
 const PAGE = 200;
@@ -16,11 +16,12 @@ test("a missing service list fails an incomplete walk", () => {
   }
 });
 
-test("a full page keeps the walk going and a short page ends it", () => {
-  const full = Array.from({ length: PAGE }, (_unused, i) => ({ id: `s${i}` }));
-  const short = [{ id: "only" }];
-  assert.equal(walkEnds(servicePage({ services: full }), PAGE), false);
-  assert.equal(walkEnds(servicePage({ services: short }), PAGE), true);
+test("the final page must account for the reported total", () => {
+  const read = (rows, total) => readDirectoryPage({ services: rows, total, offset: PAGE, limit: PAGE }, PAGE, PAGE, PAGE + 1, new Set(["previous"]));
+  assert.deepEqual(read([{ id: "last" }], PAGE + 1).rows, [{ id: "last" }]);
+  assert.throws(() => read([], PAGE + 1), /incomplete/);
+  assert.throws(() => read([{ id: "last" }], PAGE + 2), /metadata changed/);
+  assert.throws(() => read([{ id: "previous" }], PAGE + 1), /repeated listing ID/);
 });
 
 test("only our own listings are picked off a page", () => {
