@@ -1370,7 +1370,7 @@ async function ownerToken(token: string | undefined, header: string | undefined)
  * is otherwise unchanged.
  */
 const REPORT_CACHE = { "Cache-Control": "public, max-age=300" };
-const reportMemo = new Map<string, { env: unknown; at: number; body: string; type: string }>();
+const reportMemo = new Map<string, { env: unknown; at: number; body: string; type: string; coverage: string | null }>();
 type ReportMode = { owner: boolean; flush: boolean };
 async function report(c: Context<{ Bindings: Env }>, build: (mode: ReportMode) => Promise<Response>): Promise<Response> {
   const owner = await ownerToken(c.env.REVENUE_TOKEN, c.req.header("authorization"));
@@ -1383,23 +1383,26 @@ async function report(c: Context<{ Bindings: Env }>, build: (mode: ReportMode) =
   const ttlMs = Math.max(0, Math.min(3600, Number(c.env.REPORT_CACHE_SECONDS) || 0)) * 1000;
   const memo = reportMemo.get(c.req.path);
   if (ttlMs && memo && memo.env === c.env && Date.now() - memo.at < ttlMs) {
-    return new Response(memo.body, { status: 200, headers: { "Content-Type": memo.type, ...REPORT_CACHE } });
+    return new Response(memo.body, { status: 200, headers: { "Content-Type": memo.type, ...REPORT_CACHE, ...(memo.coverage ? { "X-Metrics-Coverage": memo.coverage } : {}) } });
   }
   const res = await fromMetrics(() => build({ owner: false, flush: !ttlMs }));
   if (res.status !== 200) return res;
   const body = await res.text();
   const type = res.headers.get("content-type") ?? "application/json; charset=UTF-8";
-  if (ttlMs) reportMemo.set(c.req.path, { env: c.env, at: Date.now(), body, type });
-  return new Response(body, { status: 200, headers: { "Content-Type": type, ...REPORT_CACHE } });
+  const coverage = res.headers.get("X-Metrics-Coverage");
+  if (ttlMs) reportMemo.set(c.req.path, { env: c.env, at: Date.now(), body, type, coverage });
+  return new Response(body, { status: 200, headers: { "Content-Type": type, ...REPORT_CACHE, ...(coverage ? { "X-Metrics-Coverage": coverage } : {}) } });
 }
 // Daily request counts per paid path. Aggregates only, so it is safe to leave public.
 app.get("/metrics", (c) => report(c, async ({ owner, flush }) => {
-  if (!c.env.METRICS) return c.json({});
+  if (!c.env.METRICS) return c.json({ error: "metrics storage unavailable" }, 503);
   const metrics = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
   if (flush) await sendBatchNow(metrics);
   // Whether counters are being written (buffer age, last write, last write error): for the owner only.
   if (owner) c.header("X-Metrics-State", JSON.stringify(await metrics.flushState()));
-  return c.json(await metrics.report());
+  const days = await metrics.report();
+  c.header("X-Metrics-Coverage", JSON.stringify({ windowDays: 30, observedDays: Object.keys(days).length, completeness: "unknown" }));
+  return c.json(days);
 }));
 // Requests per day by calling software family (bots, HTTP libraries, agents) and outcome.
 // Only the software name is stored, never the full User-Agent or any caller address.
@@ -1421,16 +1424,16 @@ app.get("/metrics/callers", (c) => report(c, async ({ flush }) => {
 app.get("/status", async (c) => {
   const wantHtml = wantsHtml(c.req.header("accept"), c.req.header("sec-fetch-mode"));
   const paths = ENDPOINTS.map((e) => e.path);
-  const note = "Counts calls the tool actually ran (paid, marketplace or trial). successRate excludes caller errors (4xx, and a target URL that did not answer), which are never charged; server errors (5xx) are never charged either. `recent` is the same count over the newest 3 UTC days (today included); byDay shows each day.";
+  const note = "Counts recorded executions including paid, unsettled, credit, marketplace and trial calls. successRate excludes caller errors (4xx, and a target URL that did not answer); `recent` covers the current and preceding 2 UTC days. Missing rows and lost buffered counts are not zero traffic.";
   if (!wantHtml) return report(c, async ({ flush }) => {
-    if (!c.env.METRICS) return c.json({ generatedAt: new Date().toISOString(), note, windowDays: 7, served: 0, serverErrors: 0, successRate: null, tools: [] });
+    if (!c.env.METRICS) return c.json({ error: "metrics storage unavailable" }, 503);
     const metrics = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
     if (flush) await sendBatchNow(metrics);
     return c.json({ generatedAt: new Date().toISOString(), note, ...await metrics.status(paths) });
   });
   return fromMetrics(async () => {
     if (!c.env.METRICS) {
-      return c.html(statusPage(origin(c.req.url), { windowDays: 7, served: 0, serverErrors: 0, successRate: null, recent: { days: 3, served: 0, serverErrors: 0, successRate: null }, medianDailySuccessRate: null, daysAt99: 0, byDay: [], tools: [] }, note), 200, { "Cache-Control": "public, max-age=300" });
+      return c.text("Metrics storage unavailable", 503, { "Retry-After": "600" });
     }
     const metrics = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
     await sendBatchNow(metrics);
