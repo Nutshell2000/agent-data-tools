@@ -70,9 +70,11 @@ test("the start page tells a visitor with a bigger job what it costs, from the p
   // to leave the page to learn that was even possible. One honest line now names both doors, with the figures
   // computed from the ladder and the utm tag the rest of the site uses.
   const html = load("src/lib/start-page.ts").startPage("https://glyphcall.com");
+  const { PLAN_LADDER, VOICE_HOURS_PACK_URL, VOICE_HOURS_PACK_USD_CENTS } = load("src/lib/credits.ts");
+  const monthly = PLAN_LADDER[0];
   assert.match(html, /Something bigger than a short clip\? The free tools cover short jobs on your own device\./);
-  assert.match(html, /<a href="https:\/\/buy\.stripe\.com\/9B6aEX5ma5LpcJYgrrbII0a\?utm_source=glyphcall(&|&#38;)utm_medium=website(&|&#38;)utm_campaign=start(&|&#38;)utm_content=start-pack" data-ev="pack_click">\$1 once<\/a>/);
-  assert.match(html, /<a href="\/pricing" data-ev="credits_click">\$3 a month<\/a>/);
+  assert.match(html, new RegExp(`<a href="${VOICE_HOURS_PACK_URL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\?utm_source=glyphcall(&|&#38;)utm_medium=website(&|&#38;)utm_campaign=start(&|&#38;)utm_content=start-pack" data-ev="pack_click">\\$${VOICE_HOURS_PACK_USD_CENTS / 100} once<\\/a>`));
+  assert.match(html, new RegExp(`<a href="\\/pricing" data-ev="credits_click">\\$${monthly.usdCents / 100} a month<\\/a>`));
   // The page stays plain: no rival, no technical terms (the test above this one pins that rule for the whole page).
   for (const word of ["ElevenLabs", "server", "API", "x402", "USDC"]) assert.ok(!html.includes(word), word);
   // Visible copy: scripts and styles stripped first (29 Nov 2026: a CSS comment was read as page copy).
