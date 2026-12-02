@@ -25,10 +25,12 @@ const only = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--days"
 const dataset = flag("--staging") ? "glyphcall_events_staging" : "glyphcall_events";
 const day = "toStartOfInterval(timestamp, INTERVAL '1' DAY)";
 const since = `timestamp > NOW() - INTERVAL '${days}' DAY`;
-const server = "index1 NOT IN ('mcp_initialize', 'ai_crawler')";
+const server = "index1 NOT IN ('mcp_initialize', 'ai_crawler', 'compatibility_post')";
 
 const table = dataset;
 const queries = [
+  ["compatibility-posts", "Compatibility POST responses by storefront, route template and HTTP status",
+    `SELECT blob2 AS storefront, blob3 AS route, blob4 AS status, SUM(_sample_interval) AS requests FROM ${table} WHERE index1 = 'compatibility_post' AND ${since} GROUP BY storefront, route, status ORDER BY requests DESC LIMIT 200`],
   ["crawlers-by-day-and-path", "AI crawlers: reads per UTC day, crawler and path",
     `SELECT ${day} AS day, blob3 AS crawler, blob2 AS path, blob4 AS status, SUM(_sample_interval) AS reads FROM ${table} WHERE index1 = 'ai_crawler' AND ${since} GROUP BY day, crawler, path, status ORDER BY day DESC, reads DESC LIMIT 1000`],
   ["crawlers-by-day", "AI crawlers: reads per UTC day and crawler",

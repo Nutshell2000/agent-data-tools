@@ -10,7 +10,7 @@ import { FREE_CALLS_PER_CALLER, FREE_CALLS_PER_DAY, FREE_HTTP_CALLS_PER_CALLER, 
 
 import {
 CREDIT_PACKS, PLAN_PORTAL_URL, PLAN_SYNC_MS, WEB_PACKS, WEB_PLANS, VOICE_HOURS_PACK_CREDITS, CheckoutError, apiKeyFrom, callsAt, checkoutPurchase, creditsFromMicros, hashCreditKey, newCreditKey, paidPlanInvoices, planLinks, priceMicros, topUpLinks, usdcPackList, usdcPrepayLine, utcMonth, verifyCheckout,
-  type PlanRead, type SpendResult, PLAN_LADDER, speechCharacters, toolPathFromReference, toolReferenceFor,
+  type PlanRead, type SpendResult, PLAN_LADDER, speechCharacters, paymentLinkForTool,
   type CheckoutPurchase, type StripeCheckoutSession,
 } from "./credits";
 import { applyUnsavedCredits, buyCreditsWithUsdc } from "./usdc-credits";
@@ -51,7 +51,7 @@ const packPlanOffer = (): string => {
 export const PLAN_TERMS = "A plan is a monthly top-up of one key: the credits are added when each month's payment succeeds, unused credits stay, and it renews until you cancel.";
 
 /**
- * The monthly plan has no webhook: a key's paid renewals are read from Stripe here and their credits added once each
+ * As a recovery path for the webhook, a key's paid renewals are read from Stripe here and their credits added once each
  * (lib/credits.ts `grantPlanInvoices`). `onlyStale` reads a plan only when its last read is older than PLAN_SYNC_MS.
  * Never throws; a read that fails grants nothing, and a stale read that fails is stamped so the next calls do not repeat it.
  * Returns the balance after the last grant, or undefined when nothing was read.
@@ -241,11 +241,12 @@ credits.post("/credits/webhook/stripe", async (c) => {
       return c.json({ received: true, fulfilled: true, repeated: issued.repeated });
     }
     if (type === "invoice.paid") {
-      const invoice = object as { id?: unknown; subscription?: unknown; paid?: unknown; status?: unknown; amount_paid?: unknown };
-      if (typeof invoice.subscription === "string" && typeof invoice.id === "string" && invoice.status === "paid" && invoice.amount_paid === 0) return c.json({ received: true, ignored: "zero invoice" });
-      if (typeof invoice.subscription !== "string" || typeof invoice.id !== "string") return c.json({ received: true, ignored: "not a subscription invoice" });
-      const granted = await store.grantSubscriptionInvoice(invoice.subscription, invoice.id);
-      if (granted) console.log(`credits: Stripe renewal webhook added ${granted.added} credits for ${invoice.subscription}`);
+      const invoice = object as { id?: unknown; subscription?: unknown; parent?: { subscription_details?: { subscription?: unknown } | null } | null; paid?: unknown; status?: unknown; amount_paid?: unknown };
+      const subscription = invoice.parent?.subscription_details?.subscription ?? invoice.subscription;
+      if (typeof subscription === "string" && typeof invoice.id === "string" && invoice.status === "paid" && invoice.amount_paid === 0) return c.json({ received: true, ignored: "zero invoice" });
+      if (typeof subscription !== "string" || typeof invoice.id !== "string") return c.json({ received: true, ignored: "not a subscription invoice" });
+      const granted = await store.grantSubscriptionInvoice(subscription, invoice.id);
+      if (granted) console.log(`credits: Stripe renewal webhook added ${granted.added} credits for ${subscription}`);
       return c.json({ received: true, renewed: Boolean(granted) });
     }
     if (type === "invoice.payment_failed") console.warn("credits: Stripe renewal payment failed; existing purchased credits are unchanged");
@@ -264,11 +265,11 @@ credits.get("/credits", (c) => {
   // 28 Nov 2026 (the first-sale pass): a visitor sent here by a paywall carries ?back=<the tool request>; every pack
   // button then names that request in its client_reference_id, so the claim page can offer to finish it. An invalid
   // or foreign back value is dropped: the page sells the same packs either way.
-  const back = toolPathFromReference(`tool:${new URL(c.req.url).searchParams.get("back") ?? ""}`);
+  const back = new URL(c.req.url).searchParams.get("back");
   // A key pays the lower key price on most tools (lib/key-prices.ts), so one credit buys up to one call there, not
   // one call per $0.01. Quote the honest range: ~100 calls on a $0.01 tool, up to ~credits on a $0.001 tool.
   const calls = (credits: number) => `${callsAt(credits, "$0.01")}–${callsAt(credits, "$0.001")}`;
-  const packs = info.packs.map((p) => `<a class="buy" href="${esc(back ? `${p.buy}${p.buy.includes("?") ? "&" : "?"}client_reference_id=${toolReferenceFor(back)}` : p.buy)}">${p.price}: ${p.credits.toLocaleString("en-US")} credits<br><small>about ${calls(p.credits)} calls depending on the tool</small></a>`).join("");
+  const packs = info.packs.map((p) => `<a class="buy" href="${esc(back ? paymentLinkForTool(p.buy, back) : p.buy)}">${p.price}: ${p.credits.toLocaleString("en-US")} credits<br><small>about ${calls(p.credits)} calls depending on the tool</small></a>`).join("");
   const previews = [...CARD_JOBS, ...AGENT_JOBS].map(({ path, job }) => `<li><a href="${path}?sample=1">${esc(job)}</a> <code>${path}</code></li>`).join("");
   const dollarBuys = CARD_JOBS.map(({ job, credits: cost, unit }) => `<li><strong>${Math.floor(1000 / cost).toLocaleString("en-US")} ${esc(unit)}</strong>: ${esc(job)}</li>`).join("");
   // The plans this page sells are the ladder itself (the "Plans for voices and transcription" block below, built from

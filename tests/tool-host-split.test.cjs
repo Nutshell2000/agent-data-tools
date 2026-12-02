@@ -131,3 +131,15 @@ test("GlyphTools serves Lex and keeps legacy tool API buyers on their original o
     assert.ok(quote.resource.url.startsWith(host + "/btc-fees"));
   }
 });
+
+test("GlyphTools home opens the catalog for browsers and preserves machine discovery", async () => {
+  for (const host of ["glyphtools.com", "www.glyphtools.com"]) {
+    const url = `https://${host}/?ref=directory`;
+    const browser = await ask(moved, url);
+    assert.equal(browser.status, 302);
+    assert.equal(new URL(loc(browser), url).pathname, "/tools");
+    assert.equal(new URL(loc(browser), url).search, "?ref=directory");
+    const agent = await ask(moved, url, { headers: { accept: "application/json" } });
+    assert.equal((await agent.json()).id, "agent-data-tools");
+  }
+});

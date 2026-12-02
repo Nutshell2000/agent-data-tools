@@ -276,7 +276,7 @@ test('person steps from the beacon are counted in the /revenue funnel by site an
   const funnel = async () => { const r = await (await get('/revenue', { 'x-no-analytics': '1' })).json(); return r.funnel.days[new Date().toISOString().slice(0, 10)] ?? {}; };
   const before = await funnel();
   const from = { 'user-agent': CHROME, origin: `https://voice.${HOST}` };
-  for (const ev of ['page_view', 'trial_start', 'checkout_click', 'checkout_click', 'made_up_event']) assert.equal((await get(`/e?ev=${ev}&p=/transcribe`, from)).status, 204);
+  for (const ev of ['page_view', 'trial_start', 'checkout_click', 'checkout_click', 'pricing_fit_yes', 'pricing_fit_no', 'made_up_event']) assert.equal((await get(`/e?ev=${ev}&p=/transcribe`, from)).status, 204);
   assert.equal((await get('/e?ev=checkout_click&p=/transcribe', { 'user-agent': CHROME, origin: 'https://elsewhere.example' })).status, 204);
   // Counted even when the Analytics Engine binding is missing: the funnel needs no token to read.
   assert.equal((await get('/e?ev=pro_click&p=/transcribe', { ...from, 'x-no-analytics': '1' })).status, 204);
@@ -288,6 +288,27 @@ test('person steps from the beacon are counted in the /revenue funnel by site an
   assert.equal(delta(`http:/beacon/voice.${HOST}/trial-start:beacon`), 1);
   assert.equal(delta(`http:/beacon/voice.${HOST}/page-view:beacon`), 1);
   assert.equal(delta(`http:/beacon/voice.${HOST}/pro-click:beacon`), 1);
+  assert.equal(delta(`http:/beacon/voice.${HOST}/pricing-fit-yes:beacon`), 1);
+  assert.equal(delta(`http:/beacon/voice.${HOST}/pricing-fit-no:beacon`), 1);
   assert.equal(delta('http:/beacon/other/checkout-click:beacon'), 1, 'a foreign page is "other", never its host name');
   assert.ok(!Object.keys(now).some((k) => k.includes('made') || k.includes('elsewhere')), 'only allowlisted events and our own hosts become labels');
+});
+
+test("the Studio's own steps are counted in the funnel, so its products are visible (1 Dec 2026)", async () => {
+  // Measured: the Studio app dispatched its 41 ws_* names through count5 = window.dispatchEvent(…), so nothing
+  // left the page and the dashboard's Studio clicks, jobs, transcriptions and downloads read 0 while the tools
+  // worked. The Worker now counts the names the dashboard reports; the app must start sending them (its lane).
+  const funnel = async () => { const r = await (await get('/revenue', { 'x-no-analytics': '1' })).json(); return r.funnel.days[new Date().toISOString().slice(0, 10)] ?? {}; };
+  const before = await funnel();
+  const from = { 'user-agent': CHROME, origin: `https://voice.${HOST}` };
+  const steps = { 'ws_open': 'studio-open', 'ws_studio_speech': 'studio-speech', 'ws_transcript_save_ok': 'transcript-save-ok', 'ws_result_save_ok': 'result-save-ok', 'ws_limit_shown': 'limit-shown', 'ws_limit_buy_pack': 'limit-buy-pack', 'ws_files_backup_ok': 'files-backup-ok', 'ws_purchase_claimed': 'purchase-claimed' };
+  for (const [ev] of Object.entries(steps)) assert.equal((await get(`/e?ev=${ev}&p=/studio`, from)).status, 204, ev);
+  let now = before;
+  const want = Object.keys(steps).length;
+  const label = (ev) => `http:/beacon/voice.${HOST}/${ev.replace(/_/g, '-')}:beacon`;
+  const counted = async () => { now = await funnel(); return Object.keys(steps).filter((ev) => (now[label(ev)] ?? 0) > (before[label(ev)] ?? 0)).length; };
+  for (let i = 0; i < 40 && (await counted()) < want; i++) await new Promise((s) => setTimeout(s, 1000));
+  await new Promise((s) => setTimeout(s, 1200));
+  const got = Object.keys(steps).filter((ev) => (now[label(ev)] ?? 0) > (before[label(ev)] ?? 0));
+  assert.equal(got.length, want, `counted ${got.length} of ${want} Studio steps: ${got.join(", ")}`);
 });

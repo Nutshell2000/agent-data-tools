@@ -44,3 +44,52 @@ test('the dated competitor comparison is fresh: a rival price claim is re-read, 
   assert.ok(html.includes(`we read them on ${pricing.RIVAL_READ}`), 'the page names its own read date');
   assert.match(html, /Check their pricing page for the current figures/, 'the page sends the buyer to check');
 });
+
+test('the calculator accounts for voice and transcription spending the same balance', () => {
+  const html = pricing.pricingPage('https://glyphcall.com', { long: '$0.05', short: '$0.01', summary: '$0.05' }, 'Glyphcall');
+  const data = /<script id="plans" type="application\/json">([\s\S]*?)<\/script>/.exec(html)[1];
+  const script = /<script>\s*(\(function\(\)\{var P=JSON\.parse[\s\S]*?)<\/script>/.exec(html)[1];
+  const elements = { plans: { textContent: data }, 'c-h': { value: '60', addEventListener(_event, fn) { this.update = fn; } }, 'c-c': { value: '75000', addEventListener(_event, fn) { this.update = fn; } }, 'c-out': { textContent: '' } };
+  require('node:vm').runInNewContext(script, { document: { getElementById: (id) => elements[id] } });
+  elements['c-h'].update();
+  assert.match(elements['c-out'].textContent, /^Creator may cover/);
+  elements['c-c'].value = '0';
+  elements['c-h'].update();
+  assert.match(elements['c-out'].textContent, /^Starter may cover/);
+});
+
+test('the pricing check-in offers an optional next step without collecting free text or persisting a choice', () => {
+  const html = pricing.pricingPage('https://glyphcall.com', { long: '$0.05', short: '$0.01', summary: '$0.05' }, 'Glyphcall');
+  assert.match(html, /id="pricing-check-in"/);
+  assert.match(html, /data-ev="pricing_fit_yes"/);
+  assert.match(html, /data-ev="pricing_fit_no"/);
+  assert.match(html, /data-ev="pricing_try_free"/);
+  assert.match(html, /data-ev="pricing_calculator"/);
+  assert.match(html, /data-ev="pricing_contact"/);
+  assert.match(html, /We do not collect a comment or contact details here/);
+  assert.match(html, /#pricing-feedback-buttons\[hidden\],\.pricing-next\[hidden\]\{display:none\}/, 'the flex layout respects the hidden state');
+  assert.doesNotMatch(html, /<textarea|type="email"|localStorage|sessionStorage/);
+
+  const script = /<script id="pricing-check-in-script">([\s\S]*?)<\/script>/.exec(html)[1];
+  const runChoice = (choice) => {
+    const makeButton = () => ({ hidden: false, disabled: false, handlers: {}, addEventListener(event, fn) { this.handlers[event] = fn; } });
+    const nodes = {
+      'pricing-fit-yes': makeButton(), 'pricing-fit-no': makeButton(),
+      'pricing-feedback-buttons': { hidden: false },
+      'pricing-check-in-response': { textContent: '' },
+      'pricing-fit-next': { hidden: true }, 'pricing-fit-help': { hidden: true },
+    };
+    require('node:vm').runInNewContext(script, { document: { getElementById: (id) => nodes[id] } });
+    nodes[`pricing-fit-${choice}`].handlers.click();
+    assert.match(nodes['pricing-check-in-response'].textContent, /Thanks/);
+    assert.equal(nodes['pricing-fit-yes'].disabled, true, 'one response is recorded per page view');
+    assert.equal(nodes['pricing-fit-no'].disabled, true, 'one response is recorded per page view');
+    assert.equal(nodes['pricing-feedback-buttons'].hidden, true, 'the answered question is replaced by its next step');
+    assert.equal(nodes['pricing-fit-next'].hidden, choice !== 'yes');
+    assert.equal(nodes['pricing-fit-help'].hidden, choice !== 'no');
+    return nodes;
+  };
+  runChoice('yes');
+  const no = runChoice('no');
+  assert.match(no['pricing-check-in-response'].textContent, /clearer fit/);
+});

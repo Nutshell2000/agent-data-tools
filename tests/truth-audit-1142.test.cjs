@@ -117,3 +117,20 @@ test('stablecoins and wrapped assets are quote assets in the token report; an or
   assert.equal(report.isQuoteAsset('0x4200000000000000000000000000000000000006'), true);
   assert.equal(report.isQuoteAsset('0x940181a94A35A4569E4529A3CDfB74e38FD98631'), false, 'AERO');
 });
+
+test('reverse geocoding rejects malformed upstream data without caching it', async () => {
+  const previousFetch = globalThis.fetch;
+  const previousCaches = globalThis.caches;
+  let writes = 0;
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: 'temporarily unavailable' }), { headers: { 'content-type': 'application/json' } });
+  globalThis.caches = { default: { match: async () => undefined, put: async () => { writes++; } } };
+  try {
+    const tool = geo.GEO_MORE.find(e => e.endpoint.path === '/geocode/reverse');
+    const inputs = new URLSearchParams({ lat: '59.3293', lon: '18.0686' });
+    await assert.rejects(tool.run({}, key => inputs.get(key) ?? undefined), /Wikidata/);
+    assert.equal(writes, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    globalThis.caches = previousCaches;
+  }
+});

@@ -253,8 +253,8 @@ export class Metrics extends DurableObject {
     return saveSettlement(this.ctx.storage, record);
   }
 
-  async revenueSummary() {
-    return { ...await ledgerSummary(this.ctx.storage), funnel: await funnelSummary(this.ctx.storage, (o) => this.listMerged({ ...o, prefix: o.prefix ?? "" })) };
+  async revenueSummary(includeBreakdown = false) {
+    return { ...await ledgerSummary(this.ctx.storage, includeBreakdown), funnel: await funnelSummary(this.ctx.storage, (o) => this.listMerged({ ...o, prefix: o.prefix ?? "" })) };
   }
 
   async recordFunnel(event: FunnelEvent) {

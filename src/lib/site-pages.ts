@@ -24,12 +24,14 @@ main{max-width:980px;margin:0 auto;padding:8px 16px 64px}h1{font-size:2.4rem;lin
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.card{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--card)}
 .card p{color:var(--muted);margin:0 0 10px}.card .from{color:var(--fg);font-weight:600}.steps{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .steps li{counter-increment:s;border-top:2px solid var(--line);padding-top:10px}.steps li::before{content:counter(s);font-weight:700;color:var(--ok);margin-right:8px}
+.skip-content{position:fixed;left:1rem;top:1rem;z-index:1000;padding:.65rem 1rem;background:#fff;color:#123b32;border:2px solid currentColor;border-radius:.4rem}.skip-content:not(:focus){clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0;border:0}
+main :not(pre)>code{overflow-wrap:anywhere}
 pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font-size:.85rem;line-height:1.5}code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 table{border-collapse:collapse;width:100%;font-size:.94rem}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}.wrap{overflow-x:auto}
 ul{padding-left:20px}.small{color:var(--muted);font-size:.92rem}footer{max-width:980px;margin:0 auto;padding:24px 16px 48px;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}`;
 
 const top = (brand: string, freeKey = false) => `<header class="top"><a class="brand" href="/">${esc(brand)}</a><nav>${PRODUCTS.map((p) => `<a href="/${esc(p.slug)}">${esc(p.name.replace(/ API$/, ""))}</a>`).join("")}<a href="/credits">Pricing</a><a href="/docs">Docs</a><a href="/account">Sign in</a>${freeKey ? `<a href="/keys/free">Get a free key</a>` : ""}</nav></header>`;
-const foot = () => `<footer>${PRODUCTS.map((p) => `<a href="/${esc(p.slug)}">${esc(p.name)}</a>`).join(" · ")} · <a href="/docs">Docs</a> · <a href="/credits">Pricing</a> · <a href="/agents">For AI agents</a> · <a href="/status">Status</a> · ${COMPANY_FOOTER}</footer>`;
+const foot = () => `<footer>${PRODUCTS.map((p) => `<a href="/${esc(p.slug)}">${esc(p.name)}</a>`).join(" Â· ")} Â· <a href="/docs">Docs</a> Â· <a href="/credits">Pricing</a> Â· <a href="/agents">For AI agents</a> Â· <a href="/status">Status</a> Â· ${COMPANY_FOOTER}</footer>`;
 
 /** The front page lives in lib/home-page.ts (15 Nov 2026 redesign); re-exported so callers keep one import. */
 export { landingPage } from "./home-page";
@@ -48,12 +50,15 @@ export function docsPage(brand: string, origin: string, freeKey = false): string
 <link rel="canonical" href="${esc(origin)}/docs">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(origin)}/docs"><meta property="og:image" content="${esc(origin)}/og.png">
 <link rel="icon" href="/favicon.ico">
-<style>${STYLE}</style></head><body>${top(brand, freeKey)}<main>
+<style>${STYLE}</style></head><body><a class="skip-content" href="#main-content">Skip to content</a>${top(brand, freeKey)}<main id="main-content" tabindex="-1">
 <h1>Docs</h1>
-<p class="tag">Every API here is one HTTPS request that returns JSON. This page is everything that is the same for all of them.</p>
+<p class="tag">Try a sample response, then use an API key to make a live request.</p>
+
+<h2>Try a sample</h2>
+<p><a href="/vat/validate?vat=SE556703748501&amp;sample=1">Open a sample VAT response</a> to see the JSON in your browser. This static example is free and works without a key.</p>
 
 <h2>Your key</h2>
-<p>Get a key from <a href="/credits">pricing</a> (a monthly plan or a one-off pack). It is shown right after payment, so copy it then. Send it with every call:</p>
+<p>Choose a monthly plan or a one-off pack on the <a href="/credits">API credits page</a>. Copy your key after payment and send it in the authorization header for paid calls.</p>
 <pre><code>${esc(keyed)}</code></pre>
 <p><code>X-API-Key: &lt;key&gt;</code> works too. Where a client can only fetch a URL, add <code>api_key=&lt;key&gt;</code> to the query string; a key in a URL can end up in logs, so prefer the header.</p>
 
@@ -71,7 +76,7 @@ ${pdf ? `<h2>Sending a file</h2>
 
 <h2>Answers and errors</h2>
 <div class="wrap"><table><tr><th>Status</th><th>Meaning</th><th>Charged</th></tr>
-<tr><td>200</td><td>The answer, as JSON.</td><td>Yes: the call's price in credits</td></tr>
+<tr><td>200</td><td>The answer, as JSON.</td><td>Paid calls use credits. Samples and successful free trials are free.</td></tr>
 <tr><td>400, 404, 415, 422</td><td>The input was wrong or the thing was not found. The body is JSON with an <code>error</code> message that says what to change.</td><td>No</td></tr>
 <tr><td>402</td><td>No key was sent, or the key has too few credits. The body says how to pay.</td><td>No</td></tr>
 <tr><td>5xx</td><td>The service or an outside source it reads could not answer. Safe to try again.</td><td>No</td></tr>

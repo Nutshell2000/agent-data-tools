@@ -24,7 +24,7 @@ import { canBatch, queueBatched } from "./metrics-batch";
 
 export const BEACON_PATH = "/e";
 /** Events only the Worker itself may write; a beacon that names one is answered 204 and dropped. */
-export const SERVER_EVENTS: ReadonlySet<string> = new Set(["mcp_initialize", "ai_crawler"]);
+export const SERVER_EVENTS: ReadonlySet<string> = new Set(["mcp_initialize", "ai_crawler", "compatibility_post"]);
 
 // The binding is declared here, not in lib/env.ts, so this file is the only one that knows it.
 interface Dataset { writeDataPoint(point: { indexes?: string[]; blobs?: string[]; doubles?: number[] }): void }
@@ -66,11 +66,15 @@ function beaconReferrer(r: string | undefined, own: string[]): string {
  * Only these names and only our own site hosts become labels, so the funnel row stays small whatever a page sends.
  */
 export const FUNNEL_BEACON_EVENTS: ReadonlySet<string> = new Set(["page_view", "engaged_15s", "play", "trial_start", "trial_end", "download", "install_app", "credits_click", "pack_click", "pro_click", "checkout_click",
+  // The pricing-page one-tap check-in and its optional next step. These are aggregate clicks only: no free text,
+  // account, or identifier is sent.
+  "pricing_fit_yes", "pricing_fit_no", "pricing_try_free", "pricing_calculator", "pricing_contact",
   // The Studio's own workflow events (30 Nov 2026), measured on voice.glyphcall.com: the pages send
   // studio_click and the app sends its ws_* names. Without these, the counts a buyer's Studio session produces
   // reached Analytics Engine but never the funnel, so /revenue could show page views and plays and nothing else.
   "studio_click", "transcribe_done", "ws_open", "ws_studio_speech", "ws_director_script_success", "ws_director_draft_success", "ws_director_revision_success", "ws_purchase_claimed", "ws_limit_buy_pack", "ws_limit_buy_monthly",
-  "studio_voiceover_click", "studio_captions_click", "studio_home_click", "voiceover_ready", "transcript_ready", "voiceover_export", "transcript_export"]);
+  "studio_voiceover_click", "studio_captions_click", "studio_home_click", "voiceover_ready", "transcript_ready", "voiceover_export", "transcript_export",
+  "ws_voice_preview", "ws_palette", "ws_tour", "ws_view", "ws_transcript_save_ok", "ws_result_save_ok", "ws_project_save_ok", "ws_files_backup_ok", "ws_limit_shown", "ws_unlock_shown", "ws_unlock_shown_studio", "ws_buy_pack", "ws_buy_monthly", "ws_checkout_return"]);
 
 /** Queues one counted-only funnel event `/beacon/<site>/<event>` in the isolate's batch. Never throws. */
 function countBeaconStep(c: Ctx, ev: string, site: string) {

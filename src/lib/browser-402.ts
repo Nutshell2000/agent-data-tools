@@ -5,7 +5,7 @@
 import { freeEligible } from "./capacity";
 import { exampleParams, type Endpoint } from "../endpoints";
 import { FREE_CALLS_PER_CALLER, FREE_HTTP_CALLS_PER_CALLER } from "./free-calls";
-import { WEB_PACKS, WEB_PLANS, toolReferenceFor } from "./credits";
+import { WEB_PACKS, WEB_PLANS, paymentLinkForTool } from "./credits";
 import { keyOfferNumbers } from "./key-prices";
 import { TRY_FORM_CSS, tryForm } from "./try-form";
 import { COMPANY_FOOTER } from "./legal";
@@ -60,7 +60,7 @@ ${opts.paused ? `<p class="err">${esc(freeCallsPausedNote())} Paid calls keep wo
 ${opts.exhausted ? `<p class="err">You've used your ${FREE_HTTP_CALLS_PER_CALLER} free calls here. Buy a $1 key, then open <code>${esc(opts.retryWithKey ?? `${origin}${endpoint.path}?api_key=adt_…`)}</code> to continue - the same key works on every tool.${WEB_PLANS.length ? " If you will use it every month, a plan adds credits to one key each month: <a href=\"/pricing\">see the plans</a>." : ""}</p>` : ""}
 <div class="actions">
 ${freeCalls && !opts.exhausted && !opts.paused ? `<a class="btn primary" rel="nofollow" data-ev="trial_start" href="${esc(withParam(trialBase(endpoint, url), "trial"))}">Run it free (${FREE_HTTP_CALLS_PER_CALLER} free calls)</a>` : ""}
-${WEB_PACKS[0] ? `<a class="btn${freeCalls && !opts.exhausted && !opts.paused ? "" : " primary"}" data-ev="pack_click" href="${esc(WEB_PACKS[0].url)}?client_reference_id=${esc(toolReferenceFor(url.pathname + url.search))}">Buy credits by card (from $${WEB_PACKS[0].usdCents / 100})</a>` : `<a class="btn${freeCalls && !opts.exhausted && !opts.paused ? "" : " primary"}" data-ev="credits_click" href="/credits?back=${esc(encodeURIComponent(url.pathname + url.search))}">Buy credits by card</a>`}
+${WEB_PACKS[0] ? `<a class="btn${freeCalls && !opts.exhausted && !opts.paused ? "" : " primary"}" data-ev="pack_click" href="${esc(paymentLinkForTool(WEB_PACKS[0].url, url.pathname + url.search))}">Buy credits by card (from $${WEB_PACKS[0].usdCents / 100})</a>` : `<a class="btn${freeCalls && !opts.exhausted && !opts.paused ? "" : " primary"}" data-ev="credits_click" href="/credits?back=${esc(encodeURIComponent(url.pathname + url.search))}">Buy credits by card</a>`}
 <a class="btn" href="${esc(withParam(url, "sample"))}">See an example result</a>
 </div>
 ${freeCalls ? tryForm(endpoint, url.searchParams) : ""}${PAY_TRUST}

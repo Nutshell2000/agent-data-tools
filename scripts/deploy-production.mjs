@@ -1,5 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { writeFile, unlink } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -31,12 +33,24 @@ export function checkBaseline(deployments, expected) {
   }
 }
 
+/** A code-only release reuses Cloudflare's current asset collection, including private paid downloads. */
+export function retainAssetConfig(raw) {
+  if (!raw.assets?.binding) throw new Error("Expected an existing Workers Assets binding");
+  const { assets, ...config } = raw;
+  const unsafe = config.unsafe ?? {};
+  config.unsafe = { ...unsafe, bindings: [...(unsafe.bindings ?? []), { name: assets.binding, type: "inherit" }],
+    metadata: { ...unsafe.metadata, keep_assets: true } };
+  return config;
+}
+
 export async function deployProduction(args, run = runCommand) {
+  const keepAssets = args.includes('--keep-assets');
+  if (keepAssets) args = args.filter(arg => arg !== '--keep-assets');
   const expectedAt = args.indexOf('--expected-version');
   const expected = expectedAt >= 0 ? args[expectedAt + 1] : undefined;
   const checkOnly = args.includes('--check-only');
   if (!uuid.test(expected ?? '') || args.length !== (checkOnly ? 3 : 2) || expectedAt !== 0 || (checkOnly && args[2] !== '--check-only')) {
-    throw new Error('Usage: npm run deploy:production -- --expected-version <live-version-uuid> [--check-only]');
+    throw new Error('Usage: npm run deploy:production -- --expected-version <live-version-uuid> [--check-only] [--keep-assets]');
   }
   const head = await checkRepository(run);
   const checks = JSON.parse(await run('gh', ['run', 'list', '--repo', 'Nutshell2000/agent-data-tools', '--commit', head,
@@ -49,8 +63,20 @@ export async function deployProduction(args, run = runCommand) {
   if (checkOnly) return { ok: true, mode: 'check-only', head, expectedProductionVersion: expected, deployed: false };
   // The SDK build runs inside this invocation. This check is not a Cloudflare-side
   // atomic lock: other operators must use the same production process.
-  const output = await run(process.execPath, [wrangler, 'deploy', '--name', worker]);
-  return { ok: true, mode: 'deploy', head, expectedProductionVersion: expected, output };
+  const command = [wrangler, 'deploy', '--name', worker];
+  const config = resolve(root, `.release-${randomUUID()}.json`);
+  if (keepAssets) {
+    const { experimental_readRawConfig } = await import('wrangler');
+    const { rawConfig } = experimental_readRawConfig({ config: resolve(root, 'wrangler.jsonc') });
+    await writeFile(config, JSON.stringify(retainAssetConfig(rawConfig)), { flag: 'wx' });
+    command.push('--config', config);
+  }
+  try {
+    const output = await run(process.execPath, command);
+    return { ok: true, mode: 'deploy', head, expectedProductionVersion: expected, output };
+  } finally {
+    if (keepAssets) await unlink(config);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

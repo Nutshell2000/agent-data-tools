@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, unlink, rmdir, lstat, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, relative } from 'node:path';
-import { checkRepository, deployProduction, runCommand } from './deploy-production.mjs';
+import { checkRepository, deployProduction, runCommand, retainAssetConfig } from './deploy-production.mjs';
 
 const version = 'dcee04aa-e0fc-402e-ae76-fa5af36188cc';
 const head = 'a'.repeat(40);
@@ -61,4 +61,12 @@ test('actual Git status rejects an uncommitted file before any fetch or deployme
     await rm(gitDirectory, { recursive: true });
     await rmdir(cwd);
   }
+});
+
+test('a code-only release retains the deployed assets and every existing unsafe setting', () => {
+  const raw = { assets: { binding: 'ASSETS', directory: 'public' }, unsafe: { metadata: { example: true } } };
+  const config = retainAssetConfig(raw);
+  assert.equal(config.assets, undefined);
+  assert.deepEqual(config.unsafe, { bindings: [{ name: 'ASSETS', type: 'inherit' }], metadata: { example: true, keep_assets: true } });
+  assert.equal(raw.assets.binding, 'ASSETS');
 });

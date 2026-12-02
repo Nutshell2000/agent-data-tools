@@ -14,10 +14,17 @@ import { boundedFamily } from "./caller";
 export const STAGES = ["visit", "quote", "attempt", "verified", "verification_failed", "settled", "settlement_failed", "completed", "execution_failed", "free_call", "free_exhausted", "free_exhausted_by", "credits_call", "credits_bought", "free_key_call", "free_key_issued", "refused_amount", "refused_network", "refused_format", "facilitator_unavailable", "page_view", "referral", "discovery_read", "beacon"] as const;
 export type FunnelStage = typeof STAGES[number];
 export interface FunnelEvent {
+  storefront?: string; entryRequestId?: string;
   requestId: string; path: string; transport: "http" | "mcp";
   source?: string; stage: FunnelStage; at: string;
 }
+const toolStorefronts = new Set(["www.glyphtools.com", "agent-data-tools.revmesh2074.workers.dev", "tools.funwords.eu", "lex.funwords.eu",
+  "defi-yields.revmesh2074.workers.dev", "prediction-markets.revmesh2074.workers.dev"]);
+export const toolStorefront = (host?: string) => host && toolStorefronts.has(host) ? host : undefined;
+
 interface Trace {
+  storefront?: string;
+  entryRequestId?: string;
   requestId: string; path: string; transport: "http" | "mcp"; source?: string;
   emit: (event: FunnelEvent) => void; stages: Set<FunnelStage>;
 }
@@ -25,9 +32,12 @@ const traces = new AsyncLocalStorage<Trace>();
 export const activeTrace = () => traces.getStore();
 export const safeSource = (source?: string | null) => source && /^[a-z0-9_-]{1,40}$/.test(source) ? source : undefined;
 
-export function withRequestTrace<T>(env: Env, path: string, source: string | null, waitUntil: (p: Promise<unknown>) => void, callback: () => T): T {
+export function withRequestTrace<T>(env: Env, path: string, source: string | null, waitUntil: (p: Promise<unknown>) => void, callback: () => T, host?: string): T {
   // The path is counted: an MCP connector address never brings its key along (lib/url-keys.ts).
-  const trace: Trace = { requestId: crypto.randomUUID(), path: keylessPath(path), transport: "http", source: safeSource(source), stages: new Set(), emit(event) {
+  const parent = activeTrace();
+  const storefront = toolStorefront(host);
+  const entryRequestId = storefront && parent?.storefront === storefront ? parent.entryRequestId ?? parent.requestId : undefined;
+  const trace: Trace = { storefront, entryRequestId, requestId: crypto.randomUUID(), path: keylessPath(path), transport: "http", source: safeSource(source), stages: new Set(), emit(event) {
     if (!env.METRICS) return;
     try {
       const stub = env.METRICS.get(env.METRICS.idFromName("global"));
@@ -55,7 +65,8 @@ export function markStage(stage: FunnelStage, path?: string) {
   // different names is bounded before it becomes a key of the day's counter row (21 Nov 2026; lib/caller.ts).
   const labelled = path === undefined ? null : /^\/(read|caller)\/(.+)$/.exec(path);
   if (labelled) path = `/${labelled[1]}/${boundedFamily(labelled[2])}`;
-  trace.emit({ requestId: trace.requestId, path: path ?? trace.path, transport: trace.transport,
+  trace.emit({ ...(trace.storefront ? { storefront: trace.storefront } : {}), ...(trace.entryRequestId ? { entryRequestId: trace.entryRequestId } : {}),
+    requestId: trace.requestId, path: path ?? trace.path, transport: trace.transport,
     ...(trace.source ? { source: trace.source } : {}), stage, at: new Date().toISOString() });
 }
 
@@ -75,7 +86,9 @@ export function assertFunnelEvent(event: FunnelEvent) {
 export async function saveFunnel(storage: DurableObjectStorage, event: FunnelEvent) {
   assertFunnelEvent(event);
   // Copy only allowlisted fields, even on an internal RPC call.
-  const clean = { requestId: event.requestId, path: event.path, transport: event.transport,
+  const clean = { ...(toolStorefront(event.storefront) ? { storefront: event.storefront } : {}),
+    ...(event.entryRequestId && /^[0-9a-f-]{36}$/.test(event.entryRequestId) ? { entryRequestId: event.entryRequestId } : {}),
+    requestId: event.requestId, path: event.path, transport: event.transport,
     source: safeSource(event.source), stage: event.stage, at: event.at };
   const day = event.at.slice(0, 10);
   await storage.transaction(async txn => {

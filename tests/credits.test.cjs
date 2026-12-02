@@ -143,11 +143,16 @@ test('Stripe webhooks provision paid checkouts before redirects and retry idempo
   assert.equal((await firstRenewal.json()).renewed, true);
   const repeatedRenewal = await send('invoice.paid', renewal, 'evt_duplicate_invoice');
   assert.equal((await repeatedRenewal.json()).renewed, false);
+  const modernRenewal = { id: 'in_testmodern0001', parent: { type: 'subscription_details', subscription_details: { subscription: planSession.subscription } }, status: 'paid', paid: true, amount_paid: 300 };
+  assert.equal((await (await send('invoice.paid', modernRenewal)).json()).renewed, true);
+  assert.equal((await (await send('invoice.paid', modernRenewal, 'evt_modern_duplicate')).json()).renewed, false);
+  const zeroRenewal = { ...modernRenewal, id: 'in_testzero0001', amount_paid: 0 };
+  assert.equal((await (await send('invoice.paid', zeroRenewal)).json()).ignored, 'zero invoice');
   assert.equal((await send('invoice.payment_failed', { ...renewal, status: 'open', paid: false })).status, 200);
   assert.equal((await send('customer.subscription.deleted', { id: planSession.subscription, status: 'canceled' })).status, 200);
   const prior = await credits.creditSession(s, planSession.id);
   const planBalance = await credits.creditBalance(s, prior.keyHash);
-  assert.equal(planBalance.balanceMicros, 6_000_000, 'one initial invoice plus one paid renewal; failure adds nothing');
+  assert.equal(planBalance.balanceMicros, 9_000_000, 'one initial invoice plus two paid renewals; duplicates, zero invoices and failure add nothing');
   assert.equal(emails.length, 2);
 
   const bad = await a.fetch(new Request('https://x.test/credits/webhook/stripe', {
@@ -487,4 +492,14 @@ test('the claim page continues the tool request the buyer came from, with the ke
     const hostile = await (await app({ METRICS: metricsFor(s), STRIPE_READ_KEY: 'rk_test_key' }).fetch('/credits/claim?session_id=cs_live_Tool0000002', { accept: 'text/html', 'user-agent': 'Mozilla/5.0' })).text();
     assert.doesNotMatch(hostile, /evil\.example/, 'a foreign tool reference never becomes a link');
   } finally { globalThis.fetch = realFetch; }
+});
+
+test('payment link preserves a URL tool request through Stripe reference decoding', () => {
+  const request = '/pack/url-safety?url=https%3A%2F%2Fexample.com%2Fpage%3Fx%3D1';
+  const link = credits.paymentLinkForTool('https://buy.stripe.com/test', request);
+  const reference = new URL(link).searchParams.get('client_reference_id');
+  assert.match(reference, /^[A-Za-z0-9_-]+$/);
+  assert.equal(credits.toolPathFromReference(reference), request);
+  assert.equal(credits.paymentLinkForTool('https://buy.stripe.com/test', '//evil.example/'), 'https://buy.stripe.com/test');
+  assert.equal(credits.paymentLinkForTool('https://buy.stripe.com/test', '/weather?api_key=secret'), 'https://buy.stripe.com/test');
 });
