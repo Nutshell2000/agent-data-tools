@@ -38,8 +38,9 @@ function metricsFor(store) {
   const stub = {
     issueCredits: (g) => credits.issueCredits(store, g),
     grantPlanInvoices: (h, s, ids) => credits.grantPlanInvoices(store, h, s, ids),
-    spendCredits: (h, m) => credits.spendCredits(store, h, m),
+    spendCredits: (h, m, f, id) => credits.spendCredits(store, h, m, f, id),
     refundCredits: (h, m) => credits.refundCredits(store, h, m),
+    finishCreditCall: (id, outcome) => credits.finishCreditCall(store, id, outcome),
     creditBalance: (h) => credits.creditBalance(store, h),
     rotateKey: (o, k, n) => credits.rotateKey(store, o, k, n),
   };

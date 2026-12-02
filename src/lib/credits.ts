@@ -256,7 +256,7 @@ export const PLAN_SYNC_MS = 12 * 3_600_000;
 interface PlanState { subscriptionId: string; credits: number; since: string; syncedAt: string }
 /** A free key's monthly allowance of calls (14 Nov 2026): `used` counts this `month` (UTC, "2026-11") and starts again in the next. */
 export interface FreeAllowance { emailHash: string; perMonth: number; month: string; used: number }
-interface Account { balanceMicros: number; purchasedMicros: number; spentMicros: number; calls: number; createdAt: string; sessions: string[]; plans?: PlanState[]; free?: FreeAllowance; /** Hashes of the keys this account had before a rotation (newest last, at most MOVED_KEPT). */ movedFrom?: string[] }
+interface Account { balanceMicros: number; purchasedMicros: number; spentMicros: number; calls: number; createdAt: string; sessions: string[]; plans?: PlanState[]; free?: FreeAllowance; creditIdentity?: string; /** Hashes of the keys this account had before a rotation (newest last, at most MOVED_KEPT). */ movedFrom?: string[] }
 /** key is null for a top-up: the buyer already holds it and it is never seen here. */
 export interface CheckoutPurchase {
   usdCents: number;
@@ -282,6 +282,10 @@ export interface CreditStorage { transaction<T>(callback: (txn: Txn) => Promise<
 
 const accountKey = (hash: string) => `credit:acct:${hash}`;
 const sessionKey = (id: string) => `credit:session:${id}`;
+const operationKey = (id: string) => `credit:call:${id}`;
+const identityKey = (id: string) => `credit:identity:${id}`;
+interface CreditCall { identity: string; micros: number; status: "pending" | "succeeded" | "refunded"; balanceMicros: number; createdAt: string; resolvedAt?: string; resolvedBy?: "handler" | "operator" }
+export const validOperationId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
 /**
  * Where a replaced key's account went: the hash of the key that holds it now. Read only by a top-up and a refund that
  * were on their way when the key was replaced; the old key itself pays for nothing.
@@ -501,6 +505,7 @@ export async function rotateKey(storage: CreditStorage, oldHash: string, newKey:
     for (const hash of before) await txn.put(movedKey(hash), newHash);
     account.movedFrom = before;
     await txn.put(accountKey(newHash), account);
+    if (account.creditIdentity) await txn.put(identityKey(account.creditIdentity), newHash);
     await txn.delete(accountKey(oldHash));
     // A free key's e-mail record follows the account and stops showing the old key.
     if (account.free) await txn.put(freeKey(account.free.emailHash), { key: null, keyHash: newHash, at: new Date().toISOString() } satisfies FreeRecord);
@@ -522,9 +527,11 @@ export type SpendResult = { ok: true; balanceMicros: number; plans?: PlanRead[];
 const planRead = (a: Account): { plans?: PlanRead[] } => a.plans?.length ? { plans: a.plans.map((p) => ({ subscriptionId: p.subscriptionId, syncedAt: p.syncedAt })) } : {};
 
 /** Takes the price before the tool runs; refundCredits gives it back if the call fails. */
-export async function spendCredits(storage: CreditStorage, keyHash: string, micros: number, freeMonth?: string): Promise<SpendResult> {
+export async function spendCredits(storage: CreditStorage, keyHash: string, micros: number, freeMonth?: string, operationId?: string): Promise<SpendResult> {
   if (!Number.isSafeInteger(micros) || micros <= 0) throw new Error("invalid spend");
+  if (operationId && !validOperationId(operationId)) throw new Error("invalid credit operation");
   return storage.transaction(async (txn) => {
+    if (operationId && await txn.get<CreditCall>(operationKey(operationId))) throw new Error("credit operation already exists");
     const account = await txn.get<Account>(accountKey(keyHash));
     if (!account) return { ok: false, reason: "unknown_key", balanceMicros: 0 };
     // A free key's monthly calls come first, for a tool they cover (the caller passes the month only then): nothing is spent.
@@ -541,8 +548,61 @@ export async function spendCredits(storage: CreditStorage, keyHash: string, micr
     account.balanceMicros -= micros;
     account.spentMicros += micros;
     account.calls++;
+    if (operationId) {
+      const identity = account.creditIdentity ?? operationId;
+      account.creditIdentity = identity;
+      await txn.put(identityKey(identity), keyHash);
+      await txn.put(operationKey(operationId), { identity, micros, status: "pending", balanceMicros: account.balanceMicros, createdAt: new Date().toISOString() } satisfies CreditCall);
+    }
     await txn.put(accountKey(keyHash), account);
     return { ok: true, balanceMicros: account.balanceMicros, ...planRead(account) };
+  });
+}
+
+/** A pending operation is indeterminate until its handler outcome is known. */
+export async function creditCallStatus(storage: CreditStorage, operationId: string): Promise<CreditCall | null> {
+  if (!validOperationId(operationId)) throw new Error("invalid credit operation");
+  return storage.transaction(async (txn) => (await txn.get<CreditCall>(operationKey(operationId))) ?? null);
+}
+
+/** Page through the private journal so interrupted requests can be found even if no ID reached the caller. */
+export async function listPendingCreditCalls(storage: { list<T>(options: { prefix: string; startAfter?: string; limit: number }): Promise<Map<string, T>> }, cursor?: string) {
+  if (cursor && !validOperationId(cursor)) throw new Error("invalid credit operation cursor");
+  const prefix = "credit:call:";
+  const rows = await storage.list<CreditCall>({ prefix, ...(cursor ? { startAfter: operationKey(cursor) } : {}), limit: 100 });
+  const entries = [...rows.entries()];
+  return {
+    pending: entries.filter(([, call]) => call.status === "pending").map(([key, call]) => ({ operationId: key.slice(prefix.length), micros: call.micros, createdAt: call.createdAt })),
+    next: entries.length === 100 ? entries[entries.length - 1]![0].slice(prefix.length) : null,
+  };
+}
+
+/** Record a known outcome and refund a failed debit at most once, even after key rotation. */
+export async function finishCreditCall(storage: CreditStorage, operationId: string, outcome: "succeeded" | "failed", source: "handler" | "operator" = "handler"): Promise<CreditCall> {
+  if (!validOperationId(operationId) || (outcome !== "succeeded" && outcome !== "failed") || (source !== "handler" && source !== "operator")) throw new Error("invalid credit operation");
+  return storage.transaction(async (txn) => {
+    const call = await txn.get<CreditCall>(operationKey(operationId));
+    if (!call) throw new Error("credit operation not found");
+    const desired = outcome === "failed" ? "refunded" : "succeeded";
+    if (call.status !== "pending") {
+      if (call.status !== desired) throw new Error("credit operation outcome conflict");
+      return call;
+    }
+    const hash = await txn.get<string>(identityKey(call.identity));
+    const account = hash && await txn.get<Account>(accountKey(hash));
+    if (!account || !hash || account.creditIdentity !== call.identity) throw new Error("credit account not found");
+    if (outcome === "failed") {
+      account.balanceMicros += call.micros;
+      account.spentMicros -= call.micros;
+      account.calls--;
+      await txn.put(accountKey(hash), account);
+    }
+    call.status = desired;
+    call.balanceMicros = account.balanceMicros;
+    call.resolvedAt = new Date().toISOString();
+    call.resolvedBy = source;
+    await txn.put(operationKey(operationId), call);
+    return call;
   });
 }
 

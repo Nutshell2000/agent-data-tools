@@ -33,20 +33,34 @@ export async function forward(ctx, message) {
   const unpaid = [];
   await forwardOnce(ctx, message, ctx.payer ? unpaid : null);
   for (const { request, response, paymentRequired } of unpaid) {
-    let reserved;
+    let reserved, submitted = false;
     try {
       reserved = ctx.payer.guard.take(paymentRequired);
       const payment = await ctx.payer.sign(paymentRequired, reserved.offer);
       const paid = { ...request, params: { ...request.params, _meta: { ...(request.params?._meta ?? {}), "x402/payment": payment } } };
       let failed = false;
-      const write = (m) => { if (m?.id === request.id && (m.error || m.result?.isError)) failed = true; ctx.write(m); };
+      const write = (m) => {
+        if (m?.id === request.id && (m.error || m.result?.isError)) {
+          failed = true;
+          const warning = "Payment status is unknown after submission; the daily budget remains reserved. Check payment before retrying.";
+          ctx.write(m.error
+            ? { ...m, error: { ...m.error, message: `${m.error.message ?? "Request failed"}. ${warning}` } }
+            : { ...m, result: { ...m.result, content: [...(m.result.content ?? []), { type: "text", text: warning }] } });
+        } else ctx.write(m);
+      };
+      submitted = true;
       await forwardOnce({ ...ctx, write }, paid, null);
-      if (failed) ctx.payer.guard.refund(reserved.usd); // a failed call is never settled by the server
+      if (failed) log("payment status unknown; daily budget remains reserved");
       else log(`paid $${reserved.usd} for ${request.params?.name ?? "a tool"}; $${ctx.payer.guard.spentToday.toFixed(4)} today`);
     } catch (e) {
-      if (reserved) ctx.payer.guard.refund(reserved.usd);
-      log(`not paid: ${e?.message ?? e}`);
-      ctx.write(response); // the assistant sees the server's own payment request
+      if (submitted) {
+        log(`payment status unknown: ${e?.message ?? e}`);
+        ctx.write({ jsonrpc: "2.0", id: request.id, error: { code: -32000, message: "Payment status is unknown after submission; the daily budget remains reserved. Check payment before retrying." } });
+      } else {
+        if (reserved) ctx.payer.guard.refund(reserved.usd);
+        log(`not submitted: ${e?.message ?? e}`);
+        ctx.write(response);
+      }
     }
   }
 }

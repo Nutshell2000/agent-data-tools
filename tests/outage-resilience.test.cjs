@@ -22,12 +22,12 @@ const down = () => { throw new Error('Exceeded allowed rows written in Durable O
 const deadStore = new Proxy({}, { get: () => async () => down() });
 const env = { METRICS: { idFromName: () => 'id', get: () => deadStore } };
 
-test('MCP credit calls: not charged and told to retry when the credit store is down', async () => {
+test('MCP credit calls: unknown charge status when the credit store is down', async () => {
   const { creditCharger } = await load('src/lib/credit-routes.ts');
   let ran = false;
   const out = await creditCharger(env, 'adt_' + 'k'.repeat(43), '$0.003', 'https://api.test')(async () => { ran = true; return { content: [] }; });
   assert.equal(out.isError, true);
-  assert.match(out.content[0].text, /cannot be checked right now; not charged/);
+  assert.match(out.content[0].text, /charge status is unknown/);
   assert.equal(ran, false, 'the tool does not run');
 });
 

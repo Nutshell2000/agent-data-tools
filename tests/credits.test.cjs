@@ -24,6 +24,8 @@ function storage(records = new Map()) {
       records.clear(); for (const [k, v] of draft) records.set(k, v); return result;
     });
     pending = next.catch(() => {}); return next;
+  }, async list({ prefix, startAfter, limit }) {
+    return new Map([...records].filter(([key]) => key.startsWith(prefix) && (!startAfter || key > startAfter)).sort(([a], [b]) => a.localeCompare(b)).slice(0, limit));
   } };
 }
 /** A METRICS namespace whose "credits" instance runs the real ledger functions on in-memory storage. */
@@ -34,8 +36,11 @@ function metricsFor(store) {
     reserveRecoveryEmail: (id, email) => credits.reserveRecoveryEmail(store, id, email),
     finishRecoveryEmail: (id, sent) => credits.finishRecoveryEmail(store, id, sent),
     grantSubscriptionInvoice: (subscriptionId, invoiceId) => credits.grantSubscriptionInvoice(store, subscriptionId, invoiceId),
-    spendCredits: (h, m) => credits.spendCredits(store, h, m),
+    spendCredits: (h, m, f, id) => credits.spendCredits(store, h, m, f, id),
     refundCredits: (h, m) => credits.refundCredits(store, h, m),
+    finishCreditCall: (id, outcome, source) => credits.finishCreditCall(store, id, outcome, source),
+    creditCallStatus: (id) => credits.creditCallStatus(store, id),
+    listPendingCreditCalls: (cursor) => credits.listPendingCreditCalls(store, cursor),
     creditBalance: (h) => credits.creditBalance(store, h),
     rotateKey: (o, k, n) => credits.rotateKey(store, o, k, n),
   };
@@ -102,6 +107,7 @@ test('Stripe webhooks provision paid checkouts before redirects and retry idempo
     id: 'cs_test_webhookFulfill001',
     mode: 'payment', status: 'complete', payment_status: 'unpaid',
     currency: 'usd', amount_total: 100, metadata: { adt_credits: '1000' },
+    client_reference_id: new URL(credits.paymentLinkForTool('https://checkout.test', '/weather?city=London')).searchParams.get('client_reference_id'),
     customer_details: { email: 'Buyer@Example.com' },
   };
   const pending = await send('checkout.session.completed', session);
@@ -115,6 +121,7 @@ test('Stripe webhooks provision paid checkouts before redirects and retry idempo
   const duplicate = await send('checkout.session.async_payment_succeeded', paidSession);
   assert.equal((await duplicate.json()).repeated, true);
   assert.equal(emails.length, 1, 'duplicate webhook does not send a second recovery link');
+  assert.equal((await credits.creditSession(s, session.id)).purchase.toolReference, '/weather?city=London');
   assert.match(emails[0].text, /session_id=cs_test_webhookFulfill001/);
 
   const claim = await a.fetch(new Request('https://x.test/credits/claim?session_id=cs_test_webhookFulfill001', { headers: { accept: 'application/json' } }), {
@@ -148,6 +155,9 @@ test('Stripe webhooks provision paid checkouts before redirects and retry idempo
   assert.equal((await (await send('invoice.paid', modernRenewal, 'evt_modern_duplicate')).json()).renewed, false);
   const zeroRenewal = { ...modernRenewal, id: 'in_testzero0001', amount_paid: 0 };
   assert.equal((await (await send('invoice.paid', zeroRenewal)).json()).ignored, 'zero invoice');
+  for (const invalid of [{ paid: false }, { status: 'open' }, { amount_paid: -1 }, { amount_paid: undefined }]) {
+    assert.equal((await send('invoice.paid', { ...renewal, id: 'in_invalidpaid001', ...invalid })).status, 400);
+  }
   assert.equal((await send('invoice.payment_failed', { ...renewal, status: 'open', paid: false })).status, 200);
   assert.equal((await send('customer.subscription.deleted', { id: planSession.subscription, status: 'canceled' })).status, 200);
   const prior = await credits.creditSession(s, planSession.id);
@@ -179,6 +189,123 @@ test('concurrent spends never overdraw', async () => {
   const results = await Promise.all(Array.from({ length: 20 }, () => credits.spendCredits(s, 'h', 1000)));
   assert.equal(results.filter((r) => r.ok).length, 5);
   assert.equal((await credits.creditBalance(s, 'h')).balanceMicros, 0);
+});
+
+test('credit operation refunds once and follows an account through many key rotations', async () => {
+  const s = storage(), id = crypto.randomUUID();
+  await credits.issueCredits(s, { sessionId: 'cs_op', credits: 5, key: 'key', keyHash: 'h0' });
+  await credits.spendCredits(s, 'h0', 2000, undefined, id);
+  await assert.rejects(credits.spendCredits(s, 'h0', 2000, undefined, id), /already exists/);
+  for (let n = 0; n < 25; n++) await credits.rotateKey(s, `h${n}`, 'new', `h${n + 1}`);
+  const results = await Promise.all([credits.finishCreditCall(s, id, 'failed'), credits.finishCreditCall(s, id, 'failed')]);
+  assert.ok(results.every((r) => r.status === 'refunded'));
+  assert.equal((await credits.creditBalance(s, 'h25')).balanceMicros, 5000);
+  assert.equal((await credits.creditBalance(s, 'h25')).calls, 0);
+  await assert.rejects(credits.finishCreditCall(s, id, 'succeeded'), /outcome conflict/);
+});
+
+test('operator reconciliation requires a separate secret and a confirmed outcome', async () => {
+  const s = storage(), id = crypto.randomUUID(), token = 'r'.repeat(48);
+  await credits.issueCredits(s, { sessionId: 'cs_reconcile', credits: 5, key: 'key', keyHash: 'secret-hash' });
+  await credits.spendCredits(s, 'secret-hash', 2000, undefined, id);
+  const a = new Hono(); a.route('/', routes.credits);
+  const request = (method, authorization, body) => a.fetch(new Request(`https://x.test/credits/reconcile/${id}`, {
+    method, headers: { ...(authorization ? { authorization } : {}), ...(body ? { 'content-type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  }), { METRICS: metricsFor(s), CREDIT_RECONCILIATION_TOKEN: token, REVENUE_TOKEN: 'other' });
+  assert.equal((await request('GET')).status, 401);
+  assert.equal((await request('POST', 'Bearer other', { outcome: 'failed', confirmed: true })).status, 401);
+  const list = await a.fetch(new Request('https://x.test/credits/reconcile', { headers: { authorization: `Bearer ${token}` } }), { METRICS: metricsFor(s), CREDIT_RECONCILIATION_TOKEN: token });
+  assert.deepEqual((await list.json()).pending.map((call) => call.operationId), [id]);
+  const pending = await request('GET', `Bearer ${token}`);
+  assert.equal(pending.headers.get('Cache-Control'), 'no-store');
+  const view = await pending.json();
+  assert.equal(view.status, 'pending');
+  assert.doesNotMatch(JSON.stringify(view), /secret-hash/);
+  assert.equal((await request('POST', `Bearer ${token}`, { outcome: 'failed' })).status, 400);
+  assert.equal((await credits.creditBalance(s, 'secret-hash')).balanceMicros, 3000);
+  const resolved = await request('POST', `Bearer ${token}`, { outcome: 'failed', confirmed: true });
+  assert.equal((await resolved.json()).resolvedBy, 'operator');
+  assert.equal((await request('POST', `Bearer ${token}`, { outcome: 'failed', confirmed: true })).status, 200);
+  assert.equal((await request('POST', `Bearer ${token}`, { outcome: 'succeeded', confirmed: true })).status, 409);
+  assert.equal((await credits.creditBalance(s, 'secret-hash')).balanceMicros, 5000);
+});
+
+test('operator journal listing pages through completed entries without skipping pending calls', async () => {
+  const s = storage();
+  for (let n = 0; n < 105; n++) {
+    const id = `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    s.records.set(`credit:call:${id}`, { status: n === 104 ? 'pending' : 'succeeded', micros: 1000, createdAt: '2026-01-01' });
+  }
+  const first = await credits.listPendingCreditCalls(s);
+  assert.deepEqual(first.pending, []);
+  assert.ok(first.next);
+  const second = await credits.listPendingCreditCalls(s, first.next);
+  assert.equal(second.pending.length, 1);
+  assert.equal(second.next, null);
+  await assert.rejects(credits.listPendingCreditCalls(s, 'invalid'), /invalid/);
+});
+
+test('HTTP and MCP surface uncertain refund and debit outcomes with a durable operation ID', async () => {
+  const s = storage(), namespace = metricsFor(s), stub = namespace.get();
+  const key = credits.newCreditKey(), hash = await credits.hashCreditKey(key);
+  await credits.issueCredits(s, { sessionId: 'cs_fault', credits: 20, key, keyHash: hash });
+  const originalFinish = stub.finishCreditCall;
+  stub.finishCreditCall = async () => { throw new Error('injected refund outage'); };
+  const res = await app({ METRICS: namespace }).fetch('/tool?fail=1', { 'x-api-key': key });
+  assert.equal(res.status, 503);
+  assert.match((await res.clone().json()).error, /refund status is unknown/);
+  assert.equal(res.headers.get('X-Credits-Charged'), 'unknown');
+  assert.equal(res.headers.get('X-Credits-Remaining'), null);
+  const id = res.headers.get('X-Credit-Operation-Id');
+  assert.equal((await credits.creditCallStatus(s, id)).status, 'pending');
+  assert.equal((await credits.creditBalance(s, hash)).balanceMicros, 18000);
+  await originalFinish(id, 'failed');
+  assert.equal((await credits.creditBalance(s, hash)).balanceMicros, 20000);
+
+  const out = await routes.creditCharger({ METRICS: namespace }, key, '$0.002', 'https://x.test')(
+    async () => ({ isError: true, content: [{ type: 'text', text: 'failed' }] }));
+  assert.match(out.content[1].text, /Refund status is unknown/);
+  const mcpId = out.content[1].text.match(/[0-9a-f-]{36}/)[0];
+  assert.equal((await credits.creditCallStatus(s, mcpId)).status, 'pending');
+  await originalFinish(mcpId, 'failed');
+
+  const originalSpend = stub.spendCredits;
+  stub.spendCredits = async (...args) => { await originalSpend(...args); throw new Error('response lost after commit'); };
+  const uncertain = await app({ METRICS: namespace }).fetch('/tool', { 'x-api-key': key });
+  assert.equal(uncertain.status, 503);
+  assert.equal(uncertain.headers.get('X-Credits-Charged'), 'unknown');
+  assert.equal((await credits.creditCallStatus(s, uncertain.headers.get('X-Credit-Operation-Id'))).status, 'pending');
+  stub.spendCredits = originalSpend;
+  stub.finishCreditCall = async (...args) => { await originalFinish(...args); throw new Error('refund response lost'); };
+  const afterCommit = await app({ METRICS: namespace }).fetch('/tool?fail=1', { 'x-api-key': key });
+  assert.equal(afterCommit.headers.get('X-Credits-Charged'), 'unknown');
+  const afterCommitId = afterCommit.headers.get('X-Credit-Operation-Id');
+  assert.equal((await credits.creditCallStatus(s, afterCommitId)).status, 'refunded');
+  const balance = (await credits.creditBalance(s, hash)).balanceMicros;
+  await originalFinish(afterCommitId, 'failed');
+  assert.equal((await credits.creditBalance(s, hash)).balanceMicros, balance);
+
+  stub.spendCredits = async () => { throw new Error('spend did not commit'); };
+  let ran = false;
+  const mcpSpend = await routes.creditCharger({ METRICS: namespace }, key, '$0.002', 'https://x.test')(
+    async () => { ran = true; return { content: [] }; });
+  assert.match(mcpSpend.content[0].text, /charge status is unknown/);
+  assert.equal(ran, false);
+  assert.equal((await credits.creditBalance(s, hash)).balanceMicros, balance);
+  stub.spendCredits = originalSpend;
+  stub.finishCreditCall = async () => { throw new Error('refund outage'); };
+  const thrown = await routes.creditCharger({ METRICS: namespace }, key, '$0.002', 'https://x.test')(
+    async () => { throw new Error('tool exception'); });
+  assert.match(thrown.content[0].text, /refund status is unknown/i);
+});
+
+test('MCP instructions promise x402 for direct calls and MPP only for HTTP prepayment', () => {
+  const instructions = routes.mcpInstructions('https://x.test', false, 5, true);
+  assert.match(instructions, /x402 payment request/);
+  assert.doesNotMatch(instructions, /x402.*or MPP \(Tempo\)/);
+  assert.match(instructions, /MPP.*over HTTP/);
+  assert.match(routes.paymentHint('https://x.test', '$0.01'), /x402 wallet can instead settle each MCP call directly/);
 });
 
 function stripeFetch(session, status = 200) {

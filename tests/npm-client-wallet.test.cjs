@@ -67,7 +67,7 @@ test('a call over the per-call limit is not signed and the request is shown as t
   assert.equal(payer.guard.spentToday, 0);
 });
 
-test('a paid call that fails gives its reserved amount back, and it is tried only once', async () => {
+test('a submitted call that fails retains its budget reservation and reports uncertainty', async () => {
   const { forward } = await load('mcp-stdio.mjs');
   const { spendGuard } = await load('wallet-pay.mjs');
   const s = server((id) => ({ jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text: 'city not found' }] } })), wrote = [];
@@ -76,7 +76,28 @@ test('a paid call that fails gives its reserved amount back, and it is tried onl
   assert.equal(s.bodies.length, 2);
   assert.equal(wrote.length, 1);
   assert.equal(wrote[0].result.content[0].text, 'city not found');
-  assert.equal(payer.guard.spentToday, 0);
+  assert.match(wrote[0].result.content[1].text, /Payment status is unknown/);
+  assert.equal(payer.guard.spentToday, 0.002);
+});
+
+test('a lost submitted response retains its reservation, while a signing failure releases it', async () => {
+  const { forward } = await load('mcp-stdio.mjs');
+  const { spendGuard } = await load('wallet-pay.mjs');
+  const guard = spendGuard({ maxUsd: 0.1, dailyUsd: 1 }), wrote = [];
+  let attempts = 0;
+  const fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    if (body.params?._meta?.['x402/payment']) { attempts++; throw new Error('response lost'); }
+    return json(needsPayment(body.id));
+  };
+  const payer = { guard, sign: async () => ({ p: 1 }) };
+  await forward({ url: 'https://x.example/mcp', payer, session: {}, write: (m) => wrote.push(m), fetch }, call(4));
+  assert.equal(attempts, 1);
+  assert.match(wrote[0].error.message, /Payment status is unknown/);
+  assert.equal(guard.spentToday, 0.002);
+  payer.sign = async () => { throw new Error('signing failed'); };
+  await forward({ url: 'https://x.example/mcp', payer, session: {}, write: () => {}, fetch }, call(5));
+  assert.equal(guard.spentToday, 0.002);
 });
 
 test('spend limits: daily total, wrong payee, other networks only, malformed amount', async () => {

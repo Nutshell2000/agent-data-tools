@@ -98,9 +98,8 @@ export async function walletPayer({ key, maxUsd, dailyUsd, chain = MAINNET }) {
 /**
  * A `fetch` that pays an HTTP 402 from a wallet payer, for AgentDataTools' direct-call/read modes (the MCP proxy does
  * its own signing in mcp-stdio.mjs). First request is unpaid; on a 402 it decodes PAYMENT-REQUIRED, passes the spend
- * guard, signs the Base USDC offer and retries once with PAYMENT-SIGNATURE. A failed/unsettled try refunds the guard so
- * a never-settled call does not consume the daily budget. Any failure returns the server's own 402 unchanged, so the
- * caller still sees the quote and can decide. The key is only used by `payer.sign`, never logged or sent in clear.
+ * guard, signs the Base USDC offer and retries once with PAYMENT-SIGNATURE. Once submitted, the reservation is kept
+ * even on errors because a missing or unsuccessful response does not prove that settlement did not happen.
  */
 export function payingFetch(payer, baseFetch = globalThis.fetch) {
   return async (url, init = {}) => {
@@ -118,16 +117,22 @@ export function payingFetch(payer, baseFetch = globalThis.fetch) {
     } catch {
       return unpaid();
     }
-    let reserved;
+    let reserved, submitted = false;
     try {
       reserved = payer.guard.take(required);
       const payment = await payer.sign(required, reserved.offer);
       const headers = new Headers(init.headers ?? {});
       headers.set("PAYMENT-SIGNATURE", encode(payment));
+      submitted = true;
       const paid = await baseFetch(url, { ...init, headers });
-      if (!paid.ok) payer.guard.refund(reserved.usd);
+      if (!paid.ok) {
+        const responseHeaders = new Headers(paid.headers);
+        responseHeaders.set("X-Payment-Status", "unknown");
+        return new Response(paid.body, { status: paid.status, statusText: paid.statusText, headers: responseHeaders });
+      }
       return paid;
-    } catch {
+    } catch (error) {
+      if (submitted) throw new Error("Payment status is unknown after submission; the daily budget remains reserved.", { cause: error });
       if (reserved) payer.guard.refund(reserved.usd);
       return unpaid();
     }

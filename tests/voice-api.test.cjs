@@ -260,7 +260,7 @@ test('out of credits: the sentence first, then the code and the top-up links (an
     });
     pending = next.catch(() => {}); return next;
   } };
-  const stub = { issueCredits: (g) => credits.issueCredits(store, g), spendCredits: (h, m, f) => credits.spendCredits(store, h, m, f), refundCredits: (h, m) => credits.refundCredits(store, h, m), rebateCredits: (h, m) => credits.rebateCredits(store, h, m), creditBalance: (h) => credits.creditBalance(store, h) };
+  const stub = { issueCredits: (g) => credits.issueCredits(store, g), spendCredits: (h, m, f, id) => credits.spendCredits(store, h, m, f, id), refundCredits: (h, m) => credits.refundCredits(store, h, m), finishCreditCall: (id, outcome) => credits.finishCreditCall(store, id, outcome), rebateCredits: (h, m) => credits.rebateCredits(store, h, m), creditBalance: (h) => credits.creditBalance(store, h) };
   const env = { METRICS: { idFromName: () => 'credits', get: () => stub } };
   const poor = 'adt_' + 'p'.repeat(43);
   const hash = await credits.hashCreditKey(poor);

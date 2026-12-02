@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { reserveAmount, claimTransfer, type AmountReservation, type TransferClaim } from "./store/checkout-state";
 import { saveSettlement, ledgerSummary, type SettlementRecord } from "./lib/settlement-ledger";
 import { saveFunnel, funnelSummary, assertFunnelEvent, funnelLabel, COUNTED_ONLY, type FunnelEvent } from "./lib/funnel";
-import { creditSession, finishRecoveryEmail, grantPlanInvoices, grantSubscriptionInvoice, issueCredits, issueFreeKey, reserveRecoveryEmail, spendCredits, refundCredits, rebateCredits, creditBalance, creditSummary, rotateKey } from "./lib/credits";
+import { creditSession, finishRecoveryEmail, grantPlanInvoices, grantSubscriptionInvoice, issueCredits, issueFreeKey, reserveRecoveryEmail, spendCredits, refundCredits, finishCreditCall, creditCallStatus, listPendingCreditCalls, rebateCredits, creditBalance, creditSummary, rotateKey } from "./lib/credits";
 import { takeFreeCall, refundFreeCall, readFreeTrialState, takeDailyCall, refundDailyCall, compactFreeCallRows } from "./lib/free-calls";
 import { freeSessionSecret, takeSessionFreeCall } from "./lib/free-calls";
 import { giveBackFreeBudgetIn, takeFreeBudgetIn, type FreeCharge } from "./lib/free-budget";
@@ -286,7 +286,10 @@ export class Metrics extends DurableObject {
   async finishRecoveryEmail(sessionId: string, sent: boolean) { return finishRecoveryEmail(this.ctx.storage, sessionId, sent); }
   async grantPlanInvoices(keyHash: string, subscriptionId: string, invoiceIds: string[]) { return grantPlanInvoices(this.ctx.storage, keyHash, subscriptionId, invoiceIds); }
   async grantSubscriptionInvoice(subscriptionId: string, invoiceId: string) { return grantSubscriptionInvoice(this.ctx.storage, subscriptionId, invoiceId); }
-  async spendCredits(keyHash: string, micros: number, freeMonth?: string) { return spendCredits(this.ctx.storage, keyHash, micros, freeMonth); }
+  async spendCredits(keyHash: string, micros: number, freeMonth?: string, operationId?: string) { return spendCredits(this.ctx.storage, keyHash, micros, freeMonth, operationId); }
+  async finishCreditCall(operationId: string, outcome: "succeeded" | "failed", source?: "operator") { return finishCreditCall(this.ctx.storage, operationId, outcome, source); }
+  async creditCallStatus(operationId: string) { return creditCallStatus(this.ctx.storage, operationId); }
+  async listPendingCreditCalls(cursor?: string) { return listPendingCreditCalls(this.ctx.storage, cursor); }
   async refundCredits(keyHash: string, micros: number, freeCall = false) { return refundCredits(this.ctx.storage, keyHash, micros, freeCall); }
   async rebateCredits(keyHash: string, micros: number) { return rebateCredits(this.ctx.storage, keyHash, micros); }
   async issueFreeKey(grant: Parameters<typeof issueFreeKey>[1]) { return issueFreeKey(this.ctx.storage, grant); }
