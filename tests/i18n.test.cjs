@@ -14,11 +14,12 @@ async function loadTypeScript(entry) {
   return mod.exports;
 }
 
-let L, HOME_STRINGS, EN, landingPage, voiceConsole, CONSOLE_LABELS_EN, sitemapXml, credits;
+let L, HOME_STRINGS, HOME_EXTRA, EN, landingPage, voiceConsole, CONSOLE_LABELS_EN, sitemapXml, credits;
 const ORIGIN = "https://x.test";
 before(async () => {
   L = await loadTypeScript(require.resolve("../src/lib/i18n/locales.ts"));
   ({ HOME_STRINGS, EN } = await loadTypeScript(require.resolve("../src/lib/i18n/home-strings.ts")));
+  ({ HOME_EXTRA } = await loadTypeScript(require.resolve("../src/lib/i18n/home-extra.ts")));
   ({ landingPage } = await loadTypeScript(require.resolve("../src/lib/home-page.ts")));
   ({ voiceConsole, CONSOLE_LABELS_EN } = await loadTypeScript(require.resolve("../src/lib/voice-console.ts")));
   ({ sitemapXml } = await loadTypeScript(require.resolve("../src/discovery.ts")));
@@ -115,6 +116,20 @@ test("every language has every key of the English strings, with the same shape",
     const S = HOME_STRINGS[lang];
     assert.ok(S.title("Glyphcall").length <= 60, `${lang} title ${S.title("Glyphcall").length}`);
     assert.ok(S.description.length <= 160, `${lang} description ${S.description.length}`);
+  }
+});
+
+test("the translated homepage plan fact formats the $3 and $1 USD prices clearly", () => {
+  for (const lang of L.LANGS) {
+    const fact = HOME_EXTRA[lang].factPlans("Starter", 3);
+    if (lang === "zh") {
+      assert.match(fact, /3 美元/);
+      assert.match(fact, /1 美元/);
+    } else {
+      assert.match(fact, /\$3/);
+      assert.match(fact, /\$1/);
+      assert.doesNotMatch(fact, /(?:^|\s)[13] \$/);
+    }
   }
 });
 
