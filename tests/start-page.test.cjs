@@ -15,11 +15,14 @@ test("the start page offers five choices, each with three steps and a button int
   const title = /<title>([^<]*)<\/title>/.exec(html)[1];
   assert.ok(title.length <= 60, title);
   assert.match(html, /<link rel="canonical" href="https:\/\/glyphcall\.com\/start">/);
+  assert.match(html, /data-ev="start_open_studio">Studio<\/a>/, "the header Studio button is counted as a start-page action");
+  assert.doesNotMatch(html, /navigator\.sendBeacon/, "page-beacon is injected once by the shared middleware");
   const cards = [...html.matchAll(/<article class="choice" id="([a-z]+)">([\s\S]*?)<\/article>/g)];
   assert.equal(cards.length, 5);
   for (const [, id, body] of cards) {
     assert.equal((body.match(/<li>/g) || []).length, 3, `${id}: three steps`);
     assert.match(body, new RegExp(`href="https://voice\.glyphcall\.com/studio#${id}"`), `${id}: the button opens that part of Studio`);
+    assert.match(body, new RegExp(`data-ev="start_choice_${id}"`), `${id}: the selected task is measured`);
     assert.match(body, /<svg class="art"/, `${id}: a picture`);
   }
   assert.ok(!/ElevenLabs|server|API|x402|USDC/i.test(html), "plain words only, no rival and no technical terms");

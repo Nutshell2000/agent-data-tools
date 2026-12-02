@@ -276,7 +276,11 @@ test('person steps from the beacon are counted in the /revenue funnel by site an
   const funnel = async () => { const r = await (await get('/revenue', { 'x-no-analytics': '1' })).json(); return r.funnel.days[new Date().toISOString().slice(0, 10)] ?? {}; };
   const before = await funnel();
   const from = { 'user-agent': CHROME, origin: `https://voice.${HOST}` };
-  for (const ev of ['page_view', 'trial_start', 'checkout_click', 'checkout_click', 'pricing_fit_yes', 'pricing_fit_no', 'made_up_event']) assert.equal((await get(`/e?ev=${ev}&p=/transcribe`, from)).status, 204);
+  const personEvents = ['page_view', 'trial_start', 'checkout_click', 'checkout_click', 'pricing_fit_yes', 'pricing_fit_no',
+    'home_start_click', 'home_use_click', 'sample_play', 'free_start', 'plan_click', 'start_choice_tts', 'start_choice_audiobook',
+    'start_choice_podcast', 'start_choice_stt', 'start_choice_clean', 'start_open_studio', 'credits_tier_starter',
+    'credits_tier_creator', 'credits_tier_pro', 'credits_tier_scale', 'credits_tier_business', 'made_up_event'];
+  for (const ev of personEvents) assert.equal((await get(`/e?ev=${ev}&p=/transcribe`, from)).status, 204);
   assert.equal((await get('/e?ev=checkout_click&p=/transcribe', { 'user-agent': CHROME, origin: 'https://elsewhere.example' })).status, 204);
   // Counted even when the Analytics Engine binding is missing: the funnel needs no token to read.
   assert.equal((await get('/e?ev=pro_click&p=/transcribe', { ...from, 'x-no-analytics': '1' })).status, 204);
@@ -290,6 +294,9 @@ test('person steps from the beacon are counted in the /revenue funnel by site an
   assert.equal(delta(`http:/beacon/voice.${HOST}/pro-click:beacon`), 1);
   assert.equal(delta(`http:/beacon/voice.${HOST}/pricing-fit-yes:beacon`), 1);
   assert.equal(delta(`http:/beacon/voice.${HOST}/pricing-fit-no:beacon`), 1);
+  for (const ev of personEvents.filter((name) => name !== 'page_view' && name !== 'trial_start' && name !== 'checkout_click' && name !== 'pricing_fit_yes' && name !== 'pricing_fit_no' && name !== 'made_up_event')) {
+    assert.equal(delta(`http:/beacon/voice.${HOST}/${ev.replace(/_/g, '-')}:beacon`), 1, `${ev} reaches /revenue once`);
+  }
   assert.equal(delta('http:/beacon/other/checkout-click:beacon'), 1, 'a foreign page is "other", never its host name');
   assert.ok(!Object.keys(now).some((k) => k.includes('made') || k.includes('elsewhere')), 'only allowlisted events and our own hosts become labels');
 });
