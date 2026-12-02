@@ -36,15 +36,59 @@ test('recommend: named inputs from the job replace canned example values (20 Nov
   assert.ok(tokyo && new URL(tokyo.call.url).searchParams.get('zone') === 'Asia/Tokyo', `zone: ${tokyo && tokyo.call.url}`);
   const paris = (await recommend({}, 'weather in Paris tomorrow', 3, null)).picks.find((p) => p.tool === '/weather');
   assert.ok(paris && new URL(paris.call.url).searchParams.get('city') === 'Paris', `city: ${paris && paris.call.url}`);
+  assert.equal(new URL(paris.call.url).searchParams.has('zone'), false);
+  assert.equal(new URL(tokyo.call.url).searchParams.has('city'), false);
   // 23 Nov 2026: the finder picked /time for this job but its example URL held only a zone, so a buyer
   // following it got the current time instead of a conversion. A named target zone is safe to lift.
   const utc = (await recommend({}, 'convert local time to utc', 3, null)).picks.find((p) => p.tool === '/time');
   assert.ok(utc && new URL(utc.call.url).searchParams.get('to') === 'UTC', `to=UTC: ${utc && utc.call.url}`);
+  for (const need of ['weather in Paris tomorrow', 'what is the time in Tokyo', 'translate text to Spanish']) {
+    const { ENDPOINTS } = await loadEndpoints();
+    for (const pick of (await recommend({}, need, 10, null)).picks) {
+      const endpoint = ENDPOINTS.find((e) => e.path === pick.tool);
+      for (const name of new URL(pick.call.url).searchParams.keys()) assert.ok(Object.hasOwn(endpoint.params, name), `${need}: ${pick.tool} has no ${name}`);
+    }
+  }
   // Every pick is still explicitly an example, so an agent knows to substitute its own values.
   for (const p of (await recommend({}, 'price of ETH', 3, null)).picks) {
     assert.equal(p.call.exampleOnly, true);
     assert.match(p.call.note, /replace them with your own inputs/);
   }
+});
+
+async function loadEndpoints() {
+  const b = await build({ entryPoints: ['src/endpoints.ts'], bundle: true, format: 'cjs', platform: 'node', write: false, logLevel: 'silent' });
+  const m = { exports: {} };
+  new Function('module', 'exports', 'require', b.outputFiles[0].text)(m, m.exports, require);
+  return m.exports;
+}
+
+test('finder distinguishes HTTP trials from MCP and refuses unsupported voice jobs', async () => {
+  const { recommend } = await load();
+  const pdf = (await recommend({}, 'read a pdf', 3, null)).picks[0];
+  assert.equal(pdf.tool, '/pdf/text');
+  assert.equal(pdf.inFreeCalls, true);
+  assert.equal(pdf.inHttpFreeCalls, false);
+  const weather = (await recommend({}, 'current weather', 3, null)).picks[0];
+  assert.equal(weather.inFreeCalls, true);
+  assert.equal(weather.inHttpFreeCalls, true);
+  for (const need of ['dub video to French', 'French dubbing', 'French dub', 'dub audio into fr', 'convert audio to mp3', 'convert wav file into an mp3', 'mp3 from audio']) {
+    await assert.rejects(recommend({}, need, 3, null), (e) => e.status === 404, need);
+  }
+  assert.equal((await recommend({}, 'dub audio from French to Spanish', 3, null)).picks[0].tool, '/dub');
+  const dubbed = (await recommend({}, 'dub audio to en', 3, null)).picks[0];
+  assert.equal(dubbed.tool, '/dub');
+  assert.equal(new URL(dubbed.call.url).searchParams.get('to'), 'en');
+  const english = (await recommend({}, 'English dubbing', 3, null)).picks[0];
+  assert.equal(english.tool, '/dub');
+  assert.equal(new URL(english.call.url).searchParams.get('to'), 'en');
+  assert.equal((await recommend({}, 'speech to text', 3, null)).picks[0].tool, '/transcribe');
+  assert.equal((await recommend({}, 'turn my article into an mp3', 3, null)).picks[0].tool, '/ai/speech');
+  assert.equal((await recommend({}, 'text to audio as mp3', 3, null)).picks[0].tool, '/ai/speech');
+  assert.ok(!(await recommend({}, 'translate audio to French', 10, null)).picks.some((p) => p.tool === '/dub'));
+  const dub = (await loadEndpoints()).ENDPOINTS.find((e) => e.path === '/dub');
+  assert.match(dub.summary, /English or Spanish/);
+  assert.doesNotMatch(dub.summary, /6 languages/);
 });
 
 test('recommend: the phrase as written decides between tools that share its words, and a door\'s phrase finds the tool it runs', async () => {

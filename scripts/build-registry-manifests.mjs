@@ -8,14 +8,14 @@ import { build } from "esbuild";
 const root = new URL("../", import.meta.url);
 const server = JSON.parse(await readFile(new URL("server.json", root), "utf8"));
 const bundled = await build({
-  stdin: { contents: 'export { FREE_EXCLUDED_METERED } from "./src/lib/capacity"; export { FREE_CALLS_PER_CALLER } from "./src/lib/free-calls"; export { ENDPOINTS, FOCUSED_SERVERS, focusedServerTools, MCP_BUNDLES, mcpBundleTools, mcpListed, TOOL_COUNT } from "./src/discovery"; export { EXTRA_CHAIN_PATHS } from "./src/routes/chain-reads";', resolveDir: root.pathname.replace(/^\/([A-Za-z]:)/, "$1"), sourcefile: "registry-entry.ts" },
+  stdin: { contents: 'export { FREE_EXCLUDED_METERED } from "./src/lib/capacity"; export { FREE_CALLS_PER_CALLER } from "./src/lib/free-calls"; export { ENDPOINTS, FOCUSED_SERVERS, focusedServerTools, MCP_BUNDLES, mcpBundleTools, mcpListed, TOOL_COUNT } from "./src/discovery";', resolveDir: root.pathname.replace(/^\/([A-Za-z]:)/, "$1"), sourcefile: "registry-entry.ts" },
   bundle: true, platform: "node", format: "esm", write: false, logLevel: "silent",
   plugins: [{ name: "stub-workers", setup(b) {
     b.onResolve({ filter: /^(cloudflare:workers|@cloudflare\/puppeteer)$/ }, (a) => ({ path: a.path, namespace: "stub" }));
     b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: "export class DurableObject {}; export default {};", loader: "js" }));
   } }],
 });
-const { FREE_EXCLUDED_METERED, FREE_CALLS_PER_CALLER, ENDPOINTS, EXTRA_CHAIN_PATHS, FOCUSED_SERVERS, focusedServerTools, MCP_BUNDLES, mcpBundleTools, mcpListed, TOOL_COUNT } = await import("data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].text).toString("base64"));
+const { FREE_EXCLUDED_METERED, FREE_CALLS_PER_CALLER, ENDPOINTS, FOCUSED_SERVERS, focusedServerTools, MCP_BUNDLES, mcpBundleTools, mcpListed, TOOL_COUNT } = await import("data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].text).toString("base64"));
 
 // What each section does, in the registry's 100-character description budget.
 const WHAT = {
@@ -66,7 +66,7 @@ const extra = [
   // TOOL_COUNT is the one tool count (src/endpoints.ts); tests/tool-count.test.cjs holds these manifests to it.
   { slug: "compact", title: "Compact (find, describe, run)", description: `3 tools that find, describe and run ${TOOL_COUNT} data tools: prices, chain, web, PDF. ${FREE_CALLS_PER_CALLER} free calls.` },
   // 16 Nov 2026: /mcp (server.json) lists a small surface; the list with every tool as its own definition is /mcp/all.
-  { slug: "all", title: "Full list (every tool as its own definition)", description: `${mcpListed(ENDPOINTS.filter((e) => !EXTRA_CHAIN_PATHS.has(e.path))).length} tools, each its own definition: prices, chain, web, PDF, AI. ${FREE_CALLS_PER_CALLER} free calls.` },
+  { slug: "all", title: "Full list (every tool as its own definition)", description: `${mcpListed(ENDPOINTS).length} tools, each its own definition: prices, chain, web, PDF, AI. ${FREE_CALLS_PER_CALLER} free calls.` },
 ];
 for (const { slug, title, description } of extra) {
   if (description.length > 100) throw new Error(`${slug}: description is ${description.length} characters (max 100)`);

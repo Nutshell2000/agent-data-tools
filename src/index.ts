@@ -1591,7 +1591,7 @@ app.get("/find", async (c) => {
   const count = Math.min(10, Math.max(1, Math.trunc(Number(c.req.query("count") ?? c.req.query("limit") ?? 5)) || 5));
   try {
     const found = await recommend(c.env, text, count, null, o);
-    return c.json({ ...found, free: true, note: "This lookup is free. Each pick is a paid call unless it is in the free calls (inFreeCalls: add trial=1)." }, 200, { "Cache-Control": "public, max-age=300" });
+    return c.json({ ...found, free: true, note: "This lookup is free. For an eligible HTTP trial, use trial=1 on a pick marked inHttpFreeCalls; inFreeCalls refers to MCP eligibility. Limits apply." }, 200, { "Cache-Control": "public, max-age=300" });
   } catch (err) {
     if (!(err instanceof HttpError)) throw err;
     return c.json({ error: err.message.replace("; nothing was charged", ""), free: true, picks: [], catalog: `${o}/discovery/resources`, docs: `${o}/llms.txt` }, err.status as 400 | 404);

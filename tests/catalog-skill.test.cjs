@@ -18,7 +18,7 @@ async function load(entry) {
 let mf;
 before(async () => {
   const b = await build({ entryPoints: ['src/index.ts'], bundle: true, format: 'esm', platform: 'browser', write: false, external: ['cloudflare:workers', 'node:*'], plugins: [{ name: 'url', setup(b) { b.onResolve({ filter: /^url$/ }, () => ({ path: 'node:url', external: true })); } }] });
-  mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: b.outputFiles[0].text, compatibilityDate: '2026-09-01', compatibilityFlags: ['nodejs_compat'], durableObjects: { METRICS: { className: 'Metrics', useSQLite: true } }, bindings: { PAY_TO: '0x2074c40346ae2a90e0e4a391bcee6f16bf5277f5', NETWORK: 'eip155:8453', PAYWALL: 'on', TRIALS_ENABLED: 'on', FACILITATOR_URL: 'https://fixture.invalid', BASE_RPC_URL: 'https://fixture.invalid' }, outboundService: async () => new Response('no network in this test', { status: 500 }) }));
+  mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: b.outputFiles[0].text, compatibilityDate: '2026-09-01', compatibilityFlags: ['nodejs_compat'], durableObjects: { METRICS: { className: 'Metrics', useSQLite: true } }, bindings: { PAY_TO: '0x2074c40346ae2a90e0e4a391bcee6f16bf5277f5', NETWORK: 'eip155:8453', PAYWALL: 'on', TRIALS_ENABLED: 'on', FACILITATOR_URL: 'https://fixture.invalid', BASE_RPC_URL: 'https://fixture.invalid' }, outboundService: async (r) => new URL(r.url).hostname === 'fixture.invalid' ? Response.json({ kinds: [{ x402Version: 2, scheme: 'exact', network: 'eip155:8453', extra: { name: 'USD Coin', version: '2' } }], extensions: [] }) : new Response('no network in this test', { status: 500 }) }));
 });
 after(async () => { await mf?.dispose(); });
 const get = (path) => mf.dispatchFetch('https://api.test' + path, { headers: { accept: 'application/json' } });
@@ -70,6 +70,17 @@ test('the free finder names the call for a job without a payment', async () => {
   assert.equal(found.picks[0].tool, '/base-gas');
   assert.match(found.picks[0].call.url, /^https:\/\/api\.test\/base-gas/);
   assert.match(found.howToPay, /https:\/\/api\.test\/credits\/usdc\/5/);
+  const pdf = await (await get('/find?need=read%20a%20pdf')).json();
+  assert.equal(pdf.picks[0].tool, '/pdf/text');
+  assert.equal(pdf.picks[0].inFreeCalls, true);
+  assert.equal(pdf.picks[0].inHttpFreeCalls, false);
+  assert.match(pdf.note, /inHttpFreeCalls/);
+  assert.equal((await get('/pdf/text?trial=1')).status, 402);
+  for (const need of ['dub video to French', 'convert audio to mp3']) {
+    const noMatch = await get(`/find?need=${encodeURIComponent(need)}`);
+    assert.equal(noMatch.status, 404);
+    assert.deepEqual((await noMatch.json()).picks, []);
+  }
   // Other spellings of the question, the count, and the two refusals.
   assert.equal((await (await get('/find?q=pdf%20to%20text&count=2')).json()).picks.length, 2);
   const empty = await get('/find');

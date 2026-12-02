@@ -73,9 +73,14 @@ test('find_tool answers a job in plain words with names, prices and inputs, and 
     assert.deepEqual(found.tools[0].requiredInputs, ['url']);
     assert.equal(found.tools[0].price, '$0.005');
     assert.equal(found.tools[0].priceWithKey, '$0.002');
+    assert.equal(found.tools[0].inFreeCalls, true);
+    assert.equal(found.tools[0].inHttpFreeCalls, false);
     // 19 Nov 2026: the funding path is carried from recommend() instead of being dropped, so an agent can act before a 402.
     assert.match(found.pay, /x402/);
     assert.match(found.pay, /credits/);
+    const paris = jsonOf(await call(client, 'find_tool', { need: 'weather in Paris', count: 1 }));
+    assert.equal(paris.tools[0].exampleArguments.city, 'Paris');
+    assert.equal(Object.hasOwn(paris.tools[0].exampleArguments, 'zone'), false);
     const details = jsonOf(await call(client, 'tool_details', { name: 'pdf_text' }));
     assert.match(details.pay, /PAYMENT NEEDED|credits/);
     // 20 Nov 2026: the first-touch card-pack hint must value a $1 pack at the KEY price, like the HTTP 402 hint.

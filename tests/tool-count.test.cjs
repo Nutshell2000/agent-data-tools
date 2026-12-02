@@ -64,13 +64,13 @@ test('README.md and server.json state TOOL_COUNT wherever they count the tools',
 });
 
 test('the registry manifests state the same counts and name /mcp/all for the full list', () => {
-  const { TOOL_COUNT, ENDPOINTS, ENTRY_OF, EXTRA_CHAIN_PATHS, MCP_BUNDLES, mcpBundleTools, mcpListed } = lib;
+  const { TOOL_COUNT, MCP_BUNDLES, mcpBundleTools, mcpListed } = lib;
   execFileSync(process.execPath, ['scripts/build-registry-manifests.mjs'], { encoding: 'utf8', timeout: 120_000 });
   const manifest = (slug) => JSON.parse(readFileSync(`registry/${slug}.json`, 'utf8'));
   assert.match(manifest('compact').description, new RegExp(`find, describe and run ${TOOL_COUNT} data tools`));
   const all = manifest('all');
   assert.match(all.remotes[0].url, /\/mcp\/all$/);
-  assert.match(all.description, new RegExp(`^${ENDPOINTS.filter((e) => !EXTRA_CHAIN_PATHS.has(e.path) && !Object.hasOwn(ENTRY_OF, e.path)).length} tools, each its own definition`));
+  assert.match(all.description, new RegExp(`^${TOOL_COUNT} tools, each its own definition`));
   let sections = 0;
   for (const slug of Object.keys(MCP_BUNDLES)) {
     const listed = mcpListed(mcpBundleTools(slug)).length;

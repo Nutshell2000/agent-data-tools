@@ -72,13 +72,14 @@ export const asWritten = (s: string) => s.toLowerCase().replace(/[^a-z0-9$.]+/g,
  * (20 Nov 2026 conformance audit). Without this, /find returned the canned example (to=sv for "translate to Spanish",
  * zone=Stockholm for "time in Tokyo"), and an agent that followed its own call URL paid for the wrong result.
  * Deliberately small and high-confidence: only languages with a code and well-known city->IANA zone/city names.
- * Everything else keeps the example value and is marked exampleOnly above.
+ * Everything else keeps the example value and is marked exampleOnly.
  */
 const LANG_CODES: Readonly<Record<string, string>> = {
   spanish: "es", english: "en", french: "fr", german: "de", italian: "it", portuguese: "pt",
   chinese: "zh", japanese: "ja", korean: "ko", arabic: "ar", hindi: "hi", russian: "ru", swedish: "sv",
   norwegian: "no", danish: "da", finnish: "fi", dutch: "nl", polish: "pl", turkish: "tr",
 };
+const languageCode = (name: string | undefined) => name && (Object.hasOwn(LANG_CODES, name) ? LANG_CODES[name] : Object.values(LANG_CODES).includes(name) ? name : undefined);
 const CITY_META: Readonly<Record<string, { city: string; zone: string }>> = {
   tokyo: { city: "Tokyo", zone: "Asia/Tokyo" }, london: { city: "London", zone: "Europe/London" },
   paris: { city: "Paris", zone: "Europe/Paris" }, berlin: { city: "Berlin", zone: "Europe/Berlin" },
@@ -92,22 +93,31 @@ const ZONE_TARGETS: Readonly<Record<string, string>> = Object.freeze({
   utc: "UTC", gmt: "UTC", z: "UTC", zulu: "UTC",
   ...Object.fromEntries(Object.entries(CITY_META).map(([name, meta]) => [name, meta.zone])),
 });
+const ARG_KIND: Readonly<Record<string, "time" | "weather" | "translate" | "dub">> = {
+  "/time": "time", "/weather": "weather", "/ai/translate": "translate", "/dub": "dub",
+};
+const argKind = (path: string) => Object.hasOwn(ARG_KIND, path) ? ARG_KIND[path] : undefined;
 
-export function namedArgs(need: string): Record<string, string> {
+export function namedArgs(need: string, path: string): Record<string, string> {
   const out: Record<string, string> = {};
   const s = need.toLowerCase();
-  // "translate ... to Spanish" / "into French": the target language for /ai/translate's `to`.
-  const lang = /\b(?:to|into)\s+([a-z]+)/.exec(s)?.[1];
-  if (lang && Object.hasOwn(LANG_CODES, lang)) out.to = LANG_CODES[lang];
-  // "time/weather in <known city>" fills zone (for /time) and city (for /weather); both keys set, each tool uses its own.
+  const kind = argKind(path);
+  const lang = /\b(?:to|into)\s+([a-z]+)/.exec(s)?.[1]
+    ?? (kind === "dub" ? /\bin\s+([a-z]+)/.exec(s)?.[1] ?? /\b([a-z]+)\s+(?:dub|dubbing)\b/.exec(s)?.[1] : undefined);
+  const langCode = languageCode(lang);
+  if ((kind === "translate" || kind === "dub") && langCode) out.to = langCode;
   for (const [name, meta] of Object.entries(CITY_META)) {
-    if (new RegExp(`\\bin\\s+${name}\\b`).test(s)) { out.zone = meta.zone; out.city = meta.city; break; }
+    if (new RegExp(`\\bin\\s+${name}\\b`).test(s)) {
+      if (kind === "time") out.zone = meta.zone;
+      if (kind === "weather") out.city = meta.city;
+      break;
+    }
   }
   // 23 Nov 2026: "convert local time to utc" picked the right tool (/time) but the example call held only
   // zone=Europe/Stockholm, so a buyer who followed it got the current time, not a conversion. A named target
   // zone is safe to lift; an unspoken source time is not (it needs an offset), so `at` is left alone.
   const written = asWritten(s);
-  for (const [name, zone] of Object.entries(ZONE_TARGETS).sort((a, b) => b[0].length - a[0].length)) {
+  if (kind === "time") for (const [name, zone] of Object.entries(ZONE_TARGETS).sort((a, b) => b[0].length - a[0].length)) {
     const pattern = name.replace(/\s+/g, "\\s+");
     if (new RegExp(`\\b(?:to|into)\\s+${pattern}\\b`).test(written)) { out.to = zone; break; }
   }
@@ -240,8 +250,8 @@ export function lexicalScore(query: string[], d: Doc, written = "") {
   return s / query.length;
 }
 
-async function catalog(): Promise<{ docs: Doc[]; example: (path: string) => [string, { example?: unknown; required?: boolean; description: string }][]; free: (path: string) => boolean }> {
-  const [{ ENDPOINTS, exampleParams }, { listingName, listingTags }, { freeEligible }, { ENTRY_OF }] = await Promise.all([import("../endpoints"), import("../lib/bazaar-extension"), import("../lib/capacity"), import("./entry-paths")]);
+async function catalog(): Promise<{ docs: Doc[]; example: (path: string) => [string, { example?: unknown; required?: boolean; description: string }][]; free: (path: string) => boolean; httpFree: (path: string) => boolean }> {
+  const [{ ENDPOINTS, exampleParams }, { listingName, listingTags }, { freeEligible, httpFree }, { ENTRY_OF }] = await Promise.all([import("../endpoints"), import("../lib/bazaar-extension"), import("../lib/capacity"), import("./entry-paths")]);
   const byPath = new Map(ENDPOINTS.map((e) => [e.path, e]));
   // Entry paths (7 Nov 2026) are doors for outside search engines; our own recommender names the canonical tool only.
   const canonical = (e: { path: string }) => !Object.hasOwn(ENTRY_OF, e.path);
@@ -252,6 +262,7 @@ async function catalog(): Promise<{ docs: Doc[]; example: (path: string) => [str
     docs: ENDPOINTS.filter((e) => e.path !== "/recommend" && canonical(e)).map((e) => ({ path: e.path, name: listingName(e.summary), tags: listingTags(e.tags, e.path), summary: e.summary, description: e.description, price: e.price, also: (also.get(e.path) ?? []).join(" , ") })),
     example: (path) => exampleParams(byPath.get(path as never)!) as never,
     free: (path) => freeEligible(path),
+    httpFree,
   };
 }
 
@@ -262,10 +273,24 @@ async function catalog(): Promise<{ docs: Doc[]; example: (path: string) => [str
 export async function recommend(env: Env, needText: string, count: number, rerank: ((q: string, docs: string[]) => Promise<number[] | null>) | null, origin = ORIGIN) {
   const query = tokens(needText);
   if (!query.length) throw new HttpError(400, "describe the task in a few plain words, for example need=current gas price on Base");
-  const { docs, example, free } = await catalog();
   const written = asWritten(needText);
+  const audioFormat = "(?:audio|recording|sound|wav|wave|m4a|ogg|webm|flac|aac)";
+  const textToAudio = /\b(?:text|article)\s+to\s+(?:speech|audio)\b/.test(written);
+  if (!textToAudio && (new RegExp(`\\b(?:${audioFormat})(?:\\s+files?)?(?:\\s+format)?\\s+(?:to|into|as)\\s+(?:an?\\s+)?mp3\\b`).test(written)
+      || new RegExp(`\\bmp3\\s+from\\s+(?:an?\\s+)?${audioFormat}\\b`).test(written))) {
+    throw new HttpError(404, "audio format conversion to MP3 is not available in this catalog; nothing was charged");
+  }
+  const target = /\b(?:to|into)\s+([a-z]+)\b/.exec(written)?.[1]
+    ?? /\bin\s+([a-z]+)\b/.exec(written)?.[1]
+    ?? /\b([a-z]+)\s+(?:dub|dubbing)\b/.exec(written)?.[1];
+  const code = languageCode(target);
+  const unsupportedDub = Boolean(code && !["en", "es"].includes(code));
+  if (unsupportedDub && /\b(?:dub|dubbing)\b/.test(written)) {
+    throw new HttpError(404, "dubbing is available only in English or Spanish; nothing was charged");
+  }
+  const { docs, example, free, httpFree } = await catalog();
   const job = jobTool(needText);
-  const ranked = docs.map((d) => ({ d, s: lexicalScore(query, d, written) + (d.path === job ? 10 : 0) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 15);
+  const ranked = docs.filter((d) => !(unsupportedDub && argKind(d.path) === "dub")).map((d) => ({ d, s: lexicalScore(query, d, written) + (d.path === job ? 10 : 0) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 15);
   if (!ranked.length) throw new HttpError(404, `no tool here matches "${needText.slice(0, 80)}"; nothing was charged. The full catalog is at ${origin}/discovery/resources`);
   let order = ranked;
   let method = "lexical";
@@ -279,13 +304,11 @@ export async function recommend(env: Env, needText: string, count: number, reran
       method = "lexical+rerank";
     }
   }
-  const named = namedArgs(needText);
   const picks = order.slice(0, count).map(({ d, s }) => {
     const params = example(d.path);
-    const pairs = params.filter(([, p]) => p.example !== undefined && p.example !== "").map(([n, p]) => [n, String(named[n] ?? p.example)] as [string, string]);
-    // A named argument may not be in this tool's canned example: "/time" shows only zone, so "to UTC" never
-    // reached the call URL (23 Nov 2026). namedArgs emits only zone/to/city, all safe to add to any example.
-    for (const [n, v] of Object.entries(named)) if (v && !pairs.some(([p]) => p === n)) pairs.push([n, v]);
+    const args = namedArgs(needText, d.path);
+    const pairs = params.filter(([, p]) => p.example !== undefined && p.example !== "").map(([n, p]) => [n, String(args[n] ?? p.example)] as [string, string]);
+    for (const [n, v] of Object.entries(args)) if (!pairs.some(([p]) => p === n)) pairs.push([n, v]);
     const query = new URLSearchParams(pairs).toString();
     return {
       tool: d.path,
@@ -296,13 +319,14 @@ export async function recommend(env: Env, needText: string, count: number, reran
       call: { method: "GET", url: `${origin}${d.path}${query ? `?${query}` : ""}`, exampleOnly: true, note: "Values are examples — replace them with your own inputs before calling." },
       requiredInputs: params.filter(([, p]) => p.required).map(([n, p]) => ({ name: n, description: p.description })),
       inFreeCalls: free(d.path),
+      inHttpFreeCalls: httpFree(d.path),
       score: Math.round(s * 1000) / 1000,
     };
   });
   return {
     need: needText,
     picks,
-    howToPay: `GET the call URL: unpaid it answers 402 with x402 terms (USDC on Base, Polygon, Arbitrum or Solana) and MPP; or send a prepaid key as Authorization: Bearer (by card in one step at ${WEB_PACKS[0].url} — Stripe, $${WEB_PACKS[0].usdCents / 100} for ${WEB_PACKS[0].credits.toLocaleString("en-US")} credits; other packs at ${origin}/credits — or with USDC at ${origin}/credits/usdc/5). Failed calls are never charged; the first 3 calls per caller are free over HTTP on tools in the free calls (add trial=1).`,
+    howToPay: `GET the call URL: unpaid it answers 402 with x402 terms (USDC on Base, Polygon, Arbitrum or Solana) and MPP; or send a prepaid key as Authorization: Bearer (by card in one step at ${WEB_PACKS[0].url} — Stripe, $${WEB_PACKS[0].usdCents / 100} for ${WEB_PACKS[0].credits.toLocaleString("en-US")} credits; other packs at ${origin}/credits — or with USDC at ${origin}/credits/usdc/5). Failed calls are never charged; up to 3 calls per caller are free over HTTP on tools marked inHttpFreeCalls (add trial=1), subject to the shared daily limit.`,
     mcp: `${origin}/mcp`,
     method,
   };
