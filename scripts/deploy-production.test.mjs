@@ -135,9 +135,11 @@ test('first release activates only the uploaded source version with its staged r
   const token = 'A'.repeat(43);
   let secretInput;
   let secretBytes;
+  let secretArgs;
   const result = await deployProduction(['--expected-version', version, '--keep-assets'], fixture.run, {
     getReconciliationToken: async () => token,
     runWithInput: async (_binary, args, input) => {
+      secretArgs = args;
       secretInput = input;
       secretBytes = Buffer.from(input);
       assert.deepEqual(args.slice(1, 4), ['versions', 'secret', 'put']);
@@ -153,6 +155,10 @@ test('first release activates only the uploaded source version with its staged r
   const upload = fixture.calls.find(c => c[2] === 'versions' && c[3] === 'upload');
   const configPath = upload[upload.indexOf('--config') + 1];
   assert.ok(configPath, 'the version upload uses the asset-retaining config');
+  // The secret-bearing version must be built from that same config: reading wrangler.jsonc directly brings the assets
+  // directory (and not_found_handling), so the staged version could never match the guarded source.
+  assert.equal(secretArgs[secretArgs.indexOf('--config') + 1], configPath,
+    'the secret put uses the same asset-retaining config as the source upload');
   await assert.rejects(access(configPath), { code: 'ENOENT' });
   assert.equal(fixture.activations(), 1);
   const activation = fixture.calls.find(c => c[2] === 'versions' && c[3] === 'deploy');
