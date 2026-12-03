@@ -28,7 +28,8 @@ finance, crypto, blockchain, compliance, web-scraping, data, x402, payments, mcp
 ## Links
 
 - Website: https://agent-data-tools.revmesh2074.workers.dev/
-- MCP server with sign-in (OAuth; for app directories such as Claude and ChatGPT): https://agent-data-tools.revmesh2074.workers.dev/mcp/account
+- Claude directory server with OAuth: https://agent-data-tools.revmesh2074.workers.dev/mcp/account
+- ChatGPT directory server with OAuth: https://agent-data-tools.revmesh2074.workers.dev/mcp/chatgpt
 - MCP server, open (streamable HTTP, no sign-in; free calls, then a credit key header or x402): https://agent-data-tools.revmesh2074.workers.dev/mcp
 - Buy credits by card: https://agent-data-tools.revmesh2074.workers.dev/credits
 - Privacy, terms, support: https://agent-data-tools.revmesh2074.workers.dev/privacy, /terms, /support
@@ -57,7 +58,7 @@ MCP Registry.
 | Directory | URL to submit | How | Status |
 |---|---|---|---|
 | Claude directory | `/mcp/account` | claude.ai/directory/manage (paid Claude plan); needs privacy, terms, support, tool titles and annotations (all live) | submitted 2026-10-19, in review |
-| ChatGPT apps | `/mcp/account` | OpenAI platform, after business or individual verification; credits are bought on our site, never inside ChatGPT | not submitted |
+| ChatGPT apps | `/mcp/chatgpt` | Use the ChatGPT review steps in [the submission kit](app-directory-submission.md#chatgpt-review). | Reviewer reported a sign-in issue. Awaiting a confirmed reviewer retest. |
 | Official MCP Registry | `/mcp` and each `/mcp/<section>` | Automatic on each `v*` tag (`.github/workflows/publish-mcp.yml`) | published |
 | Glama | `/mcp` | Claim at glama.ai with the Nutshell2000 GitHub account; claim file at `/.well-known/glama.json` | check |
 | Smithery | `/mcp/account` (or `/mcp`) | Publishing closed since the Arcade acquisition (403) | closed |
