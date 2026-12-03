@@ -189,8 +189,12 @@ export async function deployProduction(args, run = runCommand, options = {}) {
     const input = Buffer.from(token, 'utf8');
     let secretOutput;
     try {
+      // The secret-bearing version must be built from the SAME config as the source upload above. Reading wrangler.jsonc
+      // directly adds the assets directory (and `not_found_handling`), so the staged version could never match the
+      // guarded source and the first release always aborted here with no traffic changed.
       secretOutput = await runWithInput(process.execPath, [wrangler, 'versions', 'secret', 'put', reconciliationSecret, '--name', worker,
-        '--message', 'Guarded production release reconciliation token', '--tag', secretTag], input);
+        '--message', 'Guarded production release reconciliation token', '--tag', secretTag,
+        ...(configPath ? ['--config', configPath] : [])], input);
     } finally { input.fill(0); }
     const versionId = parseVersionId(secretOutput);
     secretOutput = secretOutput.split(token).join('[redacted]');
