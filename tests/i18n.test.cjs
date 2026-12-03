@@ -14,11 +14,12 @@ async function loadTypeScript(entry) {
   return mod.exports;
 }
 
-let L, HOME_STRINGS, EN, landingPage, voiceConsole, CONSOLE_LABELS_EN, sitemapXml, credits;
+let L, HOME_STRINGS, HOME_EXTRA, EN, landingPage, voiceConsole, CONSOLE_LABELS_EN, sitemapXml, credits;
 const ORIGIN = "https://x.test";
 before(async () => {
   L = await loadTypeScript(require.resolve("../src/lib/i18n/locales.ts"));
   ({ HOME_STRINGS, EN } = await loadTypeScript(require.resolve("../src/lib/i18n/home-strings.ts")));
+  ({ HOME_EXTRA } = await loadTypeScript(require.resolve("../src/lib/i18n/home-extra.ts")));
   ({ landingPage } = await loadTypeScript(require.resolve("../src/lib/home-page.ts")));
   ({ voiceConsole, CONSOLE_LABELS_EN } = await loadTypeScript(require.resolve("../src/lib/voice-console.ts")));
   ({ sitemapXml } = await loadTypeScript(require.resolve("../src/discovery.ts")));
@@ -118,6 +119,20 @@ test("every language has every key of the English strings, with the same shape",
   }
 });
 
+test("the translated homepage plan fact formats the $3 and $1 USD prices clearly", () => {
+  for (const lang of L.LANGS) {
+    const fact = HOME_EXTRA[lang].factPlans("Starter", 3);
+    if (lang === "zh") {
+      assert.match(fact, /3 美元/);
+      assert.match(fact, /1 美元/);
+    } else {
+      assert.match(fact, /\$3/);
+      assert.match(fact, /\$1/);
+      assert.doesNotMatch(fact, /(?:^|\s)[13] \$/);
+    }
+  }
+});
+
 test("every language home: own URL, canonical, hreflang for all plus x-default, html lang, title <= 60, description <= 160", () => {
   for (const lang of L.OTHER_LANGS) {
     const html = page(lang);
@@ -184,6 +199,16 @@ test("the language pages carry every section of the English page", () => {
     const ids = sectionIds(page(lang));
     assert.deepEqual(ids.filter(id => id !== undefined), en, `${lang} should follow the same Studio-first order as English`);
   }
+});
+
+test("the homepage dropdowns do not inherit card borders or the generic plus marker", () => {
+  const html = page("sv");
+  assert.match(html, /\.studio-home header\.nav \.dd\{[^}]*margin:0;border:0;border-radius:0;background:transparent/);
+  assert.match(html, /\.studio-home header\.nav \.dd>summary::after\{content:"";float:none/);
+});
+
+test("the Swedish subtitle link falls back to the published SRT page instead of a missing slug", () => {
+  assert.equal(L.VOICE_PAGES.sv.srt, "/srt-generator");
 });
 
 test("the sitemap lists each language home", () => {

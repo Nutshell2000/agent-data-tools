@@ -235,6 +235,7 @@ export const SPEECH_CREDITS_PER_100 = 4;
 export const speechCharacters = (credits: number) => Math.floor(credits / SPEECH_CREDITS_PER_100) * 100;
 /** The $1 pack sold for transcription (1,000 credits). */
 export const VOICE_HOURS_PACK_URL: string = "https://buy.stripe.com/9B6aEX5ma5LpcJYgrrbII0a";
+export const VOICE_HOURS_PACK_USD_CENTS = 100;
 export const VOICE_HOURS_PACK_CREDITS = 1_000;
 /** The free browser voice tools, whose Pro card takes the key (glyphcall-voice-tools, public/transcribe.js). */
 // 21 Nov 2026: the transcribe page itself (its Pro card is #fast); the pages.dev root only redirected to the voice home page.

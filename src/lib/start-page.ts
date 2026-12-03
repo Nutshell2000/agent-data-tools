@@ -7,19 +7,20 @@
 import { art, type ArtKind } from "./home-art";
 import { LOGO, STYLE } from "./site-style";
 import { VOICE_SITE } from "./voice-console";
-import { PLAN_LADDER, VOICE_HOURS_PACK_URL } from "./credits";
+import { PLAN_LADDER, VOICE_HOURS_PACK_URL, VOICE_HOURS_PACK_USD_CENTS } from "./credits";
 
 export const START_PATH = "/start";
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const studio = `${VOICE_SITE}/studio`;
+const paidOptions = `a $${VOICE_HOURS_PACK_USD_CENTS / 100} one-time pack or a plan from $${PLAN_LADDER[0]!.usdCents / 100}/month`;
 
 interface Choice { id: ArtKind; title: string; line: string; steps: [string, string, string]; cta: string; to: string; cost: string }
 export const START_CHOICES: readonly Choice[] = [
   { id: "tts", title: "A voiceover", line: "Turn any text into a natural voice for a video, a lesson or a message.", steps: ["Paste or type your text.", "Pick a voice and listen.", "Download the audio."], cta: "Make a voiceover", to: `${studio}#tts`, cost: "Free, on your device" },
-  { id: "audiobook", title: "An audiobook", line: "Turn a book or a long document into chapters you can listen to.", steps: ["Add your book or document.", "Choose a narrator and check the chapters.", "Download your audiobook."], cta: "Make an audiobook", to: `${studio}#audiobook`, cost: "Free, on your device" },
-  { id: "podcast", title: "A podcast with several voices", line: "Write who says what. Every speaker gets their own voice.", steps: ["Write the conversation.", "Give each speaker a voice.", "Listen, adjust and download."], cta: "Make a podcast", to: `${studio}#podcast`, cost: "Free, on your device" },
-  { id: "stt", title: "A transcript or subtitles", line: "Turn a recording into text, or add captions to a video.", steps: ["Add your recording.", "Check and edit the text.", "Download text or subtitles."], cta: "Transcribe a recording", to: `${studio}#stt`, cost: "Free up to 5 minutes — longer recordings with Pro" },
-  { id: "clean", title: "Cleaner audio", line: "Take the background noise out of a recording.", steps: ["Add your recording.", "Compare before and after.", "Download the cleaner file."], cta: "Clean up audio", to: `${studio}#clean`, cost: "Free, on your device" },
+  { id: "audiobook", title: "An audiobook", line: "Turn a book or a long document into chapters you can listen to.", steps: ["Add your book or document.", "Choose a narrator and check the chapters.", "Download your audiobook."], cta: "Make an audiobook", to: `${studio}#audiobook`, cost: paidOptions },
+  { id: "podcast", title: "A podcast with several voices", line: "Write who says what. Every speaker gets their own voice.", steps: ["Write the conversation.", "Give each speaker a voice.", "Listen, adjust and download."], cta: "Make a podcast", to: `${studio}#podcast`, cost: paidOptions },
+  { id: "stt", title: "A transcript or subtitles", line: "Turn a recording into text, or add captions to a video.", steps: ["Add your recording.", "Check and edit the text.", "Download text or subtitles."], cta: "Transcribe a recording", to: `${studio}#stt`, cost: `Free text transcript up to 5 minutes; subtitles or longer recordings need ${paidOptions}` },
+  { id: "clean", title: "Cleaner audio", line: "Take the background noise out of a recording.", steps: ["Add your recording.", "Compare before and after.", "Download the cleaner file."], cta: "Clean up audio", to: `${studio}#clean`, cost: paidOptions },
 ];
 
 const CSS = `
@@ -41,17 +42,17 @@ const CSS = `
  * from the same plan constants as /pricing (never a typed figure), plain words only. */
 export function biggerJobLine(origin: string): string {
   const entry = PLAN_LADDER[0]!;
-  const pack = new URL(VOICE_HOURS_PACK_URL);
-  pack.searchParams.set("utm_source", "glyphcall");
-  pack.searchParams.set("utm_medium", "website");
-  pack.searchParams.set("utm_campaign", "start");
-  pack.searchParams.set("utm_content", "start-pack");
-  return `<p class="tip bigger">Something bigger than a short clip? The free tools cover short jobs on your own device. A whole book or a long recording is <a href="${esc(pack.href)}" data-ev="pack_click">$1 once</a>, or from <a href="/pricing" data-ev="credits_click">$${entry.usdCents / 100} a month</a>.</p>`;
+  const packLink = new URL(VOICE_HOURS_PACK_URL);
+  packLink.searchParams.set("utm_source", "glyphcall");
+  packLink.searchParams.set("utm_medium", "website");
+  packLink.searchParams.set("utm_campaign", "start");
+  packLink.searchParams.set("utm_content", "start-pack");
+  return `<p class="tip bigger">Something bigger than a short clip? The free tools cover short jobs on your own device. A whole book or a long recording is <a href="${esc(packLink.href)}" data-ev="pack_click">$${VOICE_HOURS_PACK_USD_CENTS / 100} once</a>, or from <a href="/pricing" data-ev="credits_click">$${entry.usdCents / 100} a month</a>.</p>`;
 }
 
 export function startPage(origin: string, brand = "Glyphcall"): string {
   const title = `What do you want to make? | ${brand}`;
-  const description = "Pick what you want to make: a voiceover, an audiobook, a podcast, a transcript or cleaner audio. Three steps, then open Studio. Free, no account.";
+  const description = `Short voiceovers and text transcripts up to 5 minutes are free. Audiobooks, podcasts, subtitles and clean audio need ${paidOptions}.`;
   const cards = START_CHOICES.map((c, i) => `<article class="choice" id="${c.id}">${art(c.id, i + 10)}<h2>${esc(c.title)}</h2><p>${esc(c.line)}</p><p class="cost">${esc(c.cost)}</p><ol>${c.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol><a class="btn primary" href="${esc(c.to)}" data-ev="start_choice_${c.id}">${esc(c.cta)}</a></article>`).join("\n");
   const starter = PLAN_LADDER[0]!;
   const packLink = new URL(VOICE_HOURS_PACK_URL);
@@ -73,15 +74,14 @@ export function startPage(origin: string, brand = "Glyphcall"): string {
 <body class="start-page">
 <header class="nav"><div class="wrap"><a class="home brand" href="/">${LOGO}${esc(brand)}</a>
 <nav aria-label="Main"><a href="/pricing">Pricing</a><a href="${VOICE_SITE}/how-to/">Guides</a></nav>
-<div class="nav-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Studio</a></div></div></header>
+<div class="nav-cta"><a class="btn primary" href="${studio}" data-ev="start_open_studio">Studio</a></div></div></header>
 <main>
-<section class="hero-s wrap"><h1>What do you want to make?</h1><p>Pick one. Three quick steps, then Studio opens with the right tool ready. Free, no account.</p></section>
+<section class="hero-s wrap"><h1>What do you want to make?</h1><p>Pick one. Three quick steps, then Studio opens with the right tool ready. No account needed. Short voiceovers and text transcripts up to 5 minutes are free; other tools and subtitles need ${paidOptions}.</p></section>
 <section class="wrap"><div class="grid">
 ${cards}
 </div><p class="tip">Not sure yet? <a href="${studio}" data-ev="start_open_studio">Open Studio</a> and look around.</p>
 ${biggerJobLine(origin)}</section>
 </main>
 <footer><div class="wrap"><p class="legal"><a href="/">Home</a> · <a href="/pricing">Pricing</a> · <a href="${VOICE_SITE}/how-to/">Guides</a> · <a href="/contact">Contact</a> · <a href="${VOICE_SITE}/terms">Terms</a> · <a href="${VOICE_SITE}/privacy">Privacy</a></p></div></footer>
-<script>(()=>{document.addEventListener("click",e=>{const a=e.target.closest("a[data-ev]");if(!a)return;try{navigator.sendBeacon("/e?"+new URLSearchParams({ev:a.dataset.ev,p:location.pathname}))}catch(_){}})})()</script>
 </body></html>`;
 }
