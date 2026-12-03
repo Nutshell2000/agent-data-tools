@@ -34,3 +34,13 @@ test('the checkout page offers every USDC pack and states the consent line', () 
   assert.match(html, /give up the 14-day right of withdrawal/);
   assert.match(html, /eth_signTypedData_v4/);
 });
+
+test('after a USDC payment the key opens Studio as a Pro code, and the page no longer points at retired pages', () => {
+  const html = checkout.usdcCheckoutPage('https://example.test');
+  assert.match(html, /id="studio"[^>]*hidden>Open Studio with this key</);
+  assert.match(html, /"https:\/\/voice\.glyphcall\.com\/studio#k=" \+ encodeURIComponent\(body\.apiKey\)/);
+  assert.doesNotMatch(html, /Glyphcall Voice Transcribe/);
+  // The inline script still parses after the edit.
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  assert.doesNotThrow(() => new Function(script));
+});

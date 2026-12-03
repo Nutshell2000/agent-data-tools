@@ -22,7 +22,7 @@ export function usdcCheckoutPage(origin: string): string {
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 16px;color:#1b1b1b;background:#fff}
 button{font:inherit;padding:.6rem 1rem;border:1px solid #1b1b1b;border-radius:8px;background:#fff;color:inherit;cursor:pointer;margin:.25rem .5rem .25rem 0}
 button.pack[aria-pressed="true"]{background:#1b1b1b;color:#fff}button:disabled{opacity:.5;cursor:default}
-#go{background:#0b5;color:#fff;border-color:#0b5}.box{border:1px solid #ccc;border-radius:10px;padding:12px 14px;margin:14px 0}
+#go{background:#0b5;color:#fff;border-color:#0b5}a.studio{display:inline-block;padding:.6rem 1rem;border-radius:8px;background:#0b5;color:#fff;text-decoration:none;font-weight:600}.box{border:1px solid #ccc;border-radius:10px;padding:12px 14px;margin:14px 0}
 pre{background:#f2f2f2;padding:.75rem;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}.err{color:#b00020}.muted{color:#555;font-size:14px}
 label{display:block;margin-top:10px;font-size:14px}input{font:inherit;width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box}
 @media (prefers-color-scheme:dark){body{background:#151515;color:#eee}button{background:#151515;border-color:#eee}button.pack[aria-pressed="true"]{background:#eee;color:#151515}.box{border-color:#444}pre{background:#262626}.muted{color:#aaa}input{background:#151515;color:#eee;border-color:#444}}</style></head>
@@ -38,7 +38,8 @@ label{display:block;margin-top:10px;font-size:14px}input{font:inherit;width:100%
 <button id="go" type="button" disabled>Pay with USDC</button>
 <p id="status" class="muted" role="status" aria-live="polite"></p>
 <div id="done" hidden><h2>Your key</h2><pre id="key"></pre><button id="copy" type="button">Copy</button>
-<p><strong>Save it now.</strong> Anyone with the key can spend its credits. Use it as <code>Authorization: Bearer &lt;key&gt;</code> on any tool, paste it into the Pro section of <a href="https://voice.glyphcall.com/transcribe#fast">Glyphcall Voice Transcribe</a>, or check its balance at <a href="${esc(origin)}/credits/balance">${esc(origin)}/credits/balance</a>.</p></div>
+<p><a id="studio" class="studio" href="https://voice.glyphcall.com/studio" hidden>Open Studio with this key</a></p>
+<p><strong>Save it now.</strong> Anyone with the key can spend its credits. In Studio it works as your Pro code: hosted voices, long recordings and every Pro tool. In code, send it as <code>Authorization: Bearer &lt;key&gt;</code> on any tool.</p></div>
 <p class="muted">What happens: your wallet signs one USDC transfer authorization (EIP-3009) for the exact amount shown, to the address shown, valid for a few minutes. Nothing is taken unless the key is issued; if anything fails, nothing is charged. This page never sees your private key or seed phrase and never asks for it. Prefer a card? <a href="${esc(origin)}/credits">Buy by card</a>.</p>
 </main>
 <script>
@@ -117,7 +118,7 @@ label{display:block;margin-top:10px;font-size:14px}input{font:inherit;width:100%
         if (!r.ok) throw new Error((body && body.error) || ("the payment was not accepted (" + r.status + ")"));
         ev("usdc_key_shown");
         $("done").hidden = false;
-        if (body.apiKey) { $("key").textContent = body.apiKey; status("Paid. Your key is below."); }
+        if (body.apiKey) { $("key").textContent = body.apiKey; status("Paid. Your key is below."); var s = $("studio"); s.href = "https://voice.glyphcall.com/studio#k=" + encodeURIComponent(body.apiKey); s.hidden = false; }
         else { $("key").textContent = "Credits added to your existing key."; $("copy").hidden = true; status("Paid. The credits were added to your key."); }
         if (body.creditsPending) status("Paid. The credits are being written and appear at your next balance check; keep this page's key.");
       });
