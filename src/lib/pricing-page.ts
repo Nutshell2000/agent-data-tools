@@ -50,7 +50,7 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
 <a class="btn" href="${VOICE_SITE}/studio" data-ev="free_start">Open Studio free</a></div>`;
   const once = `<div class="tier"><h3>One-time pack</h3><p class="for">Try the server tools once, with no subscription.</p><div class="p">$1<small> once</small></div>
 <ul><li>About <b>${pack.hours} hours</b> of transcription, or about ${n(pack.characters)} characters of hosted voices</li><li>${esc(LIMITS_SENTENCE)}</li><li>Subtitles with word timings, in more than 90 languages</li><li>No renewal; the balance never expires</li></ul>
-<a class="btn primary" href="${checkout(VOICE_HOURS_PACK_URL, "pricing-pack")}" data-ev="pack_click">Get the $1 pack</a><p class="fine">One payment by card through Stripe.</p></div>`;
+<a class="btn primary" href="${checkout(VOICE_HOURS_PACK_URL, "pricing-pack")}" data-ev="pack_click">Get the $1 pack</a><p class="fine">One payment by card through Stripe, or <a href="/credits/usdc" data-ev="usdc_click">pay with USDC on Base</a> from your own wallet.</p></div>`;
   const monthly = PLAN_LADDER.map((p, i) => {
     const a = allowance(p.credits, prices);
 
@@ -88,7 +88,7 @@ export function pricingPage(origin: string, prices: VoicePrices, brand = "Glyphc
     ["How do the monthly allowances work?", "Each plan adds a balance every month. You can spend it on transcription, on hosted voices or on both; the hours and characters shown are what the whole balance buys for one of them. Unused balance carries over to the next month."],
     ["Do I need an account?", "No. Pay by card and you come back with Pro switched on and a Pro code. Save the code, or connect it to a free Glyphcall account to use it on your other devices."],
     ["Can I cancel?", "Yes, any time, in Stripe's customer portal with the e-mail you paid with. Balance already added stays yours."],
-    ["Which payment methods work?", "Card, Apple Pay, Google Pay and Link, through Stripe. We never see your card number."],
+    ["Which payment methods work?", "Card, Apple Pay, Google Pay and Link, through Stripe. We never see your card number. You can also pay with USDC on Base from your own wallet at glyphcall.com/credits/usdc: that buys a prepaid balance (from $1, it never expires), not a monthly plan, and the Pro code it gives works in Studio."],
     ["What happens to my recordings?", "Free work never leaves your device. Server jobs send the file to our servers for the job only; we do not keep it."],
   ];
   const ld = {
