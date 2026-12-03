@@ -48,10 +48,11 @@ New-Item -ItemType Directory -Force (Join-Path $DataDir 'runs') | Out-Null
 $runFile = Join-Path $DataDir "runs\v$Version-$((Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')).json"
 $state = [ordered]@{ version = $Version; startedAt = (Get-Date).ToUniversalTime().ToString('o'); steps = @() }
 $done = @{}
+$prev = Get-ChildItem (Join-Path $DataDir 'runs') -Filter "v$Version-*.json" | Sort-Object Name | Select-Object -Last 1
+if (-not $Resume -and $prev) { throw "A run already exists for $Version; use -Resume and inspect any uncertain proof. Never restart payments." }
 if ($Resume) {
-  $prev = Get-ChildItem (Join-Path $DataDir 'runs') -Filter "v$Version-*.json" | Sort-Object Name | Select-Object -Last 1
   if ($prev) { foreach ($s in (Get-Content $prev.FullName -Raw | ConvertFrom-Json).steps) { if ($s.ok) { $done[$s.name] = $true } }; Write-Host "Resuming from $($prev.Name); done: $($done.Keys -join ', ')" }
-  else { Write-Host "No earlier run log for $Version under $DataDir\runs; starting from the first step (every step is safe to repeat)." -ForegroundColor Yellow }
+  else { throw "No prior run for $Version; cannot safely resume." }
 }
 function Save { $state | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 $runFile }
 function Step([string]$Name, [scriptblock]$Run, [string]$Expect = '', [switch]$Optional) {
@@ -271,24 +272,14 @@ WaitFor "main CI (mcp-contract.yml) for $($sha.Substring(0,7))" {
 
 # ---- 3. staging proofs ---------------------------------------------------------------------------------------------
 $settled = '"success":true|settle:\s+(?!none|no )\S'
-# The testnet facilitator sometimes answers one proof with a transient refusal (insufficient_balance while the wallet
-# holds funds): a proof gets one retry after a short wait; two refusals abort before production.
 function Proof([string]$Name, [string[]]$ProofArgs) {
-  # Not `$Args`: inside the step's scriptblock that name is PowerShell's own automatic variable (empty), which ran the
-  # proofs without arguments on the 1.48.1 release.
-  $script:proofArgs = $ProofArgs
-  # The testnet facilitator's relayer wallet gets stuck now and then ("nonce lower than the current nonce",
-  # "replacement transaction underpriced" on 22 Oct 2026, both its side). Four tries over two minutes still stopped the
-  # 1.62.0 and 1.63.0 trains on 24 Oct, and a resume a few minutes later settled, so wait up to about eight minutes.
-  Step $Name {
-    $waits = @(8, 30, 60, 120, 240)
-    for ($try = 0; ; $try++) {
-      $out = (node scripts/pay-test.mjs @script:proofArgs 2>&1 | ForEach-Object { "$_" })
-      if (($out -join "`n") -match $settled -or $try -ge $waits.Count) { $out; break }
-      Write-Host "[retry] $Name did not settle; retrying in $($waits[$try]) s" -ForegroundColor Yellow; Write-Host (($out | Select-Object -Last 3) -join "`n")
-      Start-Sleep $waits[$try]
-    }
-  } $settled
+  if ($done["$Name-attempt"] -and -not $done[$Name]) {
+    $state.steps += [ordered]@{ name = "$Name-attempt"; startedAt = (Get-Date).ToUniversalTime().ToString('o'); ms = 0; exitCode = 0; ok = $true; tail = 'prior attempt; outcome not recorded' }; Save
+    throw "$Name was already attempted without recorded success. Inspect its outcome; do not retry."
+  }
+  $script:proofArgs = @($ProofArgs) + @('--release-proof')
+  Step "$Name-attempt" { 'attempt reserved; do not repeat if outcome is unknown' }
+  Step $Name { node scripts/pay-test.mjs @script:proofArgs } $settled
 }
 Step 'staging-deploy' { npx wrangler deploy -c wrangler.staging.jsonc } 'Current Version ID'
 RevertGenerated

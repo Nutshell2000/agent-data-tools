@@ -172,6 +172,28 @@ const cut = (text, from, to) => { const a = text.indexOf(from); const b = text.i
 // The real `Step` runner, with the run log switched off.
 const stepFunction = () => "$state = [ordered]@{ steps = @() }; $done = @{}\nfunction Save { }\n" + cut(releaseText(), "function Step(", "function RevertGenerated");
 
+test("a failed release proof remains reserved across repeated resumes and is never retried", { skip: !hasPwsh && "pwsh is not installed" }, () => {
+  const proof = cut(releaseText(), "function Proof(", "Step 'staging-deploy'");
+  const script = `${stepFunction()}
+${proof}
+$script:count = 0
+$settled = '"success":true'
+function node { $script:count++; $global:LASTEXITCODE = 1; 'failed' }
+try { Proof 'proof-v2' @('https://example.invalid') } catch {}
+if ($script:count -ne 1) { throw 'first attempt not recorded' }
+for ($n = 0; $n -lt 2; $n++) {
+  $done = @{}
+  foreach ($s in $state.steps) { if ($s.ok) { $done[$s.name] = $true } }
+  $state = [ordered]@{ steps = @() }
+  try { Proof 'proof-v2' @('https://example.invalid') } catch {}
+  if (-not ($state.steps | Where-Object { $_.name -eq 'proof-v2-attempt' -and $_.ok })) { throw 'attempt not preserved' }
+}
+if ($script:count -ne 1) { throw 'proof retried' }
+`;
+  const run = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", `$ErrorActionPreference = 'Stop'\n${script}`], { encoding: "utf8", timeout: 60_000 });
+  assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
+});
+
 test("release.ps1 parses, and no scriptblock or parameter uses the name $args", { skip: !hasPwsh && "pwsh is not installed" }, async () => {
   const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
