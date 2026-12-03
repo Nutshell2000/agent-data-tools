@@ -150,3 +150,42 @@ test("GlyphTools home opens the catalog for browsers and preserves machine disco
     assert.equal((await agent.json()).id, "agent-data-tools");
   }
 });
+
+// 3 Dec 2026: GlyphTools is its own storefront. Every human page it serves names GlyphTools, the catalogue home says
+// what the store sells and how a call is bought, and the buy page links the catalogue instead of the voice product.
+test("GlyphTools pages carry the storefront's own name, not the voice brand", async () => {
+  const target = "https://www.glyphtools.com";
+  for (const path of ["/tools", "/tools/pdf-text", "/guides", "/guides/pdf-to-text-api", "/pdf-to-text-api", "/e-invoice", "/docs"]) {
+    const r = await ask(glyphTools, target + path);
+    assert.equal(r.status, 200, path);
+    const html = await r.text();
+    assert.match(html, /<title>[^<]*\| GlyphTools<\/title>/, "title names GlyphTools: " + path);
+    assert.doesNotMatch(html, /<title>[^<]*\| Glyphcall<\/title>/, path);
+  }
+  const home = await (await ask(glyphTools, target + "/tools")).text();
+  assert.match(home, /<h1>674 tools your AI agent can call<\/h1>|<h1>\d+ tools your AI agent can call<\/h1>/);
+  assert.match(home, /href="\/credits">Get a key from \$1</);
+  assert.match(home, /Failed calls are never charged/);
+  const buy = await (await ask(glyphTools, target + "/credits")).text();
+  assert.match(buy, /<title>API credits by card[^<]*\| GlyphTools<\/title>/);
+  assert.match(buy, /<a href="\/tools"[^>]*>GlyphTools<\/a>/);
+  assert.doesNotMatch(buy, /Building voices or transcripts instead|Transcribe Pro|Free voice tools/, "no voice upsell on the tool store's buy page");
+  // The same page on the tool host before the move keeps its shipped Glyphcall header and crumbs.
+  const old = await (await ask(moved, "https://tools.funwords.eu/credits")).text();
+  assert.match(old, /Free voice tools/);
+});
+
+test("the GlyphTools 404 and status pages carry its name; the voice 404 is unchanged", () => {
+  const load = (file) => { const entry = require.resolve("../" + file); const out = esbuild.buildSync({ entryPoints: [entry], bundle: true, platform: "node", format: "cjs", write: false }); const m = new Module(entry, null); m.filename = entry; m.paths = Module._nodeModulePaths(process.cwd()); m._compile(out.outputFiles[0].text, entry); return m.exports; };
+  const { notFoundPage } = load("src/lib/not-found-page.ts");
+  const store = notFoundPage("tools", "GlyphTools");
+  assert.match(store, /<title>Page not found \| GlyphTools<\/title>/);
+  assert.match(store, /href="\/tools">Browse the tool catalogue/);
+  assert.doesNotMatch(store, /voice\.glyphcall\.com\/studio|Glyphcall/, "no other brand on the store's 404");
+  assert.match(notFoundPage("tools"), /Open Studio/, "the shared tools 404 keeps its Studio button");
+  assert.match(notFoundPage(), /<title>Page not found \| Glyphcall<\/title>/);
+  const { statusPage } = load("src/lib/status-page.ts");
+  const empty = { windowDays: 7, served: 0, serverErrors: 0, successRate: null, recent: { days: 3, served: 0, serverErrors: 0, successRate: null }, medianDailySuccessRate: null, daysAt99: 0, byDay: [], tools: [] };
+  assert.match(statusPage("https://www.glyphtools.com", empty, "n", "GlyphTools"), /\| GlyphTools<\/title>[\s\S]*class="brand" href="\/">GlyphTools</);
+  assert.match(statusPage("https://glyphcall.com", empty, "n"), /\| Glyphcall<\/title>/);
+});

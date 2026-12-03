@@ -280,7 +280,7 @@ app.use(async (c, next) => {
     const text = await c.res.text();
     const headers = new Headers(c.res.headers);
     headers.delete("content-length");
-    const page = new Response(withSocialTags(text, origin(c.req.url), publicBrand(c.env, SERVICE_NAME)), { status: 200, headers });
+    const page = new Response(withSocialTags(text, origin(c.req.url), toolBrand(c.env, c.req.url)), { status: 200, headers });
     c.res = undefined as never;
     c.res = page;
   } else {
@@ -1205,12 +1205,12 @@ for (const kind of ["web-reading", "bitcoin-fees"] as const) {
   app.get(`/guides/${kind}.md`, c => c.text(toolGuideMarkdown(kind, origin(c.req.url), c.env.PAY_TO)));
 }
 // Task guides (guides/task-guides.ts): one page per job agents search for, after the specific guide routes above.
-app.get("/guides", (c) => c.html(guidesIndexHtml(origin(c.req.url), publicBrand(c.env, SERVICE_NAME))));
+app.get("/guides", (c) => c.html(guidesIndexHtml(origin(c.req.url), toolBrand(c.env, c.req.url))));
 app.get("/guides/:name{[a-z0-9.-]+}", (c) => {
   const name = c.req.param("name");
   const md = name.endsWith(".md");
   const slug = md ? name.slice(0, -3) : name;
-  const page = md ? taskGuideMarkdown(slug, origin(c.req.url), trialsEnabled(c.env)) : taskGuideHtml(slug, origin(c.req.url), trialsEnabled(c.env), publicBrand(c.env, SERVICE_NAME));
+  const page = md ? taskGuideMarkdown(slug, origin(c.req.url), trialsEnabled(c.env)) : taskGuideHtml(slug, origin(c.req.url), trialsEnabled(c.env), toolBrand(c.env, c.req.url));
   if (page === undefined) return c.notFound();
   return md ? c.text(page) : c.html(page);
 });
@@ -1219,34 +1219,34 @@ for (const product of PRODUCT_PAGES) {
   app.get(`/${product.slug}`, (c) => {
     const capped = trialsEnabled(c.env) && pdfTryOn(c.env, product.tool);
     const tryIt = trialsEnabled(c.env) && (httpFree(product.tool) || capped);
-    return c.html(productPage(product, origin(c.req.url), tryIt, (slug) => taskGuide(slug)?.phrase, capped ? `Try it free on your PDF (first ${PDF_TRY_PAGES} pages)` : undefined, Boolean(c.env.STRIPE_READ_KEY), publicBrand(c.env, SERVICE_NAME), freeKeysOn(c.env) && freeEligible(product.tool)));
+    return c.html(productPage(product, origin(c.req.url), tryIt, (slug) => taskGuide(slug)?.phrase, capped ? `Try it free on your PDF (first ${PDF_TRY_PAGES} pages)` : undefined, Boolean(c.env.STRIPE_READ_KEY), toolBrand(c.env, c.req.url), freeKeysOn(c.env) && freeEligible(product.tool)));
   });
 }
 // Per-country VAT check pages (lib/vat-pages.ts), part of the company-check product.
-app.get(VAT_BASE, (c) => c.html(vatIndexPage(origin(c.req.url), trialsEnabled(c.env) && httpFree("/vat/validate"), publicBrand(c.env, SERVICE_NAME))));
+app.get(VAT_BASE, (c) => c.html(vatIndexPage(origin(c.req.url), trialsEnabled(c.env) && httpFree("/vat/validate"), toolBrand(c.env, c.req.url))));
 app.get(`${VAT_BASE}/:country{[a-z-]+}`, (c) => {
   const country = vatCountry(c.req.param("country"));
-  return country ? c.html(vatCountryPage(country, origin(c.req.url), trialsEnabled(c.env) && httpFree("/vat/validate"), publicBrand(c.env, SERVICE_NAME))) : c.notFound();
+  return country ? c.html(vatCountryPage(country, origin(c.req.url), trialsEnabled(c.env) && httpFree("/vat/validate"), toolBrand(c.env, c.req.url))) : c.notFound();
 });
 // E-invoice product page and one page per validation rule (lib/einvoice-pages.ts).
-app.get(EINVOICE_BASE, (c) => c.html(einvoiceIndexPage(origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), publicBrand(c.env, SERVICE_NAME))));
-app.get(EINVOICE_RULES, (c) => c.html(einvoiceRulesIndexPage(origin(c.req.url), publicBrand(c.env, SERVICE_NAME))));
+app.get(EINVOICE_BASE, (c) => c.html(einvoiceIndexPage(origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), toolBrand(c.env, c.req.url))));
+app.get(EINVOICE_RULES, (c) => c.html(einvoiceRulesIndexPage(origin(c.req.url), toolBrand(c.env, c.req.url))));
 app.get(`${EINVOICE_RULES}/:rule{[a-z0-9-]+}`, (c) => {
   const rule = einvoiceRule(c.req.param("rule"));
-  return rule ? c.html(einvoiceRulePage(rule, origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), publicBrand(c.env, SERVICE_NAME))) : c.notFound();
+  return rule ? c.html(einvoiceRulePage(rule, origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), toolBrand(c.env, c.req.url))) : c.notFound();
 });
 // The same three page kinds in German (lib/einvoice-pages-de.ts).
-app.get(EINVOICE_BASE_DE, (c) => c.html(einvoiceIndexPageDe(origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), publicBrand(c.env, SERVICE_NAME))));
-app.get(EINVOICE_RULES_DE, (c) => c.html(einvoiceRulesIndexPageDe(origin(c.req.url), publicBrand(c.env, SERVICE_NAME))));
+app.get(EINVOICE_BASE_DE, (c) => c.html(einvoiceIndexPageDe(origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), toolBrand(c.env, c.req.url))));
+app.get(EINVOICE_RULES_DE, (c) => c.html(einvoiceRulesIndexPageDe(origin(c.req.url), toolBrand(c.env, c.req.url))));
 app.get(`${EINVOICE_RULES_DE}/:rule{[a-z0-9-]+}`, (c) => {
   const rule = einvoiceRule(c.req.param("rule"));
-  return rule ? c.html(einvoiceRulePageDe(rule, origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), publicBrand(c.env, SERVICE_NAME))) : c.notFound();
+  return rule ? c.html(einvoiceRulePageDe(rule, origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), toolBrand(c.env, c.req.url))) : c.notFound();
 });
 // Per-country company register pages (lib/register-pages.ts), part of the company-check product.
-app.get(REGISTER_BASE, (c) => c.html(registerIndexPage(origin(c.req.url), publicBrand(c.env, SERVICE_NAME))));
+app.get(REGISTER_BASE, (c) => c.html(registerIndexPage(origin(c.req.url), toolBrand(c.env, c.req.url))));
 app.get(`${REGISTER_BASE}/:country{[a-z-]+}`, (c) => {
   const country = registerCountry(c.req.param("country"));
-  return country ? c.html(registerCountryPage(country, origin(c.req.url), trialsEnabled(c.env) && httpFree(country.tool), publicBrand(c.env, SERVICE_NAME))) : c.notFound();
+  return country ? c.html(registerCountryPage(country, origin(c.req.url), trialsEnabled(c.env) && httpFree(country.tool), toolBrand(c.env, c.req.url))) : c.notFound();
 });
 // LexGlyph (16 Nov 2026): EU law search for people, free within a daily allowance (lib/lexglyph-page.ts).
 app.get(LEXGLYPH_PATH, async (c) => c.html(await lexglyphHtml(c.env, origin(c.req.url), new URL(c.req.url).searchParams, c.req.header("cf-connecting-ip"), c.req.header("accept-language"))));
@@ -1472,11 +1472,11 @@ app.get("/status", async (c) => {
   });
   return fromMetrics(async () => {
     if (!c.env.METRICS) {
-      return c.html(statusPage(origin(c.req.url), { windowDays: 7, served: 0, serverErrors: 0, successRate: null, recent: { days: 3, served: 0, serverErrors: 0, successRate: null }, medianDailySuccessRate: null, daysAt99: 0, byDay: [], tools: [] }, note), 200, { "Cache-Control": "public, max-age=300" });
+      return c.html(statusPage(origin(c.req.url), { windowDays: 7, served: 0, serverErrors: 0, successRate: null, recent: { days: 3, served: 0, serverErrors: 0, successRate: null }, medianDailySuccessRate: null, daysAt99: 0, byDay: [], tools: [] }, note, toolBrand(c.env, c.req.url)), 200, { "Cache-Control": "public, max-age=300" });
     }
     const metrics = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
     await sendBatchNow(metrics);
-    return c.html(statusPage(origin(c.req.url), await metrics.status(paths), note), 200, { "Cache-Control": "public, max-age=300" });
+    return c.html(statusPage(origin(c.req.url), await metrics.status(paths), note, toolBrand(c.env, c.req.url)), 200, { "Cache-Control": "public, max-age=300" });
   });
 });
 app.get("/revenue", (c) => report(c, async ({ owner, flush }) => {
@@ -1650,7 +1650,7 @@ app.notFound((c) => {
     const host = new URL(c.req.url).hostname;
     const toolsHost = host === toolHostOf(c.env) || host === "glyphtools.com" || host === "tools.funwords.eu" || host.endsWith(".tools.funwords.eu");
     const audience = toolsHost || c.req.path.startsWith("/tools/") || /^\/[a-z0-9-]{3,60}-api$/.test(c.req.path) ? "tools" : "voice";
-    return c.html(notFoundPage(audience), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+    return c.html(notFoundPage(audience, audience === "tools" ? toolBrand(c.env, c.req.url) : "Glyphcall"), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
   }
   const o = origin(c.req.url);
   const suggestions = suggestTools(c.req.path);

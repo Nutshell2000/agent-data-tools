@@ -198,7 +198,10 @@ export function toolIndexPage(origin: string, groups: { name: string; tools: rea
   // Entry paths are second names for tools: the index and the sitemap list each tool once, under its own name.
   groups = groups.map((g) => ({ name: g.name, tools: g.tools.filter((e) => !Object.hasOwn(ENTRY_OF, e.path)) })).filter((g) => g.tools.length > 0);
   const total = groups.reduce((n, g) => n + g.tools.length, 0);
-  const heading = `All ${TOOL_COUNT} tools`;
+  // GlyphTools (3 Dec 2026) is the storefront's own name: its catalogue is the home page, so the heading says what the
+  // store sells and the lead says how a call is bought, in that order. Other hosts keep the plain catalogue heading.
+  const store = brand === "GlyphTools";
+  const heading = store ? `${TOOL_COUNT} tools your AI agent can call` : `All ${TOOL_COUNT} tools`;
   const title = seoTitle(`All ${TOOL_COUNT} data tools for AI agents`, brand);
   // The shelf shows only the pages the catalogue links: an entry path is a second name, so it resolves to its own tool.
   const listed = new Map(groups.flatMap((g) => g.tools).map((e) => [e.path, e as Endpoint]));
@@ -229,6 +232,7 @@ a{color:var(--accent)}.wrap{max-width:1040px;margin:0 auto;padding:0 16px 56px}
 .bar nav{margin-left:auto;display:flex;gap:6px 14px;flex-wrap:wrap;font-size:.95rem}
 h1{font-size:1.9rem;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
 .lead{color:var(--muted);max-width:64ch;margin:0 0 18px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px}.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);text-decoration:none;font-weight:600;color:var(--fg);background:var(--card)}.btn.primary{background:var(--grad,#4f46e5);color:#fff;border-color:transparent}
 .lead code{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:.05em .35em;font-size:.9em}
 .find{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
 .find input{flex:1 1 320px;min-width:240px;font:inherit;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
@@ -265,7 +269,7 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:v
 <a class="brand" href="/">${esc(brand)}</a>
 <nav>${brand === "GlyphTools" ? '<a href="/lex">LexGlyph</a>' : ""}<a href="/docs">Docs</a><a href="/credits">Pricing</a><a href="/guides">Guides</a><a href="/llms.txt">For agents</a><a href="/account">Sign in</a></nav></div>
 <h1>${esc(heading)}</h1>
-<p class="lead">Each tool is one GET request that returns JSON, or an MCP tool at <code>${esc(origin)}/mcp</code>. ${FREE_CALLS_PER_CALLER} free calls through MCP (${FREE_HTTP_CALLS_PER_CALLER} over HTTP) on ${FREE_TOOLS_KIND}: ${FREE_NOT_FOR}. ${FREE_REST_PAID} After the free calls, pay per call by card credits, x402 or MPP.</p>
+${store ? `<p class="lead">One GET request, JSON back, a fixed price per call. Failed calls are never charged. Pay by card from $1 with no account, or per call in USDC over x402 or MPP. Try ${FREE_HTTP_CALLS_PER_CALLER} free calls over HTTP or ${FREE_CALLS_PER_CALLER} through MCP on ${FREE_TOOLS_KIND}.</p><p class="cta"><a class="btn primary" href="/credits">Get a key from $1</a><a class="btn" href="/docs">Read the docs</a><a class="btn" href="/llms-install.md">Add the MCP server</a></p>` : `<p class="lead">Each tool is one GET request that returns JSON, or an MCP tool at <code>${esc(origin)}/mcp</code>. ${FREE_CALLS_PER_CALLER} free calls through MCP (${FREE_HTTP_CALLS_PER_CALLER} over HTTP) on ${FREE_TOOLS_KIND}: ${FREE_NOT_FOR}. ${FREE_REST_PAID} After the free calls, pay per call by card credits, x402 or MPP.</p>`}
 ${startHere.length ? `<div class="band"><h2><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 5.6L20 10l-5.8 2.4L12 18l-2.2-5.6L4 10l5.8-2.4z"/></svg>Start here</h2><p class="why">The tools buyers pay for most. Every one answers <code>402</code> without a key, so an agent can pay per call in USDC, or you can read a page and buy credits by card.</p><ul>${startHere.map((t) => `<a class="card" href="/tools/${esc(toolSlug(t.path))}"><b>${esc(t.summary)}</b><span>${esc(t.line)}</span><span class="k">${t.free ? '<span class="tag free">free calls first</span>' : ""}<span class="tag price">${esc(t.price)} per call</span></span></a>`).join("")}</ul></div>` : ""}
 <div class="find"><label class="count" for="q" hidden>Search tools</label><input id="q" type="search" placeholder="Search ${total} tools: pdf, markdown, wallet, weather, sanctions…" autocomplete="off" spellcheck="false"><span class="count" id="count" role="status" aria-live="polite">${total} tools</span></div>
 <div class="chips" id="chips">${["All", ...chips].map((c, i) => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${i === 0 ? "true" : "false"}">${esc(c === "All" ? "Everything" : c)}</button>`).join("")}</div>
