@@ -9,7 +9,7 @@ const version = 'dcee04aa-e0fc-402e-ae76-fa5af36188cc';
 const head = 'a'.repeat(40);
 const uploadedVersion = '11111111-1111-4111-8111-111111111111';
 const stagedVersion = '22222222-2222-4222-8222-222222222222';
-function commands({ dirty = false, stale = false, ci = true, changed = false, secretPresent = true, changedAfterUpload = false, mismatchStaged = false } = {}) {
+function commands({ dirty = false, stale = false, ci = true, changed = false, secretPresent = true, changedAfterUpload = false, mismatchStaged = false, mismatchCode = false, mismatchConfig = false, mismatchBinding = false } = {}) {
   const calls = [];
   let currentVersion = changed ? '0'.repeat(36) : version;
   let uploadDone = false;
@@ -32,8 +32,19 @@ function commands({ dirty = false, stale = false, ci = true, changed = false, se
     }
     if (args[1] === 'versions' && args[2] === 'view') {
       const targetVersion = args[3];
-      if (targetVersion === uploadedVersion) return `Version ID: ${uploadedVersion}\nTag: ${sourceTag}`;
-      return `Version ID: ${stagedVersion}\nTag: ${mismatchStaged ? 'wrong-tag' : secretTag}\nSecret Name: CREDIT_RECONCILIATION_TOKEN`;
+      const staged = targetVersion === stagedVersion;
+      return JSON.stringify({
+        id: targetVersion,
+        annotations: { 'workers/tag': staged ? (mismatchStaged ? 'wrong-tag' : secretTag) : sourceTag },
+        resources: {
+          script: { etag: staged && mismatchCode ? 'different-code' : 'source-code' },
+          script_runtime: { compatibility_date: staged && mismatchConfig ? '2026-01-01' : '2026-09-01' },
+          bindings: [
+            { name: 'EXISTING', type: 'plain_text', text: staged && mismatchBinding ? 'different-value' : 'value' },
+            ...(staged ? [{ name: 'CREDIT_RECONCILIATION_TOKEN', type: 'secret_text' }] : []),
+          ],
+        },
+      });
     }
     if (args[1] === 'versions' && args[2] === 'deploy') {
       currentVersion = args[args.indexOf('--version-id') + 1];
@@ -162,13 +173,15 @@ test('first release refuses to provision a secret if production changes after up
 });
 
 test('first release does not activate a staged version that fails source/secret verification', async () => {
-  const fixture = commands({ secretPresent: false, mismatchStaged: true });
-  await assert.rejects(deployProduction(['--expected-version', version], fixture.run, {
-    getReconciliationToken: async () => 'A'.repeat(43),
-    runWithInput: async (_binary, args) => {
-      fixture.setSecretTag(args[args.indexOf('--tag') + 1]);
-      return `Created version ${stagedVersion} with secret CREDIT_RECONCILIATION_TOKEN`;
-    },
-  }), /did not match the guarded source and required secret/);
-  assert.equal(fixture.activations(), 0);
+  for (const mismatch of [{ mismatchStaged: true }, { mismatchCode: true }, { mismatchConfig: true }, { mismatchBinding: true }]) {
+    const fixture = commands({ secretPresent: false, ...mismatch });
+    await assert.rejects(deployProduction(['--expected-version', version], fixture.run, {
+      getReconciliationToken: async () => 'A'.repeat(43),
+      runWithInput: async (_binary, args) => {
+        fixture.setSecretTag(args[args.indexOf('--tag') + 1]);
+        return `Created version ${stagedVersion} with secret CREDIT_RECONCILIATION_TOKEN`;
+      },
+    }), /did not match the guarded source and required secret/);
+    assert.equal(fixture.activations(), 0);
+  }
 });

@@ -83,6 +83,28 @@ const parseVersionId = (output) => {
 const stripAnsi = (value) => value.replace(/\u001b\[[0-9;]*m/g, '');
 const readDeployments = async (run) => JSON.parse(await run(process.execPath, [wrangler, 'deployments', 'list', '--name', worker, '--json']));
 
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]));
+  return value;
+}
+
+function stagedVersionMatches(uploaded, staged, uploadedId, versionId, sourceTag, secretTag) {
+  const source = uploaded.resources;
+  const target = staged.resources;
+  if (uploaded.id !== uploadedId || staged.id !== versionId
+    || uploaded.annotations?.['workers/tag'] !== sourceTag || staged.annotations?.['workers/tag'] !== secretTag
+    || !source?.script?.etag || source.script.etag !== target?.script?.etag
+    || !source.script_runtime || !target.script_runtime
+    || !Array.isArray(source.bindings) || !Array.isArray(target.bindings)) return false;
+  const introduced = target.bindings.filter(binding => binding.name === reconciliationSecret);
+  if (introduced.length !== 1 || introduced[0].type !== 'secret_text' || source.bindings.some(binding => binding.name === reconciliationSecret)) return false;
+  const bindings = list => list.filter(binding => binding.name !== reconciliationSecret)
+    .map(canonical).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  return JSON.stringify(canonical(source.script_runtime)) === JSON.stringify(canonical(target.script_runtime))
+    && JSON.stringify(bindings(source.bindings)) === JSON.stringify(bindings(target.bindings));
+}
+
 function assertDeployedVersion(deployments, versionId) {
   const latest = [...deployments].sort((a, b) => Date.parse(b.created_on) - Date.parse(a.created_on))[0];
   if (!latest || latest.versions?.length !== 1 || latest.versions[0].percentage !== 100 || latest.versions[0].version_id !== versionId) {
@@ -132,6 +154,7 @@ export async function deployProduction(args, run = runCommand, options = {}) {
     deployed: false,
   };
   const config = resolve(root, `.release-${randomUUID()}.json`);
+  let configWritten = false;
   let token;
   try {
     let configPath;
@@ -139,6 +162,7 @@ export async function deployProduction(args, run = runCommand, options = {}) {
       const { experimental_readRawConfig } = await import('wrangler');
       const { rawConfig } = experimental_readRawConfig({ config: resolve(root, 'wrangler.jsonc') });
       await writeFile(config, JSON.stringify(retainAssetConfig(rawConfig)), { flag: 'wx' });
+      configWritten = true;
       configPath = config;
     }
 
@@ -156,9 +180,8 @@ export async function deployProduction(args, run = runCommand, options = {}) {
       ...(configPath ? ['--config', configPath] : [])];
     const uploadedId = parseVersionId(await run(process.execPath, uploadArgs));
     if (!uploadedId) throw new Error('Could not identify the uploaded production version. No traffic was changed.');
-    const uploadedDetails = stripAnsi(await run(process.execPath, [wrangler, 'versions', 'view', uploadedId, '--name', worker]));
-    if (!new RegExp(`Version ID:\\s*${uploadedId}`).test(uploadedDetails)
-      || !new RegExp(`Tag:\\s*${sourceTag}`).test(uploadedDetails)) {
+    const uploadedDetails = JSON.parse(await run(process.execPath, [wrangler, 'versions', 'view', uploadedId, '--name', worker, '--json']));
+    if (uploadedDetails.id !== uploadedId || uploadedDetails.annotations?.['workers/tag'] !== sourceTag) {
       throw new Error('The uploaded version did not match the guarded source. No traffic was changed.');
     }
     checkBaseline(await readDeployments(run), expected);
@@ -174,10 +197,8 @@ export async function deployProduction(args, run = runCommand, options = {}) {
     token = undefined;
     if (!versionId) throw new Error('Could not identify the secret-bearing production version. No traffic was changed.');
 
-    const versionDetails = stripAnsi(await run(process.execPath, [wrangler, 'versions', 'view', versionId, '--name', worker]));
-    if (!new RegExp(`Version ID:\\s*${versionId}`).test(versionDetails)
-      || !new RegExp(`Tag:\\s*${secretTag}`).test(versionDetails)
-      || !new RegExp(`Secret Name:\\s*${reconciliationSecret}\\b`).test(versionDetails)) {
+    const versionDetails = JSON.parse(await run(process.execPath, [wrangler, 'versions', 'view', versionId, '--name', worker, '--json']));
+    if (!stagedVersionMatches(uploadedDetails, versionDetails, uploadedId, versionId, sourceTag, secretTag)) {
       throw new Error('The staged version did not match the guarded source and required secret. No traffic was changed.');
     }
     checkBaseline(await readDeployments(run), expected);
@@ -186,7 +207,7 @@ export async function deployProduction(args, run = runCommand, options = {}) {
     return { ok: true, mode: 'versioned-deploy', head, expectedProductionVersion: expected, deployedVersion: versionId, output: `Current Version ID: ${versionId}` };
   } finally {
     token = undefined;
-    if (keepAssets) await unlink(config);
+    if (configWritten) await unlink(config);
   }
 }
 
