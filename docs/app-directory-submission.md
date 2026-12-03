@@ -4,7 +4,13 @@ Paste-ready answers for the two app directories. The owner submits (the Claude d
 plan at claude.ai/directory/manage; ChatGPT apps need OpenAI business or individual verification).
 Update docs/listings.md when submitted. Facts only: no usage, customer or uptime claims beyond /status.
 
-## Connection
+## ChatGPT review
+
+Use the dedicated server `https://agent-data-tools.revmesh2074.workers.dev/mcp/chatgpt` with OAuth, dynamic client registration and PKCE S256. Its protected-resource metadata lives at `/.well-known/oauth-protected-resource/mcp/chatgpt`. Leave static OAuth credentials empty when using dynamic registration.
+
+Connect the server, choose **Continue** on its consent page and allow the browser to return to ChatGPT. No login, email verification, API key or purchase is required. Ask for the current UTC time. The `time` tool should return a timestamp. This server offers a restricted free catalog and applies its own daily usage limits.
+
+## Claude connection
 
 - Server URL: `https://agent-data-tools.revmesh2074.workers.dev/mcp/account`
 - Transport: Streamable HTTP
@@ -26,7 +32,7 @@ Update docs/listings.md when submitted. Facts only: no usage, customer or uptime
   sent or changed on the user's behalf: the tools only read data.
 - Category: Data / Research (secondary: Finance)
 
-## How payment works (for the reviewer's policy questions)
+## How Claude account-server payment works (for the reviewer's policy questions)
 
 - No purchase happens inside the assistant. Credits are bought on our own website (`/credits`, Stripe), and
   the user signs in with the resulting key. Directory users can use 10 free calls without paying (not on AI, speech, image, rendering or search tools).
@@ -45,7 +51,7 @@ they stay on the open `/mcp` and over HTTP. Tool descriptions carry no instructi
 behaviour; a mention of a sibling tool ("for the fee a past transaction paid use eth_receipt") is routing
 help, not an instruction.
 
-## Reviewer test instructions
+## Claude reviewer test instructions
 
 1. Add the connector with the URL above and sign in with "Continue with free calls".
 2. Try the example prompts below. Each uses one or two of the 10 free calls.

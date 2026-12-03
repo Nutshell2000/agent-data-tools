@@ -32,6 +32,9 @@ test('url safety still answers from local signals when every upstream lookup fai
   assert.ok(['low', 'medium', 'high'].includes(out.risk), out.risk);
   assert.equal(out.security.https, true, 'the local HTTPS verdict is present even with no upstream');
   assert.ok(out.failed.redirects, JSON.stringify(out.failed));
+  assert.equal(out.coverage.redirects, false);
+  assert.notEqual(out.verdict, 'clear');
+  assert.ok(out.signals.some(s => ['site_not_found', 'site_unreachable'].includes(s.code)));
   assert.ok(out.failed.blocklist, JSON.stringify(out.failed));
   assert.ok(out.failed.headers, JSON.stringify(out.failed));
   // Additive verdict/coverage fields describe what actually answered. The domain report resolves a non-resolving
@@ -40,6 +43,43 @@ test('url safety still answers from local signals when every upstream lookup fai
   assert.equal(typeof out.coverage.blocklist, 'boolean');
   assert.equal(typeof out.coverage.domain, 'boolean');
   assert.ok(['low', 'medium', 'high'].includes(out.risk), 'the existing risk enum is unchanged');
+});
+
+test('url safety distinguishes a missing page, a failed redirect and a completed walk', async (t) => {
+  const { PACKS_RESEARCH } = await load();
+  const safety = PACKS_RESEARCH.find(e => e.endpoint.path === '/pack/url-safety');
+  const origin = 'https://example.com/';
+  let status = 200;
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    if (String(input) !== origin) throw new Error('test upstream unavailable');
+    return new Response(null, { status, headers: status === 302 ? { location: origin + 'offline' } : {} });
+  });
+  for (const [code, signal] of [[200, null], [404, 'site_not_found'], [410, 'site_not_found'], [503, 'site_unreachable'], [302, 'site_unreachable']]) {
+    status = code;
+    const out = await safety.run({}, n => n === 'url' ? origin : undefined);
+    assert.equal(out.coverage.redirects, code === 200, String(code));
+    if (signal) {
+      assert.ok(out.signals.some(s => s.code === signal), String(code));
+      assert.ok(out.failed.redirects);
+      assert.notEqual(out.verdict, 'clear');
+    } else {
+      assert.equal(out.finalUrl, origin);
+      assert.equal(out.failed.redirects, undefined);
+    }
+  }
+});
+
+test('a gateway error for a confirmed nonexistent hostname reports site_not_found', async (t) => {
+  const { PACKS_RESEARCH } = await load();
+  const safety = PACKS_RESEARCH.find(e => e.endpoint.path === '/pack/url-safety');
+  const target = 'https://missing.example.com/';
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    if (String(input) === target) return new Response(null, { status: 530 });
+    return Response.json({ Status: 3, Answer: [] });
+  });
+  const out = await safety.run({}, n => n === 'url' ? target : undefined);
+  assert.equal(out.coverage.redirects, false);
+  assert.ok(out.signals.some(s => s.code === 'site_not_found'), JSON.stringify(out.signals));
 });
 
 test('url safety: a high-risk link is never verdict "clear" (21 Nov 2026)', async () => {

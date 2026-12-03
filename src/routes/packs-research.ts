@@ -274,8 +274,10 @@ export const PACKS_RESEARCH: Entry[] = [
       // in parallel with the redirect walk, instead of after it; it is reused when the final host is the same.
       const earlyDomain = domainReport(env, startHost);
       earlyDomain.catch(() => {});
-      const redirects = await call(env, "/url/redirects", { url: input.href }).catch(() => null) as { finalUrl: string; redirects: number; hops: { url: string; status: number }[] } | null;
-      const final = redirects?.finalUrl ? new URL(redirects.finalUrl) : null;
+      const redirects = await call(env, "/url/redirects", { url: input.href }).catch(() => null) as { finalUrl: string; finalStatus: number | null; error: string | null; redirects: number; hops: { url: string; status: number }[] } | null;
+      const status = redirects?.finalStatus;
+      const reached = status != null && status >= 200 && status < 300 && !redirects?.error;
+      const final = reached && redirects ? new URL(redirects.finalUrl) : null;
       const host = (final ?? input).hostname.replace(/^www\./, "");
       const hosts = redirects ? [...new Set(redirects.hops.map((x) => new URL(x.url).hostname))] : [input.hostname];
       // A pure, local section always resolves: if every upstream lookup times out we still return a
@@ -285,7 +287,7 @@ export const PACKS_RESEARCH: Entry[] = [
       const { data, failed } = await runSections({
         local: Promise.resolve(local),
         domain: host === startHost ? earlyDomain : domainReport(env, host),
-        headers: final && final.protocol === "https:" ? call(env, "/http/security-headers", { url: final.href }) : Promise.reject(new Error("the final page is not served over HTTPS")),
+        headers: final && final.protocol === "https:" ? call(env, "/http/security-headers", { url: final.href }) : Promise.reject(new Error(final ? "the final page is not served over HTTPS" : "no final page was available to check")),
       });
       const d = data.domain as Awaited<ReturnType<typeof domainReport>> | undefined;
       const h = data.headers as { score?: number; grade?: string } | undefined;
@@ -312,12 +314,18 @@ export const PACKS_RESEARCH: Entry[] = [
       // signal scan — that reads as "safe" when nothing was actually verified. Add an explicit, machine-readable
       // verdict and which sources answered. Purely additive: the existing risk enum and every field keep their
       // meaning, so agents parsing the old answer are unaffected; agents that read verdict get the honest signal.
-      const coverage = { blocklist: seen.length > 0, redirects: !!redirects, domain: !!d, headers: !!h };
+      const missing = status === 404 || status === 410;
+      if (!reached) {
+        const initialHostMissing = d?.facts.exists === false && d.domain === input.hostname && (redirects?.hops.length ?? 0) <= 1;
+        const absent = missing || initialHostMissing;
+        signals.push({ level: "info", code: absent ? "site_not_found" : "site_unreachable", message: absent ? "The requested site or page was not found." : "The redirect check could not reach a final page." });
+      }
+      const coverage = { blocklist: seen.length > 0, redirects: reached, domain: !!d, headers: !!h };
       const covered = coverage.blocklist || coverage.redirects || coverage.domain || coverage.headers;
       // 21 Nov 2026 (owner: "Yes, fix it"): a high signal (a domain under 30 days old, an IP-literal host, a high-level
       // local signal) made risk "high" while the verdict still read "clear", so an agent reading only `verdict` treated a
       // link we rated high-risk as safe. Any high signal is now at least "caution"; a list hit stays "block".
-      const verdict = hits.length ? "block" : (high || lookalike || medium || d?.trust === "low") ? "caution" : covered ? "clear" : "unverified";
+      const verdict = hits.length ? "block" : (high || lookalike || medium || d?.trust === "low") ? "caution" : reached ? "clear" : "unverified";
       const note = covered ? undefined : "Only the link's own address could be judged; the phishing lists, redirect check, domain register and security headers did not answer. Treat this as unverified, not safe.";
       return {
         pack: "url-safety", url: input.href, finalUrl: final?.href ?? null,
@@ -326,7 +334,7 @@ export const PACKS_RESEARCH: Entry[] = [
         redirects: redirects ? { count: redirects.redirects, hosts, hops: redirects.hops.map((x) => ({ url: x.url, status: x.status })) } : null,
         domain: d ? { domain: d.domain, trust: d.trust, ageDays: d.facts.ageDays, registrar: d.facts.registrar, flags: d.flags.map((f) => f.code) } : null,
         security: { https: final ? final.protocol === "https:" : input.protocol === "https:", score: h?.score ?? null, grade: h?.grade ?? null },
-        failed: redirects ? failed : { ...failed, redirects: "the link could not be followed" },
+        failed: reached ? failed : { ...failed, redirects: redirects?.error ?? (status ? `the destination returned HTTP ${status}` : "the link could not be followed") },
       };
     }, URL_SAFETY_PRICE),
 ];
