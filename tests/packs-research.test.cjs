@@ -69,6 +69,19 @@ test('url safety distinguishes a missing page, a failed redirect and a completed
   }
 });
 
+test('a gateway error for a confirmed nonexistent hostname reports site_not_found', async (t) => {
+  const { PACKS_RESEARCH } = await load();
+  const safety = PACKS_RESEARCH.find(e => e.endpoint.path === '/pack/url-safety');
+  const target = 'https://missing.example.com/';
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    if (String(input) === target) return new Response(null, { status: 530 });
+    return Response.json({ Status: 3, Answer: [] });
+  });
+  const out = await safety.run({}, n => n === 'url' ? target : undefined);
+  assert.equal(out.coverage.redirects, false);
+  assert.ok(out.signals.some(s => s.code === 'site_not_found'), JSON.stringify(out.signals));
+});
+
 test('url safety: a high-risk link is never verdict "clear" (21 Nov 2026)', async () => {
   const { PACKS_RESEARCH } = await load();
   const safety = PACKS_RESEARCH.find((e) => e.endpoint.path === '/pack/url-safety');

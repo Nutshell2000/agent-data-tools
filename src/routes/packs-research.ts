@@ -316,7 +316,8 @@ export const PACKS_RESEARCH: Entry[] = [
       // meaning, so agents parsing the old answer are unaffected; agents that read verdict get the honest signal.
       const missing = status === 404 || status === 410;
       if (!reached) {
-        const absent = missing || (!redirects?.hops.length && d?.facts.exists === false && input.hostname === startHost);
+        const initialHostMissing = d?.facts.exists === false && d.domain === input.hostname && (redirects?.hops.length ?? 0) <= 1;
+        const absent = missing || initialHostMissing;
         signals.push({ level: "info", code: absent ? "site_not_found" : "site_unreachable", message: absent ? "The requested site or page was not found." : "The redirect check could not reach a final page." });
       }
       const coverage = { blocklist: seen.length > 0, redirects: reached, domain: !!d, headers: !!h };
