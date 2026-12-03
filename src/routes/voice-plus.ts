@@ -262,7 +262,7 @@ export const VOICE_PLUS: Entry[] = [
       }
       const next = [...history, { role: "user" as const, content: heard }, { role: "assistant" as const, content: reply }].slice(-VOICE_AGENT_HISTORY_TURNS);
       return { heard, ...(fromAudio ? {} : { heardFrom: "text" }), reply, contentType: melo ? "audio/wav" : "audio/mpeg", audioBase64, audioBytes: base64Bytes(audioBase64), voice, lang, history: next, model: CHAT_MODEL, speechModel: model };
-    }, VOICE_AGENT_PRICE),  entry(DUB_PATH, "Dubbing, dub audio: translated voice track in 6 languages, plus subtitles",
+    }, VOICE_AGENT_PRICE),  entry(DUB_PATH, "Dubbing, dub audio: translated voice track in English or Spanish, plus subtitles",
     "Dub a clip: speech in any of 90+ languages is transcribed, translated and spoken again, with translated SRT on the original timings. New voice in English or Spanish (Aura-2 MP3, pick a voice, up to 2,500 characters); fr, zh, ja and ko are retired with MeloTTS (Workers AI, 20 Nov 2026). MP3/WAV up to 10 minutes or other formats up to 2 MB, by URL or upload. Keeps the order, not exact timing. Use for course clips and product videos.",
     ["dubbing", "dub-audio", "voice-over", "translation", "text-to-speech", "subtitles", "audio"], {
       url: { type: "string", description: "Absolute http(s) URL of the recording (MP3/WAV up to 10 minutes; M4A, OGG or WebM up to 2 MB); or POST the file itself (raw body, multipart `file` part, or base64 in JSON)", required: true, example: "https://upload.wikimedia.org/wikipedia/commons/7/77/Tofino_pronunciation.mp3" },

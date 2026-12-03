@@ -48,10 +48,11 @@ New-Item -ItemType Directory -Force (Join-Path $DataDir 'runs') | Out-Null
 $runFile = Join-Path $DataDir "runs\v$Version-$((Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')).json"
 $state = [ordered]@{ version = $Version; startedAt = (Get-Date).ToUniversalTime().ToString('o'); steps = @() }
 $done = @{}
+$prev = Get-ChildItem (Join-Path $DataDir 'runs') -Filter "v$Version-*.json" | Sort-Object Name | Select-Object -Last 1
+if (-not $Resume -and $prev) { throw "A run already exists for $Version; use -Resume and inspect any uncertain proof. Never restart payments." }
 if ($Resume) {
-  $prev = Get-ChildItem (Join-Path $DataDir 'runs') -Filter "v$Version-*.json" | Sort-Object Name | Select-Object -Last 1
   if ($prev) { foreach ($s in (Get-Content $prev.FullName -Raw | ConvertFrom-Json).steps) { if ($s.ok) { $done[$s.name] = $true } }; Write-Host "Resuming from $($prev.Name); done: $($done.Keys -join ', ')" }
-  else { Write-Host "No earlier run log for $Version under $DataDir\runs; starting from the first step (every step is safe to repeat)." -ForegroundColor Yellow }
+  else { throw "No prior run for $Version; cannot safely resume." }
 }
 function Save { $state | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 $runFile }
 function Step([string]$Name, [scriptblock]$Run, [string]$Expect = '', [switch]$Optional) {
@@ -226,14 +227,17 @@ $existing = gh pr list --head $branch --state all --json number,state,mergeCommi
 $pr = $existing | Where-Object { $_.state -eq 'OPEN' } | Select-Object -First 1
 $merged = $existing | Where-Object { $_.state -eq 'MERGED' } | Select-Object -First 1
 if (-not $merged) {
+  Step 'commit+push' { StageRelease; if (git diff --cached --name-only) { git commit -q -F $MessageFile }; git push -q -u origin $branch; 'pushed' } 'pushed'
   if (-not $pr) {
-    Step 'commit+push' { StageRelease; if (git diff --cached --name-only) { git commit -q -F $MessageFile }; git push -q -u origin $branch; 'pushed' } 'pushed'
     $created = Step 'pr-create' { gh pr create --base main --head $branch --title $title --body-file $MessageFile } 'pull/\d+'
     $pr = [pscustomobject]@{ number = [int]([regex]::Match($created, 'pull/(\d+)').Groups[1].Value) }
   }
   Write-Host "PR #$($pr.number)"
   # Smoke runs on the pushed feature branch while CI checks the PR; a failure stops the release before the merge.
   SmokeExamples
+  if ("$(git status --porcelain)".Trim()) { throw "Uncommitted release files remain; do not merge or discard them." }
+  $prHead = "$(gh pr view $pr.number --json headRefOid --jq '.headRefOid')".Trim()
+  if (-not $prHead -or $prHead -ne "$(git rev-parse HEAD)".Trim()) { throw "PR head does not match this checkout; inspect before merging." }
   WaitFor "PR #$($pr.number) checks" {
     $checks = gh pr checks $pr.number --json name,bucket 2>$null | ConvertFrom-Json
     if (-not $checks) { return 'wait' }
@@ -246,6 +250,7 @@ if (-not $merged) {
 # 16 Nov 2026: 1.206.0 was resumed with its PR already open, so commit+push was skipped and sync-main's pin edits stayed in the
 # tree; this checkout then failed quietly, and the run waited 20 minutes for CI on its own local pin commit. After the merge
 # nothing local is needed: drop it, detach at main, and stop if HEAD is not main.
+if ("$(git status --porcelain)".Trim()) { throw "Uncommitted release files remain; do not discard them." }
 Step 'checkout-main' { git fetch -q origin; git reset -q --hard; git checkout -q --detach origin/main; if ((git rev-parse HEAD) -ne (git rev-parse origin/main)) { throw 'could not check out origin/main after the merge' }; git rev-parse HEAD }
 $sha = (git rev-parse HEAD).Trim()
 # The deploy guard (scripts/deploy-production.mjs) wants a completed, successful run of mcp-contract.yml for this exact
@@ -271,24 +276,14 @@ WaitFor "main CI (mcp-contract.yml) for $($sha.Substring(0,7))" {
 
 # ---- 3. staging proofs ---------------------------------------------------------------------------------------------
 $settled = '"success":true|settle:\s+(?!none|no )\S'
-# The testnet facilitator sometimes answers one proof with a transient refusal (insufficient_balance while the wallet
-# holds funds): a proof gets one retry after a short wait; two refusals abort before production.
 function Proof([string]$Name, [string[]]$ProofArgs) {
-  # Not `$Args`: inside the step's scriptblock that name is PowerShell's own automatic variable (empty), which ran the
-  # proofs without arguments on the 1.48.1 release.
-  $script:proofArgs = $ProofArgs
-  # The testnet facilitator's relayer wallet gets stuck now and then ("nonce lower than the current nonce",
-  # "replacement transaction underpriced" on 22 Oct 2026, both its side). Four tries over two minutes still stopped the
-  # 1.62.0 and 1.63.0 trains on 24 Oct, and a resume a few minutes later settled, so wait up to about eight minutes.
-  Step $Name {
-    $waits = @(8, 30, 60, 120, 240)
-    for ($try = 0; ; $try++) {
-      $out = (node scripts/pay-test.mjs @script:proofArgs 2>&1 | ForEach-Object { "$_" })
-      if (($out -join "`n") -match $settled -or $try -ge $waits.Count) { $out; break }
-      Write-Host "[retry] $Name did not settle; retrying in $($waits[$try]) s" -ForegroundColor Yellow; Write-Host (($out | Select-Object -Last 3) -join "`n")
-      Start-Sleep $waits[$try]
-    }
-  } $settled
+  if ($done["$Name-attempt"] -and -not $done[$Name]) {
+    $state.steps += [ordered]@{ name = "$Name-attempt"; startedAt = (Get-Date).ToUniversalTime().ToString('o'); ms = 0; exitCode = 0; ok = $true; tail = 'prior attempt; outcome not recorded' }; Save
+    throw "$Name was already attempted without recorded success. Inspect its outcome; do not retry."
+  }
+  $script:proofArgs = @($ProofArgs) + @('--release-proof')
+  Step "$Name-attempt" { 'attempt reserved; do not repeat if outcome is unknown' }
+  Step $Name { node scripts/pay-test.mjs @script:proofArgs } $settled
 }
 Step 'staging-deploy' { npx wrangler deploy -c wrangler.staging.jsonc } 'Current Version ID'
 RevertGenerated
@@ -307,7 +302,7 @@ else {
   # The guard reads GitHub's run list, which can lag the CI wait above by a minute; give it three tries.
   $deploy = Step 'deploy-production' {
     for ($try = 1; ; $try++) {
-      $out = (npm run deploy:production -- --expected-version $uuid 2>&1 | ForEach-Object { "$_" })
+      $out = (npm run deploy:production -- --expected-version $uuid --keep-assets 2>&1 | ForEach-Object { "$_" })
       if (($out -join "`n") -notmatch 'No successful clean-install CI run' -or $try -ge 3) { $out; break }
       Write-Host "[retry] the guard does not see the CI run yet; retrying in 60 s" -ForegroundColor Yellow; Start-Sleep 60
     }

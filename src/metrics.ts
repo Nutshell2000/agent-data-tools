@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { reserveAmount, claimTransfer, type AmountReservation, type TransferClaim } from "./store/checkout-state";
 import { saveSettlement, ledgerSummary, type SettlementRecord } from "./lib/settlement-ledger";
 import { saveFunnel, funnelSummary, assertFunnelEvent, funnelLabel, COUNTED_ONLY, type FunnelEvent } from "./lib/funnel";
-import { creditSession, finishRecoveryEmail, grantPlanInvoices, grantSubscriptionInvoice, issueCredits, issueFreeKey, reserveRecoveryEmail, spendCredits, refundCredits, rebateCredits, creditBalance, creditSummary, rotateKey } from "./lib/credits";
+import { creditSession, finishRecoveryEmail, grantPlanInvoices, grantSubscriptionInvoice, issueCredits, issueFreeKey, reserveRecoveryEmail, spendCredits, refundCredits, finishCreditCall, creditCallStatus, listPendingCreditCalls, compactCreditCalls, rebateCredits, creditBalance, creditSummary, rotateKey } from "./lib/credits";
 import { takeFreeCall, refundFreeCall, readFreeTrialState, takeDailyCall, refundDailyCall, compactFreeCallRows } from "./lib/free-calls";
 import { freeSessionSecret, takeSessionFreeCall } from "./lib/free-calls";
 import { giveBackFreeBudgetIn, takeFreeBudgetIn, type FreeCharge } from "./lib/free-budget";
@@ -39,6 +39,11 @@ const MAX_CALLERS = 60;
 
 const KEEP_DAYS = 30;
 const today = () => new Date().toISOString().slice(0, 10);
+const windowStart = (day: string, days: number) => {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - days + 1);
+  return date.toISOString().slice(0, 10);
+};
 /**
  * Counters (per-path outcomes, callers, MCP clients, counted-only funnel stages) are added up in memory and
  * written at most once per FLUSH_MS, one row per day key. Writing them per request used up the free Durable
@@ -199,12 +204,13 @@ export class Metrics extends DurableObject {
   async alarm() {
     this.alarmSet = false;
     await this.flush();
-    await this.compactOnce();
+    if (!writesBlocked()) await this.compactOnce();
   }
 
   /**
-   * Keeps this object's stored rows bounded (30 Nov 2026): the day-keyed counters and the free-call rows of days
-   * nobody reads any more are deleted. Without it each day added rows that were never removed, and Cloudflare
+   * Keeps this object's stored rows bounded (30 Nov 2026): old counters, free-call rows, and settled credit-call
+   * journal entries outside the reporting window are deleted. Unresolved credit calls are retained for reconciliation.
+   * Without compaction each day added rows that were never removed, and Cloudflare
    * refused every write with "Exceeded allowed rows written in Durable Objects free tier" - which stopped the free
    * trials and the money ledger together, because they share this one object. Readers only look at KEEP_DAYS, so
    * deleting older days changes nothing a reader can see. Runs at most once per UTC day, and a failure never
@@ -215,18 +221,20 @@ export class Metrics extends DurableObject {
     try {
       if ((await this.ctx.storage.get<string>("compact:last")) === day) return;
       const dead: string[] = [];
+      const oldest = windowStart(day, KEEP_DAYS);
       for (const prefix of ["day:", "errors:", "funnel:day:", "callers:", "mcpclients:"]) {
         let start: string | undefined;
         for (;;) {
           const page = await this.ctx.storage.list({ prefix, limit: 200, ...(start ? { start } : {}) });
           if (!page.size) break;
-          dead.push(...[...page.keys()].filter((key) => key < prefix + day));
+          dead.push(...[...page.keys()].filter((key) => key < prefix + oldest));
           if (page.size < 200) break;
           start = ([...page.keys()].pop() as string) + "\u0000";
         }
       }
       if (dead.length) await this.ctx.storage.delete(dead);
       await compactFreeCallRows(this.ctx.storage, day);
+      await compactCreditCalls(this.ctx.storage, `${oldest}T00:00:00.000Z`);
       await this.ctx.storage.put("compact:last", day);
     } catch (err) { noteWriteError(err); }
   }
@@ -238,7 +246,7 @@ export class Metrics extends DurableObject {
   private async listMerged<T>(options: DurableObjectListOptions & { prefix: string }): Promise<Map<string, T>> {
     const stored = await this.ctx.storage.list<Counts>(options);
     const keys = new Set(stored.keys());
-    for (const key of this.pending.keys()) if (key.startsWith(options.prefix) && (!options.start || key >= options.start)) keys.add(key);
+    for (const key of this.pending.keys()) if (key.startsWith(options.prefix) && (!options.start || key >= options.start) && (!options.end || key < options.end)) keys.add(key);
     const sorted = [...keys].sort();
     if (options.reverse) sorted.reverse();
     return new Map(sorted.slice(0, options.limit ?? sorted.length).map((key) => {
@@ -286,7 +294,10 @@ export class Metrics extends DurableObject {
   async finishRecoveryEmail(sessionId: string, sent: boolean) { return finishRecoveryEmail(this.ctx.storage, sessionId, sent); }
   async grantPlanInvoices(keyHash: string, subscriptionId: string, invoiceIds: string[]) { return grantPlanInvoices(this.ctx.storage, keyHash, subscriptionId, invoiceIds); }
   async grantSubscriptionInvoice(subscriptionId: string, invoiceId: string) { return grantSubscriptionInvoice(this.ctx.storage, subscriptionId, invoiceId); }
-  async spendCredits(keyHash: string, micros: number, freeMonth?: string) { return spendCredits(this.ctx.storage, keyHash, micros, freeMonth); }
+  async spendCredits(keyHash: string, micros: number, freeMonth?: string, operationId?: string) { return spendCredits(this.ctx.storage, keyHash, micros, freeMonth, operationId); }
+  async finishCreditCall(operationId: string, outcome: "succeeded" | "failed", source?: "operator") { return finishCreditCall(this.ctx.storage, operationId, outcome, source); }
+  async creditCallStatus(operationId: string) { return creditCallStatus(this.ctx.storage, operationId); }
+  async listPendingCreditCalls(cursor?: string) { return listPendingCreditCalls(this.ctx.storage, cursor); }
   async refundCredits(keyHash: string, micros: number, freeCall = false) { return refundCredits(this.ctx.storage, keyHash, micros, freeCall); }
   async rebateCredits(keyHash: string, micros: number) { return rebateCredits(this.ctx.storage, keyHash, micros); }
   async issueFreeKey(grant: Parameters<typeof issueFreeKey>[1]) { return issueFreeKey(this.ctx.storage, grant); }
@@ -368,16 +379,20 @@ export class Metrics extends DurableObject {
 
   /** Per-path reliability over the last STATUS_DAYS days: executed calls only, never unpaid quotes. */
   async status(paths: readonly string[]) {
-    const dayRows = await this.listMerged<Day>({ prefix: "day:", reverse: true, limit: STATUS_DAYS });
+    const nowDay = today();
+    const start = windowStart(nowDay, STATUS_DAYS);
+    const end = `${nowDay}\uffff`;
+    const dayRows = await this.listMerged<Day>({ prefix: "day:", start: `day:${start}`, end: `day:${end}`, reverse: true, limit: STATUS_DAYS });
     const days = [...dayRows.values()];
     // Recent window (11 Nov 2026): the newest RECENT_DAYS UTC days, today included. One incident day (7 Nov) kept the
     // 7-day rate of most tools at 20-40% for a week while every later day was above 98%. Both figures are shown; the
     // 7-day fields keep their meaning, so readers that already parse them see no change.
-    const recentDays = [...dayRows].sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, RECENT_DAYS).map(([, day]) => day);
+    const recentStart = windowStart(nowDay, RECENT_DAYS);
+    const recentDays = [...dayRows].filter(([key]) => key.slice(4) >= recentStart).map(([, day]) => day);
     const last = await this.ctx.storage.list<string>({ prefix: "last:" });
     // Failure reasons ("<path> <status> <message without the caller's input>"), summed over the same days.
     const reasons = new Map<string, Map<string, number>>();
-    for (const day of (await this.listMerged<Record<string, number>>({ prefix: "errors:", reverse: true, limit: STATUS_DAYS })).values()) {
+    for (const day of (await this.listMerged<Record<string, number>>({ prefix: "errors:", start: `errors:${start}`, end: `errors:${end}`, reverse: true, limit: STATUS_DAYS })).values()) {
       for (const [key, n] of Object.entries(day)) {
         const at = key.indexOf(" ");
         if (at < 1) continue;
@@ -422,6 +437,9 @@ export class Metrics extends DurableObject {
     return {
       windowDays: STATUS_DAYS, served, serverErrors, successRate: served + serverErrors ? Math.round((served / (served + serverErrors)) * 1000) / 1000 : null,
       recent: { days: RECENT_DAYS, served: recentServed, serverErrors: recentErrors, successRate: rate(recentServed, recentErrors) },
+      coverage: { sinceUtc: start, throughUtc: nowDay, observedDays: byDay.length, missingDays: STATUS_DAYS - byDay.length,
+        recentObservedDays: recentDays.length, recentMissingDays: RECENT_DAYS - recentDays.length,
+        note: "Missing rows are unknown, not zero traffic. Present rows may also be incomplete due to buffering or write failures." },
       medianDailySuccessRate: rated.length ? rated[rated.length >> 1] : null, daysAt99: rated.filter((r) => r >= 0.99).length, byDay, tools: rows,
     };
   }
@@ -437,18 +455,21 @@ export class Metrics extends DurableObject {
   }
 
   async mcpClients(): Promise<Record<string, McpClients>> {
-    const days = await this.listMerged<McpClients>({ prefix: "mcpclients:", reverse: true, limit: KEEP_DAYS });
+    const day = today();
+    const days = await this.listMerged<McpClients>({ prefix: "mcpclients:", start: `mcpclients:${windowStart(day, KEEP_DAYS)}`, end: `mcpclients:${day}\uffff`, reverse: true, limit: KEEP_DAYS });
     return Object.fromEntries([...days].map(([k, v]) => [k.slice(11), v]));
   }
 
   /** Requests per day by calling software (see callerFamily) and outcome, newest first. */
   async callers(): Promise<Record<string, Callers>> {
-    const days = await this.listMerged<Callers>({ prefix: "callers:", reverse: true, limit: KEEP_DAYS });
+    const day = today();
+    const days = await this.listMerged<Callers>({ prefix: "callers:", start: `callers:${windowStart(day, KEEP_DAYS)}`, end: `callers:${day}\uffff`, reverse: true, limit: KEEP_DAYS });
     return Object.fromEntries([...days].map(([k, v]) => [k.slice(8), v]));
   }
 
   async report(): Promise<Record<string, Day>> {
-    const days = await this.listMerged<Day>({ prefix: "day:", reverse: true, limit: KEEP_DAYS });
+    const day = today();
+    const days = await this.listMerged<Day>({ prefix: "day:", start: `day:${windowStart(day, KEEP_DAYS)}`, end: `day:${day}\uffff`, reverse: true, limit: KEEP_DAYS });
     return Object.fromEntries([...days].map(([k, v]) => [k.slice(4), v]));
   }
 }

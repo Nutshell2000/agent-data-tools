@@ -48,25 +48,27 @@ test("atomic USDC amounts are exact fixed-point strings, never floats", () => {
 test("seller evidence aggregates public facts and states its limits", async () => {
   const e = await seller.sellerEvidence({}, "https://agent.test", revenue, reliability);
   assert.equal(e.signature, null, "no key configured means an unsigned, still truthful document");
-  assert.equal(e.payload.type, "agent-data-tools.seller-evidence.v1");
+  assert.equal(e.payload.type, "agent-data-tools.seller-evidence.v2");
   assert.equal(e.payload.iss, "https://agent.test");
-  assert.equal(e.payload.delivery.paidCalls, 2275);
-  assert.equal(e.payload.delivery.grossUsdc, "19.352000");
-  assert.equal(e.payload.delivery.selfPaymentsExcluded, 3229);
-  assert.equal(e.payload.delivery.window.sinceUtc, "2026-10-21");
-  assert.equal(e.payload.delivery.topPaidTools[0].path, "/pack/url-safety");
-  assert.equal(e.payload.delivery.topPaidTools[0].grossUsdc, "11.540000");
+  assert.equal(e.payload.settlements.count, 2275);
+  assert.equal(e.payload.settlements.grossUsdc, "19.352000");
+  assert.equal(e.payload.settlements.selfPaymentsExcluded, 3229);
+  assert.equal(e.payload.settlements.window.sinceUtc, "2026-10-21");
+  assert.equal(e.payload.settlements.topSettlementPaths[0].path, "/pack/url-safety");
+  assert.equal(e.payload.settlements.topSettlementPaths[0].grossUsdc, "11.540000");
+  assert.equal(e.payload.delivery, undefined);
+  assert.match(e.payload.limitations.join(" "), /do not establish paid tool delivery/);
   assert.equal(e.payload.reliability.successRate, 0.996);
   assert.equal(e.payload.reliability.recent.days, 3);
   assert.equal(e.payload.limitations.length, 4);
   assert.match(e.payload.verify.receiptExample.transaction, /^0x[0-9a-f]{64}$/);
-  assert.match(e.canonical, /^\{"delivery":/, "canonical JSON has sorted keys");
+  assert.match(e.canonical, /^\{"iat":/, "canonical JSON has sorted keys");
 });
 
 test("a malformed decimals field falls back to six without throwing", async () => {
   const e = await seller.sellerEvidence({}, "https://agent.test", { ...revenue, decimals: 99 }, reliability);
-  assert.equal(e.payload.delivery.decimals, 6);
-  assert.equal(e.payload.delivery.grossUsdc, "19.352000");
+  assert.equal(e.payload.settlements.decimals, 6);
+  assert.equal(e.payload.settlements.grossUsdc, "19.352000");
 });
 
 test("the evidence is signed with Ed25519 and verifies against the published key", async () => {
@@ -80,5 +82,5 @@ test("the evidence is signed with Ed25519 and verifies against the published key
   const pub = await crypto.subtle.importKey("jwk", { kty: "OKP", crv: "Ed25519", x: keys.keys[0].x }, { name: "Ed25519" }, false, ["verify"]);
   const sig = Uint8Array.from(Buffer.from(e.signature, "base64url"));
   assert.equal(await crypto.subtle.verify({ name: "Ed25519" }, pub, sig, new TextEncoder().encode(e.canonical)), true);
-  assert.equal(await crypto.subtle.verify({ name: "Ed25519" }, pub, sig, new TextEncoder().encode(e.canonical.replace('"paidCalls":2275', '"paidCalls":2276'))), false);
+  assert.equal(await crypto.subtle.verify({ name: "Ed25519" }, pub, sig, new TextEncoder().encode(e.canonical.replace('"count":2275', '"count":2276'))), false);
 });

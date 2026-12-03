@@ -20,6 +20,7 @@ export interface StatusDay {
 }
 export interface StatusReport {
   windowDays: number;
+  coverage: { sinceUtc: string; throughUtc: string; observedDays: number; missingDays: number; recentObservedDays: number; recentMissingDays: number; note: string };
   served: number;
   serverErrors: number;
   successRate: number | null;
@@ -73,14 +74,14 @@ footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a class="brand" href="/">${esc(brand)}</a>
 <nav><a href="/tools">All tools</a><a href="/credits">Pricing</a><a href="/docs">Docs</a><a href="/llms.txt">For agents</a></nav></div>
 <h1>Reliability</h1>
-<p class="note">Calls the tools actually ran over the last ${report.windowDays} days, counted from every host. A call that fails is never charged, so this page measures what a buyer paid for, not what a crawler sent. The same numbers are available as JSON at <a href="${esc(origin)}/status">${esc(origin)}/status</a> for monitors.</p>
+<p class="note">Recorded tool executions over the last ${report.windowDays} UTC days, including free, unsettled and paid calls. These counts do not measure purchases or customer delivery. The same numbers are available as JSON at <a href="${esc(origin)}/status">${esc(origin)}/status</a> for monitors.</p>
 <div class="cards">
 <div class="kpi"><b>${pct(report.successRate)}</b><span>answered, ${report.windowDays} days</span></div>
 <div class="kpi"><b>${pct(report.recent.successRate)}</b><span>last ${report.recent.days} days</span></div>
 <div class="kpi"><b>${num(report.served)}</b><span>calls served</span></div>
 <div class="kpi"><b>${num(report.serverErrors)}</b><span>failed server-side</span></div>
 </div>
-<p class="note">${esc(note)} Median day: ${pct(report.medianDailySuccessRate)} · days at 99% or better: ${report.daysAt99} of ${report.windowDays} · tools with at least one failure: ${failing} of ${report.tools.length}.</p>
+<p class="note">${esc(note)} Rows available: ${report.coverage.observedDays} of ${report.windowDays} days; ${report.coverage.missingDays} missing. Recent: ${report.coverage.recentObservedDays} of ${report.recent.days} days; ${report.coverage.recentMissingDays} missing. ${esc(report.coverage.note)} Median observed day: ${pct(report.medianDailySuccessRate)} · observed days at 99% or better: ${report.daysAt99} · tools with at least one failure: ${failing} of ${report.tools.length}.</p>
 <h2>By day</h2><div class="wrap"><table><tr><th>Day</th><th class="n">Served</th><th class="n">Failed</th><th class="n">Answered</th></tr>${report.byDay.map((d) => `<tr><td>${esc(day(d.day))}</td><td class="n">${num(d.served)}</td><td class="n">${num(d.serverErrors)}</td><td class="n ${d.successRate !== null && d.successRate >= 0.99 ? "ok" : ""}">${pct(d.successRate)}</td></tr>`).join("")}</table></div>
 <h2>Worst ${worst.length} tools by failures</h2><div class="wrap"><table><tr><th>Tool</th><th class="n">Served</th><th class="n">Failed</th><th class="n">Answered</th><th>Last success</th></tr>${worst.map((t) => `<tr><td><a href="/tools/${esc(t.path.replace(/^\//, "").replace(/\//g, "-"))}"><code>${esc(t.path)}</code></a></td><td class="n">${num(t.served)}</td><td class="n">${num(t.serverErrors)}</td><td class="n ${t.successRate !== null && t.successRate >= 0.99 ? "ok" : ""}">${pct(t.successRate)}</td><td>${t.lastSuccessAt ? esc(t.lastSuccessAt.slice(0, 16).replace("T", " ")) : "not in this window"}</td></tr>`).join("")}</table></div>
 <footer><a href="/credits">Pricing</a><a href="/docs">Docs</a><a href="/guides">Guides</a><a href="/tools">All tools</a><a href="/llms.txt">Docs for agents</a><a href="/refunds">Refunds</a> · ${COMPANY_FOOTER}</footer>

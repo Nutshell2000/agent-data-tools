@@ -186,6 +186,14 @@ test("the report routes: anonymous reads are cached for 5 minutes without intern
     assert.equal(r.headers.get("cache-control"), "public, max-age=300", p);
     assert.equal(r.headers.get("x-metrics-state"), null, p);
   }
+  for (let i = 0; i < 2; i++) {
+    const r = await ask(`${SITE}/metrics`, { headers: { accept: "application/json" } });
+    const days = await r.json();
+    const coverage = JSON.parse(r.headers.get("x-metrics-coverage"));
+    assert.equal(coverage.windowDays, 30);
+    assert.equal(coverage.observedDays, Object.keys(days).length);
+    assert.equal(coverage.completeness, "unknown");
+  }
   const owner = await ask(`${SITE}/metrics`, { headers: { accept: "application/json", authorization: `Bearer ${TOKEN}` } });
   await owner.arrayBuffer();
   assert.ok(owner.headers.get("x-metrics-state"), "the owner sees the counter state");

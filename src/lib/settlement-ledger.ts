@@ -208,8 +208,8 @@ export async function ledgerSummary(storage: DurableObjectStorage, includeBreakd
     payerActivity: { distinctExternalWallets: payers.size, returningOnAnotherUtcDay: [...payers.values()].filter(days => days.size > 1).length,
       repeatPayerToolPairs: [...pairs.values()].filter(days => days.size > 1).length,
       coverage: activity.size < 10_000 ? "complete since activity tracking began" : "bounded scan; counts are lower bounds",
-      demandEvidence: "External wallet identities are not verified customers. Sweeps, tests and buyer task confirmation require operator review." },
+      demandEvidence: "External means not classified as a known owned wallet, not verified customer identity. Unknown self-payments, sweeps and tests may be included; buyer task confirmation requires operator review." },
     evidence: "facilitator-reported; independent chain reconciliation pending",
     fees: "unmeasured", netIncome: null,
-    note: "Gross combines six-decimal USDC settlement amounts across networks, including bridged USDC.e. Historical paid counters are not backfilled using current prices. Self-payments are excluded from grossAtomic." };
+    note: "Gross combines six-decimal USDC settlement amounts across networks, including bridged USDC.e and prepaid credit packs. These are facilitator-reported settlements, not confirmed delivery or card sales. Known self-payments are excluded; unidentified self-payments and tests may be included. Historical paid counters are not backfilled using current prices." };
 }

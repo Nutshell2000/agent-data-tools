@@ -9,7 +9,7 @@ import { FREE_CALLS_PER_CALLER, FREE_CALLS_PER_DAY, FREE_HTTP_CALLS_PER_CALLER, 
 
 
 import {
-CREDIT_PACKS, PLAN_PORTAL_URL, PLAN_SYNC_MS, WEB_PACKS, WEB_PLANS, VOICE_HOURS_PACK_CREDITS, CheckoutError, apiKeyFrom, callsAt, checkoutPurchase, creditsFromMicros, hashCreditKey, newCreditKey, paidPlanInvoices, planLinks, priceMicros, topUpLinks, usdcPackList, usdcPrepayLine, utcMonth, verifyCheckout,
+CREDIT_PACKS, PLAN_PORTAL_URL, PLAN_SYNC_MS, WEB_PACKS, WEB_PLANS, VOICE_HOURS_PACK_CREDITS, CheckoutError, apiKeyFrom, callsAt, checkoutPurchase, creditsFromMicros, hashCreditKey, newCreditKey, paidPlanInvoices, planLinks, priceMicros, topUpLinks, usdcPackList, usdcPrepayLine, utcMonth, validOperationId, verifyCheckout,
   type PlanRead, type SpendResult, PLAN_LADDER, speechCharacters, paymentLinkForTool,
   type CheckoutPurchase, type StripeCheckoutSession,
 } from "./credits";
@@ -76,14 +76,14 @@ async function syncPlans(env: Env, store: Ledger, keyHash: string, plans: PlanRe
 }
 
 /** Takes the price from a key. A key on the plan that is short gets its paid renewals applied first, then one more try. */
-async function spendWithPlans(env: Env, store: Ledger, keyHash: string, micros: number, freeMonth?: string): Promise<SpendResult> {
-  let spent: SpendResult = await store.spendCredits(keyHash, micros, freeMonth);
+async function spendWithPlans(env: Env, store: Ledger, keyHash: string, micros: number, freeMonth: string | undefined, operationId: string): Promise<SpendResult> {
+  let spent: SpendResult = await store.spendCredits(keyHash, micros, freeMonth, operationId);
   if (!spent.plans) return spent;
   if (spent.ok) {
     const balance = await syncPlans(env, store, keyHash, spent.plans, true);
     return balance === undefined ? spent : { ...spent, balanceMicros: balance };
   }
-  if (spent.reason === "insufficient" && await syncPlans(env, store, keyHash, spent.plans, false) !== undefined) spent = await store.spendCredits(keyHash, micros, freeMonth);
+  if (spent.reason === "insufficient" && await syncPlans(env, store, keyHash, spent.plans, false) !== undefined) spent = await store.spendCredits(keyHash, micros, freeMonth, operationId);
   return spent;
 }
 
@@ -141,6 +141,8 @@ export const credits = new Hono<{ Bindings: Env }>();
 const checkoutRecord = (pack: CheckoutPurchase & { credits: number }): CheckoutPurchase => ({
   usdCents: pack.usdCents,
   ...(pack.topUpKeyHash ? { topUpKeyHash: pack.topUpKeyHash } : {}),
+  ...(pack.accountReference ? { accountReference: pack.accountReference } : {}),
+  ...(pack.toolReference ? { toolReference: pack.toolReference } : {}),
   ...(pack.plan ? { plan: pack.plan } : {}),
   ...(pack.renewsOn ? { renewsOn: pack.renewsOn } : {}),
 });
@@ -169,6 +171,59 @@ const constantTimeEqual = (left: string, right: string) => {
   for (let i = 0; i < left.length; i++) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
   return diff === 0;
 };
+
+async function reconciliationAuthorized(c: C): Promise<boolean> {
+  const token = c.env.CREDIT_RECONCILIATION_TOKEN;
+  const authorization = c.req.header("authorization");
+  if (!token || token.length < 32 || !authorization?.startsWith("Bearer ")) return false;
+  const digest = async (value: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+  return constantTimeEqual(await digest(token), await digest(authorization.slice(7)));
+}
+
+credits.get("/credits/reconcile", async (c) => {
+  c.header("Cache-Control", "no-store");
+  if (!await reconciliationAuthorized(c)) return c.json({ error: "unauthorized" }, 401);
+  const cursor = c.req.query("cursor");
+  if (cursor && !validOperationId(cursor)) return c.json({ error: "invalid cursor" }, 400);
+  const store = ledger(c.env);
+  if (!store) return c.json({ error: "credit ledger unavailable" }, 503);
+  try { return c.json(await store.listPendingCreditCalls(cursor)); }
+  catch (error) {
+    console.error("credits: reconciliation list unavailable", error);
+    return c.json({ error: "reconciliation unavailable; retry" }, 503);
+  }
+});
+
+credits.on(["GET", "POST"], "/credits/reconcile/:operationId", async (c) => {
+  c.header("Cache-Control", "no-store");
+  if (!await reconciliationAuthorized(c)) return c.json({ error: "unauthorized" }, 401);
+  const operationId = c.req.param("operationId");
+  if (!validOperationId(operationId)) return c.json({ error: "invalid operation ID" }, 400);
+  const store = ledger(c.env);
+  if (!store) return c.json({ error: "credit ledger unavailable" }, 503);
+  try {
+    let call = await store.creditCallStatus(operationId);
+    if (!call) return c.json({ error: "operation not found" }, 404);
+    if (c.req.method === "POST") {
+      const body = await readCapped(c.req.raw.body, 1024);
+      if (body.over) return c.json({ error: "request too large" }, 413);
+      let input: unknown;
+      try { input = JSON.parse(new TextDecoder().decode(body.bytes)); }
+      catch { return c.json({ error: "invalid JSON" }, 400); }
+      if (!input || typeof input !== "object" || !("outcome" in input) || !("confirmed" in input) ||
+          (input.outcome !== "failed" && input.outcome !== "succeeded") || input.confirmed !== true) {
+        return c.json({ error: "provide a verified outcome and confirmed: true" }, 400);
+      }
+      call = await store.finishCreditCall(operationId, input.outcome, "operator");
+      console.log("credits: operator reconciled operation", operationId, input.outcome);
+    }
+    return c.json({ operationId, status: call.status, micros: call.micros, balanceMicros: call.balanceMicros, createdAt: call.createdAt, resolvedAt: call.resolvedAt, resolvedBy: call.resolvedBy, note: "A pending operation does not prove whether the tool succeeded. Verify evidence before resolving it." });
+  } catch (error) {
+    if (error instanceof Error && error.message === "credit operation outcome conflict") return c.json({ error: "operation already resolved with a different outcome" }, 409);
+    console.error("credits: reconciliation unavailable", operationId, error);
+    return c.json({ error: "reconciliation unavailable; retry with the same operation ID" }, 503);
+  }
+});
 
 export async function stripeSignatureValid(secret: string, header: string, body: Uint8Array, now = Date.now()): Promise<boolean> {
   const pieces = header.split(",").map((part) => part.trim());
@@ -247,6 +302,7 @@ credits.post("/credits/webhook/stripe", async (c) => {
       const subscription = invoice.parent?.subscription_details?.subscription ?? invoice.subscription;
       if (typeof subscription === "string" && typeof invoice.id === "string" && invoice.status === "paid" && invoice.amount_paid === 0) return c.json({ received: true, ignored: "zero invoice" });
       if (typeof subscription !== "string" || typeof invoice.id !== "string") return c.json({ received: true, ignored: "not a subscription invoice" });
+      if (invoice.status !== "paid" || invoice.paid !== true || typeof invoice.amount_paid !== "number" || !Number.isSafeInteger(invoice.amount_paid) || invoice.amount_paid <= 0) return c.json({ error: "invoice payment could not be confirmed" }, 400);
       const granted = await store.grantSubscriptionInvoice(subscription, invoice.id);
       if (granted) console.log(`credits: Stripe renewal webhook added ${granted.added} credits for ${subscription}`);
       return c.json({ received: true, renewed: Boolean(granted) });
@@ -500,9 +556,9 @@ export async function chargeCredits(c: C, price: string, key: string, next: Next
     return;
   }
   const micros = priceMicros(price);
-  // The credit store can be out of its daily Durable Object quota: nothing is spent then, so say so and when to retry.
-  const spent = await spendWithPlans(c.env, store, keyHash, micros, freeEligible ? utcMonth() : undefined).catch((e: unknown) => { console.error("credits: spend failed", e); return null; });
-  if (!spent) return c.json({ error: "credits cannot be checked right now. Not charged; try again in a few minutes, or pay this call with x402." }, 503, { "Retry-After": "300" });
+  const operationId = crypto.randomUUID();
+  const spent = await spendWithPlans(c.env, store, keyHash, micros, freeEligible ? utcMonth() : undefined, operationId).catch((e: unknown) => { console.error("credits: spend outcome unknown", operationId, e); return null; });
+  if (!spent) return c.json({ error: `Credit charge status is unknown; contact ${SUPPORT_EMAIL} with this operation ID before retrying.`, operationId }, 503, { "Retry-After": "300", "X-Credits-Charged": "unknown", "X-Credit-Operation-Id": operationId });
   if (spent.ok && spent.free) {
     // One of a free key's monthly calls: nothing is spent, and a failed call gives it back.
     const giveBack = () => store.refundCredits(keyHash, 0, true).catch((e: unknown) => console.error("free key: giving a call back failed", keyHash.slice(0, 12), e));
@@ -524,15 +580,26 @@ export async function chargeCredits(c: C, price: string, key: string, next: Next
   try {
     await next();
   } catch (err) {
-    await store.refundCredits(keyHash, micros).catch((e: unknown) => console.error("credits: refund failed; reconcile", keyHash.slice(0, 12), e));
+    try { await store.finishCreditCall(operationId, "failed"); }
+    catch (e) {
+      console.error("credits: refund outcome unknown", operationId, e);
+      c.res = c.json({ error: `Tool failed; refund status is unknown. Contact ${SUPPORT_EMAIL} with this operation ID.`, operationId }, 503, { "X-Credits-Charged": "unknown", "X-Credit-Operation-Id": operationId });
+      return;
+    }
     throw err;
   }
   if (c.res.status >= 400) {
-    // A storage failure here must not turn a failed tool call (already refunded in spirit) into a 500; the caller
-    // keeps the credits and we log for reconciliation either way.
-    remaining = await store.refundCredits(keyHash, micros).catch((e: unknown) => { console.error("credits: refund failed; reconcile", keyHash.slice(0, 12), e); return remaining; });
-    c.res.headers.set("X-Credits-Charged", "0");
+    try {
+      remaining = (await store.finishCreditCall(operationId, "failed")).balanceMicros;
+      c.res.headers.set("X-Credits-Charged", "0");
+    } catch (e) {
+      console.error("credits: refund outcome unknown", operationId, e);
+      c.res = c.json({ error: `Tool failed; refund status is unknown. Contact ${SUPPORT_EMAIL} with this operation ID.`, operationId }, 503, { "X-Credits-Charged": "unknown", "X-Credit-Operation-Id": operationId, "X-Credits-Refund-Status": "unknown" });
+      return;
+    }
   } else {
+    try { await store.finishCreditCall(operationId, "succeeded"); }
+    catch (e) { console.error("credits: successful call needs reconciliation", operationId, e); }
     c.res.headers.set("X-Credits-Charged", String(creditsFromMicros(micros)));
     markStage("credits_call");
     if (crossedLow(remaining + micros, remaining)) c.res.headers.set("X-Credits-Low", `${creditsFromMicros(remaining)} credits left; top up this key: ${topUpLinks(keyHash)[0].buy}`);
@@ -648,7 +715,7 @@ export function mcpInstructions(origin: string, hasKey: boolean, toolCount: numb
     : hasKey
     ?"This connection carries a card-credit API key: each successful call spends the tool's price from it (1 credit = $0.001); failed calls cost nothing. Balance: GET " + origin + "/credits/balance with the same header."
     : `Each caller gets ${FREE_CALLS_PER_CALLER} free successful calls, used automatically, on ${FREE_TOOLS_KIND} (${FREE_NOT_FOR}); failed calls never count. ${FREE_REST_PAID} Where the server issues a session id at initialize, keeping it counts calls per connection; otherwise calls are counted per network address, which cloud apps such as Claude and ChatGPT share between users: there, ${origin}/mcp/account gives each person their own. `
-      + `After that a call returns a payment request. If your client pays x402 (USDC on Base, Polygon, Arbitrum or Solana) or MPP (Tempo) it can pay it, or prepay once: GET ${origin}/credits/usdc/5 with x402 returns a key worth 5,000 credits for later calls. Otherwise tell your user they can buy a prepaid key by card at ${origin}/credits (from $1 = 1,000 credits, about 100 calls at $0.01) ${keyPlacement(origin, signedIn)}.${agentPurchase ? ` If your client supports MPP with a Link agent wallet, it can buy a pack itself: GET ${origin}/credits/buy/5 (or /20, /100) and pay the 402; the response carries the key (send an existing key as X-API-Key to top it up instead).` : ""}`;
+      + `After that a call returns an x402 payment request. If your client pays x402 (USDC on Base, Polygon, Arbitrum or Solana) it can pay it, or prepay once: GET ${origin}/credits/usdc/5 with x402 returns a key worth 5,000 credits for later calls. Otherwise tell your user they can buy a prepaid key by card at ${origin}/credits (from $1 = 1,000 credits, about 100 calls at $0.01) ${keyPlacement(origin, signedIn)}.${agentPurchase ? ` If your client supports MPP with a Link agent wallet, it can buy a pack itself over HTTP: GET ${origin}/credits/buy/5 (or /20, /100) and pay the 402; the response carries the key (send an existing key as X-API-Key to top it up instead).` : ""}`;
   // The signed-in server has the directory tool set (mcp.ts): no generative media, no web search or news.
   if (focus) return `Agent Data Tools, ${toolCount} pay-per-call tools for ${focus.kinds}. ${focus.prices ?? "Most cost $0.01 per successful call."} ${pay} Every tool's result shape is in its output schema. ${focus.pick}`;
   const kinds = signedIn ? DIRECTORY_KINDS : "LLM chat and embeddings, speech to text and text to speech, image generation and description, web search and news, blockchain reads, token prices, sanctions and company checks, web and PDF text, weather, time, utilities";
@@ -675,7 +742,7 @@ export function paymentHint(origin: string, price: string, signedIn = false, car
     ? `pay $${starter.usdCents / 100} by card in one step at ${starter.url} (Stripe; ${starter.credits.toLocaleString("en-US")} credits, about ${callsAt(starter.credits, keyPerCall)} calls at ${keyPerCall} with a key; the key is shown right after payment; other packs at ${origin}/credits) ${keyPlacement(origin, signedIn)}`
     : `buy a prepaid key by card at ${origin}/credits (from $1 = 1,000 credits, about ${callsAt(1000, keyPerCall)} calls at ${keyPerCall} with a key) ${keyPlacement(origin, signedIn)}`;
   return `PAYMENT NEEDED (${price} per successful call; failed calls are free). If your client cannot pay with x402 (USDC), tell your user: `
-    + `${card}, and retry. A client with an x402 or MPP wallet can instead settle each call directly, or prepay a key in one paid HTTP request (no checkout page: x402 wallets at ${origin}/credits/usdc/1, MPP wallets at ${origin}/credits/buy/1) and retry with that key. The key works for every tool on this server; a client that can only fetch a URL adds it as &api_key=adt_… to the tool URL.`
+    + `${card}, and retry. A client with an x402 wallet can instead settle each MCP call directly, or prepay a key in one paid HTTP request (no checkout page: x402 wallets at ${origin}/credits/usdc/1, MPP wallets at ${origin}/credits/buy/1) and retry with that key. The key works for every tool on this server; a client that can only fetch a URL adds it as &api_key=adt_… to the tool URL.`
     // Cloud apps (Claude, ChatGPT) reach /mcp from shared addresses, so the per-address free calls may
     // already be used by someone else; signing in gives this person their own allowance.
     + (!inFreeCalls ? ` This tool is not in the free calls: they run ${FREE_TOOLS_KIND}, ${FREE_NOT_FOR}.`
@@ -699,8 +766,9 @@ export function creditCharger(env: Env, key: string, price: string, origin: stri
       return reviewed;
     }
     const micros = priceMicros(price);
-    const spent = await spendWithPlans(env, store, keyHash, micros, freeEligible ? utcMonth() : undefined).catch((e: unknown) => { console.error("credits: spend failed", e); return null; });
-    if (!spent) return fail("credits cannot be checked right now; not charged. Try again in a few minutes.");
+    const operationId = crypto.randomUUID();
+    const spent = await spendWithPlans(env, store, keyHash, micros, freeEligible ? utcMonth() : undefined, operationId).catch((e: unknown) => { console.error("credits: spend outcome unknown", operationId, e); return null; });
+    if (!spent) return fail(`Credit charge status is unknown; contact ${SUPPORT_EMAIL} with operation ID ${operationId} before retrying.`);
     if (spent.ok && spent.free) {
       // One of a free key's monthly calls: nothing is spent, and a failed call gives it back.
       const giveBack = () => store.refundCredits(keyHash, 0, true).catch((e: unknown) => console.error("free key: giving a call back failed", keyHash.slice(0, 12), e));
@@ -718,10 +786,20 @@ export function creditCharger(env: Env, key: string, price: string, origin: stri
       ? `unknown API key; not charged. Buy credits at ${origin}/credits`
       : `not enough credits (${creditsFromMicros(spent.balanceMicros)} left, this call costs ${creditsFromMicros(micros)}); not charged. Tell your user to top up this same key by card, with nothing to reconfigure: ${topUpLinks(keyHash).map((l) => `${l.price} (${l.credits.toLocaleString("en-US")} credits): ${l.buy}`).join(" · ")}${mppEnabled(env) ? `. If your client pays MPP with a Link agent wallet, it can top up itself: GET ${origin}/credits/buy/5 with this key as X-API-Key.` : ""}`);
     let result: R;
-    const refund = () => store.refundCredits(keyHash, micros).catch((e: unknown) => console.error("credits: refund failed; reconcile", keyHash.slice(0, 12), e));
-    try { result = await run(); } catch (err) { await refund(); throw err; }
-    if (result.isError) await refund();
-    else if (crossedLow(spent.balanceMicros + micros, spent.balanceMicros)) {
+    const refund = async () => {
+      try { await store.finishCreditCall(operationId, "failed"); return true; }
+      catch (e) { console.error("credits: refund outcome unknown", operationId, e); return false; }
+    };
+    const uncertain = `Refund status is unknown; contact ${SUPPORT_EMAIL} with operation ID ${operationId}.`;
+    try { result = await run(); } catch (err) { if (!await refund()) return fail(`Tool failed. ${uncertain}`); throw err; }
+    if (result.isError) {
+      if (!await refund()) return { ...result, content: [...(result.content ?? []), { type: "text", text: uncertain }] };
+    }
+    else {
+      try { await store.finishCreditCall(operationId, "succeeded"); }
+      catch (e) { console.error("credits: successful call needs reconciliation", operationId, e); }
+    }
+    if (!result.isError && crossedLow(spent.balanceMicros + micros, spent.balanceMicros)) {
       // Said once, on the call that crosses the line, so the agent can warn its user before calls stop.
       const links = topUpLinks(keyHash).map((l) => `${l.price}: ${l.buy}`).join(" · ");
       return { ...result, content: [...(result.content ?? []), { type: "text", text: `Credits running low: ${creditsFromMicros(spent.balanceMicros)} left on this key. Tell your user they can top up the same key by card (nothing to reconfigure): ${links}` }] };

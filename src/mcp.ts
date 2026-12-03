@@ -6,7 +6,7 @@ import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { StreamableHTTPTransport } from "@hono/mcp";
 import { WEB_PACKS, apiKeyFrom, isCreditKey } from "./lib/credits";
 import { keyPrice, keyPriceFor } from "./lib/key-prices";
-import { recommend } from "./routes/recommend";
+import { namedArgs, recommend } from "./routes/recommend";
 import { creditCharger, directoryInstructions, mcpInstructions, paymentHint, useDailyCall, useFreeCall } from "./lib/credit-routes";
 import { CHATGPT_CALLS_PER_DAY, CHATGPT_CALLS_TOTAL_PER_DAY, CHATGPT_TOOLS } from "./lib/chatgpt-tools";
 import { ENTRY_OF } from "./routes/entry-paths";
@@ -36,7 +36,7 @@ import type { RegisteredTool } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { COMPACT_BUNDLE, COMPACT_CAPPED_BUNDLE, COMPACT_PRICE_CEILING, COMPACT_TOOLS, aboveCompactCeiling, annotationsFor, compactPricePermits, compactReach, directoryToolDescription, mcpName, protocolTool, toolDescription, toolInputShape, toolName } from "./mcp-contract";
 import { relatedTools } from "./lib/related";
 import { TOOLS } from "./tools";
-import { freeEligible } from "./lib/capacity";
+import { freeEligible, httpFree } from "./lib/capacity";
 import { FREE_NOT_FOR, FREE_TOOLS_KIND } from "./lib/free-calls";
 import { bazaarInputProperties, builderCodeExtension, exampleInput, listingDescription, listingName, listingNameFor, listingOutputSchema, listingTags } from "./lib/bazaar-extension";
 import { salesOrdered } from "./lib/discovery-index";
@@ -202,7 +202,7 @@ function registerCompactTools(
   const unknown = (name: string) => compactText({ error: `no tool named ${JSON.stringify(name.slice(0, 80))} on this server. Nothing was charged.`, next: "call find_tool with the job in plain words to get the right name" }, true);
   const priced = (e: Endpoint) => {
     const withKey = keyPriceFor(e.path, e.price);
-    return { tool: toolName(e), title: e.summary, price: e.price, ...(withKey ? { priceWithKey: withKey } : {}), inFreeCalls: freeEligible(e.path), ...(aboveCompactCeiling(priceFor(e)) ? { needsMaxPrice: priceFor(e) } : {}) };
+    return { tool: toolName(e), title: e.summary, price: e.price, ...(withKey ? { priceWithKey: withKey } : {}), inFreeCalls: freeEligible(e.path), inHttpFreeCalls: httpFree(e.path), ...(aboveCompactCeiling(priceFor(e)) ? { needsMaxPrice: priceFor(e) } : {}) };
   };
   const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: true };
 
@@ -218,7 +218,7 @@ function registerCompactTools(
       try {
         const found = await recommend(env, need, 15, null, origin);
         const tools = found.picks.map((p) => byName.get(p.mcpTool)).filter((e): e is Endpoint => Boolean(e)).slice(0, count ?? 5)
-          .map((e) => ({ ...priced(e), does: e.description.slice(0, 280), requiredInputs: Object.entries(e.params).filter(([, p]) => p.required).map(([name]) => name), exampleArguments: exampleInput(e) }));
+          .map((e) => ({ ...priced(e), does: e.description.slice(0, 280), requiredInputs: Object.entries(e.params).filter(([, p]) => p.required).map(([name]) => name), exampleArguments: { ...exampleInput(e), ...namedArgs(need, e.path) } }));
         if (!tools.length) return compactText({ error: `no tool here matches ${JSON.stringify(need.slice(0, 80))}. Nothing was charged.`, catalog: `${origin}/tools` }, true);
         // 19 Nov 2026: recommend() computes howToPay but the finder dropped it, so an agent had to spend a turn on a
         // 402 before learning how to fund the call. Carry it here; the result is free-form text, so no schema change.

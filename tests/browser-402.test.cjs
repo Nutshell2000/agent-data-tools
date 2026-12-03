@@ -251,12 +251,18 @@ test('signed seller evidence is served as public JSON at both well-known spellin
     assert.equal(res.status, 200, path);
     assert.match(res.headers.get('cache-control') ?? '', /public/);
     const e = await res.json();
-    assert.equal(e.payload.type, 'agent-data-tools.seller-evidence.v1');
+    assert.equal(e.payload.type, 'agent-data-tools.seller-evidence.v2');
     assert.equal(e.payload.iss, 'https://api.test');
-    assert.equal(typeof e.payload.delivery.paidCalls, 'number');
-    assert.match(e.canonical, /^\{"delivery":/);
+    assert.equal(typeof e.payload.settlements.count, 'number');
+    assert.match(e.canonical, /^\{"iat":/);
     assert.equal(e.alg, 'EdDSA');
   }
+});
+
+test('status JSON identifies missing rows rather than claiming a complete window', async () => {
+  const json = await (await mf.dispatchFetch('https://api.test/status', { headers: { accept: 'application/json' } })).json();
+  assert.equal(json.coverage.observedDays + json.coverage.missingDays, 7);
+  assert.match(json.coverage.note, /unknown/);
 });
 
 test('free-trial links are nofollow, robots.txt disallows them and trial answers are noindex', async () => {

@@ -17,6 +17,8 @@ test("the release commit never stages the whole folder", () => {
   const code = release.split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
   assert.ok(!/git add (-A|--all|\.)(\s|;|$)/m.test(code), "no `git add -A`, `--all` or `.` in release.ps1");
   assert.match(code, /Step 'commit\+push' \{ StageRelease;/, "the commit step stages through StageRelease");
+  assert.match(code, /if \(-not \$merged\) \{\s*Step 'commit\+push'[\s\S]*?if \(-not \$pr\)/, "existing PRs also receive release changes");
+  assert.match(code, /PR head does not match this checkout/, "merge refuses an unpushed release tree");
   assert.match(code, /function StageRelease \{\s*git add -u/, "tracked changes first");
   assert.match(code, /ls-files --others --exclude-standard/, "new files are listed, then chosen");
   // The pattern that keeps key-like files out, tried on names (the same expression, read from the script).
@@ -171,6 +173,28 @@ const releaseText = () => read("scripts/release.ps1");
 const cut = (text, from, to) => { const a = text.indexOf(from); const b = text.indexOf(to, a); assert.ok(a >= 0 && b > a, `release.ps1 holds ${from.slice(0, 40)} … ${to.slice(0, 40)}`); return text.slice(a, b); };
 // The real `Step` runner, with the run log switched off.
 const stepFunction = () => "$state = [ordered]@{ steps = @() }; $done = @{}\nfunction Save { }\n" + cut(releaseText(), "function Step(", "function RevertGenerated");
+
+test("a failed release proof remains reserved across repeated resumes and is never retried", { skip: !hasPwsh && "pwsh is not installed" }, () => {
+  const proof = cut(releaseText(), "function Proof(", "Step 'staging-deploy'");
+  const script = `${stepFunction()}
+${proof}
+$script:count = 0
+$settled = '"success":true'
+function node { $script:count++; $global:LASTEXITCODE = 1; 'failed' }
+try { Proof 'proof-v2' @('https://example.invalid') } catch {}
+if ($script:count -ne 1) { throw 'first attempt not recorded' }
+for ($n = 0; $n -lt 2; $n++) {
+  $done = @{}
+  foreach ($s in $state.steps) { if ($s.ok) { $done[$s.name] = $true } }
+  $state = [ordered]@{ steps = @() }
+  try { Proof 'proof-v2' @('https://example.invalid') } catch {}
+  if (-not ($state.steps | Where-Object { $_.name -eq 'proof-v2-attempt' -and $_.ok })) { throw 'attempt not preserved' }
+}
+if ($script:count -ne 1) { throw 'proof retried' }
+`;
+  const run = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", `$ErrorActionPreference = 'Stop'\n${script}`], { encoding: "utf8", timeout: 60_000 });
+  assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
+});
 
 test("release.ps1 parses, and no scriptblock or parameter uses the name $args", { skip: !hasPwsh && "pwsh is not installed" }, async () => {
   const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");

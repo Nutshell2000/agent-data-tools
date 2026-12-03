@@ -63,13 +63,16 @@ function createMetrics(initial = new Map()) {
   const storage = {
     get: read,
     put: write,
-    async list({ prefix, reverse, limit }) {
-      let entries = [...records].filter(([key]) => key.startsWith(prefix));
+    async list({ prefix = "", start, end, reverse, limit } = {}) {
+      let entries = [...records].filter(([key]) => key.startsWith(prefix) && (!start || key >= start) && (!end || key < end)).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
       if (reverse) entries.reverse();
       return new Map(entries.slice(0, limit));
     },
+    async delete(keys) {
+      for (const key of Array.isArray(keys) ? keys : [keys]) records.delete(key);
+    },
     transaction(callback) {
-      const result = pending.then(() => callback({ get: read, put: write }));
+      const result = pending.then(() => callback({ get: read, put: write, list: storage.list, delete: storage.delete }));
       pending = result.catch(() => {});
       return result;
     },
@@ -305,6 +308,54 @@ test("status shows the newest three days beside the seven-day figures", async ()
   assert.deepEqual(tool.recent, { days: 3, served: 4, serverErrors: 1, successRate: 0.8 });
   assert.deepEqual(status.recent, { days: 3, served: 4, serverErrors: 1, successRate: 0.8 });
   assert.deepEqual([status.served, status.serverErrors, status.successRate], [5, 10, 0.333], "the 7-day fields keep their meaning");
+});
+
+test("status windows use calendar dates even when recent rows are missing", async () => {
+  const day = (n) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+  const { metrics } = createMetrics(new Map([
+    [`day:${day(2)}`, { "/search": { paid: 2 } }],
+    [`day:${day(4)}`, { "/search": { paid: 3 } }],
+    [`day:${day(7)}`, { "/search": { paid: 100 } }],
+    [`errors:${day(7)}`, { "/search 500 old": 100 }],
+  ]));
+  const status = await metrics.status(["/search"]);
+  assert.equal(status.served, 5);
+  assert.equal(status.recent.served, 2);
+  assert.equal(status.coverage.observedDays, 2);
+  assert.equal(status.coverage.missingDays, 5);
+  assert.equal(status.coverage.recentObservedDays, 1);
+  assert.equal(status.coverage.recentMissingDays, 2);
+  assert.match(status.coverage.note, /unknown/);
+  assert.equal(status.tools[0].topFailures, undefined);
+  const { statusPage } = await loadTypeScript(require.resolve("../src/lib/status-page.ts"));
+  const html = statusPage("https://api.test", status, "");
+  assert.match(html, /Rows available: 2 of 7 days; 5 missing/);
+  assert.match(html, /Missing rows are unknown/);
+});
+
+test("compaction retains 30 UTC days across all counter families and reports exclude older rows", async () => {
+  const day = (n) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+  const prefixes = ["day:", "errors:", "funnel:day:", "callers:", "mcpclients:"];
+  const records = new Map();
+  for (const prefix of prefixes) {
+    records.set(prefix + day(29), { "/search": { paid: 1 } });
+    records.set(prefix + day(30), { "/search": { paid: 99 } });
+  }
+  for (let i = 0; i < 205; i++) {
+    records.set(`credit:call:resolved-old-${String(i).padStart(3, "0")}`, { status: "refunded", resolvedAt: `${day(30)}T23:59:59.999Z` });
+  }
+  records.set("credit:call:resolved-new", { status: "succeeded", resolvedAt: `${day(29)}T00:00:00.000Z` });
+  records.set("credit:call:pending-old", { status: "pending", createdAt: `${day(365)}T00:00:00.000Z` });
+  const { metrics } = createMetrics(records);
+  assert.deepEqual(Object.keys(await metrics.report()), [day(29)]);
+  await metrics.alarm();
+  for (const prefix of prefixes) {
+    assert.ok(records.has(prefix + day(29)), prefix);
+    assert.ok(!records.has(prefix + day(30)), prefix);
+  }
+  assert.equal([...records.keys()].filter((key) => key.startsWith("credit:call:resolved-old-")).length, 0, "settled records outside the reporting window are removed across pages");
+  assert.ok(records.has("credit:call:resolved-new"), "settled records inside the reporting window are retained");
+  assert.ok(records.has("credit:call:pending-old"), "unresolved operations remain available for reconciliation");
 });
 
 test("caller family names the software, never the full User-Agent", async () => {

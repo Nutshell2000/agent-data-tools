@@ -113,7 +113,7 @@ export async function funnelSummary(storage: DurableObjectStorage, list: (option
   const from = new Date(Date.now() - 29 * 86400_000).toISOString().slice(0, 10);
   const days = await list({ prefix: "funnel:day:", start: `funnel:day:${from}` });
   return { sinceUtc: from, days: Object.fromEntries([...days].map(([k, v]) => [k.slice(11), v])),
-    note: "Visits count successful GET requests to published buying resources, including machine discovery and client downloads; they include bots and operator checks. Stages count server-observed requests, not unique people or customer conversion. Completed means result prepared after settlement; receipt by the buyer is unconfirmed. Source tags are optional, untrusted attribution. Invitations and buyer task confirmation require operator evidence." };
+    note: "Missing day rows are unknown, not zero; present rows can be incomplete due to buffering or write failures. Visits include machine discovery, bots and operator checks. Stages count events, not unique people or customer conversion. Free calls and quotes are not demand. Completed means a result was prepared after settlement, not that the buyer received it. Source tags are untrusted. Tests and unidentified self-payments cannot be excluded from these counters." };
 }
 
 /** Pages a person reads before buying: home, tool index, tool pages, task guides and the card-credit pages. */

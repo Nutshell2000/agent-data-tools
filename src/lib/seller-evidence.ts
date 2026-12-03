@@ -1,8 +1,7 @@
 /**
  * Signed seller evidence (19 Nov 2026). A machine-readable, verifiable snapshot of facts we already
  * publish at /revenue and /status, signed with the Ed25519 key whose public half is at
- * /.well-known/agent-payee-keys.json. It exists because buyer-side trust/quality gates (agents-trust,
- * Mercator, Bazaar ranking) want paid-delivery evidence; routers still compute quality from their own
+ * /.well-known/agent-payee-keys.json. Routers still compute quality from their own
  * observed settlements, so this is an entry ticket, not a claim of demand. No new claim is made here.
  */
 import type { Env } from "./env";
@@ -18,6 +17,7 @@ type Reliability = {
   windowDays: number; served: number; serverErrors: number; successRate: number | null;
   recent: { days: number; served: number; serverErrors: number; successRate: number | null };
   medianDailySuccessRate: number | null; daysAt99: number;
+  coverage?: { sinceUtc: string; throughUtc: string; observedDays: number; missingDays: number; note: string };
 };
 
 /** Fixed-point decimal from an atomic integer string; never a float. */
@@ -31,25 +31,25 @@ const SAMPLE_TX = "0x778c8c1b1fd1b320bf045eae0af7274e74a9e2e1f83c34ec96d9f825aea
 
 export async function sellerEvidence(env: Pick<Env, "PAYEE_SIGNING_KEY">, issuer: string, revenue: Revenue, reliability: Reliability) {
   const decimals = Number.isInteger(revenue.decimals) && revenue.decimals >= 0 && revenue.decimals <= 18 ? revenue.decimals : 6;
-  const topPaidTools = Object.entries(revenue.byEndpoint)
-    .map(([path, v]) => ({ path, paidCalls: v.settlements, grossUsdc: usdcAmount(v.grossAtomic, decimals) }))
-    .sort((a, b) => b.paidCalls - a.paidCalls || (a.path < b.path ? -1 : 1))
+  const topSettlementPaths = Object.entries(revenue.byEndpoint)
+    .map(([path, v]) => ({ path, settlements: v.settlements, grossUsdc: usdcAmount(v.grossAtomic, decimals) }))
+    .sort((a, b) => b.settlements - a.settlements || (a.path < b.path ? -1 : 1))
     .slice(0, 10);
   const payload = {
-    v: 1,
-    type: "agent-data-tools.seller-evidence.v1",
+    v: 2,
+    type: "agent-data-tools.seller-evidence.v2",
     iss: issuer,
     iat: new Date().toISOString(),
     seller: { name: "SpellzCode", country: "SE", service: "Agent Data Tools", site: issuer },
-    delivery: {
+    settlements: {
       window: { sinceUtc: revenue.sinceUtc, days: 30 },
-      paidCalls: revenue.settlements,
+      count: revenue.settlements,
       grossUsdc: usdcAmount(revenue.grossAtomic, decimals),
       asset: revenue.asset,
       decimals,
       selfPaymentsExcluded: revenue.selfPayments,
       payers: revenue.payerActivity,
-      topPaidTools,
+      topSettlementPaths,
       evidence: revenue.evidence ?? null,
     },
     reliability: {
@@ -60,6 +60,7 @@ export async function sellerEvidence(env: Pick<Env, "PAYEE_SIGNING_KEY">, issuer
       recent: reliability.recent,
       medianDailySuccessRate: reliability.medianDailySuccessRate,
       daysAt99: reliability.daysAt99,
+      coverage: reliability.coverage ?? null,
     },
     verify: {
       method: "Ed25519 over the UTF-8 bytes of payload.canonical (sorted-key JSON); verify with the JWKS key named by kid",
@@ -70,8 +71,8 @@ export async function sellerEvidence(env: Pick<Env, "PAYEE_SIGNING_KEY">, issuer
     },
     limitations: [
       "Self-published from our own settlement ledger and call metrics; not independently audited.",
-      "External wallet addresses are not verified customers; self-payments are excluded from the totals above.",
-      "A receipt proves USDC moved on chain, not that a specific deliverable was accepted. Verify it by transaction hash.",
+      "External wallet addresses are not verified customers; known self-payments are excluded, but unidentified self-payments and tests may remain.",
+      "Settlement reports include credit packs and do not establish paid tool delivery or buyer receipt; independent chain reconciliation is pending.",
       "Discovery services usually compute quality from their own observed settlements. This file is evidence, not a guarantee of demand or availability.",
     ],
   };

@@ -34,8 +34,9 @@ function storage(records = new Map()) {
 function metricsFor(store) {
   const stub = {
     issueCredits: (g) => credits.issueCredits(store, g),
-    spendCredits: (h, m) => credits.spendCredits(store, h, m),
+    spendCredits: (h, m, f, id) => credits.spendCredits(store, h, m, f, id),
     refundCredits: (h, m) => credits.refundCredits(store, h, m),
+    finishCreditCall: (id, outcome) => credits.finishCreditCall(store, id, outcome),
     creditBalance: (h) => credits.creditBalance(store, h),
     takeDailyCall: (c, d, p, t) => free.takeDailyCall(store, c, d, p, t),
     refundDailyCall: (c, d) => free.refundDailyCall(store, c, d),

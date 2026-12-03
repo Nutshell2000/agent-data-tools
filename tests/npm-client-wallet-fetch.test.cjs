@@ -51,3 +51,29 @@ test('payingFetch returns the server 402 unchanged when the payer refuses (over 
   assert.match(await res.text(), /pay/);
   assert.equal(signed.length, 0);
 });
+
+test('payingFetch retains the budget and reports uncertainty after a submitted payment loses its response', async () => {
+  const { payingFetch, spendGuard } = await load('wallet-pay.mjs');
+  const guard = spendGuard({ maxUsd: 0.1, dailyUsd: 0.002 });
+  let calls = 0;
+  const baseFetch = async () => {
+    if (++calls % 2 === 1) return new Response(null, { status: 402, headers: { 'PAYMENT-REQUIRED': encodePaymentRequiredHeader(required()) } });
+    throw new Error('response lost');
+  };
+  const fetchPaid = payingFetch(payer(guard, []), baseFetch);
+  await assert.rejects(fetchPaid('https://api.test/tool'), /Payment status is unknown/);
+  assert.equal(guard.spentToday, 0.002);
+  assert.equal((await fetchPaid('https://api.test/tool')).status, 402);
+  assert.equal(calls, 3, 'the daily limit prevents a second submission');
+});
+
+test('payingFetch marks an unsuccessful submitted response as uncertain', async () => {
+  const { payingFetch, spendGuard } = await load('wallet-pay.mjs');
+  const guard = spendGuard({ maxUsd: 0.1, dailyUsd: 1 });
+  let calls = 0;
+  const res = await payingFetch(payer(guard, []), async () => ++calls === 1
+    ? new Response(null, { status: 402, headers: { 'PAYMENT-REQUIRED': encodePaymentRequiredHeader(required()) } })
+    : new Response('failed', { status: 500 }))('https://api.test/tool');
+  assert.equal(res.headers.get('X-Payment-Status'), 'unknown');
+  assert.equal(guard.spentToday, 0.002);
+});

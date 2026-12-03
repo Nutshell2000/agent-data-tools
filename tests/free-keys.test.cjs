@@ -33,8 +33,9 @@ function metricsFor(store) {
   const stub = {
     issueCredits: (g) => credits.issueCredits(store, g),
     issueFreeKey: (g) => credits.issueFreeKey(store, g),
-    spendCredits: (h, m, f) => credits.spendCredits(store, h, m, f),
+    spendCredits: (h, m, f, id) => credits.spendCredits(store, h, m, f, id),
     refundCredits: (h, m, f) => credits.refundCredits(store, h, m, f),
+    finishCreditCall: (id, outcome) => credits.finishCreditCall(store, id, outcome),
     creditBalance: (h) => credits.creditBalance(store, h),
     rotateKey: (o, k, n) => credits.rotateKey(store, o, k, n),
     // The day's budget for all free work (lib/free-budget.ts): each sign-up e-mail is charged to it first.

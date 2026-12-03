@@ -185,7 +185,7 @@ test("the GlyphTools 404 and status pages carry its name; the voice 404 is uncha
   assert.match(notFoundPage("tools"), /Open Studio/, "the shared tools 404 keeps its Studio button");
   assert.match(notFoundPage(), /<title>Page not found \| Glyphcall<\/title>/);
   const { statusPage } = load("src/lib/status-page.ts");
-  const empty = { windowDays: 7, served: 0, serverErrors: 0, successRate: null, recent: { days: 3, served: 0, serverErrors: 0, successRate: null }, medianDailySuccessRate: null, daysAt99: 0, byDay: [], tools: [] };
+  const empty = { windowDays: 7, coverage: { sinceUtc: "", throughUtc: "", observedDays: 0, missingDays: 7, recentObservedDays: 0, recentMissingDays: 3, note: "No rows." }, served: 0, serverErrors: 0, successRate: null, recent: { days: 3, served: 0, serverErrors: 0, successRate: null }, medianDailySuccessRate: null, daysAt99: 0, byDay: [], tools: [] };
   assert.match(statusPage("https://www.glyphtools.com", empty, "n", "GlyphTools"), /\| GlyphTools<\/title>[\s\S]*class="brand" href="\/">GlyphTools</);
   assert.match(statusPage("https://glyphcall.com", empty, "n"), /\| Glyphcall<\/title>/);
 });

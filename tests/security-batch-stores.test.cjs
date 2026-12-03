@@ -151,7 +151,7 @@ test('refund after a rotation goes to the current key instead of being lost', as
 test('/credits/claim: a top-up link that names a replaced key adds to the current key; an unknown one still gets a new key', async () => {
   const s = storage();
   const stub = {
-    issueCredits: (g) => credits.issueCredits(s, g), spendCredits: (h, m) => credits.spendCredits(s, h, m), refundCredits: (h, m) => credits.refundCredits(s, h, m),
+    issueCredits: (g) => credits.issueCredits(s, g), spendCredits: (h, m, f, id) => credits.spendCredits(s, h, m, f, id), refundCredits: (h, m) => credits.refundCredits(s, h, m), finishCreditCall: (id, outcome) => credits.finishCreditCall(s, id, outcome),
     creditBalance: (h) => credits.creditBalance(s, h), rotateKey: (o, k, n) => credits.rotateKey(s, o, k, n),
   };
   const env = { METRICS: { idFromName: () => 'credits', get: () => stub }, STRIPE_READ_KEY: 'rk_test_key' };
