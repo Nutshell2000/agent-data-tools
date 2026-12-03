@@ -17,6 +17,8 @@ test("the release commit never stages the whole folder", () => {
   const code = release.split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
   assert.ok(!/git add (-A|--all|\.)(\s|;|$)/m.test(code), "no `git add -A`, `--all` or `.` in release.ps1");
   assert.match(code, /Step 'commit\+push' \{ StageRelease;/, "the commit step stages through StageRelease");
+  assert.match(code, /if \(-not \$merged\) \{\s*Step 'commit\+push'[\s\S]*?if \(-not \$pr\)/, "existing PRs also receive release changes");
+  assert.match(code, /PR head does not match this checkout/, "merge refuses an unpushed release tree");
   assert.match(code, /function StageRelease \{\s*git add -u/, "tracked changes first");
   assert.match(code, /ls-files --others --exclude-standard/, "new files are listed, then chosen");
   // The pattern that keeps key-like files out, tried on names (the same expression, read from the script).

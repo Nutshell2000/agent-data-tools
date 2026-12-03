@@ -227,14 +227,17 @@ $existing = gh pr list --head $branch --state all --json number,state,mergeCommi
 $pr = $existing | Where-Object { $_.state -eq 'OPEN' } | Select-Object -First 1
 $merged = $existing | Where-Object { $_.state -eq 'MERGED' } | Select-Object -First 1
 if (-not $merged) {
+  Step 'commit+push' { StageRelease; if (git diff --cached --name-only) { git commit -q -F $MessageFile }; git push -q -u origin $branch; 'pushed' } 'pushed'
   if (-not $pr) {
-    Step 'commit+push' { StageRelease; if (git diff --cached --name-only) { git commit -q -F $MessageFile }; git push -q -u origin $branch; 'pushed' } 'pushed'
     $created = Step 'pr-create' { gh pr create --base main --head $branch --title $title --body-file $MessageFile } 'pull/\d+'
     $pr = [pscustomobject]@{ number = [int]([regex]::Match($created, 'pull/(\d+)').Groups[1].Value) }
   }
   Write-Host "PR #$($pr.number)"
   # Smoke runs on the pushed feature branch while CI checks the PR; a failure stops the release before the merge.
   SmokeExamples
+  if ("$(git status --porcelain)".Trim()) { throw "Uncommitted release files remain; do not merge or discard them." }
+  $prHead = "$(gh pr view $pr.number --json headRefOid --jq '.headRefOid')".Trim()
+  if (-not $prHead -or $prHead -ne "$(git rev-parse HEAD)".Trim()) { throw "PR head does not match this checkout; inspect before merging." }
   WaitFor "PR #$($pr.number) checks" {
     $checks = gh pr checks $pr.number --json name,bucket 2>$null | ConvertFrom-Json
     if (-not $checks) { return 'wait' }
@@ -247,6 +250,7 @@ if (-not $merged) {
 # 16 Nov 2026: 1.206.0 was resumed with its PR already open, so commit+push was skipped and sync-main's pin edits stayed in the
 # tree; this checkout then failed quietly, and the run waited 20 minutes for CI on its own local pin commit. After the merge
 # nothing local is needed: drop it, detach at main, and stop if HEAD is not main.
+if ("$(git status --porcelain)".Trim()) { throw "Uncommitted release files remain; do not discard them." }
 Step 'checkout-main' { git fetch -q origin; git reset -q --hard; git checkout -q --detach origin/main; if ((git rev-parse HEAD) -ne (git rev-parse origin/main)) { throw 'could not check out origin/main after the merge' }; git rev-parse HEAD }
 $sha = (git rev-parse HEAD).Trim()
 # The deploy guard (scripts/deploy-production.mjs) wants a completed, successful run of mcp-contract.yml for this exact
