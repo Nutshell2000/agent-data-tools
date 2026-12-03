@@ -22,9 +22,9 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};
 // Each legal page names its one address on the product host, so search engines index one copy (21 Nov 2026).
 const LEGAL_PATHS: Record<string, string> = { "Privacy policy": "/privacy", "Terms of service": "/terms", Support: "/support", Contact: "/contact", Refunds: "/refunds", "Frequently asked questions": "/faq", About: "/about", Changelog: "/changelog" };
 const LEGAL_DESCRIPTIONS: Record<string, string> = { "Privacy policy": "What Glyphcall stores, for how long and why: hashed addresses, payment receipts and optional accounts.", "Terms of service": "The terms for Glyphcall tools, keys and credits: prepaid, delivered at once, failed calls cost nothing.", Refunds: "Glyphcall purchases are delivered at once and are final; a purchase that was not delivered is put right.", "Frequently asked questions": "Answers about Glyphcall: what is free, plans and pricing, privacy, cancelling and refunds, and the API.", Contact: "Contact Glyphcall support for payment help, failed calls, security reports, bugs and feature requests." };
-function page(title: string, body: string, glyphcallPage = false) {
+function page(title: string, body: string, glyphcallPage = false, ownDescription?: string) {
   const path = Object.hasOwn(LEGAL_PATHS, title) ? LEGAL_PATHS[title] : "";
-  const description = Object.hasOwn(LEGAL_DESCRIPTIONS, title) ? LEGAL_DESCRIPTIONS[title] : `Glyphcall: ${title}.`;
+  const description = ownDescription ?? (Object.hasOwn(LEGAL_DESCRIPTIONS, title) ? LEGAL_DESCRIPTIONS[title] : `Glyphcall: ${title}.`);
   const contact = title === "Contact";
   const consumer = contact || glyphcallPage;
   const footerBrand = consumer ? "Glyphcall is a SpellzCode service" : "Agent Data Tools is a SpellzCode service";
@@ -238,7 +238,9 @@ export const GLYPHCALL_ABOUT_HTML = page("About", `<h1>About Glyphcall</h1>
 <h2 id="security">Security</h2>
 <p>Report a vulnerability to ${mail} with "security" in the subject; please do not test against other people's keys or data. Our contact details for researchers are also in <a href="/.well-known/security.txt">security.txt</a>.</p>
 <h2 id="developers">For developers and AI agents</h2>
-<p>Glyphcall's tools are also sold per call over HTTP and MCP, in USDC (x402, MPP) or with prepaid card credits (<a href="/credits">API pricing</a>). The wallets that receive payments are declared at <a href="/.well-known/paycheck.json">/.well-known/paycheck.json</a>, including earlier ones that are still ours; a request to pay any other address does not come from us. Failed calls are not charged (<a href="/terms">terms</a>). Per-tool success rates for the last seven days are public at <a href="/status">/status</a>, and every release is in the <a href="/changelog">changelog</a>. Tool data sources are named in each tool's description; those whose licences ask for attribution include Wikipedia (CC BY-SA 4.0), Wikidata (CC0), World Bank Open Data (CC BY 4.0), arXiv (thanks to arXiv for use of its open access interoperability) and Alternative.me's Crypto Fear and Greed Index. AI tools run on Cloudflare Workers AI.</p>`, true);
+<p>Glyphcall's tools are also sold per call over HTTP and MCP, in USDC (x402, MPP) or with prepaid card credits (<a href="/credits">API pricing</a>). The wallets that receive payments are declared at <a href="/.well-known/paycheck.json">/.well-known/paycheck.json</a>, including earlier ones that are still ours; a request to pay any other address does not come from us. Failed calls are not charged (<a href="/terms">terms</a>). Per-tool success rates for the last seven days are public at <a href="/status">/status</a>, and every release is in the <a href="/changelog">changelog</a>. Tool data sources are named in each tool's description; those whose licences ask for attribution include Wikipedia (CC BY-SA 4.0), Wikidata (CC0), World Bank Open Data (CC BY 4.0), arXiv (thanks to arXiv for use of its open access interoperability) and Alternative.me's Crypto Fear and Greed Index. AI tools run on Cloudflare Workers AI.</p>`, true,
+  // 3 Dec 2026: the page had the placeholder description "Glyphcall: About." (17 characters) in search results.
+  `Who makes Glyphcall, the online voice studio from SpellzCode in Sweden: free tools on your device, how paying works, and how to reach us.`);
 
 /** /changelog: the release history, newest first, from the snapshot written by scripts/build-changelog.mjs. */
 export const CHANGELOG_HTML = page("Changelog", `<h1>Changelog</h1>

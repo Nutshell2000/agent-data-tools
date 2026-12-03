@@ -32,7 +32,10 @@ export function isToolPagePath(path: string, listed: ReadonlySet<string>): boole
 export function sitemapFor(kind: "tools" | "voice" | "all", paths: readonly string[]): string[] {
   if (kind === "all") return [...paths];
   const listed = new Set(paths);
-  return paths.filter((p) => isToolPagePath(p, listed) === (kind === "tools"));
+  // A listed page under a never-moved machine prefix (the reader's /examples/extract/ demo page) is served on every
+  // host, but it is tool material: it belongs in the tool host's sitemap, not in the voice site's 25 people pages.
+  const machine = (p: string) => !VOICE_KEEP.has(norm(p)) && NEVER_MOVED_PREFIXES.some((x) => norm(p) === x || norm(p).startsWith(`${x}/`));
+  return paths.filter((p) => (isToolPagePath(p, listed) || machine(p)) === (kind === "tools"));
 }
 
 /**
