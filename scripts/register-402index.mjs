@@ -7,9 +7,16 @@ const GAP_MS = 6.5 * 60 * 1000;
 
 const listed = new Set();
 for (let offset = 0; offset < 2000; offset += 200) {
+  // The index answers a search page with no `services` list from time to time (upstream error, rate limit).
+  // Read the page defensively: a page we cannot read ends the walk rather than crashing before any registration.
   const r = await (await fetch(`https://402index.io/api/v1/services?q=agent-data-tools.revmesh2074&limit=200&offset=${offset}`)).json();
-  for (const s of r.services) if (s.url.startsWith(ORIGIN)) listed.add(new URL(s.url).pathname);
-  if (r.services.length < 200) break;
+  const page = Array.isArray(r?.services) ? r.services : null;
+  if (!page) {
+    console.log(`402index answered no services list at offset ${offset}; stopping the walk`);
+    break;
+  }
+  for (const s of page) if (s?.url?.startsWith(ORIGIN)) listed.add(new URL(s.url).pathname);
+  if (page.length < 200) break;
 }
 
 const spec = await (await fetch(`${ORIGIN}/openapi.json`)).json();
