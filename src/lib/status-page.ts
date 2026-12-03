@@ -38,12 +38,12 @@ const num = (n: number) => n.toLocaleString("en-US");
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (d: string) => `${d.slice(8, 10)} ${MONTHS[Number(d.slice(5, 7)) - 1] ?? d.slice(5, 7)}`;
 
-export function statusPage(origin: string, report: StatusReport, note: string): string {
+export function statusPage(origin: string, report: StatusReport, note: string, brand = "Glyphcall"): string {
   const worst = [...report.tools].sort((a, b) => b.serverErrors - a.serverErrors || b.served - a.served).slice(0, 25);
   const failing = report.tools.filter((t) => t.serverErrors > 0).length;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reliability: success rate per tool, ${report.windowDays} days | Glyphcall</title>
+<title>Reliability: success rate per tool, ${report.windowDays} days | ${esc(brand)}</title>
 <meta name="description" content="How many tool calls were answered and how many failed, per tool, over the last ${report.windowDays} days. A failed call is never charged.">
 <link rel="canonical" href="${esc(origin)}/status"><link rel="icon" href="/favicon.ico">
 <style>
@@ -70,7 +70,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
 footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;display:flex;gap:6px 14px;flex-wrap:wrap}
 </style></head><body><main>
 <div class="bar"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><rect x="4" y="9" width="3" height="6" rx="1.5"/><rect x="10" y="5" width="3" height="14" rx="1.5"/><rect x="16" y="8" width="3" height="8" rx="1.5"/></svg></span>
-<a class="brand" href="/">Glyphcall</a>
+<a class="brand" href="/">${esc(brand)}</a>
 <nav><a href="/tools">All tools</a><a href="/credits">Pricing</a><a href="/docs">Docs</a><a href="/llms.txt">For agents</a></nav></div>
 <h1>Reliability</h1>
 <p class="note">Calls the tools actually ran over the last ${report.windowDays} days, counted from every host. A call that fails is never charged, so this page measures what a buyer paid for, not what a crawler sent. The same numbers are available as JSON at <a href="${esc(origin)}/status">${esc(origin)}/status</a> for monitors.</p>

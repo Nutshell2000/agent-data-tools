@@ -14,7 +14,7 @@ const PAYING_HEADERS = ["payment-signature", "x-payment", "authorization", "x-ap
 const VOICE_KEEP = new Set(["/", "/app", "/start", "/pricing", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api", "/about", "/faq", "/contact", "/terms", "/privacy", "/refunds", "/credits", "/account", "/support", "/studio", "/alternatives/elevenlabs"]);
 const VOICE_LOCALE = /^\/(es|de|fr|sv|nl|lt|th|pt|ru|zh|uk|hi|id)(\/|$)/;
 /** Always tool pages: the catalog, its guides and docs, and the e-invoice pages (English and the /de/ pair). */
-const TOOL_PREFIXES = ["/tools", "/guides", "/docs", "/e-invoice", "/de/e-rechnung"] as const;
+const TOOL_PREFIXES = ["/tools", "/lex", "/guides", "/docs", "/e-invoice", "/de/e-rechnung"] as const;
 
 const clean = (origin: string | undefined) => { const t = origin?.trim().replace(/\/+$/, ""); return t && VALID_ORIGIN.test(t) ? t : undefined; };
 const norm = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path);

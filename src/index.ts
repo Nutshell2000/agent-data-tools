@@ -18,7 +18,7 @@ import { browserTrialErrorPage, browserTrialPausedPage, browserTrialResultPage, 
 import { toolBySlug, toolDocPage, toolIndexPage } from "./lib/tool-pages";
 import { PRODUCTS as PRODUCT_PAGES, productPage } from "./lib/product-pages";
 import { removedPageTarget } from "./lib/removed-pages";
-import { LEXGLYPH_EXPORT_PATH, LEXGLYPH_PATH, LEXGLYPH_SECURITY_PATH, LEXGLYPH_VERSION_PATH, LEX_ORIGIN, lexglyphHtml } from "./lib/lexglyph-page";
+import { GLYPHTOOLS_LEX_PATH, GLYPHTOOLS_ORIGIN, glyphToolsLexPath, LEXGLYPH_EXPORT_PATH, LEXGLYPH_PATH, LEXGLYPH_SECURITY_PATH, LEXGLYPH_VERSION_PATH, LEX_ORIGIN, lexglyphHtml } from "./lib/lexglyph-page";
 import { lexglyphExport, lexglyphVersionHtml } from "./lib/lexglyph-extra";
 import { lexglyphSecurityHtml } from "./lib/lexglyph-security";
 import { pickUiLang } from "./lib/lexglyph-i18n";
@@ -280,7 +280,7 @@ app.use(async (c, next) => {
     const text = await c.res.text();
     const headers = new Headers(c.res.headers);
     headers.delete("content-length");
-    const page = new Response(withSocialTags(text, origin(c.req.url), publicBrand(c.env, SERVICE_NAME)), { status: 200, headers });
+    const page = new Response(withSocialTags(text, origin(c.req.url), toolBrand(c.env, c.req.url)), { status: 200, headers });
     c.res = undefined as never;
     c.res = page;
   } else {
@@ -333,12 +333,33 @@ const toolHostOf = (env: { TOOL_PAGES_ORIGIN?: string }) => { try { return env.T
 // IndexNow (Bing, Yandex, Seznam, Naver): the key is public by design; it proves the submitter controls this host.
 const INDEXNOW_KEY = "d0d511e1d96310e1565397ebc5e3fe54";
 const LEX_OWN_PATHS = new Set([LEXGLYPH_SECURITY_PATH, LEXGLYPH_VERSION_PATH, LEXGLYPH_EXPORT_PATH, "/favicon.ico", "/favicon.svg", "/og.png", "/og-glyphcall.png", `/${INDEXNOW_KEY}.txt`, "/health", "/.well-known/security.txt"]);
+// Keep API calls and credentials on the host buyers already use during the storefront move.
+app.use(async (c, next) => {
+  if (c.env.TOOL_PAGES_ORIGIN !== GLYPHTOOLS_ORIGIN || !["GET", "HEAD"].includes(c.req.method)) return next();
+  const url = new URL(c.req.url);
+  if (url.hostname !== "tools.funwords.eu") return next();
+  if (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt") return c.redirect(GLYPHTOOLS_ORIGIN + url.pathname, 301);
+  if (url.pathname === "/" && c.req.header("accept")?.includes("text/html") &&
+      !["authorization", "payment-signature", "x-payment", "x-api-key"].some(name => c.req.header(name))) {
+    return c.redirect(`${GLYPHTOOLS_ORIGIN}/tools${url.search}`, 301);
+  }
+  return next();
+});
 // tts.glyphcall.com (1.260.0): the speech tools only, so routers that group listings by host see a text-to-speech service.
 app.use(async (c, next) => ttsHostAnswer(c.req.url) ?? next());
 app.use(async (c, next) => {
   const url = new URL(c.req.url);
   if (url.hostname !== LEX_HOST) return next();
   const read = c.req.method === "GET" || c.req.method === "HEAD";
+  if (c.env.TOOL_PAGES_ORIGIN === GLYPHTOOLS_ORIGIN) {
+    const target = glyphToolsLexPath(url.pathname);
+    if (target && (read || url.pathname === LEXGLYPH_EXPORT_PATH)) {
+      return c.redirect(`${GLYPHTOOLS_ORIGIN}${target}${url.search}`, read ? 301 : 308);
+    }
+    if (read && (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt")) {
+      return c.redirect(GLYPHTOOLS_ORIGIN + url.pathname, 301);
+    }
+  }
   if (url.pathname === "/" && read) {
     return c.html(await lexglyphHtml(c.env, LEX_ORIGIN, url.searchParams, c.req.header("cf-connecting-ip"), c.req.header("accept-language")));
   }
@@ -373,6 +394,10 @@ app.use(async (c, next) => {
   const url = new URL(c.req.url);
   // The old host never reaches here: the middleware above has already sent it to the new one.
   if (url.hostname === LEX_HOST) return next();
+  if (url.origin === GLYPHTOOLS_ORIGIN && c.env.TOOL_PAGES_ORIGIN === GLYPHTOOLS_ORIGIN) {
+    const target = glyphToolsLexPath(url.pathname);
+    if (target && target !== url.pathname && url.pathname !== "/") return c.redirect(target + url.search, 301);
+  }
   if (url.pathname === LEXGLYPH_PATH) return new Response(null, { status: 301, headers: { Location: `${LEX_ORIGIN}/${url.search}`, "Cache-Control": "public, max-age=3600" } });
   if (url.pathname === LEXGLYPH_SECURITY_PATH || url.pathname === LEXGLYPH_VERSION_PATH) return new Response(null, { status: 301, headers: { Location: `${LEX_ORIGIN}${url.pathname}${url.search}`, "Cache-Control": "public, max-age=3600" } });
   return next();
@@ -1074,10 +1099,11 @@ app.get("/", async (c) => {
   // cookie) is sent on to it; a person whose browser asks for one sees a one-tap bar; crawlers get the English page.
   if (!prefersHtml(c.req.header("accept"), c.req.header("user-agent")))
     // Programs get the short card (lib/first-call.ts, under 4 KB); the full one moved to SERVICE_CARD_PATH.
-    return c.json(rootCard(origin(c.req.url), { ...firstCallFacts(c.env), payTo: c.env.PAY_TO }));
+    return c.json(rootCard(origin(c.req.url), { ...firstCallFacts(c.env, c.req.url), payTo: c.env.PAY_TO }));
   const storefront = new URL(c.req.url);
   if (["glyphtools.com", "www.glyphtools.com"].includes(storefront.hostname)) {
-    return c.redirect(`/tools${storefront.search}`, 302);
+    const catalog = storefront.hostname === "glyphtools.com" && c.env.TOOL_PAGES_ORIGIN === GLYPHTOOLS_ORIGIN ? GLYPHTOOLS_ORIGIN + "/tools" : "/tools";
+    return c.redirect(`${catalog}${storefront.search}`, 302);
   }
   if (!c.env.PUBLIC_BRAND?.trim()) return c.html(homePage(origin(c.req.url), c.env.PAY_TO, trialsEnabled(c.env), await loadReaderDemo(c.env.ASSETS, origin(c.req.url))));
   const country = (c.req.raw as unknown as { cf?: { country?: unknown } }).cf?.country;
@@ -1105,13 +1131,16 @@ for (const lang of OTHER_LANGS) {
 // The full service card: every tool with its inputs, price and example (what "/" answered programs before 16 Nov 2026).
 app.get(SERVICE_CARD_PATH, (c) => c.json(serviceCard(origin(c.req.url), c.env.PAY_TO, c.env.NETWORK, paymentRails(c.env))));
 /** What the short llms.txt and the short root card say about this deployment. */
-function firstCallFacts(env: Env): FirstCallFacts {
-  return { brand: publicBrand(env, SERVICE_NAME), trials: trialsEnabled(env), freeKeys: freeKeysOn(env), ...paymentRails(env) };
+function toolBrand(env: Env, url: string): string {
+  return origin(url) === GLYPHTOOLS_ORIGIN ? "GlyphTools" : publicBrand(env, SERVICE_NAME);
+}
+function firstCallFacts(env: Env, url: string): FirstCallFacts {
+  return { brand: toolBrand(env, url), trials: trialsEnabled(env), freeKeys: freeKeysOn(env), ...paymentRails(env) };
 }
 // The agent catalogue page, whatever "/" shows.
 app.get("/agents", async (c) => c.html(homePage(origin(c.req.url), c.env.PAY_TO, trialsEnabled(c.env), await loadReaderDemo(c.env.ASSETS, origin(c.req.url)))));
 // Quick-start docs for people who call the APIs with a key (lib/site-pages.ts); /pricing is the card page.
-app.get("/docs", (c) => c.html(docsPage(publicBrand(c.env, SERVICE_NAME), origin(c.req.url), freeKeysOn(c.env))));
+app.get("/docs", (c) => c.html(docsPage(toolBrand(c.env, c.req.url), origin(c.req.url), freeKeysOn(c.env))));
 // 21 Nov 2026: people who type /pricing want the plans for people (free tools, Transcribe Pro). Since Phase 0 the
 // front page no longer carries a #pricing anchor (its Pricing nav link goes to Studio#plans), so an English buyer
 // who typed /pricing landed on a dead anchor - and, worse, on the Swedish locale home. 25 Nov fix: send people to
@@ -1159,10 +1188,10 @@ app.get("/openapi.json", (c) => {
 });
 app.get("/openapi-marketplace.json", (c) => c.json(marketplaceOpenApi(origin(c.req.url), trialsEnabled(c.env))));
 // The short file (lib/first-call.ts, under 8 KB); the long one, unchanged, is /llms-full.txt below.
-app.get("/llms.txt", (c) => c.text(llmsShortTxt(origin(c.req.url), firstCallFacts(c.env))));
+app.get("/llms.txt", (c) => c.text(llmsShortTxt(origin(c.req.url), firstCallFacts(c.env, c.req.url))));
 // The public install document for the MCP server (29 Nov 2026): the repository's own llms-install.md is
 // private, so the marketplace and the agents were pointed at a 404; this one is served from the service.
-app.get("/llms-install.md", (c) => c.text(installMcpMarkdown(origin(c.req.url), firstCallFacts(c.env))));
+app.get("/llms-install.md", (c) => c.text(installMcpMarkdown(origin(c.req.url), firstCallFacts(c.env, c.req.url))));
 app.get("/guides/local-mcp", c => c.html(localMcpHtml(origin(c.req.url), READER_VERSION)));
 app.get("/guides/local-mcp.md", c => c.text(localMcpMarkdown(origin(c.req.url), READER_VERSION)));
 app.get("/guides/ai-sdk", c => c.html(aiSdkHtml(origin(c.req.url))));
@@ -1176,12 +1205,12 @@ for (const kind of ["web-reading", "bitcoin-fees"] as const) {
   app.get(`/guides/${kind}.md`, c => c.text(toolGuideMarkdown(kind, origin(c.req.url), c.env.PAY_TO)));
 }
 // Task guides (guides/task-guides.ts): one page per job agents search for, after the specific guide routes above.
-app.get("/guides", (c) => c.html(guidesIndexHtml(origin(c.req.url), publicBrand(c.env, SERVICE_NAME))));
+app.get("/guides", (c) => c.html(guidesIndexHtml(origin(c.req.url), toolBrand(c.env, c.req.url))));
 app.get("/guides/:name{[a-z0-9.-]+}", (c) => {
   const name = c.req.param("name");
   const md = name.endsWith(".md");
   const slug = md ? name.slice(0, -3) : name;
-  const page = md ? taskGuideMarkdown(slug, origin(c.req.url), trialsEnabled(c.env)) : taskGuideHtml(slug, origin(c.req.url), trialsEnabled(c.env), publicBrand(c.env, SERVICE_NAME));
+  const page = md ? taskGuideMarkdown(slug, origin(c.req.url), trialsEnabled(c.env)) : taskGuideHtml(slug, origin(c.req.url), trialsEnabled(c.env), toolBrand(c.env, c.req.url));
   if (page === undefined) return c.notFound();
   return md ? c.text(page) : c.html(page);
 });
@@ -1190,34 +1219,34 @@ for (const product of PRODUCT_PAGES) {
   app.get(`/${product.slug}`, (c) => {
     const capped = trialsEnabled(c.env) && pdfTryOn(c.env, product.tool);
     const tryIt = trialsEnabled(c.env) && (httpFree(product.tool) || capped);
-    return c.html(productPage(product, origin(c.req.url), tryIt, (slug) => taskGuide(slug)?.phrase, capped ? `Try it free on your PDF (first ${PDF_TRY_PAGES} pages)` : undefined, Boolean(c.env.STRIPE_READ_KEY), publicBrand(c.env, SERVICE_NAME), freeKeysOn(c.env) && freeEligible(product.tool)));
+    return c.html(productPage(product, origin(c.req.url), tryIt, (slug) => taskGuide(slug)?.phrase, capped ? `Try it free on your PDF (first ${PDF_TRY_PAGES} pages)` : undefined, Boolean(c.env.STRIPE_READ_KEY), toolBrand(c.env, c.req.url), freeKeysOn(c.env) && freeEligible(product.tool)));
   });
 }
 // Per-country VAT check pages (lib/vat-pages.ts), part of the company-check product.
-app.get(VAT_BASE, (c) => c.html(vatIndexPage(origin(c.req.url), trialsEnabled(c.env) && httpFree("/vat/validate"), publicBrand(c.env, SERVICE_NAME))));
+app.get(VAT_BASE, (c) => c.html(vatIndexPage(origin(c.req.url), trialsEnabled(c.env) && httpFree("/vat/validate"), toolBrand(c.env, c.req.url))));
 app.get(`${VAT_BASE}/:country{[a-z-]+}`, (c) => {
   const country = vatCountry(c.req.param("country"));
-  return country ? c.html(vatCountryPage(country, origin(c.req.url), trialsEnabled(c.env) && httpFree("/vat/validate"), publicBrand(c.env, SERVICE_NAME))) : c.notFound();
+  return country ? c.html(vatCountryPage(country, origin(c.req.url), trialsEnabled(c.env) && httpFree("/vat/validate"), toolBrand(c.env, c.req.url))) : c.notFound();
 });
 // E-invoice product page and one page per validation rule (lib/einvoice-pages.ts).
-app.get(EINVOICE_BASE, (c) => c.html(einvoiceIndexPage(origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), publicBrand(c.env, SERVICE_NAME))));
-app.get(EINVOICE_RULES, (c) => c.html(einvoiceRulesIndexPage(origin(c.req.url), publicBrand(c.env, SERVICE_NAME))));
+app.get(EINVOICE_BASE, (c) => c.html(einvoiceIndexPage(origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), toolBrand(c.env, c.req.url))));
+app.get(EINVOICE_RULES, (c) => c.html(einvoiceRulesIndexPage(origin(c.req.url), toolBrand(c.env, c.req.url))));
 app.get(`${EINVOICE_RULES}/:rule{[a-z0-9-]+}`, (c) => {
   const rule = einvoiceRule(c.req.param("rule"));
-  return rule ? c.html(einvoiceRulePage(rule, origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), publicBrand(c.env, SERVICE_NAME))) : c.notFound();
+  return rule ? c.html(einvoiceRulePage(rule, origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), toolBrand(c.env, c.req.url))) : c.notFound();
 });
 // The same three page kinds in German (lib/einvoice-pages-de.ts).
-app.get(EINVOICE_BASE_DE, (c) => c.html(einvoiceIndexPageDe(origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), publicBrand(c.env, SERVICE_NAME))));
-app.get(EINVOICE_RULES_DE, (c) => c.html(einvoiceRulesIndexPageDe(origin(c.req.url), publicBrand(c.env, SERVICE_NAME))));
+app.get(EINVOICE_BASE_DE, (c) => c.html(einvoiceIndexPageDe(origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), toolBrand(c.env, c.req.url))));
+app.get(EINVOICE_RULES_DE, (c) => c.html(einvoiceRulesIndexPageDe(origin(c.req.url), toolBrand(c.env, c.req.url))));
 app.get(`${EINVOICE_RULES_DE}/:rule{[a-z0-9-]+}`, (c) => {
   const rule = einvoiceRule(c.req.param("rule"));
-  return rule ? c.html(einvoiceRulePageDe(rule, origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), publicBrand(c.env, SERVICE_NAME))) : c.notFound();
+  return rule ? c.html(einvoiceRulePageDe(rule, origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), toolBrand(c.env, c.req.url))) : c.notFound();
 });
 // Per-country company register pages (lib/register-pages.ts), part of the company-check product.
-app.get(REGISTER_BASE, (c) => c.html(registerIndexPage(origin(c.req.url), publicBrand(c.env, SERVICE_NAME))));
+app.get(REGISTER_BASE, (c) => c.html(registerIndexPage(origin(c.req.url), toolBrand(c.env, c.req.url))));
 app.get(`${REGISTER_BASE}/:country{[a-z-]+}`, (c) => {
   const country = registerCountry(c.req.param("country"));
-  return country ? c.html(registerCountryPage(country, origin(c.req.url), trialsEnabled(c.env) && httpFree(country.tool), publicBrand(c.env, SERVICE_NAME))) : c.notFound();
+  return country ? c.html(registerCountryPage(country, origin(c.req.url), trialsEnabled(c.env) && httpFree(country.tool), toolBrand(c.env, c.req.url))) : c.notFound();
 });
 // LexGlyph (16 Nov 2026): EU law search for people, free within a daily allowance (lib/lexglyph-page.ts).
 app.get(LEXGLYPH_PATH, async (c) => c.html(await lexglyphHtml(c.env, origin(c.req.url), new URL(c.req.url).searchParams, c.req.header("cf-connecting-ip"), c.req.header("accept-language"))));
@@ -1225,7 +1254,20 @@ app.get(LEXGLYPH_PATH, async (c) => c.html(await lexglyphHtml(c.env, origin(c.re
 app.get(LEXGLYPH_SECURITY_PATH, (c) => c.html(lexglyphSecurityHtml(origin(c.req.url), pickUiLang(c.req.query("lang") ?? null, c.req.header("accept-language")), LEXGLYPH_PATH)));
 // Phase B (18 Nov 2026): an article as it read on a date, and the answer as a Word document (lib/lexglyph-extra.ts).
 app.get(LEXGLYPH_VERSION_PATH, async (c) => c.html(await lexglyphVersionHtml(c.env, new URL(c.req.url).searchParams, pickUiLang(c.req.query("lang") ?? null, c.req.header("accept-language")), LEXGLYPH_PATH)));
-app.post(LEXGLYPH_EXPORT_PATH, async (c) => {
+app.get(GLYPHTOOLS_LEX_PATH, async (c) => {
+  if (origin(c.req.url) !== GLYPHTOOLS_ORIGIN || c.env.TOOL_PAGES_ORIGIN !== GLYPHTOOLS_ORIGIN) return c.notFound();
+  return c.html(await lexglyphHtml(c.env, GLYPHTOOLS_ORIGIN, new URL(c.req.url).searchParams, c.req.header("cf-connecting-ip"), c.req.header("accept-language")));
+});
+app.get(`${GLYPHTOOLS_LEX_PATH}/security`, (c) => {
+  if (origin(c.req.url) !== GLYPHTOOLS_ORIGIN || c.env.TOOL_PAGES_ORIGIN !== GLYPHTOOLS_ORIGIN) return c.notFound();
+  return c.html(lexglyphSecurityHtml(GLYPHTOOLS_ORIGIN, pickUiLang(c.req.query("lang") ?? null, c.req.header("accept-language")), GLYPHTOOLS_LEX_PATH));
+});
+app.get(`${GLYPHTOOLS_LEX_PATH}/version`, async (c) => {
+  if (origin(c.req.url) !== GLYPHTOOLS_ORIGIN || c.env.TOOL_PAGES_ORIGIN !== GLYPHTOOLS_ORIGIN) return c.notFound();
+  return c.html(await lexglyphVersionHtml(c.env, new URL(c.req.url).searchParams, pickUiLang(c.req.query("lang") ?? null, c.req.header("accept-language")), GLYPHTOOLS_LEX_PATH));
+});
+app.on("POST", [LEXGLYPH_EXPORT_PATH, `${GLYPHTOOLS_LEX_PATH}/export`], async (c) => {
+  if (c.req.path !== LEXGLYPH_EXPORT_PATH && (origin(c.req.url) !== GLYPHTOOLS_ORIGIN || c.env.TOOL_PAGES_ORIGIN !== GLYPHTOOLS_ORIGIN)) return c.notFound();
   const body = await c.req.parseBody().catch(() => ({} as Record<string, unknown>));
   const data = typeof body.data === "string" ? body.data : "";
   try {
@@ -1238,7 +1280,7 @@ app.post(LEXGLYPH_EXPORT_PATH, async (c) => {
 const voicePriceOf = (path: string) => ENDPOINTS.find((e) => e.path === path)?.price ?? "$0.05";
 setVoicePrices({ long: voicePriceOf("/transcribe/long"), short: voicePriceOf("/transcribe"), summary: voicePriceOf("/transcribe/summary") });
 app.get(VOICE_PRO_PATH, (c) => c.html(voiceProPage(origin(c.req.url), voicePrices())));
-app.get("/tools", (c) => c.html(toolIndexPage(origin(c.req.url), byCategory(), publicBrand(c.env, SERVICE_NAME))));
+app.get("/tools", (c) => c.html(toolIndexPage(origin(c.req.url), byCategory(), toolBrand(c.env, c.req.url))));
 app.get("/tools/:slug", async (c) => {
   const tool = toolBySlug(c.req.param("slug"));
   if (!tool) return c.notFound();
@@ -1246,7 +1288,7 @@ app.get("/tools/:slug", async (c) => {
   const live = await liveAnswer(tool, c.env, (p) => c.executionCtx.waitUntil(p));
   // Capacity-limited tools (AI media, rendering, transcription, search) are outside the free calls, so no free button.
   const capped = trialsEnabled(c.env) && pdfTryOn(c.env, tool.path);
-  return c.html(toolDocPage(tool, origin(c.req.url), trialsEnabled(c.env) && (httpFree(tool.path) || capped), live, capped ? `Try it free on your PDF (first ${PDF_TRY_PAGES} pages)` : undefined, publicBrand(c.env, SERVICE_NAME), Boolean(c.env.STRIPE_READ_KEY)));
+  return c.html(toolDocPage(tool, origin(c.req.url), trialsEnabled(c.env) && (httpFree(tool.path) || capped), live, capped ? `Try it free on your PDF (first ${PDF_TRY_PAGES} pages)` : undefined, toolBrand(c.env, c.req.url), Boolean(c.env.STRIPE_READ_KEY)));
 });
 // IndexNow: INDEXNOW_KEY is defined with the lex host's paths above.
 app.get(`/${INDEXNOW_KEY}.txt`, (c) => c.text(INDEXNOW_KEY));
@@ -1430,11 +1472,11 @@ app.get("/status", async (c) => {
   });
   return fromMetrics(async () => {
     if (!c.env.METRICS) {
-      return c.html(statusPage(origin(c.req.url), { windowDays: 7, served: 0, serverErrors: 0, successRate: null, recent: { days: 3, served: 0, serverErrors: 0, successRate: null }, medianDailySuccessRate: null, daysAt99: 0, byDay: [], tools: [] }, note), 200, { "Cache-Control": "public, max-age=300" });
+      return c.html(statusPage(origin(c.req.url), { windowDays: 7, served: 0, serverErrors: 0, successRate: null, recent: { days: 3, served: 0, serverErrors: 0, successRate: null }, medianDailySuccessRate: null, daysAt99: 0, byDay: [], tools: [] }, note, toolBrand(c.env, c.req.url)), 200, { "Cache-Control": "public, max-age=300" });
     }
     const metrics = c.env.METRICS.get(c.env.METRICS.idFromName("global"));
     await sendBatchNow(metrics);
-    return c.html(statusPage(origin(c.req.url), await metrics.status(paths), note), 200, { "Cache-Control": "public, max-age=300" });
+    return c.html(statusPage(origin(c.req.url), await metrics.status(paths), note, toolBrand(c.env, c.req.url)), 200, { "Cache-Control": "public, max-age=300" });
   });
 });
 app.get("/revenue", (c) => report(c, async ({ owner, flush }) => {
@@ -1606,9 +1648,9 @@ app.notFound((c) => {
   // catalogue as its primary action. The voice-brand page is unchanged and carries no developer links.
   if (wantsHtml(c.req.header("accept"), c.req.header("sec-fetch-mode"))) {
     const host = new URL(c.req.url).hostname;
-    const toolsHost = host === "tools.funwords.eu" || host.endsWith(".tools.funwords.eu");
+    const toolsHost = host === toolHostOf(c.env) || host === "glyphtools.com" || host === "tools.funwords.eu" || host.endsWith(".tools.funwords.eu");
     const audience = toolsHost || c.req.path.startsWith("/tools/") || /^\/[a-z0-9-]{3,60}-api$/.test(c.req.path) ? "tools" : "voice";
-    return c.html(notFoundPage(audience), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+    return c.html(notFoundPage(audience, audience === "tools" ? toolBrand(c.env, c.req.url) : "Glyphcall"), 404, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
   }
   const o = origin(c.req.url);
   const suggestions = suggestTools(c.req.path);
