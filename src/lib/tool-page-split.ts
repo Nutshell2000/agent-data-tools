@@ -14,7 +14,7 @@ const PAYING_HEADERS = ["payment-signature", "x-payment", "authorization", "x-ap
 const VOICE_KEEP = new Set(["/", "/app", "/start", "/pricing", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api", "/about", "/faq", "/contact", "/terms", "/privacy", "/refunds", "/credits", "/account", "/support", "/studio", "/alternatives/elevenlabs"]);
 const VOICE_LOCALE = /^\/(es|de|fr|sv|nl|lt|th|pt|ru|zh|uk|hi|id)(\/|$)/;
 /** Always tool pages: the catalog, its guides and docs, and the e-invoice pages (English and the /de/ pair). */
-const TOOL_PREFIXES = ["/tools", "/guides", "/docs", "/e-invoice", "/de/e-rechnung"] as const;
+const TOOL_PREFIXES = ["/tools", "/lex", "/guides", "/docs", "/e-invoice", "/de/e-rechnung"] as const;
 
 const clean = (origin: string | undefined) => { const t = origin?.trim().replace(/\/+$/, ""); return t && VALID_ORIGIN.test(t) ? t : undefined; };
 const norm = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path);
@@ -32,7 +32,10 @@ export function isToolPagePath(path: string, listed: ReadonlySet<string>): boole
 export function sitemapFor(kind: "tools" | "voice" | "all", paths: readonly string[]): string[] {
   if (kind === "all") return [...paths];
   const listed = new Set(paths);
-  return paths.filter((p) => isToolPagePath(p, listed) === (kind === "tools"));
+  // A listed page under a never-moved machine prefix (the reader's /examples/extract/ demo page) is served on every
+  // host, but it is tool material: it belongs in the tool host's sitemap, not in the voice site's 25 people pages.
+  const machine = (p: string) => !VOICE_KEEP.has(norm(p)) && NEVER_MOVED_PREFIXES.some((x) => norm(p) === x || norm(p).startsWith(`${x}/`));
+  return paths.filter((p) => (isToolPagePath(p, listed) || machine(p)) === (kind === "tools"));
 }
 
 /**

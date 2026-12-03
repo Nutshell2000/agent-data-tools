@@ -6,7 +6,7 @@ import { readerBuyingCss, readerBuyingHtml, type ReaderDemo } from "./guides/rea
 import { TASK_GUIDES } from "./guides/task-guides";
 import { PRODUCTS, productPaths } from "./lib/product-pages";
 import { vatPagePaths } from "./lib/vat-pages";
-import { LEXGLYPH_SECURITY_PATH, LEX_ORIGIN } from "./lib/lexglyph-page";
+import { GLYPHTOOLS_LEX_PATH, GLYPHTOOLS_ORIGIN, LEXGLYPH_SECURITY_PATH, LEX_ORIGIN } from "./lib/lexglyph-page";
 import { UI_LANGS } from "./lib/lexglyph-i18n";
 import { chainCloneOf } from "./lib/tool-clones";
 import { registerPagePaths } from "./lib/register-pages";
@@ -852,7 +852,12 @@ export function sitemapXml(origin: string, kind: "tools" | "voice" | "all" = "al
   // The install page exists in every language, so its <loc> gets the alternates of its own cluster, not the front
   // page's; every other path that has a cluster is the front page's.
   const alternatesFor = (path: string) => (path === appPath("en") || OTHER_LANGS.some((l) => appPath(l) === path) ? appPath : homePath);
-  return urlset(sitemapFor(kind, sitemapPaths()).map((path) => `<url><loc>${esc(origin + path)}</loc>${lastmodTag(path)}${sitemapAlternates(origin, path, alternatesFor(path))}</url>`));
+  const paths = sitemapFor(kind, sitemapPaths());
+  if (origin === GLYPHTOOLS_ORIGIN && kind === "tools") {
+    paths.push(GLYPHTOOLS_LEX_PATH, `${GLYPHTOOLS_LEX_PATH}/security`,
+      ...UI_LANGS.filter(lang => lang !== "en").map(lang => `${GLYPHTOOLS_LEX_PATH}?lang=${lang}`));
+  }
+  return urlset(paths.map((path) => `<url><loc>${esc(origin + path)}</loc>${lastmodTag(path)}${sitemapAlternates(origin, path, alternatesFor(path))}</url>`));
 }
 
 /** LexGlyph's own sitemap (LEX_ORIGIN, lex.funwords.eu since 27 Nov 2026): the page in each interface language, and its security page. */

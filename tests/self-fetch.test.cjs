@@ -24,6 +24,8 @@ test("our hosts are self hosts; others, and look-alikes, are not", () => {
   const env = { PUBLIC_SITE_ORIGIN: "https://tools.funwords.eu" };
   assert.equal(S.isSelfHost(env, "agent-data-tools.revmesh2074.workers.dev"), true);
   assert.equal(S.isSelfHost(env, "TOOLS.FUNWORDS.EU"), true);
+  assert.equal(S.isSelfHost(env, "www.glyphtools.com"), true);
+  assert.equal(S.isOwnHost("www.glyphtools.com"), true);
   assert.equal(S.isSelfHost(env, "funwords.eu"), false);
   assert.equal(S.isSelfHost(env, "agent-data-tools.revmesh2074.workers.dev.evil.com"), false);
   assert.equal(S.isSelfHost({ PUBLIC_SITE_ORIGIN: "not a url" }, "stripe.com"), false);
