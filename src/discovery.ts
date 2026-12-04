@@ -189,6 +189,15 @@ export function apiCatalog(origin: string) {
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
 
+/** The first sentence of an entry path's OpenAPI description: which tool it is another name for, and whether it matches it. */
+export function aliasSentence(e: Endpoint): string {
+  const canonical = ENTRY_OF[e.path]!;
+  const c = ENDPOINTS.find((x) => x.path === canonical);
+  const keys = (p: Endpoint["params"]) => Object.keys(p).sort().join();
+  const same = !!c && c.price === e.price && keys(c.params) === keys(e.params);
+  return same ? `Another name for ${canonical}: the same tool, inputs and price.` : `Another name for ${canonical}, with its own price and inputs as listed here.`;
+}
+
 function catalogEndpoint(path: string): Endpoint {
   const endpoint = ENDPOINTS.find((item) => item.path === path);
   if (!endpoint) throw new Error(`Missing catalog endpoint ${path}`);
@@ -591,7 +600,12 @@ export function openApi(origin: string, trialsEnabled = false, mpp: readonly Mpp
           get: {
             operationId: mcpName(e.path),
             summary: e.summary,
-            description: fullDescription(e as Endpoint),
+            // An entry path is a second name for a tool (routes/entry-paths.ts). 4 Dec 2026 (Orthogonal's review: "mark the
+            // alias routes as such"): the operation names its canonical tool, in x-alias-of and in its first sentence.
+            description: Object.hasOwn(ENTRY_OF, e.path)
+              ? `${aliasSentence(e as Endpoint)} ${fullDescription(e as Endpoint)}`
+              : fullDescription(e as Endpoint),
+            ...(Object.hasOwn(ENTRY_OF, e.path) ? { "x-alias-of": ENTRY_OF[e.path] } : {}),
             ...(e.path === "/sitemap" ? { externalDocs: { description: "Discover documentation URLs before choosing pages to read", url: `${origin}/guides/sitemap` } } : {}),
             ...(e.path === "/extract" ? { externalDocs: { description: "Read a public documentation page for $0.002", url: `${origin}/guides/web-reading` } } : {}),
             ...(e.path === "/package-audit" ? { externalDocs: { description: "Dependency audit buying guide and capped client", url: `${origin}/guides/dependency-audit` } } : {}),
