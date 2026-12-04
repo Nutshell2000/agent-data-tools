@@ -16,7 +16,7 @@ import { registerClient, markClientUsed, putExpiring, type ClientRegistration } 
  * What happened to a request for a paid path. "failed" is a 4xx (caller error), "errored" a 5xx (ours or upstream),
  * "sample" a free ?sample=1 preview of the static example (the tool did not run).
  */
-export type Outcome = "challenged" | "paid" | "unsettled" | "trial" | "failed" | "errored" | "marketplace" | "sample" | "credits" | "v1_payment" | "v2_payment" | "mpp_payment";
+export type Outcome = "challenged" | "paid" | "unsettled" | "trial" | "failed" | "errored" | "marketplace" | "sample" | "credits" | "v1_payment" | "v2_payment" | "mpp_payment" | "paidfailed";
 /** Outcomes where the tool ran and answered 2xx. */
 const SERVED: readonly Outcome[] = ["paid", "unsettled", "trial", "marketplace", "credits"];
 const STATUS_DAYS = 7;
@@ -402,12 +402,13 @@ export class Metrics extends DurableObject {
       }
     }
     const rows = paths.map((path) => {
-      let served = 0, serverErrors = 0, buyerErrors = 0;
+      let served = 0, serverErrors = 0, buyerErrors = 0, paidFailures = 0;
       for (const day of days) {
         const row = day[path] ?? {};
         served += SERVED.reduce((n, o) => n + (row[o] ?? 0), 0);
         serverErrors += row.errored ?? 0;
-        buyerErrors += row.failed ?? 0;
+        buyerErrors += (row.failed ?? 0) + (row.paidfailed ?? 0);
+        paidFailures += row.paidfailed ?? 0;
       }
       const ran = served + serverErrors;
       let recentServed = 0, recentErrors = 0;
@@ -421,21 +422,21 @@ export class Metrics extends DurableObject {
       // Six, not three (7 Nov 2026): /extract's top three explained 56 of its 328 refused calls in a week.
       const topOf = (refused: boolean) => counted.filter(([reason]) => reason.startsWith(`${REFUSED_PAYMENT} `) === refused).slice(0, 6).map(([reason, count]) => ({ reason, count }));
       const top = topOf(false), refusals = topOf(true);
-      return { path, served, serverErrors, buyerErrors, successRate: ran ? Math.round((served / ran) * 1000) / 1000 : null, recent, lastSuccessAt: this.pendingLast.get(path) ?? last.get(`last:${path}`) ?? null, ...(top.length ? { topFailures: top } : {}), ...(refusals.length ? { paymentRefusals: refusals } : {}) };
+      return { path, served, serverErrors, buyerErrors, ...(paidFailures ? { paidFailures } : {}), successRate: ran ? Math.round((served / ran) * 1000) / 1000 : null, recent, lastSuccessAt: this.pendingLast.get(path) ?? last.get(`last:${path}`) ?? null, ...(top.length ? { topFailures: top } : {}), ...(refusals.length ? { paymentRefusals: refusals } : {}) };
     });
-    const served = rows.reduce((n, r) => n + r.served, 0), serverErrors = rows.reduce((n, r) => n + r.serverErrors, 0);
+    const served = rows.reduce((n, r) => n + r.served, 0), serverErrors = rows.reduce((n, r) => n + r.serverErrors, 0), paidFailures = rows.reduce((n, r) => n + (r.paidFailures ?? 0), 0);
     // Per day (11 Nov 2026): one bad hour that monitors hammered (7 Nov: 4,800 errors in two hours) made the week read 54%
     // while six of its seven days were above 98%. The week's figure counts calls; these rows show which day they fell on.
     const known = new Set(paths);
     const byDay = [...dayRows].map(([key, day]) => {
-      let ok = 0, errors = 0;
-      for (const [path, row] of Object.entries(day)) { if (!known.has(path)) continue; ok += SERVED.reduce((n, o) => n + (row[o] ?? 0), 0); errors += row.errored ?? 0; }
-      return { day: key.slice("day:".length), served: ok, serverErrors: errors, successRate: ok + errors ? Math.round((ok / (ok + errors)) * 1000) / 1000 : null };
+      let ok = 0, errors = 0, failed = 0;
+      for (const [path, row] of Object.entries(day)) { if (!known.has(path)) continue; ok += SERVED.reduce((n, o) => n + (row[o] ?? 0), 0); errors += row.errored ?? 0; failed += row.paidfailed ?? 0; }
+      return { day: key.slice("day:".length), served: ok, serverErrors: errors, ...(failed ? { paidFailures: failed } : {}), successRate: ok + errors ? Math.round((ok / (ok + errors)) * 1000) / 1000 : null };
     }).sort((a, b) => (a.day < b.day ? 1 : -1));
     const rated = byDay.map((d) => d.successRate).filter((r): r is number => r !== null).sort((a, b) => a - b);
     const recentServed = rows.reduce((n, r) => n + r.recent.served, 0), recentErrors = rows.reduce((n, r) => n + r.recent.serverErrors, 0);
     return {
-      windowDays: STATUS_DAYS, served, serverErrors, successRate: served + serverErrors ? Math.round((served / (served + serverErrors)) * 1000) / 1000 : null,
+      windowDays: STATUS_DAYS, served, serverErrors, ...(paidFailures ? { paidFailures } : {}), successRate: served + serverErrors ? Math.round((served / (served + serverErrors)) * 1000) / 1000 : null,
       recent: { days: RECENT_DAYS, served: recentServed, serverErrors: recentErrors, successRate: rate(recentServed, recentErrors) },
       coverage: { sinceUtc: start, throughUtc: nowDay, observedDays: byDay.length, missingDays: STATUS_DAYS - byDay.length,
         recentObservedDays: recentDays.length, recentMissingDays: RECENT_DAYS - recentDays.length,
