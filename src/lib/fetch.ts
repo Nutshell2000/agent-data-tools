@@ -103,6 +103,12 @@ export function targetRefusal(status: number) {
   return `target responded with HTTP ${status}; check that the URL is public and correct (nothing was charged)`;
 }
 
+/** A target's own error answer (5xx, 408, 429) after our retry: the site the caller named, not us. */
+export function targetErrorAnswer(status: number) {
+  const what = status === 429 ? "is rate-limiting automated readers" : status === 408 ? "timed out the request" : "is failing";
+  return `target responded with HTTP ${status}: the site ${what} right now, so this URL cannot be read here; try again later (nothing was charged)`;
+}
+
 /**
  * The code of a target's own 4xx answer, so a reader can tell a bot wall from a dead URL without reading the message:
  * TARGET_REFUSED is the site refusing an automated reader (401/403/451), which a real browser can pass — the page
@@ -196,14 +202,19 @@ export async function fetchPublic(target: URL, accept: string, allowStatus: read
     if (!res.ok && !allowed) {
       await res.body?.cancel().catch(() => {});
       // A missing, gone or forbidden page is the caller's input, not our failure: 422 keeps it out of our server-error
-      // count (/status, directory health checks). Rate limits, timeouts and the target's own 5xx stay 502.
+      // count (/status, directory health checks). Rate limits, timeouts and the target's own 5xx are retried once.
       const callerSide = res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429;
       if (!callerSide && !retried) {
         // null: the source asked for a longer wait than our budget allows, so answer 502 now instead of retrying.
         const wait = retryDelayMs(res);
         if (wait !== null && Date.now() + wait < deadline) { retried = true; await sleep(wait); continue; }
       }
-      throw callerSide ? new HttpError(422, targetRefusal(res.status), targetRefusalCode(res.status)) : targetDown(502, `target responded with HTTP ${res.status}`);
+      // 4 Dec 2026 (owner's decision): when the site the caller named answers with its own 5xx, 408 or 429 (after our
+      // one retry), that is the target's answer, not our failure. It used to be a 502, and a router counts every 5xx
+      // against our whole service (Mercator: 4 of 7 days' /scrape failures were this). Now 422 with the same
+      // TARGET_UNAVAILABLE code, so the archive and browser fallbacks still run and nothing is charged. Our own
+      // network failures, broken redirects and timeouts are unchanged.
+      throw callerSide ? new HttpError(422, targetRefusal(res.status), targetRefusalCode(res.status)) : new HttpError(422, targetErrorAnswer(res.status), TARGET_UNAVAILABLE);
     }
     if (!res.body && !allowed) throw targetDown(502, "target returned an empty body");
     if (cache && cacheKey && res.ok && res.body) {

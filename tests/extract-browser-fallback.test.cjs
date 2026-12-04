@@ -160,7 +160,7 @@ test('the browser failing, or its day budget being used up, leaves the caller or
   await setMode('launch-refused');
   v = await (await call('/down')).json();
   assert.equal(v.ok, false);
-  assert.equal(v.status, 502, "the caller's original target error stands");
+  assert.equal(v.status, 422, "the caller's original target error stands (the target's own 5xx is answered as 422 TARGET_UNAVAILABLE)");
   assert.match(v.error, /target responded with HTTP/);
 
   // The escalation's own daily budget is used up: the plain refusal, never a 503 of our own.
