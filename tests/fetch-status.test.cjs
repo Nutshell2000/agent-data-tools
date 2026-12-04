@@ -33,10 +33,10 @@ test('a target 503 is retried once and the second answer is returned', async () 
   assert.equal(calls.length, 2);
 });
 
-test('a 429 that asks to wait longer than the budget allows is not retried and is a 502', async () => {
+test("a 429 that asks to wait longer than the budget allows is not retried and is the target's answer: 422 TARGET_UNAVAILABLE", async () => {
   const { fetchPublic } = await load();
   answers(new Response('slow down', { status: 429, headers: { 'retry-after': '120' } }), ok());
-  await assert.rejects(fetchPublic(new URL('https://example.com/a'), 'text/plain'), (e) => e.status === 502);
+  await assert.rejects(fetchPublic(new URL('https://example.com/a'), 'text/plain'), (e) => e.status === 422 && e.code === 'TARGET_UNAVAILABLE' && /HTTP 429.*nothing was charged/.test(e.message));
   assert.equal(calls.length, 1);
 });
 
@@ -83,4 +83,11 @@ test('allowStatus answers (a 402 probe) are returned as they are and never cache
   assert.equal(res.status, 402);
   assert.equal(calls.length, 1);
   assert.equal(store.size, 0);
+});
+
+test("a target's own 5xx, after one retry, is the target's answer: 422 TARGET_UNAVAILABLE, never a 5xx of ours", async () => {
+  const { fetchPublic } = await load();
+  answers(new Response('down', { status: 503 }), new Response('still down', { status: 503 }));
+  await assert.rejects(fetchPublic(new URL('https://example.com/a'), 'text/plain'), (e) => e.status === 422 && e.code === 'TARGET_UNAVAILABLE' && /HTTP 503: the site is failing/.test(e.message));
+  assert.equal(calls.length, 2, 'retried once before answering');
 });

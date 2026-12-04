@@ -27,10 +27,10 @@ test('real Workers runtime extracts a static article, metadata, headings and abs
   assert.ok(v.links.some(l=>l.href==='https://public.example/documentation'));assert.match(v.text,/Research evidence/);
   assert.doesNotMatch(v.text,/EXCLUDE_/);assert.equal(v.truncated,false);
 });
-test('extraction reports final URL and rejects private redirects, unsupported files and upstream failures',async()=>{
+test('extraction reports final URL and rejects private redirects, unsupported files and upstream failures (a target own 5xx is its answer: 422 TARGET_UNAVAILABLE)',async()=>{
   assert.equal((await (await call('/redirect')).json()).finalUrl,'https://public.example/article');
   // 1.325.0: a PDF link is read through the PDF reader, so a broken PDF is a 422 of that reader; an image is still a 415.
-  for(const [path,status] of [['/private',400],['/pdf',422],['/image',415],['/fail',502]]) {const r=await call(path);assert.equal(r.status,status);await r.body?.cancel();}
+  for(const [path,status] of [['/private',400],['/pdf',422],['/image',415],['/fail',422]]) {const r=await call(path);assert.equal(r.status,status);await r.body?.cancel();}
 });
 test('text output and oversized input expose truncation and JavaScript shells are not rendered',async()=>{
   const plain=await (await call('/plain',500)).json();assert.equal(plain.text.length,500);assert.equal(plain.textLength,600);assert.equal(plain.truncated,true);
