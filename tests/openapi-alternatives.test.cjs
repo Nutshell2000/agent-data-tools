@@ -43,3 +43,12 @@ test('inputs that combine keep their examples', () => {
   assert.ok('symbols' in ex && 'addresses' in ex);
   assert.ok('fullPage' in examples('/screenshot'));
 });
+
+test('alias routes name their canonical tool', () => {
+  const op = doc.paths['/weather-api'].get;
+  assert.equal(op['x-alias-of'], '/weather');
+  assert.match(op.description, /^Another name for \/weather: the same tool, inputs and price\./);
+  assert.equal(doc.paths['/weather'].get['x-alias-of'], undefined);
+  // An alias with its own price says so rather than claiming it matches.
+  assert.match(doc.paths['/time/now'].get.description, /^Another name for \/time, with its own price/);
+});
