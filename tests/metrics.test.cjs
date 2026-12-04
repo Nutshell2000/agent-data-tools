@@ -333,6 +333,30 @@ test("status windows use calendar dates even when recent rows are missing", asyn
   assert.match(html, /Missing rows are unknown/);
 });
 
+test("a paid call answered with an error is shown apart on /status, in the JSON and on the page", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const { metrics } = createMetrics(new Map([
+    [`day:${day}`, { "/scrape": { paid: 17, paidfailed: 11, failed: 3 }, "/hash": { paid: 5 } }],
+    [`errors:${day}`, { "/scrape 422 the site refused automated access (HTTP 403)": 11 }],
+  ]));
+  const status = await metrics.status(["/scrape", "/hash"]);
+  const row = status.tools.find((t) => t.path === "/scrape");
+  assert.equal(row.paidFailures, 11, "the paid calls that failed are counted apart");
+  assert.equal(row.buyerErrors, 14, "buyerErrors keeps its total (11 paid + 3 unpaid)");
+  assert.equal(row.served, 17);
+  assert.equal(status.paidFailures, 11, "the summary carries it");
+  assert.ok(row.successRate === 1, "a caller error never lowers the success rate");
+  // The HTML page names them, with the reason, instead of hiding them among 14 undifferentiated errors.
+  const { statusPage } = await loadTypeScript(require.resolve("../src/lib/status-page.ts"));
+  const html = statusPage("https://api.test", status, "");
+  assert.match(html, /Paid calls answered with an error: 1 tool/);
+  assert.match(html, new RegExp(`/scrape[\\s\\S]{0,200}refused automated access`));
+  assert.match(html, /nothing was charged/);
+  // And a day with none says nothing about it.
+  const clean = statusPage("https://api.test", { ...status, tools: [], paidFailures: 0 }, "");
+  assert.doesNotMatch(clean, /Paid calls answered with an error/);
+});
+
 test("compaction retains 30 UTC days across all counter families and reports exclude older rows", async () => {
   const day = (n) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
   const prefixes = ["day:", "errors:", "funnel:day:", "callers:", "mcpclients:"];

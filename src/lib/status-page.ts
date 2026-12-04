@@ -9,6 +9,8 @@ export interface StatusTool {
   served: number;
   serverErrors: number;
   buyerErrors: number;
+  /** Calls that carried a payment and were answered with an error: a lost sale, never charged (outcome `paidfailed`). */
+  paidFailures?: number;
   successRate: number | null;
   lastSuccessAt: string | null;
 }
@@ -16,6 +18,7 @@ export interface StatusDay {
   day: string;
   served: number;
   serverErrors: number;
+  paidFailures?: number;
   successRate: number | null;
 }
 export interface StatusReport {
@@ -23,6 +26,7 @@ export interface StatusReport {
   coverage: { sinceUtc: string; throughUtc: string; observedDays: number; missingDays: number; recentObservedDays: number; recentMissingDays: number; note: string };
   served: number;
   serverErrors: number;
+  paidFailures?: number;
   successRate: number | null;
   recent: { days: number; served: number; serverErrors: number; successRate: number | null };
   medianDailySuccessRate: number | null;
@@ -39,9 +43,20 @@ const num = (n: number) => n.toLocaleString("en-US");
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (d: string) => `${d.slice(8, 10)} ${MONTHS[Number(d.slice(5, 7)) - 1] ?? d.slice(5, 7)}`;
 
+/** The reason a paid call failed, for the "paid calls that failed" table. */
+function reasonOf(t: StatusTool & { topFailures?: { reason: string; count: number }[] }): string {
+  const top = t.topFailures ?? [];
+  return top.length ? `${top[0].reason}${top[0].count > 1 ? ` (×${top[0].count})` : ""}` : "see the JSON for this tool";
+}
+
 export function statusPage(origin: string, report: StatusReport, note: string, brand = "Glyphcall"): string {
   const worst = [...report.tools].sort((a, b) => b.serverErrors - a.serverErrors || b.served - a.served).slice(0, 25);
   const failing = report.tools.filter((t) => t.serverErrors > 0).length;
+  // Calls that carried a payment and were answered with an error: the buyer's job was not done and the sale was lost
+  // (nothing was charged — settle runs after a successful answer). Shown apart from every other error because it is the
+  // one number a buyer feels, and because it was invisible here for a week on 3 Dec 2026.
+  const lost = [...report.tools].filter((t) => (t.paidFailures ?? 0) > 0).sort((a, b) => (b.paidFailures ?? 0) - (a.paidFailures ?? 0));
+  const paidFailures = report.paidFailures ?? lost.reduce((n, t) => n + (t.paidFailures ?? 0), 0);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reliability: success rate per tool, ${report.windowDays} days | ${esc(brand)}</title>
@@ -80,10 +95,12 @@ footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);color:v
 <div class="kpi"><b>${pct(report.recent.successRate)}</b><span>last ${report.recent.days} days</span></div>
 <div class="kpi"><b>${num(report.served)}</b><span>calls served</span></div>
 <div class="kpi"><b>${num(report.serverErrors)}</b><span>failed server-side</span></div>
+<div class="kpi"><b>${num(paidFailures)}</b><span>paid calls answered with an error (nothing was charged)</span></div>
 </div>
 <p class="note">${esc(note)} Rows available: ${report.coverage.observedDays} of ${report.windowDays} days; ${report.coverage.missingDays} missing. Recent: ${report.coverage.recentObservedDays} of ${report.recent.days} days; ${report.coverage.recentMissingDays} missing. ${esc(report.coverage.note)} Median observed day: ${pct(report.medianDailySuccessRate)} · observed days at 99% or better: ${report.daysAt99} · tools with at least one failure: ${failing} of ${report.tools.length}.</p>
 <h2>By day</h2><div class="wrap"><table><tr><th>Day</th><th class="n">Served</th><th class="n">Failed</th><th class="n">Answered</th></tr>${report.byDay.map((d) => `<tr><td>${esc(day(d.day))}</td><td class="n">${num(d.served)}</td><td class="n">${num(d.serverErrors)}</td><td class="n ${d.successRate !== null && d.successRate >= 0.99 ? "ok" : ""}">${pct(d.successRate)}</td></tr>`).join("")}</table></div>
 <h2>Worst ${worst.length} tools by failures</h2><div class="wrap"><table><tr><th>Tool</th><th class="n">Served</th><th class="n">Failed</th><th class="n">Answered</th><th>Last success</th></tr>${worst.map((t) => `<tr><td><a href="/tools/${esc(t.path.replace(/^\//, "").replace(/\//g, "-"))}"><code>${esc(t.path)}</code></a></td><td class="n">${num(t.served)}</td><td class="n">${num(t.serverErrors)}</td><td class="n ${t.successRate !== null && t.successRate >= 0.99 ? "ok" : ""}">${pct(t.successRate)}</td><td>${t.lastSuccessAt ? esc(t.lastSuccessAt.slice(0, 16).replace("T", " ")) : "not in this window"}</td></tr>`).join("")}</table></div>
+${lost.length ? `<h2>Paid calls answered with an error: ${lost.length} tool${lost.length === 1 ? "" : "s"}</h2><div class="wrap"><table><tr><th>Tool</th><th class="n">Paid calls that failed</th><th class="n">Served</th><th>Most common reason</th></tr>${lost.map((t) => `<tr><td><a href="/tools/${esc(t.path.replace(/^\//, "").replace(/\//g, "-"))}"><code>${esc(t.path)}</code></a></td><td class="n">${num(t.paidFailures ?? 0)}</td><td class="n">${num(t.served)}</td><td>${esc(reasonOf(t))}</td></tr>`).join("")}</table></div><p class="note">A paid call answered with an error is a sale lost, not a cost: the payment settles only after a successful answer, so nothing was charged. It is counted apart from every other error because it is the number a buyer feels.</p>` : ""}
 <footer><a href="/credits">Pricing</a><a href="/docs">Docs</a><a href="/guides">Guides</a><a href="/tools">All tools</a><a href="/llms.txt">Docs for agents</a><a href="/refunds">Refunds</a> · ${COMPANY_FOOTER}</footer>
 </main></body></html>`;
 }
