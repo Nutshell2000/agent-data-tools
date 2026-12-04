@@ -1,4 +1,5 @@
 import { sitemapGuideHtml, sitemapGuideMarkdown } from "./guides/sitemap";
+import { isPerRequestCreditsPage, withNofollowCheckout } from "./lib/checkout-links";
 import { sendBatchNow } from "./lib/metrics-batch";
 import { localMcpHtml, localMcpMarkdown } from "./guides/local-mcp";
 import { installMcpMarkdown } from "./guides/install-mcp";
@@ -280,13 +281,22 @@ app.use(async (c, next) => {
     const text = await c.res.text();
     const headers = new Headers(c.res.headers);
     headers.delete("content-length");
-    const page = new Response(withSocialTags(text, origin(c.req.url), toolBrand(c.env, c.req.url)), { status: 200, headers });
+    const page = new Response(withNofollowCheckout(withSocialTags(text, origin(c.req.url), toolBrand(c.env, c.req.url))), { status: 200, headers });
+    c.res = undefined as never;
+    c.res = page;
+  } else if (html && c.req.method === "GET" && c.res.status === 402) {
+    // The browser paywall carries card buy buttons too (lib/checkout-links.ts); every payment header is kept as it is.
+    const text = await c.res.text();
+    const headers = new Headers(c.res.headers);
+    headers.delete("content-length");
+    const page = new Response(withNofollowCheckout(text), { status: 402, headers });
     c.res = undefined as never;
     c.res = page;
   } else {
     c.res = new Response(c.res.body, c.res); // headers of some responses are immutable: copy first
   }
   if (html) setHtmlHeaders(c.res.headers);
+  if (html && isPerRequestCreditsPage(new URL(c.req.url))) c.res.headers.set("X-Robots-Tag", "noindex, nofollow");
   if (negotiated) varyOnAccept(c.res.headers);
 });
 
