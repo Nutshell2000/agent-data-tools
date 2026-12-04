@@ -21,7 +21,7 @@ import { salesOrdered } from "./lib/discovery-index";
 export * from "./endpoints";
 
 /** Version of the MCP tool catalog (server.json and serverInfo); raised when tools are added or changed. */
-export const MCP_SERVER_VERSION = "1.355.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
+export const MCP_SERVER_VERSION = "1.356.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
 export const READER_VERSION = "1.7.7";
 
 // Always carries at least one parameter so "path?query" stays well-formed.
@@ -528,7 +528,7 @@ ${rows}
 <p>Install with <code>npm install @x402/fetch @x402/evm viem</code> and <code>npm install --save-dev typescript tsx @types/node</code>. Save this as <code>client.ts</code> and run <code>npx tsx client.ts</code>. It reads the private key only from the environment, pins Base, this service's recipient and Base USDC, and caps spend at the <code>/extract</code> price. It does not request a free trial. Most tools cost ${ORDINARY_PRICE}; a few cost up to ${TOP_PRICE}, so raise the cap to call those.</p>
 <pre class="client-example"><code>${esc(clientExample)}</code></pre>
 
-<p class="note">Agent Data Tools is a service of <a href="/about">SpellzCode</a>, Sweden · <a href="/status">Status</a> · <a href="/changelog">Changelog</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a></p>
+<p class="note">GlyphTools is a service of <a href="/about">SpellzCode</a>, Sweden · <a href="/status">Status</a> · <a href="/changelog">Changelog</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a></p>
 
 <h2>For agents and developers</h2>
 <ul>

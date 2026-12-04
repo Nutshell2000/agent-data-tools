@@ -88,7 +88,7 @@ export async function buyCreditsWithMpp(c: C) {
     // The Stripe profile that receives the card payment; MPP directories expect a recipient in every challenge.
     recipient: c.env.STRIPE_PROFILE_ID!,
     amount: (pack.usdCents / 100).toFixed(2),
-    description: `${pack.credits.toLocaleString("en-US")} Agent Data Tools credits (1 credit = $0.001)`,
+    description: `${pack.credits.toLocaleString("en-US")} GlyphTools credits (1 credit = $0.001)`,
     metadata: { adt_credits: String(pack.credits) },
   })(c.req.raw);
   if (result.status === 402) return result.challenge as Response;

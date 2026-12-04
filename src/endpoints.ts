@@ -14,7 +14,7 @@ import { FREE_CALLS_PER_CALLER, FREE_HTTP_CALLS_PER_CALLER } from "./lib/free-ca
 
 /** Machine name: used for the MCP server and its registry entry. */
 export const SERVICE_ID = "agent-data-tools";
-export const SERVICE_NAME = "Agent Data Tools";
+export const SERVICE_NAME = "GlyphTools";
 /** Public support address (also on the RapidAPI, Atlassian and store listings). */
 export const SUPPORT_EMAIL = "support@glyphcall.com";
 /** Shown with our listings in the Bazaar and Agentic.Market (served by this Worker at /logo.png). */

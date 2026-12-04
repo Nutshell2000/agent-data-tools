@@ -57,9 +57,9 @@ for (const slug of ['documents', 'company-check', 'voice']) {
       const names = (await client.listTools()).tools.map((t) => t.name).sort();
       const expected = f.paths.map((p) => p.slice(1).replace(/[/-]/g, '_')).sort();
       assert.deepEqual(names, expected);
-      assert.equal(client.getServerVersion().title, `Agent Data Tools: ${f.title}`);
+      assert.equal(client.getServerVersion().title, `GlyphTools: ${f.title}`);
       const how = client.getInstructions();
-      assert.match(how, new RegExp(`^Agent Data Tools, ${f.paths.length} pay-per-call tools for `));
+      assert.match(how, new RegExp(`^GlyphTools, ${f.paths.length} pay-per-call tools for `));
       assert.match(how, /per successful call/);
       // The pick-by-task line names only tools this server offers.
       for (const word of f.pick.match(/→ ([a-z_]+)/g).map((s) => s.slice(2))) assert.ok(names.includes(word), `${slug} pick names ${word}`);
