@@ -844,7 +844,7 @@ export function llmsTxt(origin: string, trialsEnabled: boolean, payTo: string) {
 }
 
 export const robotsTxt = (origin: string) =>
-  ["User-agent: *", "Allow: /", "Disallow: /*trial=1", "Content-Signal: ai-train=no, search=yes, ai-input=yes", "", `Sitemap: ${origin}/sitemap.xml`].join("\n");
+  ["User-agent: *", "Allow: /", "Disallow: /*trial=1", "Disallow: /credits?back=", "Content-Signal: ai-train=no, search=yes, ai-input=yes", "", `Sitemap: ${origin}/sitemap.xml`].join("\n");
 
 import { lastmodTag } from "./lib/page-lastmod";
 import { appPath } from "./lib/voice-app";
