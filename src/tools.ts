@@ -12,7 +12,7 @@ import { contractRisk } from "./routes/contract-risk";
 import { domainInfo } from "./routes/domain";
 import { domainReport } from "./routes/domain-report";
 import { emailCheck } from "./routes/email";
-import { extract } from "./routes/extract";
+import { extractInBrowser } from "./lib/extract-browser";
 import { liquidityPoolAudit } from "./routes/liquidity-pool-audit";
 import { mevSimulator } from "./routes/mev-simulator";
 import { packageInfo } from "./routes/package";
@@ -36,7 +36,7 @@ export type Input = (name: string) => string | undefined;
 
 /** One implementation per catalog path, shared by the HTTP routes and the MCP tools. */
 const handlers: Record<EndpointPath, (env: Env, input: Input) => Promise<unknown>> & Record<CoreEndpointPath, unknown> = {
-  "/extract": (_env, q) => extract(q("url"), q("maxChars"), q("format"), q("section")),
+  "/extract": (env, q) => extractInBrowser(q("url"), q("maxChars"), q("format"), q("section"), { env }),
   "/sitemap": (_env, q) => sitemap(q("url"), q("contains"), q("maxUrls"), q("offset")),
   "/domain": (_env, q) => domainInfo(q("name") ?? ""),
   "/domain-report": (env, q) => domainReport(env, q("name") ?? ""),
