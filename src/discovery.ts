@@ -595,6 +595,8 @@ export function openApi(origin: string, trialsEnabled = false, mpp: readonly Mpp
             ...(e.path === "/sitemap" ? { externalDocs: { description: "Discover documentation URLs before choosing pages to read", url: `${origin}/guides/sitemap` } } : {}),
             ...(e.path === "/extract" ? { externalDocs: { description: "Read a public documentation page for $0.002", url: `${origin}/guides/web-reading` } } : {}),
             ...(e.path === "/package-audit" ? { externalDocs: { description: "Dependency audit buying guide and capped client", url: `${origin}/guides/dependency-audit` } } : {}),
+            // Every other operation links its own tool page (examples, inputs, curl/Node/Python), which directories such as Orthogonal read per endpoint.
+            ...(e.path === "/sitemap" || e.path === "/extract" || e.path === "/package-audit" ? {} : { externalDocs: { description: "Tool page with inputs and examples", url: `${origin}/tools/${toolSlug(e.path)}` } }),
             tags: e.tags,
             // Shape required by x402scan's discovery spec. Amount is decimal USD. x402 tooling keeps reading the
             // x402 entry; MPP directories (MPPScan) read the mpp one.

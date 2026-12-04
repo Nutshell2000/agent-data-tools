@@ -36,6 +36,23 @@ for (const p of ["/dialogue", "/text-to-speech/captions"]) CAPACITY_LIMITED.add(
 for (const p of ["/answers/page-evidence", "/answers/company-diligence", "/evidence/bundle"]) CAPACITY_LIMITED.add(p);
 
 /**
+ * Capacity-limited tools Orthogonal may still sell (4 Dec 2026, the owner: "fix rest of orthogonal stuff"). Orthogonal
+ * bills its buyer our full listed price before it forwards a call and pays us for it, so unlike a free path every call
+ * is paid; the tools' own daily budgets (AI_DAILY_CAP, BROWSER_DAILY_CAP) still bound what a day can spend. RapidAPI
+ * and FluxA keep the old rule. Never through Orthogonal: the web search and news tools (built on a search API whose
+ * terms forbid resale), the resold LinkedIn and X data (every call buys from another seller), and the tools that store
+ * content (/page/publish, /page/host).
+ */
+export const NEVER_VIA_ORTHOGONAL: ReadonlySet<string> = new Set([
+  "/search", "/search/web", "/web/search", "/search/similar", "/exa/search", "/news", "/news/search", "/news/sentiment",
+  "/crypto/news", "/pack/web-research", "/pack/news-sentiment", "/ai/answer", "/ai/fact-check",
+  "/linkedin/profile", "/linkedin/company-posts", "/x/search", "/page/publish", "/page/host",
+]);
+/** True when a marketplace's credential may run this path: capacity-limited tools go only through Orthogonal. */
+export const marketplaceMayRun = (market: string, path: string) =>
+  !CAPACITY_LIMITED.has(path) || (market === "orthogonal" && !NEVER_VIA_ORTHOGONAL.has(path));
+
+/**
  * Metered tools that are not capacity-limited: a paying buyer and a marketplace may run them like any other tool, but
  * each call can spend model money (Workers AI: chat, embeddings, rerank, moderation, translation, OCR by a vision
  * model) or a Vectorize query, so no free path runs them (21 Nov 2026, the owner: a free user must cost nothing metered).

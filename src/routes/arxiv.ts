@@ -105,6 +105,86 @@ export async function arxivRead(params: Record<string, string>, fetcher: Fetcher
   return textWithin(res);
 }
 
+/**
+ * Second source (4 Dec 2026). arXiv's API refuses Cloudflare's shared egress for long stretches: 429 "Rate exceeded" /
+ * our ARXIV_BUSY on every try while it answered a home connection, and 70 refused calls against 3 served in a week. So a
+ * busy or silent arXiv is read through OpenAlex's index of arXiv (source S4306400194; OpenAlex data is CC0) with the
+ * same answer shape. What OpenAlex cannot give is left empty rather than guessed: versions, arXiv categories, comments
+ * and journal references; and `source` says so, including that a category filter could not be applied.
+ */
+const OPENALEX = "https://api.openalex.org/works";
+const OPENALEX_ARXIV = "S4306400194";
+const OPENALEX_SELECT = "id,doi,title,publication_date,authorships,primary_location,abstract_inverted_index";
+export const OPENALEX_ARXIV_SOURCE = "OpenAlex's index of arXiv (CC0), because arXiv's own API was busy: versions, categories and comments are not listed";
+export const OPENALEX_ARXIV_ATTRIBUTION = "Paper records from OpenAlex (openalex.org), CC0; the papers are hosted by arXiv.";
+
+interface OpenAlexWork {
+  doi?: string | null; title?: string | null; publication_date?: string | null;
+  authorships?: { author?: { display_name?: string } }[];
+  primary_location?: { landing_page_url?: string | null } | null;
+  abstract_inverted_index?: Record<string, number[]> | null;
+}
+
+/** One OpenAlex work as an ArxivPaper, or null when it carries no arXiv identifier. Pure. */
+export function paperFromOpenAlex(w: OpenAlexWork): ArxivPaper | null {
+  const fromLink = w.primary_location?.landing_page_url ? arxivId(w.primary_location.landing_page_url) : null;
+  const fromDoi = /10\.48550\/arxiv\.(.+)$/i.exec(w.doi ?? "")?.[1] ?? null;
+  const id = (fromLink ?? (fromDoi ? arxivId(fromDoi) : null))?.replace(/v\d+$/, "");
+  if (!id) return null;
+  const words: string[] = [];
+  for (const [word, at] of Object.entries(w.abstract_inverted_index ?? {})) for (const p of at) if (p >= 0 && p < 5000) words[p] = word;
+  const summary = words.join(" ").replace(/\s+/g, " ").trim();
+  const authors = (w.authorships ?? []).map((a) => a.author?.display_name?.trim()).filter((a): a is string => !!a);
+  return {
+    id, version: null, title: w.title ? tidy(w.title) : null, summary: summary ? clip(summary, 1200) : null,
+    authors: authors.slice(0, 12), authorsTotal: authors.length,
+    published: w.publication_date?.slice(0, 10) ?? null, updated: null, primaryCategory: null, categories: [],
+    comment: null, journalRef: null, doi: null, url: `https://arxiv.org/abs/${id}`, pdf: `https://arxiv.org/pdf/${id}`,
+  };
+}
+
+/** arXiv papers from OpenAlex: one by ID, or a search. A refused key is asked again without it (the shared budget). */
+export async function arxivFromOpenAlex(
+  ask: { id: string } | { words: string; count: number; newest: boolean },
+  key: string | undefined, fetcher: Fetcher = fetch,
+): Promise<{ total: number; papers: ArxivPaper[] }> {
+  const url = "id" in ask
+    ? new URL(`${OPENALEX}/doi:10.48550/arXiv.${ask.id.replace(/v\d+$/, "")}`)
+    : new URL(OPENALEX);
+  url.searchParams.set("select", OPENALEX_SELECT);
+  if (!("id" in ask)) {
+    url.searchParams.set("search", ask.words);
+    url.searchParams.set("filter", `primary_location.source.id:${OPENALEX_ARXIV}`);
+    url.searchParams.set("per-page", String(ask.count));
+    if (ask.newest) url.searchParams.set("sort", "publication_date:desc");
+  }
+  const read = async (withKey: boolean) => {
+    const u = new URL(url);
+    if (withKey && key) u.searchParams.set("api_key", key);
+    return fetcher(u.toString(), { headers: { "user-agent": API_UA, accept: "application/json" }, signal: AbortSignal.timeout(8_000) } as RequestInit);
+  };
+  let res = await read(true);
+  if ((res.status === 401 || res.status === 403) && key) { await res.body?.cancel().catch(() => {}); res = await read(false); }
+  if ("id" in ask && res.status === 404) return { total: 0, papers: [] };
+  if (!res.ok) throw new Error(`OpenAlex HTTP ${res.status}`);
+  const body = JSON.parse(await textWithin(res)) as { meta?: { count?: number }; results?: OpenAlexWork[] } & OpenAlexWork;
+  const works = "id" in ask ? [body] : body.results ?? [];
+  const papers = works.map(paperFromOpenAlex).filter((p): p is ArxivPaper => p !== null);
+  return { total: "id" in ask ? papers.length : Math.max(body.meta?.count ?? 0, papers.length), papers };
+}
+
+/** arXiv first; when it is busy or silent (503/502, never a 400 or 404), the OpenAlex copy. If both fail, arXiv's error stands. */
+async function withSecondSource<T>(primary: () => Promise<T>, second: () => Promise<T | null>): Promise<{ value: T; fromSecond: boolean }> {
+  try { return { value: await primary(), fromSecond: false }; }
+  catch (e) {
+    if (!(e instanceof HttpError) || (e.status !== 503 && e.status !== 502)) throw e;
+    const alt = await second().catch((err) => { console.warn(`arxiv: OpenAlex fallback failed: ${err}`); return null; });
+    if (alt === null) throw e;
+    console.info("arxiv: answered from OpenAlex because arXiv was busy");
+    return { value: alt, fromSecond: true };
+  }
+}
+
 const SORTS = ["relevance", "newest", "updated"] as const;
 const SORT_BY = { relevance: "relevance", newest: "submittedDate", updated: "lastUpdatedDate" } as const;
 const CATEGORY = /^[a-z-]+(\.[A-Za-z-]{2,})?$/;
@@ -129,20 +209,29 @@ export const ARXIV: Entry[] = [
       }],
       source: ARXIV_SOURCE, attribution: ARXIV_ATTRIBUTION, checkedAt: "2026-11-10T22:00:00.000Z",
     },
-    async (_env, q) => {
+    async (env, q) => {
       const raw = need(q, "q", 300);
+      const key = (env as { OPENALEX_API_KEY?: string } | undefined)?.OPENALEX_API_KEY;
       const id = arxivId(raw);
       if (id) {
-        const { papers } = parseArxiv(await arxivRead({ id_list: id, max_results: "1" }));
+        const got = await withSecondSource(async () => parseArxiv(await arxivRead({ id_list: id, max_results: "1" })), () => arxivFromOpenAlex({ id }, key));
+        const papers = got.value.papers;
         if (!papers.length) throw new HttpError(404, `no arXiv paper ${id}; nothing was charged`);
-        return { query: id, total: 1, count: 1, papers, source: ARXIV_SOURCE, attribution: ARXIV_ATTRIBUTION, checkedAt: new Date().toISOString() };
+        return { query: id, total: 1, count: 1, papers: papers.slice(0, 1), source: got.fromSecond ? OPENALEX_ARXIV_SOURCE : ARXIV_SOURCE, attribution: got.fromSecond ? OPENALEX_ARXIV_ATTRIBUTION : ARXIV_ATTRIBUTION, checkedAt: new Date().toISOString() };
       }
       const count = num(q, "count", { min: 1, max: 20, fallback: 5, integer: true });
       const sort = pick(q, "sort", SORTS, "relevance");
       const category = opt(q, "category", 30);
       if (category && !CATEGORY.test(category)) throw new HttpError(400, "category must be an arXiv category such as cs.AI, stat.ML or hep-th");
-      const { total, papers } = parseArxiv(await arxivRead({ search_query: arxivQuery(raw, category), start: "0", max_results: String(count), sortBy: SORT_BY[sort], sortOrder: "descending" }));
+      const query = arxivQuery(raw, category);
+      const words = raw.replace(/"/g, " ").replace(/\s+/g, " ").trim();
+      const got = await withSecondSource(
+        async () => parseArxiv(await arxivRead({ search_query: query, start: "0", max_results: String(count), sortBy: SORT_BY[sort], sortOrder: "descending" })),
+        () => arxivFromOpenAlex({ words, count, newest: sort !== "relevance" }, key),
+      );
+      const { total, papers } = got.value;
       if (!papers.length) throw new HttpError(404, `no arXiv paper matches ${clip(raw, 80)}; nothing was charged`);
-      return { query: raw, total, count: papers.length, papers, source: ARXIV_SOURCE, attribution: ARXIV_ATTRIBUTION, checkedAt: new Date().toISOString() };
+      const source = got.fromSecond ? (category ? `${OPENALEX_ARXIV_SOURCE}; the category filter ${category} could not be applied` : OPENALEX_ARXIV_SOURCE) : ARXIV_SOURCE;
+      return { query: raw, total, count: papers.length, papers, source, attribution: got.fromSecond ? OPENALEX_ARXIV_ATTRIBUTION : ARXIV_ATTRIBUTION, checkedAt: new Date().toISOString() };
     }),
 ];
