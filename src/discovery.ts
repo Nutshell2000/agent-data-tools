@@ -21,7 +21,7 @@ import { salesOrdered } from "./lib/discovery-index";
 export * from "./endpoints";
 
 /** Version of the MCP tool catalog (server.json and serverInfo); raised when tools are added or changed. */
-export const MCP_SERVER_VERSION = "1.356.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
+export const MCP_SERVER_VERSION = "1.357.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
 export const READER_VERSION = "1.7.7";
 
 // Always carries at least one parameter so "path?query" stays well-formed.
@@ -601,15 +601,15 @@ export function openApi(origin: string, trialsEnabled = false, mpp: readonly Mpp
             // Shape required by x402scan's discovery spec. Amount is decimal USD. x402 tooling keeps reading the
             // x402 entry; MPP directories (MPPScan) read the mpp one.
             "x-payment-info": paymentInfo({ amount: e.price }, mpp),
-            parameters: Object.entries(e.params).map(([name, p]) => ({
+            parameters: ((alt) => Object.entries(e.params).map(([name, p]) => ({
               name,
               in: "query",
               required: p.required ?? false,
               description: p.description,
               schema: { type: p.type, ...(p.enum ? { enum: p.enum } : {}) },
               // An empty example means "no example to offer" (see bazaarInputProperties): planners fill parameters from it.
-              ...(p.example !== "" ? { example: p.example } : {}),
-            })),
+              ...(p.example !== "" && !alt.has(name) ? { example: p.example } : {}),
+            })))(alternativeInputs(e.params)),
             responses: {
               "200": {
                 description: "Result",
@@ -641,6 +641,26 @@ type Operation = { responses?: Record<string, { description?: string; content?: 
 // curation requirements ask for "documented error responses"; until now each tool said only "400: Invalid input".
 // A payment is settled only after the tool succeeded, so none of these is charged. The body is what src/index.ts
 // writes: `error` always, `code` on the named conditions, `inputs` and `example` on a 400.
+/**
+ * 4 Dec 2026 (Orthogonal's documentation review): a tool that takes one input OR another ("give orgnr or name", "lat and
+ * lon, instead of city") published an example on every alternative, so a client that filled in every example sent both
+ * and got a 400. The alternative, the parameter whose description says "instead of <another parameter>" or starts
+ * "Or", keeps its description and loses its example; the main input keeps the one example a planner fills in.
+ */
+export const alternativeInputs = (params: Endpoint["params"]): Set<string> => {
+  const names = Object.keys(params);
+  const lower = new Map(names.map((n) => [n.toLowerCase(), n]));
+  const out = new Set<string>();
+  names.forEach((name, i) => {
+    const d = params[name]!.description;
+    const m = /(?<!with or )instead of (?:a |an |the )?([A-Za-z_]+)/i.exec(d);
+    const other = m ? lower.get(m[1]!.toLowerCase()) : undefined;
+    if (other && other !== name && params[other]!.example !== "") out.add(name);
+    else if (/^Or\b/.test(d) && names.slice(0, i).some((n) => !out.has(n) && params[n]!.example !== "")) out.add(name);
+  });
+  return out;
+};
+
 const errorResponse = (description: string) => ({ description, content: { "application/json": { schema: { $ref: "#/components/schemas/ToolError" } } } });
 export const TOOL_ERROR_COMPONENTS = {
   schemas: {

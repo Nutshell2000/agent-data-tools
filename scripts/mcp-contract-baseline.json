@@ -1,5 +1,5 @@
 {
-  "version": "1.356.0",
+  "version": "1.357.0",
   "tools": [
     {
       "name": "extract",
@@ -24447,7 +24447,7 @@
         "properties": {
           "invoice": {
             "type": "string",
-            "description": "The invoice as JSON: number, issueDate, dueDate, buyerReference (Leitweg-ID or order reference), seller and buyer {name, vatId, street, postCode, city, country, contactName, phone, email}, lines [{name, quantity, unit, unitPrice, vatRate}], payment {iban, bic, terms}. In a POST body send it as a JSON object. The flat fields /document/extract returns (invoice_number, seller_name, line_items…) are read too"
+            "description": "The invoice as JSON: number, issueDate, dueDate, buyerReference (Leitweg-ID or order reference), seller and buyer {name, vatId, street, postCode, city, country, contactName, phone, email}, lines [{name, quantity, unit, unitPrice, vatRate}], payment {iban, bic, terms}. XRechnung (both syntaxes) also needs buyerReference and the seller's contactName, phone and email (German rules BR-DE-15, -5, -6, -7); the other formats do not. In a POST body send it as a JSON object. The flat fields /document/extract returns (invoice_number, seller_name, line_items…) are read too"
           },
           "format": {
             "type": "string",
