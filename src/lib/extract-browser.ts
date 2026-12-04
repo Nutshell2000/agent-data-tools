@@ -56,7 +56,7 @@ export async function extractInBrowser(
     // caller's own input: in both cases the plain read's error stands, never a 503 about our own capacity.
     if (!env || !browserWorthy(e)) throw e;
     try {
-      return await readInBrowser(env, options);
+      return await readInBrowser(env, options, e instanceof HttpError ? (e.code ?? e.message.slice(0, 60)) : "unreadable page");
     } catch {
       // The browser is busy, out of its day's budget, or could not render the page either: the caller's own error
       // stands, exactly as it would have without this module.
@@ -65,7 +65,7 @@ export async function extractInBrowser(
   }
 }
 
-async function readInBrowser(env: Env, options: ReturnType<typeof extractOptions>) {
+async function readInBrowser(env: Env, options: ReturnType<typeof extractOptions>, why: string) {
   const { target, maxChars, formatParam, sectionParam } = options;
   await takeDailyBudget(env, "browser-extract", env.EXTRACT_BROWSER_DAILY_CAP, EXTRACT_BROWSER_FALLBACK_DAILY_CAP, "browser read of a page the plain reader could not");
   const page = await withBrowserPage(env, target, { width: 1280, height: 800 }, async (p, status) => ({
@@ -76,6 +76,10 @@ async function readInBrowser(env: Env, options: ReturnType<typeof extractOptions
     source: page.source.slice(0, MAX_RENDERED_CHARS), html: true, markdownSource: false, markdownPath: false,
     inputTruncated: page.source.length > MAX_RENDERED_CHARS, maxChars, formatParam, sectionParam,
   });
+  // An operator must be able to see the recovery working (3 Dec 2026: 11 of /scrape's 28 paid attempts were invisible to
+  // every panel, because /status counts buyer errors out of its success rate). One line per recovered call, so
+  // `wrangler tail` and the funnel's execution_failed together give the recovery rate.
+  console.info(`page reader recovered in a browser (${why}): ${target.host}${target.pathname}${target.search}`.slice(0, 200));
   return { ...result, rendered: true,
     warnings: [...result.warnings, "browser_fallback"],
     browser: { source: "Cloudflare Browser Rendering", reason: "the page could not be read as a plain document, so it was read in a browser" } };
