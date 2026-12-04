@@ -13,18 +13,20 @@ export const START_PATH = "/start";
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const studio = `${VOICE_SITE}/studio`;
 
+const studioAccess = "Included with the $1 pack or a monthly plan";
+
 interface Choice { id: ArtKind; title: string; line: string; steps: [string, string, string]; cta: string; to: string; cost: string }
 export const START_CHOICES: readonly Choice[] = [
-  { id: "tts", title: "A voiceover", line: "Turn any text into a natural voice for a video, a lesson or a message.", steps: ["Paste or type your text.", "Pick a voice and listen.", "Download the audio."], cta: "Make a voiceover", to: `${studio}#tts`, cost: "Free, on your device" },
-  { id: "audiobook", title: "An audiobook", line: "Turn a book or a long document into chapters you can listen to.", steps: ["Add your book or document.", "Choose a narrator and check the chapters.", "Download your audiobook."], cta: "Make an audiobook", to: `${studio}#audiobook`, cost: "Free, on your device" },
-  { id: "podcast", title: "A podcast with several voices", line: "Write who says what. Every speaker gets their own voice.", steps: ["Write the conversation.", "Give each speaker a voice.", "Listen, adjust and download."], cta: "Make a podcast", to: `${studio}#podcast`, cost: "Free, on your device" },
-  { id: "stt", title: "A transcript or subtitles", line: "Turn a recording into text, or add captions to a video.", steps: ["Add your recording.", "Check and edit the text.", "Download text or subtitles."], cta: "Transcribe a recording", to: `${studio}#stt`, cost: "Free up to 5 minutes — longer recordings with Pro" },
-  { id: "clean", title: "Cleaner audio", line: "Take the background noise out of a recording.", steps: ["Add your recording.", "Compare before and after.", "Download the cleaner file."], cta: "Clean up audio", to: `${studio}#clean`, cost: "Free, on your device" },
+  { id: "tts", title: "A voiceover", line: "Turn any text into a natural voice for a video, a lesson or a message.", steps: ["Paste or type your text.", "Pick a voice and listen.", "Download the audio."], cta: "Make a voiceover", to: `${studio}#tts`, cost: "Free up to 1,000 characters at a time on your device" },
+  { id: "audiobook", title: "An audiobook", line: "Turn a book or a long document into chapters you can listen to.", steps: ["Add your book or document.", "Choose a narrator and check the chapters.", "Download your audiobook."], cta: "Make an audiobook", to: `${studio}#audiobook`, cost: studioAccess },
+  { id: "podcast", title: "A podcast with several voices", line: "Write who says what. Every speaker gets their own voice.", steps: ["Write the conversation.", "Give each speaker a voice.", "Listen, adjust and download."], cta: "Make a podcast", to: `${studio}#podcast`, cost: studioAccess },
+  { id: "stt", title: "A transcript or subtitles", line: "Turn a recording into text, or add captions to a video.", steps: ["Add your recording.", "Check and edit the text.", "Download text or subtitles."], cta: "Transcribe a recording", to: `${studio}#stt`, cost: "Text transcripts up to 5 minutes are free. Longer recordings and subtitle files need the $1 pack or a plan." },
+  { id: "clean", title: "Cleaner audio", line: "Take the background noise out of a recording.", steps: ["Add your recording.", "Compare before and after.", "Download the cleaner file."], cta: "Clean up audio", to: `${studio}#clean`, cost: studioAccess },
 ];
 
 const CSS = `
 .start-page .hero-s{padding:56px 0 8px;text-align:center}.start-page .hero-s h1{font-size:clamp(2rem,5vw,3.2rem);margin:0 0 10px}.start-page .hero-s p{color:var(--muted);max-width:52ch;margin:0 auto}
-.start-page .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px;margin:34px 0 20px}
+.start-page .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;margin:34px 0 20px}
 .start-page .choice{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;scroll-margin-top:84px}
 .start-page .choice h2{font-size:1.25rem;margin:6px 0 0}.start-page .choice p{margin:0;color:var(--muted)}
 .start-page .art{width:100%;height:auto;border-radius:14px;display:block}
@@ -46,12 +48,12 @@ export function biggerJobLine(origin: string): string {
   pack.searchParams.set("utm_medium", "website");
   pack.searchParams.set("utm_campaign", "start");
   pack.searchParams.set("utm_content", "start-pack");
-  return `<p class="tip bigger">Something bigger than a short clip? The free tools cover short jobs on your own device. A whole book or a long recording is <a href="${esc(pack.href)}" data-ev="pack_click">$1 once</a>, or from <a href="/pricing" data-ev="credits_click">$${entry.usdCents / 100} a month</a>.</p>`;
+  return `<p class="tip bigger">Something bigger than a short clip? The free tools cover short jobs on your own device. Unlock audiobook tools or transcribe longer recordings with <a href="${esc(pack.href)}" data-ev="pack_click">$1 once</a>, or from <a href="/pricing" data-ev="credits_click">$${entry.usdCents / 100} a month</a>.</p>`;
 }
 
 export function startPage(origin: string, brand = "Glyphcall"): string {
   const title = `What do you want to make? | ${brand}`;
-  const description = "Pick what you want to make: a voiceover, an audiobook, a podcast, a transcript or cleaner audio. Three steps, then open Studio. Free, no account.";
+  const description = "Pick what you want to make: a voiceover, an audiobook, a podcast, a transcript or cleaner audio. Compare free and paid tools, then open Studio.";
   const cards = START_CHOICES.map((c, i) => `<article class="choice" id="${c.id}">${art(c.id, i + 10)}<h2>${esc(c.title)}</h2><p>${esc(c.line)}</p><p class="cost">${esc(c.cost)}</p><ol>${c.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol><a class="btn primary" href="${esc(c.to)}" data-ev="start_choice_${c.id}">${esc(c.cta)}</a></article>`).join("\n");
   const starter = PLAN_LADDER[0]!;
   const packLink = new URL(VOICE_HOURS_PACK_URL);
@@ -75,7 +77,7 @@ export function startPage(origin: string, brand = "Glyphcall"): string {
 <nav aria-label="Main"><a href="/pricing">Pricing</a><a href="${VOICE_SITE}/how-to/">Guides</a></nav>
 <div class="nav-cta"><a class="btn primary" href="${studio}" data-ev="nav_studio">Studio</a></div></div></header>
 <main>
-<section class="hero-s wrap"><h1>What do you want to make?</h1><p>Pick one. Three quick steps, then Studio opens with the right tool ready. Free, no account.</p></section>
+<section class="hero-s wrap"><h1>What do you want to make?</h1><p>Choose a project to see what you need, what it costs and how to get started.</p></section>
 <section class="wrap"><div class="grid">
 ${cards}
 </div><p class="tip">Not sure yet? <a href="${studio}" data-ev="start_open_studio">Open Studio</a> and look around.</p>
