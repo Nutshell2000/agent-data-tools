@@ -87,7 +87,7 @@ import { USDC_PACKS, apiKeyFrom, usdcPackPath } from "./lib/credits";
 import { keyPrice } from "./lib/key-prices";
 import { chargeCredits, credits, freeCallStatus, useFreeCall } from "./lib/credit-routes";
 import { freeKeys, freeKeysOn } from "./lib/free-keys";
-import { freeEligible, httpFree } from "./lib/capacity";
+import { freeEligible, httpFree, marketplaceMayRun } from "./lib/capacity";
 import { quoteCacheKey, quoteFingerprint, readQuote, writeQuote } from "./lib/quote-cache";
 import { MCP_SERVER_VERSION } from "./discovery";
 import { pdfTryFor, pdfTryOn, pdfTryRequests, refundPdfTry, takePdfTry } from "./lib/pdf-try";
@@ -776,7 +776,9 @@ app.use(async (c, next) => {
   if (endpoint && v1Payment) return payV1(c, endpoint, v1Payment, next);
   // Trials cover the per-call tools only, never store purchases.
   const trialable = !c.req.path.startsWith("/buy/");
-  const market = trialable && c.req.method === "GET" && !CAPACITY_LIMITED.has(c.req.path) ? marketplaceOf(c.env, c.req.header("x-rapidapi-proxy-secret"), c.req.header("x-fluxa-proxy-secret"), orthogonalSecret((n) => c.req.header(n))) : false;
+  // A capacity-limited tool runs through a marketplace only for Orthogonal, which bills its buyer our full price (lib/capacity.ts).
+  const seller = trialable && c.req.method === "GET" ? marketplaceOf(c.env, c.req.header("x-rapidapi-proxy-secret"), c.req.header("x-fluxa-proxy-secret"), orthogonalSecret((n) => c.req.header(n))) : false;
+  const market = seller && marketplaceMayRun(seller, c.req.path) ? seller : false;
   // FluxA lists us as one catch-all endpoint at $0.01, so only tools priced at most $0.01 pass its proxy unpaid; the
   // dearer ones (/package-audit, /trade-insight, the risk checks) get the normal 402, which FluxA's proxy returns uncharged.
   // Orthogonal bills its buyer at our listed price before forwarding, so every price passes.
