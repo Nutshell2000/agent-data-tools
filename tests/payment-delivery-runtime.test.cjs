@@ -93,7 +93,7 @@ test('actual HTTP paywall links successful payment to completed output and never
   const h=await mf.dispatchFetch(url,{method:'HEAD',headers});assert.equal(h.status,402);await h.body?.cancel();
   assert.equal((await revenue()).settlements,0);
   const paid=await mf.dispatchFetch(url,{headers});assert.equal(paid.status,200);assert.ok(paid.headers.has('PAYMENT-RESPONSE'));assert.match((await paid.json()).text,/Useful result/);assert.ok(paid.headers.get('X-Request-ID'));
-  const bad=await mf.dispatchFetch('https://api.test/extract?url=https%3A%2F%2Fpublic.example%2Ffail',{headers:{'PAYMENT-SIGNATURE':Buffer.from(JSON.stringify(payload(requirements,'4'.repeat(64)))).toString('base64')}});assert.equal(bad.status,502);await bad.body?.cancel();
+  const bad=await mf.dispatchFetch('https://api.test/extract?url=https%3A%2F%2Fpublic.example%2Ffail',{headers:{'PAYMENT-SIGNATURE':Buffer.from(JSON.stringify(payload(requirements,'4'.repeat(64)))).toString('base64')}});assert.equal(bad.status,422);await bad.body?.cancel();
   for(const suffix of ['eeee','ffff']) {
     const rejected=await mf.dispatchFetch(url,{headers:{'PAYMENT-SIGNATURE':Buffer.from(JSON.stringify(payload(requirements,'6'.repeat(60)+suffix))).toString('base64')}});
     assert.ok(rejected.status>=400);

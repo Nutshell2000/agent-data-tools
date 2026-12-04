@@ -151,7 +151,7 @@ test('the page reader serves the latest archived copy when the target is down, n
     await assert.rejects(extract('https://closed.example/a', '2000', 'text'), (e) => e.status === 422);
     assert.ok(!calls.some((u) => u.includes('archive.org')));
     // Callers that opt out get the original failure.
-    await assert.rejects(extract('https://down.example/a', '2000', 'text', undefined, { budgetMs: 1500, archiveFallback: false }), (e) => e.status === 502);
+    await assert.rejects(extract('https://down.example/a', '2000', 'text', undefined, { budgetMs: 1500, archiveFallback: false }), (e) => e.status === 422 && e.code === 'TARGET_UNAVAILABLE');
   } finally {
     globalThis.fetch = realFetch;
   }

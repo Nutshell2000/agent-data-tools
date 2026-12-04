@@ -73,10 +73,10 @@ test('a target that is down (5xx) reads the archive copy', async () => {
   assert.equal(f.snapshot, '2026-11-06');
 });
 
-test('down with no archived copy: the site\'s own 502 is the error', async () => {
+test('down with no archived copy: the site\'s own 5xx is the error (422 TARGET_UNAVAILABLE)', async () => {
   const { loadPdf } = await load();
   route(() => new Response('boom', { status: 500 }));
-  await assert.rejects(loadPdf('https://site.example/a.pdf'), (e) => e.status === 502 && /HTTP 500/.test(e.message));
+  await assert.rejects(loadPdf('https://site.example/a.pdf'), (e) => e.status === 422 && e.code === 'TARGET_UNAVAILABLE' && /HTTP 500/.test(e.message));
   assert.ok(calls.some((u) => u.includes('archive.org')));
 });
 
