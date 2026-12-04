@@ -70,6 +70,8 @@ export interface Env {
   /** Workers AI calls per UTC day (default 1000) and hosted-browser launches per UTC day (default 60): the spend caps on Workers Paid. */
   AI_DAILY_CAP?: string;
   BROWSER_DAILY_CAP?: string;
+  /** Browser launches a UTC day for the page reader's own escalated read (default 25; routes/extract.ts), on top of the browser routes' cap. */
+  EXTRACT_BROWSER_DAILY_CAP?: string;
   // Restricted Stripe key that can only read Checkout Sessions; /credits/claim uses it to confirm card payments.
   STRIPE_READ_KEY?: string;
   /** Stripe webhook signing secret for checkout fulfillment and paid-invoice renewals. */

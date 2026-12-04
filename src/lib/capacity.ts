@@ -52,6 +52,11 @@ export const METERED_NOT_CAPACITY_LIMITED: readonly string[] = [
   "/document/text", "/document/extract", "/token/verdict", "/papers",
   // EU law search: an embedding model and a Vectorize query per call (routes/law-search.ts).
   "/law/search",
+  // The page readers (3 Dec 2026, routes/extract.ts): a call whose plain read fails is read again in a real browser,
+  // so they can spend hosted-browser time and no free path runs them. Not CAPACITY_LIMITED, so marketplaces keep
+  // selling them: the escalation has its own daily budget (EXTRACT_BROWSER_DAILY_CAP) and past it a call degrades to
+  // the plain refusal, never to a 503. /extract and its four doors (routes/entry-paths.ts).
+  "/extract", "/scrape", "/page/markdown", "/web/fetch", "/web/read",
 ];
 
 /**
