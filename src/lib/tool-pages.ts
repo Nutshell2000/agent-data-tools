@@ -19,6 +19,8 @@ import { ENTRY_OF } from "../routes/entry-paths";
 import { REGISTER_BASE, REGISTER_FOR_TOOL } from "./register-pages";
 import { breadcrumbs, metaDescription, seoTitle } from "./seo-text";
 import { chainCloneOf } from "./tool-clones";
+// Orthogonal (4 Dec 2026): the API host the OpenAPI document names, which every tool page origin also serves.
+const API_ORIGIN = "https://api.glyphcall.com";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -158,7 +160,8 @@ const data = await r.json(); // 402 until the key is in the header</code></pre>
 r = requests.get("${esc(request)}", headers={"Authorization": "Bearer adt_…"}, timeout=60)
 data = r.json()</code></pre>
 ${freeCalls && !cappedTry ? `<p>Or one of your ${FREE_HTTP_CALLS_PER_CALLER} free calls, no key — the same request with <code>&amp;trial=1</code> on the end:</p>\n<pre><code>curl "${esc(request)}&amp;trial=1"</code></pre>` : ""}
-<p>Without a key, the same URL answers <code>402 Payment Required</code> with x402 and MPP terms, so an agent with a wallet pays per call in USDC (Base, Polygon, Arbitrum or Solana over x402; Base or Tempo over MPP) and retries.</p>
+${origin === API_ORIGIN ? "" : `<p>The same tool answers at <code>${esc(API_ORIGIN + e.path)}</code>: one key, the same price and the same payment terms on both hosts.</p>
+`}<p>Without a key, the same URL answers <code>402 Payment Required</code> with x402 and MPP terms, so an agent with a wallet pays per call in USDC (Base, Polygon, Arbitrum or Solana over x402; Base or Tempo over MPP) and retries.</p>
 <h2>${live ? "Live result" : "Example result"}</h2>
 ${live ? `<p class="muted">The real answer to the request above, read ${esc(liveAt)} and refreshed every 15 minutes.</p>` : ""}
 <pre><code>${esc(shown)}</code></pre>
