@@ -103,6 +103,16 @@ export function targetRefusal(status: number) {
   return `target responded with HTTP ${status}; check that the URL is public and correct (nothing was charged)`;
 }
 
+/**
+ * The code of a target's own 4xx answer, so a reader can tell a bot wall from a dead URL without reading the message:
+ * TARGET_REFUSED is the site refusing an automated reader (401/403/451), which a real browser can pass — the page
+ * reader (routes/extract.ts) reads it again in a browser for the same call. A missing page (404/410) and any other
+ * answer have no code, because no browser can produce them.
+ */
+export function targetRefusalCode(status: number): string | undefined {
+  return status === 401 || status === 403 || status === 451 ? "TARGET_REFUSED" : undefined;
+}
+
 export interface FetchPublicOptions {
   /** Keep a successful answer in the edge cache this long, keyed by final URL and Accept (0 = never). */
   cacheSeconds?: number;
@@ -193,7 +203,7 @@ export async function fetchPublic(target: URL, accept: string, allowStatus: read
         const wait = retryDelayMs(res);
         if (wait !== null && Date.now() + wait < deadline) { retried = true; await sleep(wait); continue; }
       }
-      throw callerSide ? new HttpError(422, targetRefusal(res.status)) : targetDown(502, `target responded with HTTP ${res.status}`);
+      throw callerSide ? new HttpError(422, targetRefusal(res.status), targetRefusalCode(res.status)) : targetDown(502, `target responded with HTTP ${res.status}`);
     }
     if (!res.body && !allowed) throw targetDown(502, "target returned an empty body");
     if (cache && cacheKey && res.ok && res.body) {

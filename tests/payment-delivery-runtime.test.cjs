@@ -216,49 +216,58 @@ test('card credits: a paid checkout issues one key that pays HTTP and MCP calls;
  const fake='adt_'+'z'.repeat(43);
  assert.equal((await mf.dispatchFetch('https://api.test/extract?url=https%3A%2F%2Fpublic.example%2Farticle',{headers:{authorization:'Bearer '+fake}})).status,401);
  const {Client}=await import('@modelcontextprotocol/sdk/client/index.js');const{StreamableHTTPClientTransport}=await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
- const call=async(key,args)=>{const client=new Client({name:'credits-fixture',version:'1'});
-  try{await client.connect(new StreamableHTTPClientTransport(new URL('https://api.test/mcp'),{requestInit:{headers:{authorization:'Bearer '+key}},fetch:(u,i)=>mf.dispatchFetch(u,i)}));return await client.callTool({name:'extract',arguments:args});}finally{await client.close();}};
- const paidMcp=await call(first.apiKey,{url:'https://public.example/article'});
+ const call=async(key,name,args)=>{const client=new Client({name:'credits-fixture',version:'1'});
+  try{await client.connect(new StreamableHTTPClientTransport(new URL('https://api.test/mcp'),{requestInit:{headers:{authorization:'Bearer '+key}},fetch:(u,i)=>mf.dispatchFetch(u,i)}));return await client.callTool({name,arguments:args});}finally{await client.close();}};
+ const paidMcp=await call(first.apiKey,'extract',{url:'https://public.example/article'});
  assert.notEqual(paidMcp.isError,true);
- const failedMcp=await call(first.apiKey,{url:'https://public.example/fail'});
+ const failedMcp=await call(first.apiKey,'extract',{url:'https://public.example/fail'});
  assert.equal(failedMcp.isError,true);
- const quote=await call('none',{url:'https://public.example/article'});
+ const quote=await call('none','extract',{url:'https://public.example/article'});
  assert.equal(quote.isError,true);assert.ok(JSON.parse(quote.content[0].text).accepts.length>0);
  assert.match(quote.content.at(-1).text,/^PAYMENT NEEDED \(\$0\.002 .*https:\/\/api\.test\/credits/);
  // Card payments are ready here, so the assistant gets the $5 Stripe checkout as one link to show its user.
- assert.match(quote.content.at(-1).text,/pay \$1 by card in one step at https:\/\/buy\.stripe\.com\/fZufZhdSGgq3bFU5MNbII06 \(Stripe; 1,000 credits, about 500 calls at \$0\.002(?: with a key)?; the key is shown right after payment/);assert.match(quote.content.at(-1).text,/connect to https:\/\/api\.test\/mcp\/account instead/);
+ assert.match(quote.content.at(-1).text,/pay \$1 by card in one step at https:\/\/buy\.stripe\.com\/fZufZhdSGgq3bFU5MNbII06 \(Stripe; 1,000 credits, about 500 calls at \$0\.002(?: with a key)?; the key is shown right after payment/);
+  // 3 Dec 2026: the page reader can spend hosted-browser time (src/lib/extract-browser.ts), so it is paid from the
+  // first call and the free-call invitation is not offered for it — it names the free tier's scope instead.
+  assert.match(quote.content.at(-1).text,/This tool is not in the free calls: they run tools that only compute or look up public data/);
+  assert.doesNotMatch(quote.content.at(-1).text,/mcp\/account instead/);
+  // A tool that is still in the free calls keeps the invitation to sign in and get one's own allowance.
+  const free=await call('none','hash',{text:'hello'});
+  assert.equal(free.isError,true);assert.match(free.content.at(-1).text,/connect to https:\/\/api\.test\/mcp\/account instead/);
+  assert.doesNotMatch(free.content.at(-1).text,/not in the free calls/);
  const viaUrl=new Client({name:'credits-url-fixture',version:'1'});
  try{await viaUrl.connect(new StreamableHTTPClientTransport(new URL('https://api.test/mcp/k/'+first.apiKey),{fetch:(u,i)=>mf.dispatchFetch(u,i)}));const r=await viaUrl.callTool({name:'extract',arguments:{url:'https://public.example/article'}});assert.notEqual(r.isError,true);}finally{await viaUrl.close();}
  assert.equal((await mf.dispatchFetch('https://api.test/mcp/k/not-a-key',{method:'POST'})).status,401);
  for(const p of ['/mcp','/mcp/chain']){const g=await mf.dispatchFetch('https://api.test'+p);assert.equal(g.status,405);assert.equal(g.headers.get('allow'),'POST');await g.arrayBuffer();}
- const fakeMcp=await call(fake,{url:'https://public.example/article'});
+ const fakeMcp=await call(fake,'extract',{url:'https://public.example/article'});
  assert.equal(fakeMcp.isError,true);assert.match(fakeMcp.content[0].text,/unknown API key/);
  const balance=await (await mf.dispatchFetch('https://api.test/credits/balance',{headers:auth})).json();
  assert.equal(balance.balanceCredits,4994);assert.equal(balance.calls,3);
  assert.equal((await revenue()).settlements,settled);
 });
 test('free calls: plain HTTP still gets 402, trial=1 and MCP run free, failures are not counted, and paid tools are never settled',async()=>{
- const url='https://api.test/extract?url=https%3A%2F%2Fpublic.example%2Farticle';
+ // /hash only computes (3 Dec 2026: /extract left the free calls, because it can spend hosted-browser time).
+ const url='https://api.test/hash?text=hello';
  const plain=await mfFree.dispatchFetch(url);assert.equal(plain.status,402);assert.match((await plain.json()).hint,/^Try it free: add trial=1/);
  const ip={'cf-connecting-ip':'198.51.100.7'};
  const first=await mfFree.dispatchFetch(url+'&trial=1',{headers:ip});assert.equal(first.status,200);assert.equal(first.headers.get('X-Free-Trial-Remaining'),'2');await first.arrayBuffer();
- const failed=await mfFree.dispatchFetch('https://api.test/extract?url=https%3A%2F%2Fpublic.example%2Ffail&trial=1',{headers:ip});assert.ok(failed.status>=400);assert.equal(failed.headers.get('X-Free-Trial-Remaining'),'2');await failed.arrayBuffer();
+ const failed=await mfFree.dispatchFetch('https://api.test/hash?trial=1',{headers:ip});assert.ok(failed.status>=400);assert.equal(failed.headers.get('X-Free-Trial-Remaining'),'2');await failed.arrayBuffer();
  const {Client}=await import('@modelcontextprotocol/sdk/client/index.js');const{StreamableHTTPClientTransport}=await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
  const client=new Client({name:'free-fixture',version:'1'});
  try{await client.connect(new StreamableHTTPClientTransport(new URL('https://api.test/mcp'),{requestInit:{headers:ip},fetch:(u,i)=>mfFree.dispatchFetch(u,i)}));
   assert.match(client.getInstructions(),/10 free successful calls.*\/credits/);
-  const r=await client.callTool({name:'extract',arguments:{url:'https://public.example/article'}});
+  const r=await client.callTool({name:'hash',arguments:{text:'hello'}});
   // HTTP and MCP free calls are counted separately, so the HTTP trial above did not use any of this MCP allowance.
   assert.notEqual(r.isError,true);assert.match(r.content.at(-1).text,/^Free call \(9 of 10/);
-  const bad=await client.callTool({name:'extract',arguments:{url:'https://public.example/fail'}});assert.equal(bad.isError,true);
-  const again=await client.callTool({name:'extract',arguments:{url:'https://public.example/article'}});assert.match(again.content.at(-1).text,/^Free call \(8 of 10/);
+  const bad=await client.callTool({name:'hash',arguments:{}});assert.equal(bad.isError,true);
+  const again=await client.callTool({name:'hash',arguments:{text:'hello'}});assert.match(again.content.at(-1).text,/^Free call \(8 of 10/);
  }finally{await client.close();}
  // Over HTTP a caller has 3 free calls (10 Nov 2026; MCP keeps 25). A caller who has used all 3 gets the 402 and is counted as free_exhausted, the moment they are asked to pay.
  const other={'cf-connecting-ip':'198.51.100.8'};
  for(let i=0;i<3;i++){const r=await mfFree.dispatchFetch(url+'&trial=1',{headers:other});assert.equal(r.status,200);await r.arrayBuffer();}
  const over=await mfFree.dispatchFetch(url+'&trial=1',{headers:other});assert.equal(over.status,402);await over.arrayBuffer();
  const rev=await (await mfFree.dispatchFetch('https://api.test/revenue')).json();assert.equal(rev.settlements,0);
- const day=Object.values(rev.funnel.days).at(-1);assert.equal(day['http:/extract:free_call'],4);assert.equal(day['mcp:/extract:free_call'],2);assert.equal(day['http:/extract:free_exhausted'],1);
+ const day=Object.values(rev.funnel.days).at(-1);assert.equal(day['http:/hash:free_call'],4);assert.equal(day['mcp:/hash:free_call'],2);assert.equal(day['http:/hash:free_exhausted'],1);
   // PDF reading is not in the HTTP free calls at all (10 Nov 2026): trial=1 gets the payment request, at the lowest price.
   const pdf=await mfFree.dispatchFetch('https://api.test/pdf/text?url=https%3A%2F%2Fpublic.example%2Fa.pdf&trial=1',{headers:{'cf-connecting-ip':'198.51.100.9'}});assert.equal(pdf.status,402);assert.equal(JSON.parse(Buffer.from(pdf.headers.get('PAYMENT-REQUIRED'),'base64')).accepts[0].amount,'5000');
   // The refusal carries the prepaid-key price (lib/credits.ts KEY_PRICES); a tool without one does not.

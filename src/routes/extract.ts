@@ -40,6 +40,20 @@ export interface ExtractRunOptions {
   archiveFallback?: boolean;
 }
 
+/**
+ * Failures a real browser can plausibly cure (lib/extract-browser.ts). Anything else is the caller's input and is
+ * answered exactly as before: a missing page (404/410), a PDF, a bad URL and a bad input are no browser's business.
+ */
+export function browserWorthy(e: unknown): boolean {
+  if (!(e instanceof HttpError)) return false;
+  // The target's own 5xx or 429, a timeout, a broken redirect: a browser fetches from another network path.
+  if (e.code === TARGET_UNAVAILABLE) return true;
+  // A bot wall (401/403/451, lib/fetch.ts): the site refuses an automated client, not the page's existence.
+  if (e.code === "TARGET_REFUSED") return true;
+  // A page whose content is built by JavaScript. The "raise maxChars" refusal is excluded, as its own message says.
+  return e.code === "EXTRACTION_EMPTY" && !e.message.includes("maxChars");
+}
+
 /** Text formats read as they are when a URL is not a page: JSON, XML, CSV, YAML, feeds and any other text/* type. */
 const OTHER_TEXT = /^(?:text\/[a-z0-9.+-]+|application\/(?:json|xml|csv|yaml|x-yaml|x-ndjson|javascript|[a-z0-9.-]+\+(?:json|xml)))(?:;|$)/i;
 /** A PDF met by a page reader: at most this size and this many pages; /pdf/text reads larger files and page ranges. */
