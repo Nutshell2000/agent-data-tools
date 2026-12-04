@@ -4,7 +4,7 @@
 import { FREE_NOT_FOR, FREE_TOOLS_KIND } from "../lib/free-calls";
 
 export function aiSdkMarkdown(origin: string) {
-  return `# Use Agent Data Tools with the Vercel AI SDK
+  return `# Use GlyphTools with the Vercel AI SDK
 
 The npm package \`agent-data-tools\` turns any of the tools on this service into AI SDK tools. Name the few tools a task needs; the model calls them and gets each tool's JSON answer.
 
@@ -84,5 +84,5 @@ export function aiSdkHtml(origin: string) {
   const body = aiSdkMarkdown(origin).split(/```(?:json|sh|js)\n|```/).map((part, i) => (i % 2
     ? `<pre><code>${esc(part.trim())}</code></pre>`
     : part.trim().split(/\n\n+/).map((p) => (p.startsWith("# ") ? `<h1>${esc(p.slice(2))}</h1>` : p.startsWith("## ") ? `<h2>${esc(p.slice(3))}</h2>` : p ? `<p>${inline(p)}</p>` : "")).join(""))).join("");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vercel AI SDK tools: PDF, web, search, prices | Glyphcall</title><meta name="description" content="Give a model PDF reading, web page text, search, prices and hundreds more tools through the Vercel AI SDK with one npm package. Free calls to start."><link rel="canonical" href="${esc(origin)}/guides/ai-sdk"><style>:root{color-scheme:light dark}body{font:16px/1.55 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem}pre{overflow:auto;padding:.8rem;border:1px solid #8884;border-radius:6px}code{font:14px/1.45 ui-monospace,monospace}h2{margin-top:2rem}</style></head><body><main>${body}<p><a href="/">Agent Data Tools</a> · <a href="/tools">All tools and prices</a> · <a href="/guides">Guides</a> · <a href="/credits">Card credits</a></p></main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vercel AI SDK tools: PDF, web, search, prices | Glyphcall</title><meta name="description" content="Give a model PDF reading, web page text, search, prices and hundreds more tools through the Vercel AI SDK with one npm package. Free calls to start."><link rel="canonical" href="${esc(origin)}/guides/ai-sdk"><style>:root{color-scheme:light dark}body{font:16px/1.55 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem}pre{overflow:auto;padding:.8rem;border:1px solid #8884;border-radius:6px}code{font:14px/1.45 ui-monospace,monospace}h2{margin-top:2rem}</style></head><body><main>${body}<p><a href="/">GlyphTools</a> · <a href="/tools">All tools and prices</a> · <a href="/guides">Guides</a> · <a href="/credits">Card credits</a></p></main></body></html>`;
 }

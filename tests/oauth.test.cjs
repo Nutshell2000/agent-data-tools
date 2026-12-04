@@ -36,7 +36,7 @@ async function signIn(clientId, fields, headers = {}) {
   const q = { client_id: clientId, redirect_uri: REDIRECT, state: 'st4te', code_challenge: challenge, code_challenge_method: 'S256', response_type: 'code' };
   const form = await mf.dispatchFetch(`${O}/oauth/authorize?${new URLSearchParams(q)}`);
   assert.equal(form.status, 200);
-  assert.match(await form.text(), /Sign in to Agent Data Tools/);
+  assert.match(await form.text(), /Sign in to GlyphTools/);
   const post = await mf.dispatchFetch(`${O}/oauth/authorize`, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers }, body: new URLSearchParams({ ...q, ...fields }) });
   return { post, verifier };
 }

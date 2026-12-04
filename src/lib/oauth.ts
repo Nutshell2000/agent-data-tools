@@ -53,7 +53,7 @@ export function allowedRedirect(uri: string) {
 }
 
 export function protectedResourceMetadata(o: string, resource = `${o}/mcp/account`) {
-  return { resource, authorization_servers: [o], bearer_methods_supported: ["header"], resource_name: "Agent Data Tools", resource_documentation: `${o}/llms.txt` };
+  return { resource, authorization_servers: [o], bearer_methods_supported: ["header"], resource_name: "GlyphTools", resource_documentation: `${o}/llms.txt` };
 }
 
 export function authorizationServerMetadata(o: string) {
@@ -88,7 +88,7 @@ export function unauthorized(c: C, resourcePath = "/mcp/account") {
 }
 
 function page(title: string, body: string) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>body{font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:2.5rem auto;padding:0 16px;color:#1b1b1b;background:#fff}input[type=text]{width:100%;box-sizing:border-box;padding:.6rem;font:inherit;border:1px solid #888;border-radius:6px}button{font:inherit;padding:.55rem 1rem;border-radius:6px;border:1px solid #1f7a4d;background:#1f7a4d;color:#fff;cursor:pointer;margin:.6rem .4rem 0 0}button.alt{background:transparent;color:inherit;border-color:#888}.box{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0}.err{color:#b00020}a{color:#1f7a4d}@media (prefers-color-scheme:dark){body{background:#151515;color:#eee}.box{border-color:#444}a{color:#6fd3a0}input[type=text]{background:#222;color:#eee}}</style></head><body>${body}<p><small>Agent Data Tools by <a href="/about">SpellzCode</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a></small></p></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>body{font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:2.5rem auto;padding:0 16px;color:#1b1b1b;background:#fff}input[type=text]{width:100%;box-sizing:border-box;padding:.6rem;font:inherit;border:1px solid #888;border-radius:6px}button{font:inherit;padding:.55rem 1rem;border-radius:6px;border:1px solid #1f7a4d;background:#1f7a4d;color:#fff;cursor:pointer;margin:.6rem .4rem 0 0}button.alt{background:transparent;color:inherit;border-color:#888}.box{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0}.err{color:#b00020}a{color:#1f7a4d}@media (prefers-color-scheme:dark){body{background:#151515;color:#eee}.box{border-color:#444}a{color:#6fd3a0}input[type=text]{background:#222;color:#eee}}</style></head><body>${body}<p><small>GlyphTools by <a href="/about">SpellzCode</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a></small></p></body></html>`;
 }
 
 interface AuthorizeParams { client_id: string; redirect_uri: string; state: string; code_challenge: string; code_challenge_method: string; response_type: string }
@@ -122,17 +122,17 @@ function authorizeForm(o: string, client: Client, p: AuthorizeParams, error?: st
   // registration, so the address is the one thing on this page a person can check.
   const returns = `<div class="box" id="returns-to"><small>After you continue, your browser goes to</small><br><strong style="font-size:1.3rem;overflow-wrap:anywhere">${esc(host)}</strong><br><small>Continue only if this is the app you are connecting.</small></div>`;
   if (fromChatGpt(p.redirect_uri)) {
-    return page("Connect · Agent Data Tools", `<h1>Connect Agent Data Tools</h1>
-<p><strong>${esc(client.clientName)}</strong> wants to use Agent Data Tools for you. You will return to <strong>${esc(host)}</strong>.</p>
+    return page("Connect · GlyphTools", `<h1>Connect GlyphTools</h1>
+<p><strong>${esc(client.clientName)}</strong> wants to use GlyphTools for you. You will return to <strong>${esc(host)}</strong>.</p>
 ${returns}
-<p>Agent Data Tools looks up public data: sanctions lists, company and domain records, public blockchain data, currency rates, weather and more. It only reads; nothing is bought, sent or changed, and no account or payment is needed.</p>
+<p>GlyphTools looks up public data: sanctions lists, company and domain records, public blockchain data, currency rates, weather and more. It only reads; nothing is bought, sent or changed, and no account or payment is needed.</p>
 <form method="post" action="/oauth/authorize">${hidden}
 <div class="box"><button type="submit" name="mode" value="free">Continue</button></div>
 </form>
 <p><a href="${o}/privacy" target="_blank">Privacy</a> · <a href="${o}/terms" target="_blank">Terms</a></p>`);
   }
-  return page("Sign in · Agent Data Tools", `<h1>Sign in to Agent Data Tools</h1>
-<p><strong>${esc(client.clientName)}</strong> wants to use Agent Data Tools for you. You will return to <strong>${esc(host)}</strong>.</p>
+  return page("Sign in · GlyphTools", `<h1>Sign in to GlyphTools</h1>
+<p><strong>${esc(client.clientName)}</strong> wants to use GlyphTools for you. You will return to <strong>${esc(host)}</strong>.</p>
 ${returns}
 ${error ? `<p class="err">${esc(error)}</p>` : ""}
 <form method="post" action="/oauth/authorize">${hidden}

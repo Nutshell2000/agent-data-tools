@@ -40,7 +40,7 @@ export async function sellerEvidence(env: Pick<Env, "PAYEE_SIGNING_KEY">, issuer
     type: "agent-data-tools.seller-evidence.v2",
     iss: issuer,
     iat: new Date().toISOString(),
-    seller: { name: "SpellzCode", country: "SE", service: "Agent Data Tools", site: issuer },
+    seller: { name: "SpellzCode", country: "SE", service: "GlyphTools", site: issuer },
     settlements: {
       window: { sinceUtc: revenue.sinceUtc, days: 30 },
       count: revenue.settlements,

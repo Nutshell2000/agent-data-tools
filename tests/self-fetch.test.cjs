@@ -35,9 +35,9 @@ test("our hosts are self hosts; others, and look-alikes, are not", () => {
 test("agent readiness on our own origin reads through SELF and never the network", async () => {
   const seen = [];
   const files = {
-    "/": ["<html><title>Agent Data Tools</title></html>", "text/html"],
+    "/": ["<html><title>GlyphTools</title></html>", "text/html"],
     "/robots.txt": ["User-agent: *\nAllow: /\n", "text/plain"],
-    "/llms.txt": ["# Agent Data Tools\n\n> Pay-per-call tools for agents.\n\n- [Tools](/tools)\n", "text/plain"],
+    "/llms.txt": ["# GlyphTools\n\n> Pay-per-call tools for agents.\n\n- [Tools](/tools)\n", "text/plain"],
     "/openapi.json": ['{"openapi":"3.1.0","info":{"title":"x","version":"1"},"paths":{}}', "application/json"],
   };
   const env = { PUBLIC_SITE_ORIGIN: "https://tools.funwords.eu", SELF: { fetch: async (url) => { const p = new URL(url).pathname; seen.push(p); const f = files[p]; return f ? new Response(f[0], { headers: { "content-type": f[1] } }) : new Response("no", { status: 404 }); } } };

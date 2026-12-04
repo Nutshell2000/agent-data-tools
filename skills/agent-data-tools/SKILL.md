@@ -5,7 +5,7 @@ metadata:
   homepage: "https://agent-data-tools.revmesh2074.workers.dev"
 ---
 
-# Agent Data Tools
+# GlyphTools
 
 More than 670 tools behind one host, `https://agent-data-tools.revmesh2074.workers.dev`. Every tool is an HTTP GET with query parameters that returns JSON. There is no sign-up and no API key to start: each caller gets 3 free successful calls over HTTP (10 through the MCP server) on tools that only compute or look up public data (not AI, speech, transcription, images, rendering, search or resold data). Everything else is prepaid or paid per call. A paid call costs a fixed price, most $0.01 and everyday lookups $0.002. Failed calls are never charged.
 

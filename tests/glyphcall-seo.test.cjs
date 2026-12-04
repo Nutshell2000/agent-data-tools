@@ -123,7 +123,7 @@ test("titles fit 60 characters with the Glyphcall brand, descriptions fit 160, s
     const { html } = await page(SITE + p);
     const title = unesc(titleOf(html));
     assert.ok(title.length <= 60, `${p}: ${title.length} "${title}"`);
-    assert.doesNotMatch(title, /Agent Data Tools/, p);
+    assert.doesNotMatch(title, /GlyphTools/, p);
     const d = descOf(html);
     if (d) assert.ok(unesc(d).length <= 160, `${p}: description ${unesc(d).length}`);
     assert.match(html, /<meta name="twitter:card" content="summary_large_image">/, p);
@@ -212,7 +212,7 @@ test("sitemapPaths keeps the people-first order and drops each per-chain copy", 
 test("/about and /faq on glyphcall.com describe the voice product; the seller and wallet facts stay on /about", async () => {
   const about = await (await ask(`${SITE}/about`)).text();
   assert.match(about, /<h1>About Glyphcall<\/h1>/);
-  assert.ok(!about.includes("Agent Data Tools is a service"), "the developer catalog no longer introduces the brand");
+  assert.ok(!about.includes("GlyphTools is a service"), "the developer catalog no longer introduces the brand");
   for (const fact of ["SpellzCode, Sweden", "/.well-known/paycheck.json", "/status", 'id="security"']) assert.ok(about.includes(fact), fact);
   const faq = await (await ask(`${SITE}/faq`)).text();
   assert.match(faq, /"@type":"FAQPage"/, "FAQ rich-result markup");
@@ -222,7 +222,7 @@ test("/about and /faq on glyphcall.com describe the voice product; the seller an
   assert.match(faq, /name="description" content="[^"]*plans and pricing/);
   assert.ok(faq.includes("54 voices in 9 languages"), "the voice languages (CONSOLE_VOICE_LANGS), not the transcription list");
   assert.ok(!/commercially/.test(faq), "no promise about commercial use that is not checked for every voice");
-  assert.ok(about.includes("Glyphcall is a SpellzCode service") && !about.includes("Agent Data Tools is a SpellzCode service"), "Glyphcall footer");
+  assert.ok(about.includes("Glyphcall is a SpellzCode service") && !about.includes("GlyphTools is a SpellzCode service"), "Glyphcall footer");
 });
 
 test("every inline script on the people pages parses (a template-string escape once left /account with a syntax error)", async () => {
@@ -262,7 +262,7 @@ test("coherence (26 Nov 2026): the account page sells the real ladder; consumer 
     assert.ok(html.includes("https://voice.glyphcall.com/terms") && html.includes("https://voice.glyphcall.com/privacy") && html.includes("https://voice.glyphcall.com/refunds"), `${path}: consumer Terms, Privacy and Refunds`);
     const footer = /<footer>([\s\S]*?)<\/footer>/.exec(html)[1];
     assert.ok(!footer.includes('href="/status"') && !footer.includes('href="/changelog"'), `${path}: no developer Status or Changelog links in the footer`);
-    assert.ok(!html.includes("Agent Data Tools is a SpellzCode service") && html.includes("26 November 2026"), `${path}: Glyphcall footer and today's date`);
+    assert.ok(!html.includes("GlyphTools is a SpellzCode service") && html.includes("26 November 2026"), `${path}: Glyphcall footer and today's date`);
   }
   const pro = await (await ask(`${SITE}/transcribe-pro`)).text();
   assert.ok(pro.includes("19 to choose from") && !pro.includes("23 to choose from"), "the free transcription tool lists 19 languages (counted from its select)");

@@ -56,7 +56,7 @@ export function catalogSkillMarkdown(origin: string): string {
     `  homepage: ${JSON.stringify(origin)}`,
     "---",
     "",
-    "# Agent Data Tools",
+    "# GlyphTools",
     "",
     `More than 670 tools behind one host, \`${origin}\`. Every tool is an HTTP GET with query parameters that returns JSON. There is no sign-up and no API key to start: each caller gets ${FREE_HTTP_CALLS_PER_CALLER} free successful calls over HTTP (${FREE_CALLS_PER_CALLER} through the MCP server) on ${FREE_TOOLS_KIND} (${FREE_NOT_FOR}). ${FREE_REST_PAID} A paid call costs a fixed price, most $0.01 and everyday lookups $0.002. Failed calls are never charged.`,
     "",

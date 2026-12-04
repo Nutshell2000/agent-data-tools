@@ -27,7 +27,7 @@ function page(title: string, body: string, glyphcallPage = false, ownDescription
   const description = ownDescription ?? (Object.hasOwn(LEGAL_DESCRIPTIONS, title) ? LEGAL_DESCRIPTIONS[title] : `Glyphcall: ${title}.`);
   const contact = title === "Contact";
   const consumer = contact || glyphcallPage;
-  const footerBrand = consumer ? "Glyphcall is a SpellzCode service" : "Agent Data Tools is a SpellzCode service";
+  const footerBrand = consumer ? "Glyphcall is a SpellzCode service" : "GlyphTools is a SpellzCode service";
   const styles = contact ? `
     :root{color-scheme:light;--ink:#16161d;--muted:#55555f;--line:#e7e3dc;--paper:#fbfaf7;--teal:#0f766e;--indigo:#4f46e5;--grad:linear-gradient(100deg,var(--indigo),var(--teal))}
     *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -50,7 +50,7 @@ export const COMPANY_FOOTER = `<a href="/about">A SpellzCode service</a> · <a h
 const mail = `<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`;
 
 export const PRIVACY_HTML = page("Privacy policy", `<h1>Privacy policy</h1>
-<p>Agent Data Tools is operated by SpellzCode in Sweden. This page says what the service stores when you or your agent use it. Contact: ${mail}.</p>
+<p>GlyphTools is operated by SpellzCode in Sweden. This page says what the service stores when you or your agent use it. Contact: ${mail}.</p>
 <h2>What we store</h2>
 <ul>
 <li><strong>Request counts.</strong> Per tool and per day: how many calls were quoted, paid, free, failed or paid with credits. No inputs or outputs are stored in these counts.</li>
@@ -90,7 +90,7 @@ export const PRIVACY_HTML = page("Privacy policy", `<h1>Privacy policy</h1>
 <p>To ask what we hold about an API key or wallet, or to have card-credit records deleted (this ends the key's balance), write to ${mail}.</p>`);
 
 export const TERMS_HTML = page("Terms of service", `<h1>Terms of service</h1>
-<p>These terms cover use of Agent Data Tools (the API, the MCP servers and this website), operated by SpellzCode in Sweden.</p>
+<p>These terms cover use of GlyphTools (the API, the MCP servers and this website), operated by SpellzCode in Sweden.</p>
 <h2>The service</h2>
 <ul>
 <li>Each tool returns data from public sources or from computation, as described in its listing. Data can be incomplete, delayed or wrong; check anything important before relying on it.</li>
@@ -172,7 +172,7 @@ export const FAQ_HTML = page("Frequently asked questions", `<h1>Frequently asked
 // Seller details. Registration details (legal form, organisation number, address) are added here only on the
 // owner's word once the registration is complete; until then this page says so and names no person.
 export const ABOUT_HTML = page("About", `<h1>About</h1>
-<p>Agent Data Tools is a service of <strong>SpellzCode</strong>, a small software business in Sweden. It sells pay-per-call data, web, chain and AI tools to AI agents over HTTP and MCP, paid per call in USDC (x402, MPP) or with prepaid card credits.</p>
+<p>GlyphTools is a service of <strong>SpellzCode</strong>, a small software business in Sweden. It sells pay-per-call data, web, chain and AI tools to AI agents over HTTP and MCP, paid per call in USDC (x402, MPP) or with prepaid card credits.</p>
 <h2>The seller</h2>
 <ul>
 <li>Name: SpellzCode, Sweden.</li>
@@ -244,7 +244,7 @@ export const GLYPHCALL_ABOUT_HTML = page("About", `<h1>About Glyphcall</h1>
 
 /** /changelog: the release history, newest first, from the snapshot written by scripts/build-changelog.mjs. */
 export const CHANGELOG_HTML = page("Changelog", `<h1>Changelog</h1>
-<p>Every release of Agent Data Tools, newest first. Prices and tools in each release are as they were on that day; current prices are in each tool's listing.</p>
+<p>Every release of GlyphTools, newest first. Prices and tools in each release are as they were on that day; current prices are in each tool's listing.</p>
 <ul>${CHANGELOG.map((r) => `<li><strong>${esc(r.version)}</strong> (${esc(r.date)}): ${esc(r.text)}</li>`).join("")}</ul>`);
 
 /** RFC 9116 security.txt; Expires is always about six months ahead, as the RFC asks for less than a year. */
@@ -281,7 +281,7 @@ function served(env: Env | undefined, requestUrl: string, html: string): string 
   const url = new URL(requestUrl);
   const brand = publicBrand(env ?? {}, SERVICE_NAME);
   const description = Object.hasOwn(DESCRIPTIONS, url.pathname) ? `<meta name="description" content="${esc(DESCRIPTIONS[url.pathname](brand))}">` : "";
-  return html.replace(/<title>([^<]*) · Agent Data Tools<\/title>/, (_, title: string) => `<title>${esc(seoTitle(title, brand))}</title>${description}<link rel="canonical" href="${esc(url.origin + url.pathname)}">`);
+  return html.replace(/<title>([^<]*) · GlyphTools<\/title>/, (_, title: string) => `<title>${esc(seoTitle(title, brand))}</title>${description}<link rel="canonical" href="${esc(url.origin + url.pathname)}">`);
 }
 
 export const legal = new Hono<{ Bindings: Env }>();
