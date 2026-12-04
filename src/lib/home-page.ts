@@ -280,7 +280,7 @@ ${hearSection(body)}
 <section class="studio-work wrap" id="studio-work" aria-labelledby="studio-work-title">
 <h2 id="studio-work-title">${escapeHtml(body.workTitle)}</h2>
 <div class="tiles picks">
-${body.tiles.slice(0, 5).map((tile, i) => `<a class="tile" href="${studio}#${PICK_IDS[i]}" data-ev="nav_studio">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p><p class="tile-badge">${escapeHtml(PICK_IDS[i] === "stt" ? x.proBadge : x.freeBadge)}</p><span class="go">${escapeHtml(x.start)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
+${body.tiles.slice(0, 5).map((tile, i) => `<a class="tile" href="${studio}#${PICK_IDS[i]}" data-ev="nav_studio">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p>${PICK_IDS[i] === "tts" ? `<p class="tile-badge">${escapeHtml(x.freeBadge)}</p>` : ""}<span class="go">${escapeHtml(x.start)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
 </div>
 </section>
 ${offerSection(x, voicePrices())}

@@ -68,7 +68,7 @@ const EN: HomeBody = {
   signIn: "Sign in",
   heroH1: "Turn words into sound.",
   heroAccent: "Make it in Studio.",
-  heroSub: "Create voiceovers and transcribe recordings free on your device. Studio Pro adds audiobook, podcast and audio cleanup tools.",
+  heroSub: "Create voiceovers and transcribe short recordings free on your device. Audiobooks, podcasts and audio cleanup are included with a $1 pack or a monthly plan.",
   heroCta: "Open Studio free",
   heroAfter: "Start without an account. Free browser tools run on your device.",
   factVoices: (voices, languages) => `${voices} voices in ${languages} languages`,
