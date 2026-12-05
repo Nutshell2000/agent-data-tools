@@ -1,5 +1,5 @@
 {
-  "version": "1.357.0",
+  "version": "1.358.0",
   "tools": [
     {
       "name": "extract",
@@ -16527,6 +16527,226 @@
         ]
       },
       "price": "$0.01"
+    },
+    {
+      "name": "agent_kv_put",
+      "description": "Store a value your agent can read back on a later call: send a key and up to 8,000 characters, and the same key returns them until the TTL ends (1-90 days, default 7). Use to keep a cursor, a config, a token or a result between runs without a database. Scoped to your wallet, so only your calls can read it. No JavaScript, no rendering, no paid upstream. Example: key=last-run, value={\"cursor\":1842,\"note\":\"read to the last article\"}. Price $0.003/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "Namespace for this state, 1-32 characters (default: default). Keep your state apart by using a different bucket per project."
+          },
+          "key": {
+            "type": "string",
+            "description": "The key to write, 1-64 characters of letters, digits, dot, dash or underscore"
+          },
+          "value": {
+            "type": "string",
+            "description": "The value to store, up to 8,000 characters (JSON is fine)"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "description": "Days this row survives with no touch, 1 to 90 (default 7)"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ]
+      },
+      "price": "$0.003"
+    },
+    {
+      "name": "agent_kv_get",
+      "description": "Read back a value stored with /agent/kv/put, by bucket and key. Answers value=null when the key was never written or its TTL ended, so a caller can tell the two apart from a timeout. Scoped to your wallet. Example: key=last-run. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "Namespace for this state, 1-32 characters (default: default). Keep your state apart by using a different bucket per project."
+          },
+          "key": {
+            "type": "string",
+            "description": "The key written with /agent/kv/put"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "agent_kv_list",
+      "description": "List the keys your agent stored, newest first, with each row's size and expiry — so a run can see what state it already has before writing more. Values stay private until read with /agent/kv/get. At most 200 keys a call; the cursor continues. Example: bucket=research-42. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "Namespace for this state, 1-32 characters (default: default). Keep your state apart by using a different bucket per project."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "Continue from a previous answer's cursor"
+          }
+        }
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "agent_kv_delete",
+      "description": "Delete one stored key. Answers deleted=false when the key was not there, so a caller never has to guess whether it worked. Scoped to your wallet. Example: key=last-run. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "Namespace for this state, 1-32 characters (default: default). Keep your state apart by using a different bucket per project."
+          },
+          "key": {
+            "type": "string",
+            "description": "The key to delete"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "agent_memory_put",
+      "description": "Save a note your agent can recall later by meaning, not by key: send text up to 4,000 characters and an optional id, and /agent/memory/search finds it from a description of it in any language. The text is embedded once, on write, so recall does not re-read the store. Use for what an agent learned, a decision it made or a fact it must not lose. Example: text=The owner wants Swedish invoices in SEK, not USD.. Price $0.003/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "Namespace for this state, 1-32 characters (default: default). Keep your state apart by using a different bucket per project."
+          },
+          "id": {
+            "type": "string",
+            "description": "Name for this note, 1-64 characters (default: a generated one). Write the same id again to replace the note."
+          },
+          "text": {
+            "type": "string",
+            "description": "The note to remember, up to 4,000 characters"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "description": "Days this row survives with no touch, 1 to 90 (default 7)"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "price": "$0.003"
+    },
+    {
+      "name": "agent_memory_search",
+      "description": "Recall what your agent saved by describing it, in any language: the closest notes come back with their text and a similarity score (1 = identical). The query is embedded once; the store is not re-read. Use at the start of a run to reload context, or mid-run to check whether something is already known. Example: query=what currency should invoices use. Price $0.003/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "Namespace for this state, 1-32 characters (default: default). Keep your state apart by using a different bucket per project."
+          },
+          "query": {
+            "type": "string",
+            "description": "What to recall, in any language: a description is better than the exact words"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Notes to return, 1 to 10 (default 3)"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "price": "$0.003"
+    },
+    {
+      "name": "agent_memory_delete",
+      "description": "Delete one saved note by id. Answers deleted=false when it was not there. Scoped to your wallet. Example: id=last-run. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "Namespace for this state, 1-32 characters (default: default). Keep your state apart by using a different bucket per project."
+          },
+          "id": {
+            "type": "string",
+            "description": "The note's id from /agent/memory/put or search"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "price": "$0.002"
     },
     {
       "name": "whale_transfers",
