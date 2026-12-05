@@ -192,7 +192,7 @@ export const MEMORY: Entry[] = [
     async (env, q) => memoryNote(store(env), need(q, "namespace", 128), need(q, "key", MAX_KEY), need(q, "text", MAX_VALUE), num(q, "days", { min: 1, max: MAX_DAYS, fallback: MAX_DAYS }), env),
     "$0.01"),
 
-  entry("/memory/recall", "Agent memory, recall a note by meaning",
+  entry("/memory/recall", "Memory recall: find a note by meaning",
     `Find notes saved with /memory/note by DESCRIBING them, in any language: the closest come back with their text and a cosine similarity score (1 = identical). The query is embedded once; the store is not re-read. Use to reload what an agent already knows at the start of a run, or to check mid-run before learning it twice.`,
     ["agent-memory", "semantic-memory", "vector-search", "recall", "memory", "agentic"], {
       namespace: NS_PARAM,
