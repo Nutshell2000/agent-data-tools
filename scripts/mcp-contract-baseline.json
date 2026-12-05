@@ -1,5 +1,5 @@
 {
-  "version": "1.357.0",
+  "version": "1.359.0",
   "tools": [
     {
       "name": "extract",
@@ -16700,6 +16700,83 @@
         ]
       },
       "price": "$0.002"
+    },
+    {
+      "name": "memory_note",
+      "description": "Save a note (up to 4,000 characters) under a key in your own namespace so a later call can find it by MEANING, not by key: it is embedded once, on write, with the BGE-M3 model /ai/embed sells. Overwrites the same key; expires after 1 to 30 days (default 30). Values are kept until they expire (at most 30 days) or are deleted; reads anywhere may lag a write made elsewhere by up to a minute. Use to keep what an agent learned for /memory/recall. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "description": "Your namespace: a secret of 16 to 128 letters, digits, - or _ that you choose and reuse. Anyone who knows it can read and write it, so treat it like a password; send it in a POST body to keep it out of URLs."
+          },
+          "key": {
+            "type": "string",
+            "description": "The key, up to 200 characters"
+          },
+          "text": {
+            "type": "string",
+            "description": "The note to remember, up to 4,000 characters"
+          },
+          "days": {
+            "description": "Days to keep it, 1 to 30 (default 30)",
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "required": [
+          "namespace",
+          "key",
+          "text"
+        ]
+      },
+      "price": "$0.01"
+    },
+    {
+      "name": "memory_recall",
+      "description": "Find notes saved with /memory/note by DESCRIBING them, in any language: the closest come back with their text and a cosine similarity score (1 = identical). The query is embedded once; the store is not re-read. Use to reload what an agent already knows at the start of a run, or to check mid-run before learning it twice. Example: namespace=demo-agent-memory-7f3c9a21, query=what currency should invoices use. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "description": "Your namespace: a secret of 16 to 128 letters, digits, - or _ that you choose and reuse. Anyone who knows it can read and write it, so treat it like a password; send it in a POST body to keep it out of URLs."
+          },
+          "query": {
+            "type": "string",
+            "description": "What to recall, in any language: a description is better than the exact words"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Notes to return, 1 to 10 (default 3)"
+          }
+        },
+        "required": [
+          "namespace",
+          "query"
+        ]
+      },
+      "price": "$0.01"
     },
     {
       "name": "recommend",
