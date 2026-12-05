@@ -5,21 +5,25 @@
 const assert = require('node:assert/strict');
 const { before, after, test } = require('node:test');
 const { build } = require('esbuild');
+const Module = require('node:module');
+const path = require('node:path');
 const { Miniflare, convertV4MiniflareOptions } = require('miniflare');
+
+/** Loads a src/lib module in Node (esbuild to CJS), so a pure helper can be driven directly. */
+const load = async (entry, name = 'agent-route-loaded.mjs') => {
+  const out = await build({ entryPoints: [entry], bundle: true, platform: 'node', format: 'cjs', write: false, logLevel: 'silent' });
+  const mod = new Module(name, null);
+  mod.filename = path.resolve(name);
+  mod.paths = Module._nodeModulePaths(process.cwd());
+  mod._compile(out.outputFiles[0].text, mod.filename);
+  return mod.exports;
+};
 
 const FACILITATOR_FIXTURE = `export function buildFacilitator(){return {
   getSupported: async () => ({ kinds: [{ x402Version: 2, scheme: 'exact', network: 'eip155:8453', extra: { name: 'USD Coin', version: '2', asset: '0x036CbD53842c5426634e7929541eC2318f3dCF7e', assetTransferMethod: 'eip3009' } }], extensions: [] }),
   verify: async () => ({ isValid: true, payer: '0x' + '1'.repeat(40) }),
   settle: async () => ({ success: true, network: 'eip155:8453', transaction: '0x' + '2'.repeat(64), payer: '0x' + '1'.repeat(40), amount: '3000' }),
 };}`;
-
-// Workers AI is stubbed: /agent/memory/* embeds text, and the real model costs money this test must not spend.
-// The stub answers a deterministic vector per text, so a search's ranking is reproducible.
-const AI_FIXTURE = `export default { async fetch(r) {
-  const body = await r.json();
-  const texts = Array.isArray(body?.text) ? body.text : [body?.text ?? ''];
-  return Response.json({ data: texts.map((t) => ({ embedding: [...t].slice(0, 64).map((c) => (c.codePointAt(0) % 97) / 97) })) });
-} }`;
 
 // Workers AI is stubbed through a wrapper module: Miniflare's bindings cannot carry a function, so the isolate's
 // entry point is wrapped and env.AI is replaced before the Worker sees it (lib/ai.ts calls env.AI.run). The stub
@@ -60,9 +64,18 @@ before(async () => {
     defaultPersist: null,
     compatibilityDate: '2026-09-01', compatibilityFlags: ['nodejs_compat'],
     durableObjects: { METRICS: { className: 'Metrics', useSQLite: true } }, kvNamespaces: ['TRIALS'],
-    bindings: { PAY_TO: '0x2074c40346ae2a90e0e4a391bcee6f16bf5277f5', NETWORK: 'eip155:8453', PAYWALL: 'on', TRIALS_ENABLED: 'on', FACILITATOR_URL: 'https://fixture.invalid', BASE_RPC_URL: 'https://fixture.invalid' },
+    bindings: { PAY_TO: '0x2074c40346ae2a90e0e4a391bcee6f16bf5277f5', NETWORK: 'eip155:8453', PAYWALL: 'on', TRIALS_ENABLED: 'on', FACILITATOR_URL: 'https://fixture.invalid', BASE_RPC_URL: 'https://rpc.invalid', MPP_SECRET_KEY: 'agent-state-mpp-test-secret' },
     outboundService: async (r) => {
       if (r.url === 'https://fixture.invalid/') return Response.json({ kinds: [{ x402Version: 2, scheme: 'exact', network: 'eip155:8453', extra: { name: 'USD Coin', version: '2', asset: '0x036CbD53842c5426634e7929541eC2318f3dCF7e', assetTransferMethod: 'eip3009' } }], extensions: [] });
+      const path = new URL(r.url).pathname;
+      // The facilitator as the Worker sees it (tests/mpp-evm.test.cjs's own shape): /supported, /verify and /settle.
+      if (path.endsWith('/supported')) return Response.json({ kinds: [{ x402Version: 2, scheme: 'exact', network: 'eip155:8453', extra: { name: 'USD Coin', version: '2' } }], extensions: [] });
+      if (path.endsWith('/verify') || path.endsWith('/settle')) {
+        const body = r.method === 'POST' ? await r.json() : undefined;
+        const auth = body?.paymentPayload?.payload?.authorization ?? {};
+        if (path.endsWith('/verify')) return Response.json({ isValid: true, payer: auth.from });
+        return Response.json({ success: true, transaction: '0x' + 'b'.repeat(64), network: 'eip155:8453', payer: auth.from });
+      }
       return new Response('fixture', { status: 404 });
     } }));
 });
@@ -142,6 +155,24 @@ test('one wallet reads its own state and never another wallet\'s, and a bucket s
   assert.equal(same.body.found, true);
   const wrongBucket = await paid('/agent/kv/get?key=mine&bucket=public', payer, '7'.repeat(64));
   assert.equal(wrongBucket.body.found, false, 'a different bucket is a different namespace');
+});
+
+test('the payer is read from every paid rail, and a forged header cannot name another wallet', async () => {
+  // The route test above drives the paywalled Worker; this one drives the reader itself, because the payer is the
+  // whole security property of this family. Every rail this service offers is answered: x402 v2 (PAYMENT-SIGNATURE),
+  // x402 v1 (X-PAYMENT) and MPP (Authorization: Payment evm/charge), each in its own encoding.
+  const { payerFromHeaders } = await load('src/lib/agent-store.ts');
+  const signed = (from) => Buffer.from(JSON.stringify({ x402Version: 2, payload: { authorization: { from } } })).toString('base64');
+  const b64u = (from) => Buffer.from(JSON.stringify({ payload: { authorization: { from } } })).toString('base64url');
+  const A = '0x' + '1'.repeat(40), B = '0x' + 'ab'.repeat(20);
+  assert.equal(payerFromHeaders((n) => (n === 'payment-signature' ? signed(A) : undefined)), A, 'x402 v2: the signer of the verified payment');
+  assert.equal(payerFromHeaders((n) => (n === 'x-payment' ? signed(A) : undefined)), A, 'x402 v1: the same address under the v1 header');
+  assert.equal(payerFromHeaders((n) => (n === 'authorization' ? 'Payment evm/charge ' + b64u(A) : undefined)), A, 'MPP: the EIP-3009 authorization signer, base64url');
+  // A caller-supplied address is never read: the only sources are the signed payment headers.
+  assert.equal(payerFromHeaders((n) => (n === 'x-payer' ? B : n === 'payer' ? B : n === 'wallet' ? B : undefined)), undefined, 'a query or header naming a wallet is ignored');
+  // A header the paywall did not verify cannot name a wallet either.
+  assert.equal(payerFromHeaders((n) => (n === 'payment-signature' ? 'not-base64-json' : undefined)), undefined, 'an unreadable payment header is undefined, not a guess');
+  assert.equal(payerFromHeaders(() => undefined), undefined, 'no payment at all is undefined, so the tool answers 503 and charges nothing');
 });
 
 test('a note is saved and recalled by meaning, with a score, and delete forgets it', async () => {

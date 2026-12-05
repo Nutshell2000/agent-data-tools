@@ -28,19 +28,30 @@ export const PAYER_INPUT = "@payer";
 /**
  * The address that signed this call's payment, or undefined when nothing was signed. Read from the payment headers the
  * paywall already verified, so a handler never trusts a caller-supplied address: the name matches PAYER_INPUT, never a
- * query parameter. Both x402 versions are answered (X-PAYMENT is v1, PAYMENT-SIGNATURE is v2), and an unreadable or
- * unauthenticated header is undefined rather than a wrong wallet.
+ * query parameter. Every paid rail this service offers is answered - x402 v2 (PAYMENT-SIGNATURE), x402 v1 (X-PAYMENT)
+ * and MPP (Authorization: Payment evm/charge, which carries the same EIP-3009 authorization as base64url JSON) - and an
+ * unreadable or unauthenticated header is undefined rather than a wrong wallet.
  */
 export function payerFromHeaders(header: (name: string) => string | undefined): string | undefined {
+  // Two encodings, because the two rails do not agree: x402 sends base64, MPP sends base64url without padding.
+  const fromSigned = (raw: string): string | undefined => {
+    for (const padded of [raw, raw.replace(/-/g, "+").replace(/_/g, "/").padEnd(raw.length + ((4 - (raw.length % 4)) % 4), "=")]) {
+      try {
+        const parsed = JSON.parse(Buffer.from(padded, padded === raw ? "base64" : "base64url").toString("utf8")) as { payload?: { authorization?: { from?: unknown } }; authorization?: { from?: unknown } };
+        const from = parsed?.payload?.authorization?.from ?? parsed?.authorization?.from;
+        if (typeof from === "string" && /^0x[a-fA-F0-9]{40}$/.test(from)) return from.toLowerCase();
+      } catch { /* not a signed payment we can read; the paywall's own answer stands */ }
+    }
+    return undefined;
+  };
   for (const name of ["payment-signature", "x-payment"]) {
-    const raw = header(name);
-    if (!raw) continue;
-    try {
-      const decoded = JSON.parse(Buffer.from(raw, "base64").toString("utf8")) as { payload?: { authorization?: { from?: unknown } } };
-      const from = decoded?.payload?.authorization?.from;
-      if (typeof from === "string" && /^0x[a-fA-F0-9]{40}$/.test(from)) return from.toLowerCase();
-    } catch { /* not a signed payment we can read; the paywall's own answer stands */ }
+    const payer = fromSigned(header(name) ?? "");
+    if (payer) return payer;
   }
+  // MPP: `Authorization: Payment evm/charge <base64url credential>`; the payer is inside the credential's authorization.
+  const auth = header("authorization") ?? "";
+  const mpp = /(^|,)\s*Payment\s+evm\/charge\s+(\S+)/i.exec(auth);
+  if (mpp) return fromSigned(mpp[2]);
   return undefined;
 }
 
