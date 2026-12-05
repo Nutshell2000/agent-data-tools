@@ -100,6 +100,7 @@ import { mppCreditOpenApiPaths, mppEnabled } from "./lib/mpp-credits";
 import { usdcCreditOpenApiPaths } from "./lib/usdc-credits";
 import { recommend } from "./routes/recommend";
 import { CALLER_IP_INPUT } from "./routes/geo-ip";
+import { PAYER_INPUT, payerFromHeaders } from "./lib/agent-store";
 import { paycheckDeclaration } from "./lib/payout-wallets";
 import { sellerEvidence } from "./lib/seller-evidence";
 import { handleA2a } from "./routes/a2a";
@@ -982,7 +983,9 @@ app.use(async (c, next) => {
 for (const e of ENDPOINTS) {
   // The IP tools answer a call without `ip` for the address the request came from; no other input is read from a header.
   // NO_INPUT tells a tool that the request carried nothing but control parameters (EMPTY_CALL_DEFAULTS in src/tools.ts).
-  app.get(e.path, async (c) => c.json(pickFields(await TOOLS[e.path](c.env, (name) => (name === PDF_TRY_INPUT ? (pdfTryRequests.has(c.req.raw) ? "1" : undefined) : name === CALLER_IP_INPUT ? c.req.header("cf-connecting-ip") : name === FILE_REF_INPUT ? (e.path in FILE_INPUT_PATHS ? c.req.query(FILE_INPUT) : undefined) : name === NO_INPUT ? (Object.entries(c.req.query()).every(([k, v]) => CONTROL_PARAMS.has(k) || v.trim() === "") ? "1" : undefined) : name === "url" && !TARGET_URL_AS_SENT.has(e.path) ? rejoinedTargetUrl(new URL(c.req.url).searchParams, (n) => n in e.params || CONTROL_PARAMS.has(n) || Boolean(ALIAS_OF[n]?.some((input) => input in e.params))) : c.req.query(name))), c.req.query("only"))));
+  // @payer (4 Dec 2026, agent state): whose state this is. The address is taken from the signed payment the paywall
+  // already verified before the handler ran - never from a query parameter a caller could point at another wallet.
+  app.get(e.path, async (c) => c.json(pickFields(await TOOLS[e.path](c.env, (name) => (name === PDF_TRY_INPUT ? (pdfTryRequests.has(c.req.raw) ? "1" : undefined) : name === CALLER_IP_INPUT ? c.req.header("cf-connecting-ip") : name === PAYER_INPUT ? payerFromHeaders((n) => c.req.header(n)) : name === FILE_REF_INPUT ? (e.path in FILE_INPUT_PATHS ? c.req.query(FILE_INPUT) : undefined) : name === NO_INPUT ? (Object.entries(c.req.query()).every(([k, v]) => CONTROL_PARAMS.has(k) || v.trim() === "") ? "1" : undefined) : name === "url" && !TARGET_URL_AS_SENT.has(e.path) ? rejoinedTargetUrl(new URL(c.req.url).searchParams, (n) => n in e.params || CONTROL_PARAMS.has(n) || Boolean(ALIAS_OF[n]?.some((input) => input in e.params))) : c.req.query(name))), c.req.query("only"))));
 }
 
 /**

@@ -15,6 +15,10 @@ import { HTTP_FREE_EXCLUDED } from "./free-calls";
 export const CAPACITY_LIMITED = new Set(["/summarize", "/page/publish", "/page/host", "/screenshot", "/screenshot/website", "/extract/rendered", "/image", "/image/generate", "/transcribe", "/text-to-speech", "/describe", "/search", "/search/web", "/web/search", "/search/similar", "/exa/search", "/news", "/news/search", "/crypto/news", "/pack/web-research", "/pack/news-sentiment", "/ai/answer", "/ai/fact-check", "/ai/chat-large", "/llm/inference", "/ai/speech", "/ai/tts", "/audit/website", "/audit/contract", "/contract/audit", ...MODEL_PATHS]);
 // /invoice/check (1.180.0): a model call plus up to two VIES checks, $0.05: paid only.
 CAPACITY_LIMITED.add("/invoice/check");
+// Agent state (4 Dec 2026, src/routes/agent-state.ts): /agent/memory/* embeds text with Workers AI, so they are metered
+// like /ai/embed. /agent/kv/* spends only KV, but is listed with them: one family is either free or not, and a caller
+// who discovers half of it free pays for the other half.
+for (const p of ["/agent/kv/put", "/agent/kv/get", "/agent/kv/list", "/agent/kv/delete", "/agent/memory/put", "/agent/memory/search", "/agent/memory/delete"]) CAPACITY_LIMITED.add(p);
 // Resold LinkedIn and X data (src/routes/resale.ts): every call buys from another seller, so never a free call.
 for (const p of ["/linkedin/profile", "/linkedin/company-posts", "/x/search"]) CAPACITY_LIMITED.add(p);
 /** True when a plain HTTP request with trial=1 may run this tool free (lib/free-calls.ts): not metered or capacity-limited (FREE_EXCLUDED_METERED below), and not taken out of the HTTP trial. */
