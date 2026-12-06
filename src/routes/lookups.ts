@@ -137,13 +137,13 @@ export const LOOKUPS: Entry[] = [
     "Convert a YAML document (config files, Kubernetes manifests, OpenAPI specs, front matter) into JSON, parsed by the yaml library with anchors and aliases resolved (alias expansion capped against billion-laughs documents) and duplicate keys refused. Up to 100 KB. Use before feeding YAML into a JSON-only tool or schema check; for the reverse use json_to_yaml. Invalid YAML is a 400 with the parser's message, uncharged.",
     ["yaml-to-json", "yaml", "json", "convert", ...U], { yaml: { type: "string", description: "The YAML text (up to 100 KB)", required: true, example: "name: agent\nports:\n  - 80\n  - 443\nenabled: true" } },
     { json: { name: "agent", ports: [80, 443], enabled: true } },
-    async (_e, q) => ({ json: await yamlToJson(need(q, "yaml", 100_000)) })),
+    async (_e, q) => ({ json: await yamlToJson(need(q, "yaml", 100_000)) }), "$0.002"),
 
   entry("/json/to-yaml", "JSON to YAML: convert JSON into a readable YAML document",
     "Convert a JSON value into a YAML document (block style, no line folding), for config files, Kubernetes manifests, GitHub Actions or docs that humans edit. Up to 100 KB of JSON. Use when a tool or person wants YAML; for the reverse use yaml_to_json. Invalid JSON is a 400, uncharged.",
     ["json-to-yaml", "yaml", "json", "convert", ...U], { json: { type: "string", description: "The JSON text (up to 100 KB)", required: true, example: '{"name":"agent","ports":[80,443],"enabled":true}' } },
     { yaml: "name: agent\nports:\n  - 80\n  - 443\nenabled: true\n" },
-    async (_e, q) => ({ yaml: await jsonToYaml(need(q, "json", 100_000)) })),
+    async (_e, q) => ({ yaml: await jsonToYaml(need(q, "json", 100_000)) }), "$0.002"),
 
   entry("/phone/validate", "Phone number validation: valid, E.164 format, country and line type",
     "Validate and format a phone number with the libphonenumber rules: whether it is valid and possible, the E.164 form, international and national formatting, country, calling code and line type (mobile, fixed-line, toll-free, VoIP…). Give +country code, or a national number and a two-letter country. Offline: nothing is sent and it does not say the line is in service. Use to clean contact lists or check a number before an SMS.",

@@ -177,7 +177,7 @@ export const GENERATORS: Entry[] = [
       else { bits = code128Values(text).map((v) => CODE128[v]).join(""); encoded = text; }
       const svg = barsSvg(bits, w, h, showLabel ? encoded : null);
       return { type, text, encoded, modules: bits.length, svg, dataUrl: `data:image/svg+xml;base64,${toBase64(svg)}` };
-    }),
+    }, "$0.002"),
 
   entry("/color/palette", "Color palette generator: harmonies and shades from one color",
     "Build a colour palette from one hex colour: complementary, analogous, triadic, split-complementary and tetradic harmonies (hue rotations at the same saturation and lightness), plus six shades from light to dark, all as hex codes, with the base colour's HSL. Use for UI themes, charts, brand kits or slide decks; to check text readability on a colour use color_contrast.",
@@ -197,7 +197,7 @@ export const GENERATORS: Entry[] = [
       if (rows.length > 5_000) throw new HttpError(400, "at most 5,000 rows");
       const header = q("header")?.trim() ? flag(q, "header") : true;
       return { markdown: csvToMarkdown(rows, header), rows: header ? Math.max(0, rows.length - 1) : rows.length, columns: Math.max(0, ...rows.map((r) => r.length)) };
-    }),
+    }, "$0.002"),
 
   entry("/html/table-to-json", "HTML table to JSON: extract tables from HTML",
     "Extract every table from an HTML fragment into JSON: header cells become keys and each body row an object (or raw arrays when there is no header row), with captions, colspans repeated and entities decoded. Give the HTML itself (up to 500 KB). Use to turn web or email tables into data an agent can sort and compute on; to fetch a page first use extract.",
@@ -217,5 +217,5 @@ export const GENERATORS: Entry[] = [
           return { caption: t.caption, headers: unique, rows: t.rows.slice(t.headerRows).map((r) => Object.fromEntries(unique.map((h, k) => [h, r[k] ?? ""]))) };
         }),
       };
-    }),
+    }, "$0.002"),
 ];

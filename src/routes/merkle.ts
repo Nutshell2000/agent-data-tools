@@ -140,7 +140,7 @@ export const MERKLE: Entry[] = [
           ? `MerkleProof.verify(proof, root, keccak256(bytes.concat(keccak256(abi.encode(${types.map((t, i) => `${t} v${i}`).join(", ")})))))`
           : "MerkleProof.verify(proof, root, leaf)",
       };
-    }),
+    }, "$0.002"),
 
   entry("/merkle/verify", "Merkle proof verify",
     "Check a Merkle proof against a root, the way OpenZeppelin's MerkleProof.verify does on chain (sorted-pair keccak256): give the leaf hash, or the entry's values and their Solidity types (double-keccak OpenZeppelin leaf). Returns valid true or false and the root the proof leads to. Use before submitting an airdrop claim or to debug an allowlist mint.",
@@ -171,5 +171,5 @@ export const MERKLE: Entry[] = [
       }
       const computedRoot = processProof(leaf, proof);
       return { valid: computedRoot === root, root, computedRoot, leaf, proofLength: proof.length };
-    }),
+    }, "$0.002"),
 ];
