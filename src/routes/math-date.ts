@@ -167,7 +167,7 @@ export const MATH_DATE: Entry[] = [
       const note = typed && !country ? `no holiday calendar for ${typed.slice(0, 40)}; weekends only` : undefined;
       if (adding) return { from: ymd(from), add: n, country, holidayRules: !!country, holidaySource, date: addBusinessDays(from, n, country, given), ...(note ? { note } : {}) };
       return { from: ymd(from), to: ymd(to), country, holidayRules: !!country, holidaySource, ...businessDays(from, to, country, given), ...(note ? { note } : {}) };
-    }),
+    }, "$0.002"),
 
   entry("/math/stats", "Statistics of numbers: mean, median, standard deviation, percentiles",
     "Descriptive statistics for a list of numbers: count, sum, mean, median, mode, min, max, range, population and sample variance and standard deviation, quartiles with IQR, and the 90th, 95th and 99th percentiles (linear interpolation). Up to 10,000 numbers, comma or space separated. Use to summarise measurements, latencies, prices or scores without a spreadsheet.",
@@ -200,7 +200,7 @@ export const MATH_DATE: Entry[] = [
       const d = new Date(t), y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, day = d.getUTCDate();
       const sign = westernSign(m, day);
       return { date: ymd(t), western: { sign, element: ELEMENT[sign] }, chinese: { animal: ANIMALS[(((y - 4) % 12) + 12) % 12], element: ELEMENTS5[Math.floor((((y - 4) % 10) + 10) % 10 / 2)], year: y, nearNewYear: m === 1 || (m === 2 && day <= 20) } };
-    }),
+    }, "$0.002"),
   // 19 Nov 2026: is the stock market open (src/routes/market-hours.ts), local like the date tools above.
   ...MARKET_HOURS,
 ];

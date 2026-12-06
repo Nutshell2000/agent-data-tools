@@ -31,6 +31,18 @@ const publishedInput = (endpoint) => { const p = Object.fromEntries(exampleParam
 // since 1.136.0: Mercator's gateway, their daily buyer, does not pay a quote above the price its own catalogue holds.
 // /hyperliquid/indicators was $0.05 on 13-14 Nov 2026 (no sale) and is $0.01 again since 1.168.0.
 // Glyphcall Voice (1.189.0, routes/voice.ts): an hour of Whisper costs about $0.031 and 2,000 characters of Aura-1 $0.03.
+// 6 Dec 2026, owner ("do it and no losses"): the provably zero-cost tools move to $0.002 like /hash, /hmac, /uuid and
+// /mime. Every path here reads only data in the code (no upstream request, no model, no browser) and has zero
+// settlements all-time, so the cut cannot lose a cent; the nine siblings that have each sold once keep their own price.
+const ZERO_COST_TIER = new Set(["/keccak", "/echo", "/ping", "/coin", "/dice", "/magic-8-ball", "/yes-no",
+  "/random/number", "/random/pick", "/random/shuffle", "/random/password", "/json/format", "/json/minify", "/json/repair",
+  "/json/to-csv", "/csv/to-json", "/base64/encode", "/base64/decode", "/url/encode", "/url/decode", "/case", "/semver",
+  "/jwt/decode", "/color", "/color/contrast", "/number/words", "/number/roman", "/date/diff", "/date/add", "/date/info",
+  "/cron/next", "/ip/cidr", "/json/to-yaml", "/yaml/to-json", "/json/validate", "/json/schema", "/xml/to-json",
+  "/calc/age", "/calc/bmi", "/calc/tip", "/calc/loan", "/calc/compound-interest", "/html/table-to-json", "/csv/to-markdown",
+  "/barcode", "/date/business-days", "/date/zodiac", "/moon", "/sun", "/iss", "/merkle/tree", "/merkle/verify",
+// The door to /json/validate carries its canonical's price (entry-paths.ts).
+"/json/validator"]);
 const PRICE_TEST = { "/pack/kyb-eu": "$0.02", "/dns/propagation": "$0.03", "/text/keyword-density": "$0.04", "/text-to-speech": "$0.08", "/transcribe/long": "$0.05", "/text-to-speech/lite": "$0.04", "/transcribe/summary": "$0.05", "/transcribe/speakers": "$0.10", "/subtitles/translate": "$0.02", "/dub": "$0.10", "/voice/agent": "$0.05", "/dialogue": "$0.10", "/text-to-speech/captions": "$0.08" };
 test("family catalog: unique paths, floor price, bounded metadata and examples for every parameter", () => {
   const paths = families.map((f) => f.endpoint.path);
@@ -64,6 +76,7 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
     // 15 Nov 2026: priced like the 8-payer "stablecoin charts by chain" listing its buyer pays (prices delegated).
     else if (e.path === "/stablecoin/charts") assert.equal(e.price, "$0.005", e.path);
     // Entry paths (src/routes/entry-paths.ts, 7 Nov 2026) carry their canonical tool's price: /sanctions/screen, /wallet/balance.
+    else if (ZERO_COST_TIER.has(e.path)) assert.equal(e.price, "$0.002", e.path);
     else assert.equal(e.price, e.path === "/ai/chat" || e.path === "/llm/chat" || e.path === "/chat/completions" ? "$0.003" : e.path.startsWith("/answers/") ? "$0.05" : e.path === "/x402/find" || e.path === "/scrape" || e.path === "/web/fetch" || e.path === "/web/read" || e.path === "/bitcoin/fees" || e.path === "/block/number" || e.path === "/keyword/research" || e.path === "/market/data" || e.path === "/orderbook-live" ? "$0.002" : e.path === "/image/generate" || e.path === "/document/extract" || e.path === "/image/generation" ? "$0.03" : e.path === "/search" || e.path === "/extract/rendered" || e.path === "/ai/chat-large" || e.path === "/llm/inference" ? "$0.01" : e.path === "/check/counterparty" ? "$0.01" : e.path === "/check/x402-seller" ? "$0.01" : e.path === "/check/payee" ? "$0.005" : ["/sanctions/check", "/sanctions/screen", "/ofac/check"].includes(e.path) ? "$0.009" : ["/pdf/text", "/pdf/extract", "/pdf/to-text", "/document/text", "/price/tokens", "/wallet/portfolio", "/wallet/balances", "/wallet/balance", "/balance/wallet"].includes(e.path) ? "$0.005" : e.path === "/company" || e.path === "/ai/speech" ? "$0.01" : e.path === "/x402/check" || e.path === "/feed" ? "$0.01" : e.path.startsWith("/ai/") || e.path === "/price/token" ? "$0.01" : "$0.01", e.path);
     assert.ok(e.description.length >= 40 && e.description.length <= 450, e.path);
     assert.match(e.path.slice(1).replace(/[/-]/g, "_"), /^[a-z0-9_]{1,64}$/, e.path);
