@@ -401,6 +401,19 @@ export class Metrics extends DurableObject {
         reasons.set(key.slice(0, at), byReason);
       }
     }
+    // Payment attempts that never settled over the same days (lib/funnel.ts stages): the wider number the
+    // revenue funnel calls "failed". It counts a payment we refused or could not verify, and a retry whose
+    // first pass was not counted, so it is always at least the paid-failure count. 6 Dec 2026: the same week
+    // read 35 on /revenue's funnel and 9 on this page's paid-failure tile and neither page said which was
+    // which, so both numbers live here with their definitions (status-page.ts).
+    let attempts = 0, settlements = 0;
+    for (const day of (await this.listMerged<Record<string, number>>({ prefix: "funnel:day:", start: `funnel:day:${start}`, end: `funnel:day:${end}`, reverse: true, limit: STATUS_DAYS })).values()) {
+      for (const [label, n] of Object.entries(day)) {
+        if (label.endsWith(":attempt")) attempts += n;
+        else if (label.endsWith(":settled")) settlements += n;
+      }
+    }
+    const unsettledAttempts = Math.max(0, attempts - settlements);
     const rows = paths.map((path) => {
       let served = 0, serverErrors = 0, buyerErrors = 0, paidFailures = 0;
       for (const day of days) {
@@ -436,7 +449,7 @@ export class Metrics extends DurableObject {
     const rated = byDay.map((d) => d.successRate).filter((r): r is number => r !== null).sort((a, b) => a - b);
     const recentServed = rows.reduce((n, r) => n + r.recent.served, 0), recentErrors = rows.reduce((n, r) => n + r.recent.serverErrors, 0);
     return {
-      windowDays: STATUS_DAYS, served, serverErrors, ...(paidFailures ? { paidFailures } : {}), successRate: served + serverErrors ? Math.round((served / (served + serverErrors)) * 1000) / 1000 : null,
+      windowDays: STATUS_DAYS, served, serverErrors, ...(paidFailures ? { paidFailures } : {}), ...(unsettledAttempts ? { unsettledAttempts } : {}), successRate: served + serverErrors ? Math.round((served / (served + serverErrors)) * 1000) / 1000 : null,
       recent: { days: RECENT_DAYS, served: recentServed, serverErrors: recentErrors, successRate: rate(recentServed, recentErrors) },
       coverage: { sinceUtc: start, throughUtc: nowDay, observedDays: byDay.length, missingDays: STATUS_DAYS - byDay.length,
         recentObservedDays: recentDays.length, recentMissingDays: RECENT_DAYS - recentDays.length,

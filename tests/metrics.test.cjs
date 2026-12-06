@@ -338,6 +338,9 @@ test("a paid call answered with an error is shown apart on /status, in the JSON 
   const { metrics } = createMetrics(new Map([
     [`day:${day}`, { "/scrape": { paid: 17, paidfailed: 11, failed: 3 }, "/hash": { paid: 5 } }],
     [`errors:${day}`, { "/scrape 422 the site refused automated access (HTTP 403)": 11 }],
+    // The revenue funnel's counters: 41 attempts, 26 settled (6 Dec 2026: the live numbers, which read 35
+    // on /revenue and 9 on this page before both were carried here).
+    [`funnel:day:${day}`, { "http:/scrape:attempt": 41, "http:/scrape:settled": 26, "http:/scrape:quote": 886, "mcp:/scrape:quote": 12 }],
   ]));
   const status = await metrics.status(["/scrape", "/hash"]);
   const row = status.tools.find((t) => t.path === "/scrape");
@@ -345,6 +348,10 @@ test("a paid call answered with an error is shown apart on /status, in the JSON 
   assert.equal(row.buyerErrors, 14, "buyerErrors keeps its total (11 paid + 3 unpaid)");
   assert.equal(row.served, 17);
   assert.equal(status.paidFailures, 11, "the summary carries it");
+  // The wider count beside it: 41 attempts - 26 settled = 15, which is the 11 above plus the payments that
+  // were refused or never verified. Quotes and other stages are not payment attempts and do not count.
+  assert.equal(status.unsettledAttempts, 15, "attempts that never settled are carried too");
+  assert.ok(status.unsettledAttempts >= status.paidFailures, "the wide count never counts less than the narrow one");
   assert.ok(row.successRate === 1, "a caller error never lowers the success rate");
   // The HTML page names them, with the reason, instead of hiding them among 14 undifferentiated errors.
   const { statusPage } = await loadTypeScript(require.resolve("../src/lib/status-page.ts"));
@@ -352,8 +359,10 @@ test("a paid call answered with an error is shown apart on /status, in the JSON 
   assert.match(html, /Paid calls answered with an error: 1 tool/);
   assert.match(html, new RegExp(`/scrape[\\s\\S]{0,200}refused automated access`));
   assert.match(html, /nothing was charged/);
+  assert.match(html, /payment attempts that never settled/, "the wide count is on the page too");
+  assert.match(html, /refused or could not verify/, "and the page says how the two numbers differ");
   // And a day with none says nothing about it.
-  const clean = statusPage("https://api.test", { ...status, tools: [], paidFailures: 0 }, "");
+  const clean = statusPage("https://api.test", { ...status, tools: [], paidFailures: 0, unsettledAttempts: 0 }, "");
   assert.doesNotMatch(clean, /Paid calls answered with an error/);
 });
 
