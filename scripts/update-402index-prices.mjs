@@ -2,7 +2,7 @@
 // verified-domain PATCH. Reads the domain token from .402index-token (git-ignored) and never prints it.
 //   node scripts/update-402index-prices.mjs [--dry]
 import { readFile } from "node:fs/promises";
-import { ownListings, servicePage, walkEnds } from "./402index-listings.mjs";
+import { ownListings, servicePage, serviceTotal, walkEnds } from "./402index-listings.mjs";
 
 const ORIGIN = "https://agent-data-tools.revmesh2074.workers.dev";
 const DOMAIN = new URL(ORIGIN).host;
@@ -13,6 +13,8 @@ const spec = await (await fetch(`${ORIGIN}/openapi.json`)).json();
 
 const ours = [];
 const seen = new Set();
+let reportedTotal = null;
+let repeats = 0;
 for (let offset = 0; ; offset += PAGE) {
   const url = new URL("https://402index.io/api/v1/services");
   url.search = new URLSearchParams({ q: "agent-data-tools.revmesh2074", limit: String(PAGE), offset: String(offset) }).toString();
@@ -21,7 +23,9 @@ for (let offset = 0; ; offset += PAGE) {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
       if (!res.ok) throw new Error(`directory HTTP ${res.status}`);
-      page = servicePage(await res.json());
+      const body = await res.json();
+      page = servicePage(body);
+      reportedTotal = serviceTotal(body) ?? reportedTotal;
       break;
     } catch (error) {
       if (attempt === 2) throw new Error(`Incomplete directory at offset ${offset}`, { cause: error });
@@ -29,10 +33,22 @@ for (let offset = 0; ; offset += PAGE) {
     }
   }
   const fresh = page.filter(row => typeof row?.id === "string" && !seen.has(row.id));
-  if (page.length && !fresh.length) throw new Error(`Directory repeated a page at offset ${offset}`);
+  // A page that repeats an earlier window: the directory's way of ending a walk it has already served
+  // (6 Dec 2026: it reported 2100 entries and served 1582, repeating offset 1200 at offset 1400).
+  repeats = page.length && !fresh.length ? repeats + 1 : 0;
   for (const row of fresh) seen.add(row.id);
   ours.push(...ownListings(fresh, ORIGIN));
-  if (walkEnds(page, PAGE)) break;
+  if (walkEnds(page, PAGE, { repeats, reportedTotal, unique: seen.size })) {
+    if (repeats) console.log(`402Index repeated a page at offset ${offset}; the walk ends with ${seen.size} unique listings`);
+    break;
+  }
+  if (offset >= 20 * PAGE) {
+    console.log(`402Index kept serving new pages past ${offset}; stopping the walk with ${seen.size} unique listings`);
+    break;
+  }
+}
+if (reportedTotal !== null && seen.size < reportedTotal) {
+  console.log(`402Index reported ${reportedTotal} entries for this query and served ${seen.size} unique ones`);
 }
 
 let changed = 0, failed = 0;
