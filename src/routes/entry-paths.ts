@@ -437,7 +437,7 @@ export const ENTRY_PATHS: Entry[] = [
     ["image-generation", "text-to-image", "generate-image", "ai-image", "flux", "art"], CORE_IMAGE),
 
   door("/scrape", "Scrape a web page to Markdown: clean text or Markdown from any URL",
-    "Web scraping API: fetch any public web page URL and get its main content as clean text or Markdown (headings, code blocks, tables and links kept), for LLM, RAG and agent context. Static HTML, Markdown or text pages, up to 100,000 characters; a bot wall, a failing target or an empty JavaScript page is re-read in a hosted browser at the same price (rendered: true); /extract/rendered renders up front. Empty pages and errors are never charged.",
+    "Web scraping API: fetch any public web page URL and get its main content as clean text or Markdown (headings, code blocks, tables and links kept), for LLM, RAG and agent context. Static HTML, Markdown or text pages, up to 100,000 characters; a bot wall, a failing target or an empty JavaScript page is re-read in a hosted browser at the same price (rendered: true). Empty pages and errors are never charged. Use to read pages at scale.",
     ["web-scraping", "scrape", "scraper", "web-page-to-markdown", "extract", "rag"], CORE_EXTRACT),
 
   door("/page/host", "Host a static web page, 7 days: a public URL for HTML your agent made",

@@ -1,9 +1,9 @@
 {
-  "version": "1.361.0",
+  "version": "1.362.0",
   "tools": [
     {
       "name": "extract",
-      "description": "Fetch any public web page URL and get clean, LLM-ready text or Markdown: main content, code, tables, links and headings. Static HTML, Markdown or text; optional section ID. Output up to 100,000 characters (default 20,000); input 2 MiB. A bot wall, failing target or empty JavaScript page is re-read in a hosted browser at the same price (rendered: true); /extract/rendered renders up front. Empty pages, bad sections and errors are not charged. Example: url=https://example.com. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Fetch any public web page URL and get clean, LLM-ready text or Markdown: main content, code, tables, links and headings. Static HTML, Markdown or text; optional section ID. Up to 100,000 characters (default 20,000); input 2 MiB. A bot wall, failing target or empty JavaScript page is re-read in a hosted browser at the same price (rendered: true). Empty pages, bad sections and errors are never charged. Use to read docs or articles. Example: url=https://example.com. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -20415,7 +20415,7 @@
     },
     {
       "name": "scrape",
-      "description": "Web scraping API: fetch any public web page URL and get its main content as clean text or Markdown (headings, code blocks, tables and links kept), for LLM, RAG and agent context. Static HTML, Markdown or text pages, up to 100,000 characters; a bot wall, a failing target or an empty JavaScript page is re-read in a hosted browser at the same price (rendered: true); /extract/rendered renders up front. Empty pages and errors are never charged. Example: url=https://example.com. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Web scraping API: fetch any public web page URL and get its main content as clean text or Markdown (headings, code blocks, tables and links kept), for LLM, RAG and agent context. Static HTML, Markdown or text pages, up to 100,000 characters; a bot wall, a failing target or an empty JavaScript page is re-read in a hosted browser at the same price (rendered: true). Empty pages and errors are never charged. Use to read pages at scale. Example: url=https://example.com. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
