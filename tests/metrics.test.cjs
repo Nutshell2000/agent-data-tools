@@ -554,7 +554,13 @@ test("payment attempts answered 402 are counted as v1_payment (X-PAYMENT) or v2_
 
 test("failure reasons: counted per tool by kind, never with the caller's input, and shown in /status", async () => {
   const { failureReason } = await loadTypeScript(require.resolve("../src/lib/failure-reason.ts"));
-  assert.equal(failureReason(422, "target responded with HTTP 404; check https://evil.example/x?q=secret is public"), "422 target responded with HTTP N; check <url> is public");
+  assert.equal(failureReason(422, "target responded with HTTP 404; check https://evil.example/x?q=secret is public"), "422 target responded with HTTP 404; check <url> is public");
+  // The target's status is the one number that is not the caller's input, and it is what tells a bot wall from a
+  // dead URL from a failing source on /status: kept, while every other number still goes (5 Dec 2026 fix).
+  assert.equal(failureReason(422, "the site refused automated access (HTTP 403): it blocks bots or needs a login"), "422 the site refused automated access (HTTP 403): it blocks bots or needs a login");
+  assert.equal(failureReason(422, "the site refused automated access (HTTP 451): unavailable for legal reasons"), "422 the site refused automated access (HTTP 451): unavailable for legal reasons");
+  assert.equal(failureReason(422, "the page was not found (HTTP 410)"), "422 the page was not found (HTTP 410)");
+  assert.equal(failureReason(400, "coin must be a symbol such as BTC or ETH (sent coin=7 hours=24)"), "400 coin must be a symbol such as BTC or ETH (sent coin=N hours=N)");
   assert.equal(failureReason(404, "shop.example.com does not exist in DNS"), "404 <name> does not exist in DNS");
   assert.equal(failureReason(400, 'unknown coin "MYSECRET" for alice@example.com at 0xdeadbeef01'), "400 unknown coin <value> for <email> at <hex>");
   assert.equal(failureReason(502, undefined), "502 no message");
@@ -576,7 +582,7 @@ test("failure reasons: counted per tool by kind, never with the caller's input, 
   for (const kind of ["html", "html", "slow", "down", "page", "ok"]) await app.fetch(new Request(`https://x.test/pdf/text?kind=${kind}&url=https://a.example/b.pdf`), env, executionCtx);
   await sendBatchNow(metrics); await Promise.all(pending);
   const tool = (await metrics.status(["/pdf/text", "/weather"])).tools;
-  assert.deepEqual(tool[0].topFailures, [{ reason: "415 url must point to a PDF; got text/html", count: 2 }, { reason: "504 target did not respond within N seconds", count: 1 }, { reason: "502 target responded with HTTP N", count: 1 }]);
+  assert.deepEqual(tool[0].topFailures, [{ reason: "415 url must point to a PDF; got text/html", count: 2 }, { reason: "504 target did not respond within N seconds", count: 1 }, { reason: "502 target responded with HTTP 503", count: 1 }]);
   assert.equal(tool[1].topFailures, undefined, "no key for a tool without failures");
   assert.deepEqual([tool[0].served, tool[0].buyerErrors, tool[0].serverErrors], [1, 4, 1]);
   assert.equal((await metrics.report())[today]["#err /pdf/text 415 url must point to a PDF; got text/html"], undefined, "reasons stay out of the per-path report");
