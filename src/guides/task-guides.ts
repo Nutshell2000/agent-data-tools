@@ -97,7 +97,7 @@ export const TASK_GUIDES: readonly TaskGuide[] = [
   { slug: "url-to-markdown-api", phrase: "URL to Markdown API", tools: ["/extract", "/extract/rendered"],
     lead: "Give a public web page's URL and get it back as clean Markdown or text for an LLM, with the page's links, tables and code blocks kept and boilerplate removed.",
     uses: ["Read documentation, articles and product pages into a RAG pipeline", "Pull one section of a long page by heading", "Read JavaScript-rendered pages with the rendered variant"],
-    faq: [["Does it run JavaScript?", "/extract reads the page as served; /extract/rendered opens it in a browser first for pages that need one."], ["How long can the output be?", "Set maxChars to cap it; long pages can be read section by section."]] },
+    faq: [["Does it run JavaScript?", "Yes when it has to: a page the plain read cannot pass - a browser challenge, a failing target or an empty JavaScript shell - is read again in a hosted browser for the same call and the same price, and the answer says rendered: true. /extract/rendered opens a browser up front."], ["How long can the output be?", "Set maxChars to cap it; long pages can be read section by section."]] },
   { slug: "ofac-wallet-screening-api", phrase: "OFAC wallet screening API", tools: ["/sanctions/check", "/check/counterparty"],
     lead: "Screen a crypto wallet address or a person or company name against the US Treasury OFAC SDN list, aliases included, and get a block, review or pass verdict with each match's SDN ID and programs.",
     uses: ["Check an address before an agent pays it", "Add a sanctions step to onboarding or payouts", "Combine the sanctions result with wallet risk in one counterparty check"],
