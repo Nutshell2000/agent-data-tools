@@ -233,7 +233,7 @@ export const CALC: Entry[] = [
       const ecc = (pick(q, "ecc", ["l", "m", "q", "h"] as const, "m")).toUpperCase() as "L" | "M" | "Q" | "H";
       const r = qrSvg(text, ecc, num(q, "size", { min: 1, max: 20, fallback: 4, integer: true }), num(q, "margin", { min: 0, max: 10, fallback: 4, integer: true }));
       return { text, ecc, version: r.version, modules: r.modules, svg: r.svg, dataUrl: `data:image/svg+xml;base64,${btoa(r.svg)}` };
-    }),
+    }, "$0.002"),
   entry("/calc/loan", "Loan and mortgage calculator: monthly payment, total interest and schedule",
     "Monthly payment of an amortised loan or mortgage from the amount, the annual interest rate and the term, plus the total paid, the total interest and the first months of the repayment schedule (principal, interest and balance). Fixed rate, monthly payments. Use to compare loan offers or plan a mortgage.",
     ["loan-calculator", "mortgage-calculator", "finance", "interest", ...U], {
