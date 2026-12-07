@@ -50,8 +50,7 @@ import { toolGuideHtml, toolGuideMarkdown } from "./guides/tool-buying";
 import { guidesIndexHtml, taskGuide, taskGuideHtml, taskGuideMarkdown } from "./guides/task-guides";
 import { headPaymentProbe } from "./lib/payment-probe";
 import { prefersHtml } from "./lib/negotiate";
-import { OTHER_LANGS, type Lang, type OtherLang, chosenLanguage, decideHome, homePath, isCrawler, withLanguages } from "./lib/i18n/locales";
-import { TRANSCRIBE_PRO_META } from "./lib/i18n/transcribe-pro-strings";
+import { OTHER_LANGS, type Lang, type OtherLang, chosenLanguage, decideHome, homePath, withLanguages } from "./lib/i18n/locales";
 import { HSTS, NEGOTIATED_PATHS, setHtmlHeaders, varyOnAccept, withSocialTags } from "./lib/page-headers";
 import { decodedChallengeError, requestMetricsMiddleware } from "./lib/request-metrics";
 import { paymentHintFor } from "./lib/smart-wallet-hint";
@@ -195,11 +194,11 @@ app.use(async (c, next) => {
   const body = await res.text();
   if (!body.includes("</body>")) return;
   const { offer, chosen } = languageOfferFor(c);
-  // /transcribe-pro already has its search title and description in every language (lib/i18n/transcribe-pro-strings),
-  // so a visitor who asked for another language reads this page's own title in it. The body stays English until it
-  // is translated, and the page is given no alternate it does not have.
-  const wanted = chosen ?? (isCrawler(c.req.header("user-agent")) ? undefined : offer);
-  const localized = path === VOICE_PRO_PATH && wanted ? localizeProMeta(body, wanted) : body;
+  // Every page served here is English until translated, /transcribe-pro included: its title and description
+  // stay English too, so a share or a screen reader never reads a localized title over an English body with
+  // lang="en" (7 Dec 2026, measured live: a Swedish title "60 timmar i månaden" over the English body).
+  // No alternate is offered that the page does not have.
+  const localized = body;
   // The installable app exists in every language, in its own URL for each: the page is rendered in that language
   // already, so the switcher leads to the app in every language and the alternates are real. The English /app is
   // still an offer: the bar leads to this page in the visitor's language, not to the front page.
@@ -216,21 +215,6 @@ app.use(async (c, next) => {
 });
 /** The install page's own language for its path ("/es/app" -> "es"); the English "/app" and every other path have none. */
 const appLangOf = (path: string): Lang | undefined => (path === APP_PATH ? undefined : OTHER_LANGS.find((l) => appPath(l) === path));
-/**
- * The one page whose title and description are already written in every language: swap them for the visitor's.
- * The html lang stays "en": this page's body is English until it is translated, and declaring a language the text is
- * not written in reads wrong to screen readers and to search engines (28 Nov 2026: a visitor whose connection came
- * from a Swedish-speaking country was served lang="sv" over an English body).
- */
-function localizeProMeta(html: string, lang: OtherLang): string {
-  const m = /Transcribe Pro: (\d+) hours a month for (\$[\d.]+)/.exec(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "");
-  if (!m) return html;
-  const meta = TRANSCRIBE_PRO_META[lang];
-  return html
-    .replace(/<title>[^<]*<\/title>/, `<title>${escAttr(meta.title("Glyphcall", Number(m[1]), m[2]))}</title>`)
-    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escAttr(meta.description(Number(m[1]), m[2]))}">`);
-}
-const escAttr = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 // A tool address written another way (21 Nov 2026): "/btc-fees/", "/BTC-FEES", "//weather" and "/weather.json" answered
 // 404, which a router counts as a failed endpoint and a client as a dead link. When such a path is not a route of its

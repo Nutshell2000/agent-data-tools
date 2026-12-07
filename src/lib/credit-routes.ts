@@ -99,6 +99,8 @@ export function creditsInfo(origin: string, agentPurchase = false, cardReady = t
       : "Card payments are being set up and are not available yet, so no pack can be bought here today. Pay per call with x402 (USDC) in the meantime.",
     cardReady,
     usdc: { what: usdcPrepayLine(origin), packs: usdcPackList(origin), topUp: "Send a key you already hold as X-API-Key on the same request to add the credits to it." },
+    // Pack links stay plain here: the measurement middleware tags them with the visitor's campaign reference
+    // (utm_…) when there is one, and with a page_ reference (/credits) when there is not.
     packs: cardReady ? WEB_PACKS.map((p) => ({ price: `$${p.usdCents / 100}`, credits: p.credits, buy: p.url })) : [],
     // The monthly plan is offered only once its Stripe links and the cancel page exist (lib/credits.ts WEB_PLANS: the developer plans).
     ...(cardReady && WEB_PLANS.length ? { monthlyPlans: { what: PLAN_TERMS, plans: planLinks(), manageOrCancel: PLAN_PORTAL_URL } } : {}),
@@ -143,6 +145,7 @@ const checkoutRecord = (pack: CheckoutPurchase & { credits: number }): CheckoutP
   ...(pack.topUpKeyHash ? { topUpKeyHash: pack.topUpKeyHash } : {}),
   ...(pack.accountReference ? { accountReference: pack.accountReference } : {}),
   ...(pack.toolReference ? { toolReference: pack.toolReference } : {}),
+  ...(pack.pageReference ? { pageReference: pack.pageReference } : {}),
   ...(pack.plan ? { plan: pack.plan } : {}),
   ...(pack.renewsOn ? { renewsOn: pack.renewsOn } : {}),
 });

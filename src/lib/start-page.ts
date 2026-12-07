@@ -7,7 +7,7 @@
 import { art, type ArtKind } from "./home-art";
 import { LOGO, STYLE } from "./site-style";
 import { VOICE_SITE } from "./voice-console";
-import { PLAN_LADDER, VOICE_HOURS_PACK_URL } from "./credits";
+import { PLAN_LADDER, VOICE_HOURS_PACK_URL, pageReferenceForPage } from "./credits";
 
 export const START_PATH = "/start";
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -48,6 +48,8 @@ export function biggerJobLine(origin: string): string {
   pack.searchParams.set("utm_medium", "website");
   pack.searchParams.set("utm_campaign", "start");
   pack.searchParams.set("utm_content", "start-pack");
+  const packRef = pageReferenceForPage("/start/pack");
+  if (packRef) pack.searchParams.set("client_reference_id", packRef);
   return `<p class="tip bigger">Something bigger than a short clip? The free tools cover short jobs on your own device. Unlock audiobook tools or transcribe longer recordings with <a href="${esc(pack.href)}" data-ev="pack_click">$1 once</a>, or from <a href="/pricing" data-ev="credits_click">$${entry.usdCents / 100} a month</a>.</p>`;
 }
 
@@ -61,11 +63,15 @@ export function startPage(origin: string, brand = "Glyphcall"): string {
   packLink.searchParams.set("utm_medium", "website");
   packLink.searchParams.set("utm_campaign", "start");
   packLink.searchParams.set("utm_content", "start-pack");
+  const packRef = pageReferenceForPage("/start/pack");
+  if (packRef) packLink.searchParams.set("client_reference_id", packRef);
   const planLink = new URL(starter.url);
   planLink.searchParams.set("utm_source", "glyphcall");
   planLink.searchParams.set("utm_medium", "website");
   planLink.searchParams.set("utm_campaign", "start");
   planLink.searchParams.set("utm_content", "start-starter");
+  const planRef = pageReferenceForPage("/start/starter");
+  if (planRef) planLink.searchParams.set("client_reference_id", planRef);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">

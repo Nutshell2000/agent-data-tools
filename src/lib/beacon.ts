@@ -11,14 +11,17 @@
 //   1. GET /e?ev=<event>&p=<path>      the beacon pages call (also HEAD and POST, for navigator.sendBeacon). Always 204.
 //   2. MCP `initialize` on any /mcp…    the client's software name and the `?src=` of the connection URL.
 //   3. AI crawlers                      one point per GET of a page or discovery file by a crawler in lib/ai-crawlers.ts.
-//   4. utm into Stripe links            a page opened with utm_source (or src) hands it to its Stripe payment links as
-//                                       client_reference_id=utm_<source>[_<medium>[_<campaign>]]; needs no binding.
+//   4. references into Stripe links    a page opened with utm_source (or src) hands it to its Stripe payment links as
+//                                       client_reference_id=utm_<source>[_<medium>[_<campaign>]]; a page opened without one
+//                                       tags its bare Stripe links page_<base64url of the path> (7 Dec 2026), so every link
+//                                       a person can click names the page that sold it. A campaign tag wins over a page_
+//                                       reference; topup_/tool_ references are never touched. Needs no binding.
 // Layouts and SQL: scripts/analytics-queries.mjs.
 import type { Context, MiddlewareHandler } from "hono";
 import type { Env } from "./env";
 import { aiCrawlerName } from "./ai-crawlers";
 import { callerFamily, mcpClientName } from "./caller";
-import { apiKeyFrom } from "./credits";
+import { apiKeyFrom, pageReferenceForPage } from "./credits";
 import { isCatalogFile, isHumanPage, referrerFamily, safeSource } from "./funnel";
 import { canBatch, queueBatched } from "./metrics-batch";
 
@@ -163,9 +166,19 @@ export function utmReference(params: URLSearchParams): string | undefined {
   return ["utm", source, ...(medium || campaign ? [medium || "-"] : []), ...(campaign ? [campaign] : [])].join("_");
 }
 
-/** Adds the reference to every Stripe payment link of a page that carries none yet; top-up links keep their own. */
-export const withUtmOnStripeLinks = (html: string, reference: string) =>
-  html.replace(/(href="https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+)(?=")/g, `$1?client_reference_id=${reference}`);
+/**
+ * Adds the reference to every bare Stripe payment link of a page; top-up (topup_) and tool (tool_) links keep their
+ * own. A campaign reference (utm_…) also replaces a page's own page_ reference on its Stripe links — the campaign
+ * says where the visitor came from, the more useful attribution, and both are Stripe-safe ([A-Za-z0-9_-], ≤200).
+ * A page_ reference never overwrites another page_ reference, so a page that tags its links with a placement
+ * (/pricing/starter) keeps it when the visitor arrived without a campaign.
+ */
+export const withReferenceOnStripeLinks = (html: string, reference: string) => {
+  const replaced = reference.startsWith("utm_")
+    ? html.replace(/(href="https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+[^"]*?)client_reference_id=page_[A-Za-z0-9_-]+/g, `$1client_reference_id=${reference}`)
+    : html;
+  return replaced.replace(/(href="https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+)(?=")/g, `$1?client_reference_id=${reference}`);
+};
 
 /** The one hook: mount it after CORS and before the routes. `paidPaths` are the tool and purchase paths, which it never touches. */
 export function measurement(paidPaths: ReadonlySet<string>): MiddlewareHandler<{ Bindings: Env }> {
@@ -190,14 +203,16 @@ export function measurement(paidPaths: ReadonlySet<string>): MiddlewareHandler<{
     if (crawler && crawlerCounted(path, c.res, paidPaths)) {
       writeEvent(c.env, "ai_crawler", [safePath(path, 120) ?? "/other", crawler, `${Math.floor(c.res.status / 100)}xx`, "", "", hostOf(c.req.url) ?? ""]);
     }
-    // A visitor who arrived with a campaign tag keeps it through the Stripe checkout. Pages only (200, HTML, not a tool
-    // path), so it never reaches a quote, a 402 body or a JSON answer; the page is rewritten for this request alone.
+    // A visitor who arrived with a campaign tag keeps it through the Stripe checkout; without one, every bare Stripe
+    // link of the page is tagged with the page itself (page_…), so a purchase can still be attributed to the page that
+    // sold it. Pages only (200, HTML, not a tool path), so it never reaches a quote, a 402 body or a JSON answer; the
+    // page is rewritten for this request alone.
     if (c.res.status !== 200 || paidPaths.has(path) || !(c.res.headers.get("content-type") ?? "").includes("text/html")) return;
-    const reference = utmReference(new URL(c.req.url).searchParams);
+    const reference = utmReference(new URL(c.req.url).searchParams) ?? (pageReferenceForPage(path) || undefined);
     if (!reference) return;
     const headers = new Headers(c.res.headers);
     headers.delete("content-length");
-    const tagged = new Response(withUtmOnStripeLinks(await c.res.text(), reference), { status: 200, headers });
+    const tagged = new Response(withReferenceOnStripeLinks(await c.res.text(), reference), { status: 200, headers });
     c.res = undefined as never;
     c.res = tagged;
   };

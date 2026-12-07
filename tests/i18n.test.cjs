@@ -261,13 +261,15 @@ test("the Worker: a country alone offers its language on a page that is not tran
     assert.match(bar, /<div class="gc-langbar" lang="sv"[^>]*><span>[^<]*svenska[^<]*<\/span><a [^>]*href="\/sv\/"[^>]*data-gc-lang="sv"/);
     // A country we have no language for: no bar, and the page is otherwise unchanged.
     assert.doesNotMatch(await fromCountry("/pricing", "US"), /class="gc-langbar"/);
-    // Transcribe Pro has its search title and description written in every language already: a visitor from
-    // Sweden reads that page's own title in Swedish. The body is English until it is translated, so the html
-    // lang stays "en" (28 Nov 2026: it used to follow the title, declaring Swedish over an English body).
+    // Transcribe Pro's body is English until it is translated, so its title and description stay English for
+    // every visitor too, and the html lang stays "en" (7 Dec 2026, measured live: the title used to be localized
+    // to Swedish while the body and lang stayed English; 28 Nov 2026: lang used to follow the title, declaring
+    // Swedish over an English body).
     const pro = await fromCountry("/transcribe-pro", "SE");
     const proTitle = /<title>([^<]*)<\/title>/.exec(pro);
-    assert.match(proTitle[1], /^Transcribe Pro: \d+ timmar i månaden för \$\d+ \| Glyphcall$/, `the Swedish title, got: ${proTitle[1]}`);
-    assert.match(/<meta name="description" content="([^"]*)">/.exec(pro)[1], /över 90 språk|90\+ språk/, "the Swedish description");
+    assert.match(proTitle[1], /^Glyphcall Transcribe Pro: \d+ hours a month for \$\d+$/, `the English title, got: ${proTitle[1]}`);
+    assert.doesNotMatch(proTitle[1], /timmar/, "no localized title over the English body");
+    assert.doesNotMatch(/<meta name="description" content="([^"]*)">/.exec(pro)[1], /språk/, "the English description");
     assert.match(pro, /<html lang="en">/, "the body is English, so the declared language is English");
     assert.doesNotMatch(/<title>([^<]*)<\/title>/.exec(await fromCountry("/transcribe-pro", "US"))[1], /timmar/, "English stays for a country we have no language for");
     // The offer never touches the machine routes and the paid pages keep their own copy.
