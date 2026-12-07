@@ -33,8 +33,8 @@ export async function contents(env: Env, urlsRaw: string, maxChars: number, form
   if (!urls.length) throw new HttpError(400, "urls is required: one to five page URLs");
   if (urls.length > MAX_PAGES) throw new HttpError(400, `at most ${MAX_PAGES} URLs per call (got ${urls.length})`);
   // 7 Dec 2026: the browser escalation (lib/extract-browser.ts). One page of five refusing our plain reader used to
-// fail that row of the batch; the buyer sees the same shape, and the refusal is recovered instead of lost.
-const settled = await Promise.allSettled(urls.map((u) => extractOrBrowser(env, u, String(maxChars), format) as Promise<Page>));
+  // fail that row of the batch; the buyer sees the same shape, and the refusal is recovered instead of lost.
+  const settled = await Promise.allSettled(urls.map((u) => extractOrBrowser(env, u, String(maxChars), format) as Promise<Page>));
   const results: Record<string, unknown>[] = [];
   const statuses = settled.map((s, i) => {
     if (s.status === "fulfilled") {
