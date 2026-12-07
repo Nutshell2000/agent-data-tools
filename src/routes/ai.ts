@@ -4,6 +4,7 @@ import { HttpError, type Env } from "../lib/env";
 import { fetchFile } from "../lib/fetch";
 import { heldFile, isFileRef } from "../lib/file-input";
 import { extract } from "./extract";
+import { extractOrBrowser } from "../lib/extract-browser";
 import { parseMeta } from "./feeds";
 
 const MB = 1024 * 1024;
@@ -24,7 +25,7 @@ POINTS:
 - three to six short bullet points with the most important concrete facts`;
 
 export async function summarize(env: Env, rawUrl: string | undefined) {
-  const page = await extract(rawUrl, "12000");
+  const page = await extractOrBrowser(env, rawUrl as string, "12000");
   if (page.textLength < 200) throw new HttpError(422, "the page has too little readable text to summarize");
   const out = await runAi<{ response?: string }>(env, MODELS.text, {
     messages: [

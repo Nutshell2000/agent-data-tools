@@ -82,6 +82,13 @@ export const METERED_NOT_CAPACITY_LIMITED: readonly string[] = [
   // selling them: the escalation has its own daily budget (EXTRACT_BROWSER_DAILY_CAP) and past it a call degrades to
   // the plain refusal, never to a 503. /extract and its four doors (routes/entry-paths.ts).
   "/extract", "/scrape", "/page/markdown", "/web/fetch", "/web/read",
+// 7 Dec 2026: the tools that read a page as one step of a larger job also escalate (lib/extract-browser.ts,
+// extractOrBrowser): /contents reads one to five pages in a call, so one batch can spend up to five browser
+// launches. /summarize, /pack/web-research and /answers/* already run a model and are excluded above; /contents
+// is the only one of them that was still free, so it joins the readers here rather than letting a free call
+// spend hosted-browser time. Its two doors follow it (the entry paths of a listed tool carry its canonical's
+// rule, 7 Nov 2026).
+"/contents", "/web/extraction", "/web/scraping",
 ];
 
 /**

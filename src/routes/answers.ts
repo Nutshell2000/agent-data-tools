@@ -5,6 +5,7 @@
 import { entry, need, type Entry, type Input } from "../family";
 import { HttpError, type Env } from "../lib/env";
 import { extract } from "./extract";
+import { extractOrBrowser } from "../lib/extract-browser";
 import { call, runSections } from "./packs";
 import { PACKS_INTEL } from "./packs-intel";
 import { KEYS_PATH, signPayload } from "./payee";
@@ -30,7 +31,9 @@ async function receipt(env: Env, kind: string, subject: string, result: unknown)
 // smoke:examples on 21 Nov 2026). Both run from their own module now, inside a promise so a failure stays a section's.
 // No archive fallback here (safety audit, 21 Nov 2026): the receipt says what the page said when it was read, so an
 // Internet Archive copy must never stand in for the live page. A page that is down fails the call, uncharged.
-const pageText = (url: string) => Promise.resolve().then(() => extract(url, "20000", "text", undefined, { archiveFallback: false }));
+// 7 Dec 2026: the browser escalation (lib/extract-browser.ts). A bot wall, a target answering 5xx or an empty
+// JavaScript shell used to fail this section and the call, and 2 of /describe-style refusals were exactly that.
+const pageText = (env: Env, url: string) => Promise.resolve().then(() => extractOrBrowser(env, url, "20000", "text", { archiveFallback: false }));
 const domainIntel = (env: Env, domain: string) => Promise.resolve().then(() => {
   const pack = PACKS_INTEL.find((x) => x.endpoint.path === "/pack/domain-intel");
   if (!pack) throw new Error("the domain-intel pack is missing");
@@ -56,7 +59,7 @@ export const ANSWERS: Entry[] = [
     async (env, q) => {
       const url = need(q, "url", 2000);
       const { data, failed } = await runSections({
-        text: pageText(url),
+        text: pageText(env, url),
         security: call(env, "/http/security-headers", { url }),
       });
       const text = (data.text as { text?: string } | undefined)?.text ?? "";

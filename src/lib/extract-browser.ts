@@ -19,8 +19,12 @@
 //   - the answer says what happened: `rendered: true`, a `browser_fallback` warning and the browser named, never passed
 //     off as a static read.
 // Because the reader can now spend hosted-browser time, those five paths are no longer free-tier tools
-// (src/lib/capacity.ts); tests/free-metered.test.cjs reads this module and fails if that is ever forgotten. The internal
-// readers of extract() (search, the packs, /summarize, /contents) keep the plain reader and never reach the browser.
+// (src/lib/capacity.ts); tests/free-metered.test.cjs reads this module and fails if that is ever forgotten.
+// 7 Dec 2026: the tools that read a page as one step of a larger job also escalate, through extractOrBrowser below
+// (/summarize, /contents, /pack/web-research, /answers/page-evidence). They were measured losing the same paid calls
+// the readers did — 2 of /describe's 9 attempts and 2 of /web/read's 6 on 6 Dec were a target refusing our reader —
+// and each of them already runs a model or is metered, so none of them can go back to the free tier for it.
+// The search readers keep the plain reader: Brave's terms forbid the browser detour for the resold results.
 import { HttpError, type Env } from "./env";
 import { takeDailyBudget } from "./daily-cap";
 import { withBrowserPage } from "./browser";
@@ -63,6 +67,27 @@ export async function extractInBrowser(
       throw e;
     }
   }
+}
+
+/**
+ * extract() with the browser escalation, for the tools that read a page as one step of a larger job: /summarize,
+ * /contents, /pack/web-research and /answers/page-evidence. Same Page output and same price as extract(), so the
+ * caller's own error handling stays exactly as it was; the only difference is that a page the plain reader could not
+ * take (a bot wall, a target answering 5xx, an empty JavaScript shell) is read in a browser instead of failing.
+ *
+ * The caller passes the Worker env; without one (a local test, or a caller that never had a browser) the plain
+ * read's error stands, so nothing changes for them.
+ */
+export async function extractOrBrowser(
+  env: Env | undefined,
+  rawUrl: string,
+  maxChars = "20000",
+  format = "text",
+  opts: { budgetMs?: number; archiveFallback?: boolean } = {},
+) {
+  return extractInBrowser(rawUrl, maxChars, format, undefined, {
+    env, ...(opts.budgetMs === undefined ? {} : { budgetMs: opts.budgetMs }), ...(opts.archiveFallback === undefined ? {} : { archiveFallback: opts.archiveFallback }),
+  });
 }
 
 async function readInBrowser(env: Env, options: ReturnType<typeof extractOptions>, why: string) {

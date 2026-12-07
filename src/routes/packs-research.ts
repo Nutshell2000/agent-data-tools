@@ -8,6 +8,7 @@ import { parseTarget } from "../lib/fetch";
 import { AI_TEXT } from "./ai-text";
 import { domainReport } from "./domain-report";
 import { extract } from "./extract";
+import { extractOrBrowser } from "../lib/extract-browser";
 import { call, runSections } from "./packs";
 import { MERCATOR_TEST_PRICE, SEARCH } from "./search";
 import { PHISHING_SOURCES, phishingLookup, type PhishingVerdict } from "../lib/phishing-list";
@@ -53,7 +54,7 @@ async function sources(env: Env, query: string, read: number, budget: number) {
   if (!found.results.length) throw new HttpError(404, `no web results for "${query}"; nothing was charged`);
   const top = found.results.slice(0, 6);
   const texts = await Promise.all(top.map((r, i) => i < read
-    ? (extract(r.url, "2500", "text") as Promise<{ text?: string }>).then((p) => p.text ?? "", () => "")
+    ? (extractOrBrowser(env, r.url, "2500", "text") as Promise<{ text?: string }>).then((p) => p.text ?? "", () => "")
     : Promise.resolve("")));
   const per = Math.floor(budget / top.length);
   const list = top.map((r, i) => ({ n: i + 1, title: r.title, url: r.url, text: (texts[i] || r.snippet).replace(/\s+/g, " ").slice(0, per) }));
@@ -156,7 +157,7 @@ export const PACKS_RESEARCH: Entry[] = [
       const top = found.results.slice(0, pages);
       const read = await Promise.all(top.map(async (r, i) => {
         try {
-          const page = await extract(r.url, String(maxChars), "text") as { title?: string | null; text?: string; textLength?: number };
+          const page = await extractOrBrowser(env, r.url, String(maxChars), "text") as { title?: string | null; text?: string; textLength?: number };
           return { rank: i + 1, title: page.title || r.title, url: r.url, snippet: r.snippet, text: page.text ?? "", textLength: page.textLength ?? (page.text ?? "").length, error: null };
         } catch (e) {
           return { rank: i + 1, title: r.title, url: r.url, snippet: r.snippet, text: null, textLength: 0, error: String((e as Error)?.message ?? e).slice(0, 160) };
