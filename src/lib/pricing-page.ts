@@ -1,7 +1,7 @@
 // The Glyphcall pricing page (www /pricing). Every number on it is computed from the plan constants in credits.ts and
 // the live transcription price, so a price change in code changes the page; nothing here is typed by hand.
 import { HOSTED_LANGUAGES_TEXT, HOSTED_LANGUAGE_COUNT, HOSTED_VOICE_COUNT } from "./hosted-voices";
-import { CREDIT_PACKS, PLAN_LADDER, PLAN_PORTAL_URL, SPEECH_CREDITS_PER_100, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, speechCharacters } from "./credits";
+import { CREDIT_PACKS, PLAN_LADDER, PLAN_PORTAL_URL, SPEECH_CREDITS_PER_100, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, pageReferenceForPage, speechCharacters } from "./credits";
 import { LOGO, OFFER_CSS, STYLE } from "./site-style";
 import { CONSOLE_VOICE_LANGS, CONSOLE_VOICES, STUDIO_SITE, VOICE_SITE } from "./voice-console";
 import { LIMITS_SENTENCE, hoursFor, type VoicePrices } from "./voice-pro";
@@ -11,13 +11,16 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};
 const n = (x: number) => x.toLocaleString("en-US");
 const dollars = (cents: number) => `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`;
 
-/** A Stripe link tagged with where on this page it was clicked. */
+/** A Stripe link tagged with where on this page it was clicked. The client_reference_id (a page_ reference)
+ * lets /credits/claim attribute a purchase back to the marketing page that sold it. */
 function checkout(url: string, placement: string): string {
   const link = new URL(url);
   link.searchParams.set("utm_source", "glyphcall");
   link.searchParams.set("utm_medium", "website");
   link.searchParams.set("utm_campaign", "pricing");
   link.searchParams.set("utm_content", placement);
+  const reference = pageReferenceForPage(`/pricing/${placement}`);
+  if (reference) link.searchParams.set("client_reference_id", reference);
   return esc(link.href);
 }
 

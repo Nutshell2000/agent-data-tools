@@ -85,6 +85,36 @@ export const toolPathFromReference = (ref: unknown): string | undefined => {
   } catch { return undefined; }
 };
 export const keyHashFromReference = (ref: unknown) => typeof ref === "string" && /^topup_[0-9a-f]{64}$/.test(ref) ? ref.slice(6) : undefined;
+
+/** A marketing page reference ("/pricing/starter", "/start/pack", "/home-pack", "/", "/credits"): a slash path of [A-Za-z0-9_-] segments ("/" alone allowed), at most 140 chars. */
+function validPageRef(page: string): boolean {
+  return page.length <= 140
+    && /^\/(?:[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*)?$/.test(page)
+    && !/[#?\\\u0000-\u001f\u007f]/.test(page);
+}
+
+/**
+ * Marketing pages (/pricing, /start, the front page, /credits) tag their Stripe links with
+ * client_reference_id=page_<base64url of the page path>, so /credits/claim can attribute a purchase to the page
+ * that sold it. Base64url keeps the value inside Stripe's accepted set ([A-Za-z0-9_-], at most 200 chars) — the same
+ * encoding paymentLinkForTool uses for tool_ references. Unlike a tool_ reference a page reference is attribution
+ * data only: the claim page never offers to "continue" it, so it is stored as pageReference, never toolReference.
+ */
+export function pageReferenceForPage(page: string): string {
+  if (!validPageRef(page)) return "";
+  const bytes = new TextEncoder().encode(page);
+  const reference = "page_" + btoa(String.fromCharCode(...bytes)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+  return reference.length <= 200 ? reference : "";
+}
+
+export const pagePathFromReference = (ref: unknown): string | undefined => {
+  if (typeof ref !== "string" || !/^page_[A-Za-z0-9_-]+$/.test(ref) || ref.length > 200) return undefined;
+  try {
+    const raw = atob(ref.slice(5).replace(/-/g, "+").replace(/_/g, "/"));
+    const path = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(Uint8Array.from(raw, c => c.charCodeAt(0)));
+    return validPageRef(path) ? path : undefined;
+  } catch { return undefined; }
+};
 /** The packs with a Stripe checkout page: what browsers, hints and top-up lists show. MPP sells every pack. */
 /** How many calls a pack pays for at a tool's price, for hints (1 credit = $0.001). */
 export const callsAt = (credits: number, price: string) => Math.floor(credits / Math.round(Number(price.slice(1)) * 1000)).toLocaleString("en-US");
@@ -265,6 +295,8 @@ export interface CheckoutPurchase {
   accountReference?: string;
   /** The tool path+query the buyer came from (paywall card button); the claim page offers to continue it. */
   toolReference?: string;
+  /** The marketing page a purchase was sold from (page_ reference); attribution only, never a continue link. */
+  pageReference?: string;
   plan?: { subscriptionId: string; invoiceId: string };
   renewsOn?: string;
 }
@@ -705,6 +737,7 @@ export function checkoutPurchase(s: StripeCheckoutSession, renewsOn?: string): C
     ?? (typeof usdTotal === "number" && typeof usdSubtotal === "number" && usdTotal < usdSubtotal ? list.find((p) => p.usdCents === usdSubtotal && String(p.credits) === s.metadata?.adt_credits) : undefined);
   /** The tool request a buyer came from, carried in client_reference_id by the paywall's card button. */
   const toolReference = toolPathFromReference(s.client_reference_id);
+  const pageReference = pagePathFromReference(s.client_reference_id);
   const topUpKeyHash = keyHashFromReference(s.client_reference_id);
   const accountReference = typeof s.client_reference_id === "string" && /^gcacct_[A-Za-z0-9_-]{30,40}_[A-Za-z0-9_-]{40,50}$/.test(s.client_reference_id) ? s.client_reference_id : undefined;
   const email = typeof s.customer_details?.email === "string" ? s.customer_details.email : undefined;
@@ -715,6 +748,7 @@ export function checkoutPurchase(s: StripeCheckoutSession, renewsOn?: string): C
       usdCents: plan.usdCents, credits: plan.credits,
       topUpKeyHash,
       ...(accountReference ? { accountReference } : {}),
+      ...(pageReference ? { pageReference } : {}),
       plan: { subscriptionId: s.subscription, invoiceId: s.invoice },
       ...(renewsOn ? { renewsOn } : {}),
       ...(email ? { email } : {}),
@@ -728,6 +762,7 @@ export function checkoutPurchase(s: StripeCheckoutSession, renewsOn?: string): C
     topUpKeyHash,
     ...(accountReference ? { accountReference } : {}),
     ...(toolReference ? { toolReference } : {}),
+    ...(pageReference ? { pageReference } : {}),
     plan: undefined,
     ...(email ? { email } : {}),
   };

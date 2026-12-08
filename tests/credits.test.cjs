@@ -630,3 +630,29 @@ test('payment link preserves a URL tool request through Stripe reference decodin
   assert.equal(credits.paymentLinkForTool('https://buy.stripe.com/test', '//evil.example/'), 'https://buy.stripe.com/test');
   assert.equal(credits.paymentLinkForTool('https://buy.stripe.com/test', '/weather?api_key=secret'), 'https://buy.stripe.com/test');
 });
+
+// Marketing pages (7 Dec 2026): /pricing, /start, the front page and /credits tag their Stripe links with
+// client_reference_id=page_<base64url of the page path>, so a purchase can be attributed to the page that sold it.
+// The value stays inside Stripe's accepted set (base64url, at most 200 chars — the same encoding as tool_ references)
+// and is stored as pageReference only, never toolReference, so the claim page never offers to "continue" a page.
+test('a page_ reference round-trips, lands on the purchase as pageReference, and earns no continue link', async () => {
+  const reference = credits.pageReferenceForPage('/pricing/starter');
+  assert.match(reference, /^page_[A-Za-z0-9_-]+$/);
+  assert.ok(reference.length <= 200);
+  assert.equal(credits.pagePathFromReference(reference), '/pricing/starter');
+  assert.equal(credits.pagePathFromReference('page_!!!'), undefined);
+  assert.equal(credits.pagePathFromReference('tool_abc'), undefined);
+  assert.equal(credits.pageReferenceForPage('https://evil.example/'), '');
+  assert.equal(credits.pageReferenceForPage('/weather?api_key=secret'), '');
+
+  const s = storage();
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify({ ...paid, client_reference_id: reference }));
+    const html = await (await app({ METRICS: metricsFor(s), STRIPE_READ_KEY: 'rk_test_key' }).fetch('/credits/claim?session_id=cs_live_Page0000001', { accept: 'text/html', 'user-agent': 'Mozilla/5.0' })).text();
+    assert.doesNotMatch(html, /Continue where you left off/, 'a marketing-page purchase offers no continue link');
+    const record = [...s.records.entries()].find(([k]) => k.startsWith('credit:session:cs_live_Page0000001'));
+    assert.equal(record[1].purchase.pageReference, '/pricing/starter', 'the sale is attributed to the page');
+    assert.equal(record[1].purchase.toolReference, undefined);
+  } finally { globalThis.fetch = realFetch; }
+});

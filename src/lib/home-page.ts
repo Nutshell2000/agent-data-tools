@@ -4,7 +4,7 @@ import { HOME_BODY, type HomeBody } from "./i18n/home-body";
 import { homePath, type Lang } from "./i18n/locales";
 import { LOGO, STYLE } from "./site-style";
 import { BROWSER_TRANSCRIBE_LANGUAGES, CONSOLE_VOICES, CONSOLE_VOICE_LANGS, VOICE_SITE, STUDIO_SITE } from "./voice-console";
-import { PLAN_LADDER, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, speechCharacters } from "./credits";
+import { PLAN_LADDER, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, pageReferenceForPage, speechCharacters } from "./credits";
 import { voiceProHours, voicePrices, type VoicePrices } from "./voice-pro";
 import { art } from "./home-art";
 import { HOME_EXTRA, type HomeExtra } from "./i18n/home-extra";
@@ -136,6 +136,8 @@ const checkoutLink = (url: string, placement: string) => {
   link.searchParams.set("utm_medium", "website");
   link.searchParams.set("utm_campaign", "home");
   link.searchParams.set("utm_content", placement);
+  const reference = pageReferenceForPage(`/${placement}`);
+  if (reference) link.searchParams.set("client_reference_id", reference);
   return escapeHtml(link.href);
 };
 const offerSection = (x: HomeExtra, prices: VoicePrices) => `<section class="offer wrap" id="offer" aria-labelledby="offer-title"><h2 id="offer-title">${escapeHtml(x.offerTitle)}</h2>

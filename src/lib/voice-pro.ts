@@ -314,6 +314,7 @@ function transcriptionCheckout(url: string, placement: string): string {
   link.searchParams.set("utm_medium", "website");
   link.searchParams.set("utm_campaign", "transcription");
   link.searchParams.set("utm_content", placement);
+  link.searchParams.set("client_reference_id", `tool:/transcribe-pro/${placement}`);
   return esc(link.href);
 }
 
