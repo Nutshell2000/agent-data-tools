@@ -10,6 +10,8 @@ function load(file) {
   return m.exports;
 }
 
+const credits = load("src/lib/credits.ts");
+
 test("the start page offers five choices, each with three steps and a button into the matching part of Studio", () => {
   const html = load("src/lib/start-page.ts").startPage("https://glyphcall.com");
   const title = /<title>([^<]*)<\/title>/.exec(html)[1];
@@ -51,10 +53,19 @@ test("the front page's three offer cards each carry an action: free Studio, the 
   const href = (m) => m[1].split("&" + "amp;").join("&");
   assert.equal(href(free), "https://voice.glyphcall.com/studio#tts");
   assert.equal(free[2], "free_start");
-  assert.equal(href(starter), "https://buy.stripe.com/5kQ8wP7uiflZcJYejjbII0h?utm_source=glyphcall&utm_medium=website&utm_campaign=home&utm_content=home-starter");
+  // Each buy link also carries a page_ client_reference_id so the claim page can attribute the sale to this card.
+  const starterUrl = new URL(href(starter));
+  assert.equal(starterUrl.origin + starterUrl.pathname, "https://buy.stripe.com/5kQ8wP7uiflZcJYejjbII0h");
+  assert.equal(starterUrl.searchParams.get("utm_campaign"), "home");
+  assert.equal(starterUrl.searchParams.get("utm_content"), "home-starter");
+  assert.equal(credits.pagePathFromReference(starterUrl.searchParams.get("client_reference_id")), "/home-starter");
   assert.equal(starter[2], "plan_click");
   assert.equal(starter[3], "Start Starter");
-  assert.equal(href(pack), "https://buy.stripe.com/9B6aEX5ma5LpcJYgrrbII0a?utm_source=glyphcall&utm_medium=website&utm_campaign=home&utm_content=home-pack");
+  const packUrl = new URL(href(pack));
+  assert.equal(packUrl.origin + packUrl.pathname, "https://buy.stripe.com/9B6aEX5ma5LpcJYgrrbII0a");
+  assert.equal(packUrl.searchParams.get("utm_campaign"), "home");
+  assert.equal(packUrl.searchParams.get("utm_content"), "home-pack");
+  assert.equal(credits.pagePathFromReference(packUrl.searchParams.get("client_reference_id")), "/home-pack");
   assert.equal(pack[2], "pack_click");
   assert.equal(pack[3], "Get the $1 pack");
   // The $1 card no longer undersells: it never says the pack is for a single job, and it says the balance keeps.
@@ -68,7 +79,12 @@ test("the start page tells a visitor with a bigger job what it costs, from the p
   // computed from the ladder and the utm tag the rest of the site uses.
   const html = load("src/lib/start-page.ts").startPage("https://glyphcall.com");
   assert.match(html, /Something bigger than a short clip\? The free tools cover short jobs on your own device\./);
-  assert.match(html, /<a href="https:\/\/buy\.stripe\.com\/9B6aEX5ma5LpcJYgrrbII0a\?utm_source=glyphcall(&|&#38;)utm_medium=website(&|&#38;)utm_campaign=start(&|&#38;)utm_content=start-pack" data-ev="pack_click">\$1 once<\/a>/);
+  const packBuy = /<a href="(https:\/\/buy\.stripe\.com\/9B6aEX5ma5LpcJYgrrbII0a\?[^"]+)" data-ev="pack_click">\$1 once<\/a>/.exec(html);
+  assert.ok(packBuy, "the $1 pack link");
+  const packParams = new URL(packBuy[1].replace(/&amp;|&#38;/g, "&")).searchParams;
+  assert.equal(packParams.get("utm_campaign"), "start");
+  assert.equal(packParams.get("utm_content"), "start-pack");
+  assert.equal(credits.pagePathFromReference(packParams.get("client_reference_id")), "/start/pack");
   assert.match(html, /<a href="\/pricing" data-ev="credits_click">\$3 a month<\/a>/);
   // The page stays plain: no rival, no technical terms (the test above this one pins that rule for the whole page).
   for (const word of ["ElevenLabs", "server", "API", "x402", "USDC"]) assert.ok(!html.includes(word), word);

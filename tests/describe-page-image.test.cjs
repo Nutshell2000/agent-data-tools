@@ -118,3 +118,18 @@ test('a failed or empty model run is tried once more; a refused input is not', a
   await assert.rejects(describeImage(refused, 'https://img.example/a.png'), (e) => e.status === 422);
   assert.equal(runs, 1);
 });
+
+test('a bot wall on the page URL rethrows the original refusal instead of a 503 about our capacity', async () => {
+  const { describeImage } = await load();
+  route(() => new Response('forbidden', { status: 403, headers: { 'content-type': 'text/html' } }));
+  // env has no BROWSER binding, so the hosted browser is unavailable and the original error must stand.
+  await assert.rejects(describeImage(env, 'https://site.example/post/1'), (e) => e.status === 422 && /refused automated access/.test(e.message));
+  assert.equal(calls.length, 1, 'no browser was launched');
+});
+
+test('a non-browser-worthy failure on the page URL is answered exactly as before', async () => {
+  const { describeImage } = await load();
+  route(() => new Response('not here', { status: 404, headers: { 'content-type': 'text/html' } }));
+  await assert.rejects(describeImage(env, 'https://site.example/missing'), (e) => e.status === 422);
+  assert.equal(calls.length, 1, 'no browser was launched for a missing page');
+});
