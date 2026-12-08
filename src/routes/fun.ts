@@ -30,7 +30,9 @@ const FORTUNES = [
 ];
 
 // ---------- 8 Dec 2026: the "agent treats" doors (Bazaar walk 7 Dec: 523 fun rows / 270,830 calls l30d, led by
-// fortune-cookie + lucky-numbers and excuse/compliment at $0.001 on the agent-treats host, jokes live at $0.01).
+// fortune-cookie + lucky-numbers and excuse/compliment at $0.001 on the agent-treats host, jokes live at $0.01) -
+// but every door here is a LOCAL_PATHS tool, and those keep the $0.002 public floor (tests/key-prices.test.cjs:
+// a prepaid key call costs $0.001 and CDP charges $0.001 a settlement above 1,000 a month, so $0.001 nets nothing).
 // All content below is static, family-friendly and clearly labelled as fun, never fact. ----------
 const luckyNumbers = () => Array.from({ length: 6 }, () => 1 + randInt(99));
 
@@ -214,12 +216,14 @@ export const FUN: Entry[] = [
     (_e, q) => { const i = randInt(EIGHT_BALL.length); return { question: opt(q, "question", 500) ?? null, answer: EIGHT_BALL[i], kind: i < 10 ? "positive" : i < 15 ? "non-committal" : "negative" }; }, "$0.002"),
   // 19 Nov 2026: "Random fortune" is a large steady paid job on a router that pins one seller. A fresh,
   // task-named URL with the phrase in its name and first sentence is the established way to enter that search.
-  // 8 Dec 2026 (owner: "we can reprice stuff no problem"): $0.01 -> $0.001, the band the live fortune listings
-  // sell at (Bazaar walk 7 Dec 2026: agentcash-fortune 29 calls / 7 payers at $0.001, called that day).
+  // 8 Dec 2026 (owner: "we can reprice stuff no problem"): $0.01 -> $0.002, the acquisition tier - the live fortune
+  // listings sell at $0.001 (Bazaar walk 7 Dec 2026: agentcash-fortune 29 calls / 7 payers, called that day), but
+  // $0.001 is under our floor for a LOCAL_PATHS tool: key-prices.test.cjs requires >= $0.002 (a key call costs
+  // $0.001, and CDP's $0.001-per-settlement fee above 1,000 a month would make a $0.001 sale net nothing).
   entry("/fortune", "Random fortune: a short fortune chosen at random",
     "Random fortune: get one short fortune-cookie saying chosen at random with a cryptographic source, with no input needed. For fun only; a fortune is not a prediction. Use for games, chat bots and a light daily message.",
     ["fortune", "random-fortune", "fortune-cookie", ...F], {}, { fortune: "A pleasant surprise is waiting for you." },
-    () => ({ fortune: FORTUNES[randInt(FORTUNES.length)] }), "$0.001"),
+    () => ({ fortune: FORTUNES[randInt(FORTUNES.length)] }), "$0.002"),
   entry("/random/password", "Password generator", "Generate strong random passwords or passphrase-style strings: choose length and character sets, from a cryptographic random source. Generated on demand; nothing is stored or logged. Use when creating accounts or secrets.",
     ["password", "security", ...F], { length: { type: "integer", description: "8-128 characters (default 20)", example: 20 }, symbols: { type: "string", description: "false to leave out symbols", example: "true" }, count: { type: "integer", description: "How many (1-20, default 1)", example: 1 } }, { passwords: ["q7#Lx9v!Tz2@pW4m$Rk8"], entropyBits: 130 },
     (_e, q) => { const len = num(q, "length", { min: 8, max: 128, fallback: 20, integer: true }); const sets = ["abcdefghijkmnopqrstuvwxyz", "ABCDEFGHJKLMNPQRSTUVWXYZ", "23456789", ...(q("symbols") === "false" ? [] : ["!@#$%^&*-_=+?"])]; const all = sets.join(""); const make = () => { const chars = sets.map((s) => s[randInt(s.length)]); while (chars.length < len) chars.push(all[randInt(all.length)]); for (let i = chars.length - 1; i > 0; i--) { const j = randInt(i + 1); [chars[i], chars[j]] = [chars[j], chars[i]]; } return chars.join(""); }; return { passwords: Array.from({ length: num(q, "count", { min: 1, max: 20, fallback: 1, integer: true }) }, make), entropyBits: Math.floor(len * Math.log2(all.length)) }; }, "$0.002"),
@@ -235,7 +239,7 @@ export const FUN: Entry[] = [
   entry("/fortune-cookie", "Fortune cookie: fortune and lucky numbers",
     "Fortune cookie: open a virtual fortune cookie and get one short fortune saying plus six lucky numbers, chosen at random with a cryptographic source, no input needed. For fun only; a fortune is not a prediction. Use when an agent or user wants a moment of delight, a playful daily message or a fun API demo.",
     ["fortune-cookie", "lucky-numbers", "fortune", ...F], {}, { fortune: "A pleasant surprise is waiting for you.", luckyNumbers: [7, 13, 21, 34, 42, 88] },
-    () => ({ fortune: FORTUNES[randInt(FORTUNES.length)], luckyNumbers: luckyNumbers() }), "$0.001"),
+    () => ({ fortune: FORTUNES[randInt(FORTUNES.length)], luckyNumbers: luckyNumbers() }), "$0.002"),
   entry("/joke", "Joke: a random joke, optional category",
     "Joke: get one random clean, family-friendly joke, optionally from a category (category=dad, pun, tech or animal; omit for a random one), chosen with a cryptographic source. Use when an agent or user wants a laugh, a friendly message or a demo payload.",
     ["joke", "dad-joke", "random-joke", ...F], { category: { type: "string", description: "dad, pun, tech, animal or omit for random", example: "dad" } },
@@ -244,12 +248,12 @@ export const FUN: Entry[] = [
   entry("/excuse", "Excuse: a funny excuse for being late",
     "Excuse generator: get one funny, clearly fictional excuse for being late or missing something, chosen at random with a cryptographic source, no input needed. For jokes and games only, not a real explanation. Use when an agent or user wants a playful 'sorry I'm late' line.",
     ["excuse", "excuse-generator", "late-excuse", ...F], {}, { excuse: "My pet goldfish needed emotional support." },
-    () => ({ excuse: EXCUSES[randInt(EXCUSES.length)] }), "$0.001"),
+    () => ({ excuse: EXCUSES[randInt(EXCUSES.length)] }), "$0.002"),
   entry("/compliment", "Compliment: a kind random compliment",
     "Compliment generator: get one kind random compliment, optionally addressed to a name you give, chosen with a cryptographic source. Use when an agent or user wants a friendly note, a thank-you message or a moment of delight.",
     ["compliment", "compliment-generator", "nice-words", ...F], { name: { type: "string", description: "Optional name to address", example: "Ada" } },
     { name: "Ada", compliment: "You make complicated things look simple." },
-    (_e, q) => { const name = opt(q, "name", 100); const c = COMPLIMENTS[randInt(COMPLIMENTS.length)]; return { name: name ?? null, compliment: name ? `${name}, ${c.charAt(0).toLowerCase()}${c.slice(1)}` : c }; }, "$0.001"),
+    (_e, q) => { const name = opt(q, "name", 100); const c = COMPLIMENTS[randInt(COMPLIMENTS.length)]; return { name: name ?? null, compliment: name ? `${name}, ${c.charAt(0).toLowerCase()}${c.slice(1)}` : c }; }, "$0.002"),
   entry("/riddle", "Riddle: a random riddle with its answer",
     "Riddle: get one random riddle and its answer in the same call, chosen with a cryptographic source, no input needed. Use for games, quizzes, chat bots and a playful break.",
     ["riddle", "riddle-of-the-day", "quiz", ...F], {}, { question: "What has keys but can't open a lock?", answer: "A piano." },
@@ -262,7 +266,7 @@ export const FUN: Entry[] = [
     "Fun fact: get one random fun fact, optionally about cats or dogs (topic=general, cat or dog; omit for any), chosen with a cryptographic source. Use when an agent or user wants a quick interesting or silly fact for a message.",
     ["fun-fact", "useless-fact", "cat-fact", ...F], { topic: { type: "string", description: "general, cat or dog; omit for any", example: "cat" } },
     { topic: "cat", fact: "Cats cannot taste sweetness." },
-    (_e, q) => { const raw = opt(q, "topic", 20)?.toLowerCase(); if (raw !== undefined && !FACT_TOPICS.includes(raw as (typeof FACT_TOPICS)[number])) throw new HttpError(400, "topic must be one of: general, cat, dog"); const topic = (raw ?? FACT_TOPICS[randInt(FACT_TOPICS.length)]) as keyof typeof FACTS; const pool = FACTS[topic]; return { topic, fact: pool[randInt(pool.length)] }; }, "$0.001"),
+    (_e, q) => { const raw = opt(q, "topic", 20)?.toLowerCase(); if (raw !== undefined && !FACT_TOPICS.includes(raw as (typeof FACT_TOPICS)[number])) throw new HttpError(400, "topic must be one of: general, cat, dog"); const topic = (raw ?? FACT_TOPICS[randInt(FACT_TOPICS.length)]) as keyof typeof FACTS; const pool = FACTS[topic]; return { topic, fact: pool[randInt(pool.length)] }; }, "$0.002"),
   entry("/horoscope", "Horoscope: a playful reading for a sign",
     "Horoscope: get a playful daily-style reading for a zodiac sign (sign=aries, taurus … pisces; omit for a random sign), plus a lucky number and colour, chosen with a cryptographic source. Entertainment only; a horoscope is not a prediction or advice. Use when an agent or user wants a fun daily message.",
     ["horoscope", "daily-horoscope", "zodiac-reading", ...F], { sign: { type: "string", description: "Zodiac sign; omit for a random one", example: "leo" } },

@@ -1,5 +1,5 @@
 {
-  "version": "1.365.0",
+  "version": "1.366.0",
   "tools": [
     {
       "name": "extract",
@@ -22883,7 +22883,7 @@
     },
     {
       "name": "fortune",
-      "description": "Random fortune: get one short fortune-cookie saying chosen at random with a cryptographic source, with no input needed. For fun only; a fortune is not a prediction. Use for games, chat bots and a light daily message. Price $0.001/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Random fortune: get one short fortune-cookie saying chosen at random with a cryptographic source, with no input needed. For fun only; a fortune is not a prediction. Use for games, chat bots and a light daily message. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -22900,7 +22900,7 @@
           }
         }
       },
-      "price": "$0.001"
+      "price": "$0.002"
     },
     {
       "name": "random_password",
@@ -22989,7 +22989,7 @@
     },
     {
       "name": "fortune_cookie",
-      "description": "Fortune cookie: open a virtual fortune cookie and get one short fortune saying plus six lucky numbers, chosen at random with a cryptographic source, no input needed. For fun only; a fortune is not a prediction. Use when an agent or user wants a moment of delight, a playful daily message or a fun API demo. Price $0.001/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Fortune cookie: open a virtual fortune cookie and get one short fortune saying plus six lucky numbers, chosen at random with a cryptographic source, no input needed. For fun only; a fortune is not a prediction. Use when an agent or user wants a moment of delight, a playful daily message or a fun API demo. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -23006,7 +23006,7 @@
           }
         }
       },
-      "price": "$0.001"
+      "price": "$0.002"
     },
     {
       "name": "joke",
@@ -23031,7 +23031,7 @@
     },
     {
       "name": "excuse",
-      "description": "Excuse generator: get one funny, clearly fictional excuse for being late or missing something, chosen at random with a cryptographic source, no input needed. For jokes and games only, not a real explanation. Use when an agent or user wants a playful 'sorry I'm late' line. Price $0.001/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Excuse generator: get one funny, clearly fictional excuse for being late or missing something, chosen at random with a cryptographic source, no input needed. For jokes and games only, not a real explanation. Use when an agent or user wants a playful 'sorry I'm late' line. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -23048,11 +23048,11 @@
           }
         }
       },
-      "price": "$0.001"
+      "price": "$0.002"
     },
     {
       "name": "compliment",
-      "description": "Compliment generator: get one kind random compliment, optionally addressed to a name you give, chosen with a cryptographic source. Use when an agent or user wants a friendly note, a thank-you message or a moment of delight. Example: name=Ada. Price $0.001/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Compliment generator: get one kind random compliment, optionally addressed to a name you give, chosen with a cryptographic source. Use when an agent or user wants a friendly note, a thank-you message or a moment of delight. Example: name=Ada. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -23069,7 +23069,7 @@
           }
         }
       },
-      "price": "$0.001"
+      "price": "$0.002"
     },
     {
       "name": "riddle",
@@ -23115,7 +23115,7 @@
     },
     {
       "name": "fact",
-      "description": "Fun fact: get one random fun fact, optionally about cats or dogs (topic=general, cat or dog; omit for any), chosen with a cryptographic source. Use when an agent or user wants a quick interesting or silly fact for a message. Example: topic=cat. Price $0.001/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Fun fact: get one random fun fact, optionally about cats or dogs (topic=general, cat or dog; omit for any), chosen with a cryptographic source. Use when an agent or user wants a quick interesting or silly fact for a message. Example: topic=cat. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -23132,7 +23132,7 @@
           }
         }
       },
-      "price": "$0.001"
+      "price": "$0.002"
     },
     {
       "name": "horoscope",

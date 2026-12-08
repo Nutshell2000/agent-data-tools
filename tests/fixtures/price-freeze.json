@@ -739,7 +739,7 @@
     "/random/shuffle": "$0.002",
     "/random/teams": "$0.002",
     "/magic-8-ball": "$0.002",
-    "/fortune": "$0.001",
+    "/fortune": "$0.002",
     "/random/password": "$0.002",
     "/random/color": "$0.002",
     "/yes-no": "$0.002",

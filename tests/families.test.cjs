@@ -46,8 +46,9 @@ const ZERO_COST_TIER = new Set(["/keccak", "/echo", "/ping", "/coin", "/dice", "
 const PRICE_TEST = { "/pack/kyb-eu": "$0.02", "/dns/propagation": "$0.03", "/text/keyword-density": "$0.04", "/text-to-speech": "$0.08", "/transcribe/long": "$0.05", "/text-to-speech/lite": "$0.04", "/transcribe/summary": "$0.05", "/transcribe/speakers": "$0.10", "/subtitles/translate": "$0.02", "/dub": "$0.10", "/voice/agent": "$0.05", "/dialogue": "$0.10", "/text-to-speech/captions": "$0.08", "/pack/fun-toolbox": "$0.005" };
 // 8 Dec 2026 (owner: "do it get all the gains", "we can reprice stuff no problem"): the "agent treats" doors from the
 // 7 Dec Bazaar walk (523 fun listings / 270,830 calls l30d) land at the bands the live market sells at, and /fortune
-// joins the $0.001 fortune tier while two zero-cost random tools join the $0.002 acquisition tier.
-const FUN_8DEC = { "/fortune": "$0.001", "/fortune-cookie": "$0.001", "/excuse": "$0.001", "/compliment": "$0.001", "/fact": "$0.001", "/joke": "$0.002", "/riddle": "$0.002", "/trivia": "$0.002", "/roast": "$0.002", "/countdown": "$0.002", "/random/teams": "$0.002", "/random/color": "$0.002", "/horoscope": "$0.003" };
+// plus two zero-cost random tools join the $0.002 acquisition tier - the floor for every LOCAL_PATHS tool
+// (key-prices.test.cjs: a key call costs $0.001, and $0.001 nets nothing after CDP's $0.001/settlement fee).
+const FUN_8DEC = { "/fortune": "$0.002", "/fortune-cookie": "$0.002", "/excuse": "$0.002", "/compliment": "$0.002", "/fact": "$0.002", "/joke": "$0.002", "/riddle": "$0.002", "/trivia": "$0.002", "/roast": "$0.002", "/countdown": "$0.002", "/random/teams": "$0.002", "/random/color": "$0.002", "/horoscope": "$0.003" };
 test("family catalog: unique paths, floor price, bounded metadata and examples for every parameter", () => {
   const paths = families.map((f) => f.endpoint.path);
   assert.equal(new Set(paths).size, paths.length);
