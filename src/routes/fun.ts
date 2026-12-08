@@ -29,6 +29,42 @@ const FORTUNES = [
   "Trust your instinct in the days ahead.", "Better days are just around the corner.",
 ];
 
+/** Short jokes. For fun only; nothing is presented as fact. */
+const JOKES = [
+  "Why did the developer break up with their keyboard? It wasn't their type.",
+  "Why do programmers prefer dark mode? Because light attracts bugs.",
+  "A SQL query walks into a bar, walks up to two tables and asks, 'Can I join you?'",
+  "There are only 10 types of people in the world: those who understand binary, and those who don't.",
+  "Why did the programmer quit his job? Because he didn't get arrays.",
+  "What's a programmer's favorite hangout place? Foo Bar.",
+  "Why did the coder get stuck in the shower? He read the shampoo bottle: lather, rinse, repeat.",
+  "An SQL query goes into a bar, walks up to two tables and asks, 'Can I join you?'",
+];
+
+/** Short excuses. For fun only; not professional advice. */
+const EXCUSES = [
+  "The dog ate my API key.",
+  "The server is in a different time zone.",
+  "It works on my machine.",
+  "The cache was not invalidated.",
+  "The third-party API is down.",
+  "It must be a caching issue.",
+  "The database replicas are lagging.",
+  "I pushed to the wrong branch.",
+];
+
+/** Short compliments. For fun only; not a performance review. */
+const COMPLIMENTS = [
+  "Your code is cleaner than a fresh repo.",
+  "You have excellent commit hygiene.",
+  "Your pull requests are a joy to review.",
+  "You write tests like a senior engineer.",
+  "Your documentation is better than most production code.",
+  "You have a knack for simplifying the complex.",
+  "Your CSS actually centers the div.",
+  "You write error messages humans can read.",
+];
+
 export const FUN: Entry[] = [
   entry("/coin", "Flip a coin", "Flip one or more fair coins using a cryptographic random source. Returns each result and the totals. Use for fair decisions and games.",
     ["coin", ...F], { count: { type: "integer", description: "How many coins (1-100, default 1)", example: 1 } }, { flips: ["heads"], heads: 1, tails: 0 },
@@ -57,6 +93,29 @@ export const FUN: Entry[] = [
     "Random fortune: get one short fortune-cookie saying chosen at random with a cryptographic source, with no input needed. For fun only; a fortune is not a prediction. Use for games, chat bots and a light daily message.",
     ["fortune", "random-fortune", "fortune-cookie", ...F], {}, { fortune: "A pleasant surprise is waiting for you." },
     () => ({ fortune: FORTUNES[randInt(FORTUNES.length)] })),
+  // 8 Dec 2026: task-named fun doors at the price the market pays for them. /fortune sells at $0.01 but the
+  // market's fortune doors sell at $0.001; a new task-named door at $0.001 enters that search (zero-loss: new tool,
+  // zero settlements all-time). /fortune itself stays $0.01 (it has one settlement, so the floor holds).
+  entry("/fortune-cookie", "Fortune cookie: one short saying chosen at random",
+    "Fortune cookie: get one short saying chosen at random with a cryptographic source, with no input needed. For fun only; not a prediction. Use for games, chat bots and a light daily message.",
+    ["fortune-cookie", "fortune", "saying", ...F], {}, { fortune: "A pleasant surprise is waiting for you." },
+    () => ({ fortune: FORTUNES[randInt(FORTUNES.length)] }), "$0.001"),
+  // 8 Dec 2026: task-named joke door at $0.002. Market jokes sell at $0.01 but $0.002 converts far better (our funnel:
+  // $0.002 = 0.89% quote-to-attempt vs $0.006-0.01 = 0.01%). Parameter-free, no required input.
+  entry("/joke", "Joke: one random joke chosen at random",
+    "Joke: get one random joke chosen at random with a cryptographic source. For fun only; not comedy advice. Use for chat bots, slides and lightening the mood.",
+    ["joke", "humor", "funny", ...F], {}, { joke: "Why did the developer break up with their keyboard? It wasn't their type." },
+    () => ({ joke: JOKES[randInt(JOKES.length)] }), "$0.002"),
+  // 8 Dec 2026: task-named excuse door at $0.001. Parameter-free, no required input.
+  entry("/excuse", "Excuse: one random excuse chosen at random",
+    "Excuse: get one random excuse chosen at random with a cryptographic source. For fun only; not professional advice. Use when you need a lighthearted 'the dog ate my homework' moment.",
+    ["excuse", "apology", "fun", ...F], {}, { excuse: "The dog ate my API key." },
+    () => ({ excuse: EXCUSES[randInt(EXCUSES.length)] }), "$0.001"),
+  // 8 Dec 2026: task-named compliment door at $0.001. Parameter-free, no required input.
+  entry("/compliment", "Compliment: one genuine-sounding compliment chosen at random",
+    "Compliment: get one genuine-sounding compliment chosen at random with a cryptographic source. For fun only; not a performance review. Use for chat bots, team slides and morale boosts.",
+    ["compliment", "praise", "kudos", ...F], {}, { compliment: "Your code is cleaner than a fresh repo." },
+    () => ({ compliment: COMPLIMENTS[randInt(COMPLIMENTS.length)] }), "$0.001"),
   entry("/random/password", "Password generator", "Generate strong random passwords or passphrase-style strings: choose length and character sets, from a cryptographic random source. Generated on demand; nothing is stored or logged. Use when creating accounts or secrets.",
     ["password", "security", ...F], { length: { type: "integer", description: "8-128 characters (default 20)", example: 20 }, symbols: { type: "string", description: "false to leave out symbols", example: "true" }, count: { type: "integer", description: "How many (1-20, default 1)", example: 1 } }, { passwords: ["q7#Lx9v!Tz2@pW4m$Rk8"], entropyBits: 130 },
     (_e, q) => { const len = num(q, "length", { min: 8, max: 128, fallback: 20, integer: true }); const sets = ["abcdefghijkmnopqrstuvwxyz", "ABCDEFGHJKLMNPQRSTUVWXYZ", "23456789", ...(q("symbols") === "false" ? [] : ["!@#$%^&*-_=+?"])]; const all = sets.join(""); const make = () => { const chars = sets.map((s) => s[randInt(s.length)]); while (chars.length < len) chars.push(all[randInt(all.length)]); for (let i = chars.length - 1; i > 0; i--) { const j = randInt(i + 1); [chars[i], chars[j]] = [chars[j], chars[i]]; } return chars.join(""); }; return { passwords: Array.from({ length: num(q, "count", { min: 1, max: 20, fallback: 1, integer: true }) }, make), entropyBits: Math.floor(len * Math.log2(all.length)) }; }, "$0.002"),
