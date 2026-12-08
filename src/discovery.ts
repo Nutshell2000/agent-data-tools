@@ -21,7 +21,7 @@ import { salesOrdered } from "./lib/discovery-index";
 export * from "./endpoints";
 
 /** Version of the MCP tool catalog (server.json and serverInfo); raised when tools are added or changed. */
-export const MCP_SERVER_VERSION = "1.366.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
+export const MCP_SERVER_VERSION = "1.367.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
 export const READER_VERSION = "1.7.7";
 
 // Always carries at least one parameter so "path?query" stays well-formed.
@@ -217,6 +217,7 @@ function endpointSpendCap(path: string) {
  * An example capped at the cheapest tool's price would make an agent that copies it refuse almost every tool.
  */
 export const ORDINARY_PRICE = USUAL_PRICE;
+export { USUAL_PRICE };
 const atomicOf = (price: string) => {
   const match = /^\$(\d+)(?:\.(\d{1,6}))?$/.exec(price);
   if (!match) throw new Error(`Cannot express ${price} as six-decimal USDC`);
