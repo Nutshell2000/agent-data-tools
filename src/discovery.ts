@@ -217,6 +217,7 @@ function endpointSpendCap(path: string) {
  * An example capped at the cheapest tool's price would make an agent that copies it refuse almost every tool.
  */
 export const ORDINARY_PRICE = USUAL_PRICE;
+export { USUAL_PRICE };
 const atomicOf = (price: string) => {
   const match = /^\$(\d+)(?:\.(\d{1,6}))?$/.exec(price);
   if (!match) throw new Error(`Cannot express ${price} as six-decimal USDC`);
