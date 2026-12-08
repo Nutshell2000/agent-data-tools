@@ -29,7 +29,7 @@ on:
 jobs:
   publish:
     name: Publish to npm
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: [self-hosted]
     timeout-minutes: 30 # 21 Nov 2026: lint, build and one publish; ends a hung registry call
 
     permissions:

@@ -37,7 +37,7 @@ permissions:
 
 jobs:
   plan:
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: [self-hosted]
     timeout-minutes: 20
     # Stated on the job too (21 Nov 2026), so a later change to the workflow-level default cannot widen this job.
     permissions:
@@ -71,7 +71,7 @@ jobs:
   extract:
     needs: plan
     if: needs.plan.outputs.matrix != '[]'
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: [self-hosted]
     timeout-minutes: 340
     # Stated on the job too (21 Nov 2026), so a later change to the workflow-level default cannot widen this job.
     permissions:
@@ -132,7 +132,7 @@ jobs:
   build:
     needs: [plan, extract]
     if: always() && needs.plan.result == 'success' && needs.plan.outputs.matrix != '[]'
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: [self-hosted]
     timeout-minutes: 60
     permissions:
       contents: write # Create and update the se-financials release

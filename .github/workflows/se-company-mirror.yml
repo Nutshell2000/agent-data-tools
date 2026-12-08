@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   mirror:
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: [self-hosted]
     timeout-minutes: 240
     permissions:
       contents: write # Create and update the se-register release

@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   sync:
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: [self-hosted]
     timeout-minutes: 25
     # Stated on the job too (21 Nov 2026), so a later change to the workflow-level default cannot widen this job.
     permissions:

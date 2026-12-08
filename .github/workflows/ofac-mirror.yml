@@ -22,7 +22,7 @@ on:
 
 jobs:
   mirror:
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: [self-hosted]
     # 21 Nov 2026: downloads and builds a few list files; a source that hangs must not hold a runner for six hours.
     timeout-minutes: 45
     permissions:
