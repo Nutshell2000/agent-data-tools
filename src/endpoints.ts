@@ -2,6 +2,7 @@ import { FREE_NOT_FOR, FREE_TOOLS_KIND } from "./lib/free-calls";
 import { FIELDS_PARAM } from "./lib/fields";
 import { FAMILIES } from "./families";
 import { ENTRY_OF } from "./routes/entry-paths";
+import { CHAIN_READ_DISCOUNT_PATHS } from "./lib/chain-read-discount";
 import { SITEMAP_OUTPUT_SCHEMA } from "./lib/sitemap-contract";
 import { BITCOIN_FEES_OUTPUT_SCHEMA } from "./lib/bitcoin-fees-contract";
 import { SITEMAP_OUTPUT_EXAMPLE } from "./lib/sitemap-example";
@@ -1052,6 +1053,12 @@ export const ACQUISITION_PATHS: ReadonlySet<string> = new Set([
  */
 export const FINDER_TEST_PRICE = "$0.001";
 export const FINDER_TEST_PATHS: ReadonlySet<string> = new Set(["/robots", "/commodity/price"]);
+// Chain reads repriced $0.01 -> $0.003 (owner decision, 8 Dec 2026): the 306 never-sold chain reads
+// (none has ever settled a paid call, verified against /revenue). Onesource sells the same reads at
+// $0.001-0.008 with 120-193 payers per door; $0.003 is inside the owner-approved $0.003-0.005 band,
+// above CDP's $0.001-per-settlement floor, and matches the band where conversion is measurable.
+// Zero-loss: nothing here has ever sold, so a cut cannot take a cent.
+export const CHAIN_READ_DISCOUNT_PRICE = "$0.003";
 // Weather margin test ($0.003 on /weather/forecast, 14 Nov 2026) ended 15 Nov 2026: at $0.002 the door sold 112 outside
 // calls on 14 Nov; after the step at 15 UTC it sold 2 and none overnight, while the rival listing in vAPI search sat at
 // $0.002. The owner asked to "fix weather and pricing so we get outside payers"; prices are delegated (14 Nov).
@@ -1060,9 +1067,9 @@ const priceAtomic = (p: string) => Math.round(Number(p.slice(1)) * 1_000_000);
 // re-settled either, so Mercator would have refused their payments). Prices are as before #600: acquisition-priced
 // paths at $0.002, every other tool at its own price. FLOOR_PRICE, LOSS_LEADERS and DOC_PINNED_PATHS stay defined for a
 // later, owner-approved floor that ships together with its re-settle.
-void priceAtomic; void LOSS_LEADERS; void DOC_PINNED_PATHS; void FLOOR_PRICE;
+void priceAtomic; void LOSS_LEADERS; void DOC_PINNED_PATHS; void FLOOR_PRICE; void CHAIN_READ_DISCOUNT_PATHS;
 const floorPriced = (e: Endpoint): Endpoint =>
-  FINDER_TEST_PATHS.has(e.path) ? { ...e, price: FINDER_TEST_PRICE } : ACQUISITION_PATHS.has(e.path) ? { ...e, price: ACQUISITION_PRICE } : e;
+  FINDER_TEST_PATHS.has(e.path) ? { ...e, price: FINDER_TEST_PRICE } : ACQUISITION_PATHS.has(e.path) ? { ...e, price: ACQUISITION_PRICE } : CHAIN_READ_DISCOUNT_PATHS.has(e.path) ? { ...e, price: CHAIN_READ_DISCOUNT_PRICE } : e;
 export const ENDPOINTS: readonly Endpoint[] = [...CORE_ENDPOINTS, ...FAMILIES.map((f) => f.endpoint).filter(e => !Object.hasOwn(PAUSED_FAMILY_TOOLS, e.path))].map(floorPriced);
 /**
  * The one tool count (16 Nov 2026): the tools a caller can call, each counted once. That is every tool in ENDPOINTS
