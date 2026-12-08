@@ -74,9 +74,10 @@ test('without a limit the first page holds every tool, best sellers first and to
   assert.deepEqual(paths.slice(0, 3), ['/ai/chat', '/ai/chat-large', '/ai/embed']);
   assert.ok(paths.indexOf('/check/payee') < 15 && paths.indexOf('/check/counterparty') < 15, 'payee checks right after the media tools');
   assert.ok(paths.indexOf('/hyperliquid/market') < 35 && paths.indexOf('/sec/filings') < 35, 'demanded data tools near the top');
-  // Exact toy paths (20 Nov 2026: the /coin/research door matched a bare /coin prefix).
-  const firstToy = paths.findIndex((p) => /^\/(coin|dice|magic-8-ball|fortune|yes-no|echo|ping)$|^\/random\//.test(p));
-  assert.ok(firstToy > paths.length - 15, `toys at the end (first at ${firstToy})`);
+  // Exact toy paths (20 Nov 2026: the /coin/research door matched a bare /coin prefix). 8 Dec 2026 (1.365.0):
+  // the ten new "agent treats" doors join SALES_LAST, so the toy block at the end grows to 22.
+  const firstToy = paths.findIndex((p) => /^\/(coin|dice|magic-8-ball|fortune|fortune-cookie|joke|excuse|compliment|riddle|trivia|fact|horoscope|roast|countdown|yes-no|echo|ping)$|^\/random\//.test(p));
+  assert.ok(firstToy > paths.length - 25, `toys at the end (first at ${firstToy})`);
   assert.equal(new Set(paths).size, paths.length, 'no tool twice');
 });
 

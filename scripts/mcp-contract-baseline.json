@@ -1,5 +1,5 @@
 {
-  "version": "1.364.0",
+  "version": "1.365.0",
   "tools": [
     {
       "name": "extract",
@@ -22832,7 +22832,7 @@
     },
     {
       "name": "random_teams",
-      "description": "Split a list of names into a given number of random, evenly sized teams. Use for games, workshops and classrooms. Example: items=Ada,Alan,Grace,Linus,Margaret,Tim. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Split a list of names into a given number of random, evenly sized teams. Use for games, workshops and classrooms. Example: items=Ada,Alan,Grace,Linus,Margaret,Tim. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -22858,7 +22858,7 @@
           "items"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "magic_8_ball",
@@ -22883,7 +22883,7 @@
     },
     {
       "name": "fortune",
-      "description": "Random fortune: get one short fortune-cookie saying chosen at random with a cryptographic source, with no input needed. For fun only; a fortune is not a prediction. Use for games, chat bots and a light daily message. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Random fortune: get one short fortune-cookie saying chosen at random with a cryptographic source, with no input needed. For fun only; a fortune is not a prediction. Use for games, chat bots and a light daily message. Price $0.001/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -22900,7 +22900,7 @@
           }
         }
       },
-      "price": "$0.01"
+      "price": "$0.001"
     },
     {
       "name": "random_password",
@@ -22941,7 +22941,7 @@
     },
     {
       "name": "random_color",
-      "description": "One or more random colours in hex, RGB and HSL, optionally limited to pastel or dark tones. Use for placeholders, avatars and design ideas. Example: count=3. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "One or more random colours in hex, RGB and HSL, optionally limited to pastel or dark tones. Use for placeholders, avatars and design ideas. Example: count=3. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -22964,7 +22964,7 @@
           }
         }
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "yes_no",
@@ -22986,6 +22986,237 @@
         }
       },
       "price": "$0.002"
+    },
+    {
+      "name": "fortune_cookie",
+      "description": "Fortune cookie: open a virtual fortune cookie and get one short fortune saying plus six lucky numbers, chosen at random with a cryptographic source, no input needed. For fun only; a fortune is not a prediction. Use when an agent or user wants a moment of delight, a playful daily message or a fun API demo. Price $0.001/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "only": {
+            "type": "string",
+            "description": "Optional: comma-separated top-level result keys to keep, for a smaller answer (for example only=price,symbol); unknown keys are ignored and an empty match returns the full result"
+          }
+        }
+      },
+      "price": "$0.001"
+    },
+    {
+      "name": "joke",
+      "description": "Joke: get one random clean, family-friendly joke, optionally from a category (category=dad, pun, tech or animal; omit for a random one), chosen with a cryptographic source. Use when an agent or user wants a laugh, a friendly message or a demo payload. Example: category=dad. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "dad, pun, tech, animal or omit for random"
+          }
+        }
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "excuse",
+      "description": "Excuse generator: get one funny, clearly fictional excuse for being late or missing something, chosen at random with a cryptographic source, no input needed. For jokes and games only, not a real explanation. Use when an agent or user wants a playful 'sorry I'm late' line. Price $0.001/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "only": {
+            "type": "string",
+            "description": "Optional: comma-separated top-level result keys to keep, for a smaller answer (for example only=price,symbol); unknown keys are ignored and an empty match returns the full result"
+          }
+        }
+      },
+      "price": "$0.001"
+    },
+    {
+      "name": "compliment",
+      "description": "Compliment generator: get one kind random compliment, optionally addressed to a name you give, chosen with a cryptographic source. Use when an agent or user wants a friendly note, a thank-you message or a moment of delight. Example: name=Ada. Price $0.001/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Optional name to address"
+          }
+        }
+      },
+      "price": "$0.001"
+    },
+    {
+      "name": "riddle",
+      "description": "Riddle: get one random riddle and its answer in the same call, chosen with a cryptographic source, no input needed. Use for games, quizzes, chat bots and a playful break. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "only": {
+            "type": "string",
+            "description": "Optional: comma-separated top-level result keys to keep, for a smaller answer (for example only=price,symbol); unknown keys are ignored and an empty match returns the full result"
+          }
+        }
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "trivia",
+      "description": "Trivia: get one random trivia question and its answer in the same call, chosen with a cryptographic source, no input needed. Use for quizzes, icebreakers and chat bots. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "only": {
+            "type": "string",
+            "description": "Optional: comma-separated top-level result keys to keep, for a smaller answer (for example only=price,symbol); unknown keys are ignored and an empty match returns the full result"
+          }
+        }
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "fact",
+      "description": "Fun fact: get one random fun fact, optionally about cats or dogs (topic=general, cat or dog; omit for any), chosen with a cryptographic source. Use when an agent or user wants a quick interesting or silly fact for a message. Example: topic=cat. Price $0.001/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "general, cat or dog; omit for any"
+          }
+        }
+      },
+      "price": "$0.001"
+    },
+    {
+      "name": "horoscope",
+      "description": "Horoscope: get a playful daily-style reading for a zodiac sign (sign=aries, taurus … pisces; omit for a random sign), plus a lucky number and colour, chosen with a cryptographic source. Entertainment only; a horoscope is not a prediction or advice. Use when an agent or user wants a fun daily message. Example: sign=leo. Price $0.003/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "sign": {
+            "type": "string",
+            "description": "Zodiac sign; omit for a random one"
+          }
+        }
+      },
+      "price": "$0.003"
+    },
+    {
+      "name": "roast",
+      "description": "Roast: get one playful, good-natured tease (light banter only, never mean or personal), optionally addressed to a name, chosen with a cryptographic source. Use for friendly games and chat bots where banter is welcome. Example: name=Ada. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Optional name to address"
+          }
+        }
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "countdown",
+      "description": "Countdown: get the exact time left until a date (to=2026-12-25 or any ISO date or datetime; omit for the next Christmas Day UTC), as days, hours, minutes, seconds and total seconds, computed at answer time. Use for 'days until' questions, holiday countdowns and event timers. Example: to=2026-12-25. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "Target date, e.g. 2026-12-25 or 2027-01-01T00:00:00Z; default next Christmas UTC"
+          }
+        }
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "pack_fun_toolbox",
+      "description": "Fun toolbox: one call returns a mixed set of fun outputs — a fortune cookie with lucky numbers, a joke, a riddle with its answer, a fun fact, a magic 8-ball answer and a yes-or-no — all chosen with a cryptographic source, cheaper than calling the fun tools one by one. For fun only; none of it is a prediction. Use when an agent wants a pack of playful outputs in a single paid call. Price $0.005/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "only": {
+            "type": "string",
+            "description": "Optional: comma-separated top-level result keys to keep, for a smaller answer (for example only=price,symbol); unknown keys are ignored and an empty match returns the full result"
+          }
+        }
+      },
+      "price": "$0.005"
     },
     {
       "name": "echo",
