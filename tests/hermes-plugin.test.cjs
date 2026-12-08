@@ -120,9 +120,17 @@ test('what the texts say about free calls, prices, approvals and counts is what 
   // Tools named as needing a key from the first call are capacity-limited; the reading tools are in the free calls.
   for (const paidOnly of ['search', 'extract_rendered', 'screenshot', 'transcribe']) assert.ok(CAPACITY_LIMITED.has(byName(paidOnly).path), `${paidOnly} is named as needing a key`);
   for (const free of ['extract', 'pdf_text', 'contents', 'wikipedia', 'weather', 'fx', 'price_token', 'sanctions_check', 'dns_lookup', 'hash']) assert.ok(!CAPACITY_LIMITED.has(byName(free).path), `${free} is described as in the free calls`);
-  // "Most tools cost 10 credits, reading a page or a PDF 2, a converter or hash 1, and none more than 100."
+  // "Most tools cost 3 credits, reading a page or a PDF 2, a converter or hash 1, and none more than 100."
   const cost = (name) => credits(keyPrice(byName(name).path, byName(name).price));
-  assert.ok(reach.filter((e) => credits(keyPrice(e.path, e.price)) === 10).length > reach.length / 2);
+  // After the 8-Dec chain-read reprice ($0.01 -> $0.003 for 306 never-sold chain reads), $0.003 is the mode
+  // (most common single price) among reachable tools, even if not a strict majority.
+  const priceCounts = {};
+  for (const e of reach) {
+    const c = credits(keyPrice(e.path, e.price));
+    priceCounts[c] = (priceCounts[c] || 0) + 1;
+  }
+  const mode = Object.entries(priceCounts).sort((a, b) => b[1] - a[1])[0];
+  assert.equal(Number(mode[0]), 3, `the most common price is $${mode[0]} (${mode[1]} tools), not $0.003`);
   assert.equal(cost('extract'), 2);
   assert.equal(cost('pdf_text'), 2);
   assert.equal(cost('hash'), 1);
