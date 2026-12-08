@@ -1,4 +1,7 @@
 name: Mirror OFAC SDN list
+defaults:
+  run:
+    shell: bash # Git for Windows provides bash on the self-hosted Windows runner
 
 # OFAC's download hosts fail the TLS handshake with Cloudflare Workers (HTTP 525), so
 # /sanctions/check reads a copy published here as release assets. Runs on GitHub's
@@ -19,7 +22,7 @@ on:
 
 jobs:
   mirror:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     # 21 Nov 2026: downloads and builds a few list files; a source that hangs must not hold a runner for six hours.
     timeout-minutes: 45
     permissions:

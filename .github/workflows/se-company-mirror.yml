@@ -1,4 +1,7 @@
 name: Mirror the Swedish company register
+defaults:
+  run:
+    shell: bash # Git for Windows provides bash on the self-hosted Windows runner
 
 # /se/company reads Bolagsverket's and SCB's free weekly bulk files (EU high-value datasets, "värdefulla datamängder":
 # no agreement, commercial reuse allowed). The two zips are 250 MB and 70 MB, too large for a Worker, so this job
@@ -21,7 +24,7 @@ concurrency:
 
 jobs:
   mirror:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 240
     permissions:
       contents: write # Create and update the se-register release

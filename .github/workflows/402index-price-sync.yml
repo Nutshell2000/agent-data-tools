@@ -1,4 +1,7 @@
 name: Sync 402Index listing prices
+defaults:
+  run:
+    shell: bash # Git for Windows provides bash on the self-hosted Windows runner
 
 # 402Index re-probes our routes and stores the 402 amount in atomic units as if it were dollars
 # (e.g. /weather/forecast: stored $2000 vs live $0.002). A router that reads that price drops the tool
@@ -19,7 +22,7 @@ permissions:
 
 jobs:
   sync:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 25
     # Stated on the job too (21 Nov 2026), so a later change to the workflow-level default cannot widen this job.
     permissions:

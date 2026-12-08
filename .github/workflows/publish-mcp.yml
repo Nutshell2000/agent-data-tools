@@ -1,4 +1,7 @@
 name: Publish to MCP Registry
+defaults:
+  run:
+    shell: bash # Git for Windows provides bash on the self-hosted Windows runner
 
 # Publishes server.json to the official MCP Registry. Runs on GitHub's servers
 # and signs in with the repository's own identity (OIDC), so no secrets are needed.
@@ -9,7 +12,7 @@ on:
 
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 20 # 21 Nov 2026: an install, a build and one upload; ends a hung registry call
     permissions:
       id-token: write # Required for OIDC authentication

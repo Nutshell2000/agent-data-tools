@@ -1,4 +1,7 @@
 name: Publish n8n node
+defaults:
+  run:
+    shell: bash # Git for Windows provides bash on the self-hosted Windows runner
 
 # Publishes integrations/n8n (the npm package n8n-nodes-agent-data-tools) with an npm provenance
 # statement. n8n only verifies community nodes that were published from GitHub Actions with
@@ -26,7 +29,7 @@ on:
 jobs:
   publish:
     name: Publish to npm
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 30 # 21 Nov 2026: lint, build and one publish; ends a hung registry call
 
     permissions:
