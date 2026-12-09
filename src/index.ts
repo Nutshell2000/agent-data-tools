@@ -1,3 +1,5 @@
+// The hosted-browser PDF reader registers itself with /pdf/text (lib/pdf-browser.ts).
+import "./lib/pdf-browser";
 import { sitemapGuideHtml, sitemapGuideMarkdown } from "./guides/sitemap";
 import { isPerRequestCreditsPage, withNofollowCheckout } from "./lib/checkout-links";
 import { sendBatchNow } from "./lib/metrics-batch";
