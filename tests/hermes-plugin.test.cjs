@@ -120,9 +120,14 @@ test('what the texts say about free calls, prices, approvals and counts is what 
   // Tools named as needing a key from the first call are capacity-limited; the reading tools are in the free calls.
   for (const paidOnly of ['search', 'extract_rendered', 'screenshot', 'transcribe']) assert.ok(CAPACITY_LIMITED.has(byName(paidOnly).path), `${paidOnly} is named as needing a key`);
   for (const free of ['extract', 'pdf_text', 'contents', 'wikipedia', 'weather', 'fx', 'price_token', 'sanctions_check', 'dns_lookup', 'hash']) assert.ok(!CAPACITY_LIMITED.has(byName(free).path), `${free} is described as in the free calls`);
-  // "Most tools cost 10 credits, reading a page or a PDF 2, a converter or hash 1, and none more than 100."
+  // "Most tools cost 3 credits, reading a page or a PDF 2, a converter or hash 1, and none more than 100."
   const cost = (name) => credits(keyPrice(byName(name).path, byName(name).price));
-  assert.ok(reach.filter((e) => credits(keyPrice(e.path, e.price)) === 10).length > reach.length / 2);
+  const priceCounts = new Map();
+  for (const e of reach) {
+    const c = credits(keyPrice(e.path, e.price));
+    priceCounts.set(c, (priceCounts.get(c) ?? 0) + 1);
+  }
+  assert.ok(priceCounts.get(3) === Math.max(...priceCounts.values()), '$0.003 is the most common tool price');
   assert.equal(cost('extract'), 2);
   assert.equal(cost('pdf_text'), 2);
   assert.equal(cost('hash'), 1);

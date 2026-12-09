@@ -14,7 +14,7 @@ metadata:
 
 # Agent Data Tools
 
-More than 670 tools behind one host, `https://agent-data-tools.revmesh2074.workers.dev`. Every tool is an HTTP GET with query parameters that returns JSON. There is no sign-up. A call costs a fixed price, from $0.001, most $0.01. Failed calls are never charged.
+More than 680 tools behind one host, `https://agent-data-tools.revmesh2074.workers.dev`. Every tool is an HTTP GET with query parameters that returns JSON. There is no sign-up. A call costs a fixed price, from $0.001, most $0.01. Failed calls are never charged.
 
 This skill only makes HTTPS requests to that one host. It installs nothing, runs no code of its own and reads no files. It never needs a private key or seed phrase: a wallet payment is made by the x402 wallet tool the agent already has, and the prepaid key is an ordinary API key.
 
