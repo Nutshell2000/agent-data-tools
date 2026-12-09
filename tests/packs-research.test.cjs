@@ -136,3 +136,12 @@ test('research packs: names within 32 characters, descriptions within 450, one c
   }
   await assert.rejects(Promise.resolve().then(() => PACKS_RESEARCH[2].run({}, (n) => (n === 'url' ? 'http://127.0.0.1/' : undefined))), (err) => err.status === 400);
 });
+
+test('url safety reads a bare domain as http://, and leaves every other input as sent (9 Dec 2026)', async () => {
+  const { withWebScheme } = await load();
+  assert.equal(withWebScheme('example.com'), 'http://example.com');
+  assert.equal(withWebScheme(' www.shop.example/login?x=1 '), 'http://www.shop.example/login?x=1');
+  assert.equal(withWebScheme('example.com:8080/a'), 'http://example.com:8080/a');
+  for (const raw of ['https://example.com', 'http://example.com', 'javascript:alert(1)', 'data:text/html,hi', 'localhost', 'not a url', '10.0.0.1', 'mailto:a@b.co', ''])
+    assert.equal(withWebScheme(raw), raw, raw);
+});

@@ -95,6 +95,16 @@ export function withoutUserinfo(raw: string): string | null {
 }
 
 /**
+ * A bare link such as "example.com" or "www.shop.example/login" read as http://, the way a browser's address bar reads
+ * it (9 Dec 2026: /status showed paying callers refused with "url must be an absolute http(s) URL" on this tool four
+ * times in seven days). Anything with a scheme, and anything that is not a host name with a dot, is returned unchanged.
+ */
+export function withWebScheme(raw: string): string {
+  const s = raw.trim();
+  return /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}(?::\d{1,5})?(?:[/?#].*)?$/i.test(s) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? `http://${s}` : raw;
+}
+
+/**
  * A /pack/url-safety answer judged from the address alone, for links the network checks must not or cannot open: a
  * script or data URL, a private or local-network host, a non-standard port. Null for every other link (checked in
  * full) and for input that is not a URL at all (refused as before). `host` is set when the phishing lists still apply.
@@ -258,7 +268,7 @@ export const PACKS_RESEARCH: Entry[] = [
     },
     { pack: "url-safety", url: "http://github.com/", finalUrl: "https://github.com/", risk: "low", signals: [], blocklist: { listed: false, hosts: [{ host: "github.com", listed: false, matchedOn: null, sources: [], lookalikeOf: null }], listDate: "2026-11-18" }, redirects: { count: 1, hosts: ["github.com"], hops: [{ url: "http://github.com/", status: 301 }] }, domain: { domain: "github.com", trust: "high", ageDays: 6600, registrar: "MarkMonitor Inc." }, security: { https: true, score: 80, grade: "B" }, failed: {} },
     async (env, q) => {
-      const raw = need(q, "url", 2000);
+      const raw = withWebScheme(need(q, "url", 2000));
       // 21 Nov 2026: links built with a phishing trick were refused with a 400 instead of judged (7 days: 18 private or
       // local hosts, 6 non-web schemes, 2 user@host links, 2 odd ports), so the buyer got no verdict and we no sale.
       // Those links are answered now: a script or data URL is blocked, a local-network or odd-port link is a caution
