@@ -138,8 +138,49 @@ export async function frLookup(siren: string) {
   return view;
 }
 
-async function frFind(siren: string) {
-  const r = await ask({ q: siren, per_page: "5" });
+const ODS = "https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/economicref-france-sirene-v3/records";
+const ODS_SOURCE = "INSEE Sirene via OpenDataSoft's mirror (Licence Ouverte 2.0), because the Recherche d'entreprises API was busy: establishment counts and company flags are not listed";
+interface OdsRow {
+  siren?: string; siret?: string; denominationunitelegale?: string | null; sigleunitelegale?: string | null; categoriejuridiqueunitelegale?: string | null;
+  etatadministratifunitelegale?: string | null; datecreationunitelegale?: string | null; activiteprincipaleunitelegale?: string | null;
+  sectionunitelegale?: string | null; trancheeffectifsunitelegale?: string | null; anneeeffectifsunitelegale?: string | null;
+  caractereemployeurunitelegale?: string | null; categorieentreprise?: string | null; adresseetablissement?: string | null;
+  codepostaletablissement?: string | null; libellecommuneetablissement?: string | null; statutdiffusionunitelegale?: string | null;
+}
+/** The head office row of a SIREN in the Sirene mirror as a Unit, or null when the mirror has none. */
+export async function odsUnit(siren: string, fetcher: typeof fetch = fetch): Promise<Unit | null> {
+  const url = `${ODS}?${new URLSearchParams({ where: `siren="${siren}" and etablissementsiege="oui"`, limit: "1" })}`;
+  const res = await fetcher(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8_000) } as RequestInit);
+  if (!res.ok) throw new Error(`Sirene mirror HTTP ${res.status}`);
+  const r = ((await res.json()) as { results?: OdsRow[] }).results?.[0];
+  if (!r || r.siren !== siren) return null;
+  return {
+    siren, nom_raison_sociale: r.denominationunitelegale ?? null, sigle: r.sigleunitelegale ?? null, nature_juridique: r.categoriejuridiqueunitelegale ?? undefined,
+    etat_administratif: /^cess/i.test(r.etatadministratifunitelegale ?? "") ? "C" : "A", date_creation: r.datecreationunitelegale ?? null,
+    activite_principale: r.activiteprincipaleunitelegale ?? null, section_activite_principale: r.sectionunitelegale ?? null,
+    tranche_effectif_salarie: r.trancheeffectifsunitelegale ?? null, annee_tranche_effectif_salarie: r.anneeeffectifsunitelegale ?? null,
+    caractere_employeur: r.caractereemployeurunitelegale ?? null, categorie_entreprise: r.categorieentreprise ?? null, statut_diffusion: r.statutdiffusionunitelegale ?? "O",
+    siege: { siret: r.siret, adresse: r.adresseetablissement ?? undefined, code_postal: r.codepostaletablissement ?? undefined, libelle_commune: r.libellecommuneetablissement ?? undefined },
+  };
+}
+
+/**
+ * 9 Dec 2026: /status showed 4 of 5 /fr/company calls in three days ending "the French company register is busy" (the API
+ * limits requests per address and Workers share addresses, so the three tries of `ask` were not enough). A busy or silent
+ * register is now read once from the Sirene mirror; if that fails too, the register's own error stands.
+ */
+async function frFind(siren: string, fetcher: typeof fetch = fetch) {
+  let r: Answer;
+  try {
+    r = await ask({ q: siren, per_page: "5" });
+  } catch (e) {
+    const status = (e as HttpError).status;
+    if (status !== 503 && status !== 502) throw e;
+    const u = await odsUnit(siren, fetcher).catch(() => { throw e; });
+    if (!u) throw e;
+    if (!shown(u)) throw new HttpError(404, "that SIREN belongs to a sole trader or a unit that opted out of publication; this tool covers companies only; nothing was charged");
+    return { ...frCompanyView(u), establishments: { open: null, total: null }, source: ODS_SOURCE };
+  }
   const u = (r.results ?? []).find((x) => x.siren === siren);
   if (!u) throw new HttpError(404, `no company with SIREN ${siren} that the register publishes (sole traders and units that opted out are not shown); nothing was charged`);
   if (!shown(u)) throw new HttpError(404, "that SIREN belongs to a sole trader or a unit that opted out of publication; this tool covers companies only; nothing was charged");
@@ -201,7 +242,7 @@ const EXAMPLE = {
 
 export const FR_COMPANY: Entry[] = [
   entry("/fr/company", "French company lookup, Sirene register",
-    "French company by SIREN (552032534), SIRET or VAT number (FR27552032534), or by name, live from the State's company search API (INSEE Sirene and the RNE): name, acronym, legal form, active or ceased, creation date, NAF industry code, workforce band, company size category, establishments, head office address, VAT number. Use to verify a French customer or supplier. Register facts only, not a credit report.",
+    "French company by SIREN (552032534), SIRET or VAT number (FR27552032534), or by name, live from the State's company search API (INSEE Sirene and RNE; a Sirene mirror when busy): name, acronym, legal form, active or ceased, creation date, NAF industry code, workforce band, company size category, establishments, head office address, VAT number. Use to verify a French customer or supplier. Register facts only, not a credit report.",
     ["french-company", "sirene", "siren", "company-registry", "kyb", "france"], {
       siren: { type: "string", description: "SIREN (9 digits), SIRET (14 digits) or French VAT number FR… (give siren or name)", example: "552032534" },
       name: { type: "string", description: "Company name to search for, instead of siren: up to 10 active companies", example: "Danone" },
