@@ -162,6 +162,8 @@ test('utilities take the forms agents send: hash and case names, cron macros, cu
 test('fourth batch: coin and interval spellings, SEC company names, airport ICAO, quake feeds, markdown tables and tasks, extract, slugs, scheme-less urls', async () => {
   const { coinKey, intervalKey } = await load('src/routes/hyperliquid.ts');
   assert.equal(coinKey('Bitcoin'), 'BTC'); assert.equal(coinKey('ETH-PERP'), 'ETH'); assert.equal(coinKey('ETHUSDT'), 'ETH'); assert.equal(coinKey('$sol'), 'SOL'); assert.equal(coinKey('BTC/USD'), 'BTC');
+  // 9 Dec 2026: two suffixes after separators.
+  assert.equal(coinKey('BTC-USD-PERP'), 'BTC'); assert.equal(coinKey('ETH/USDC:USDC'), 'ETH');
   assert.equal(intervalKey('1H', '1h'), '1h'); assert.equal(intervalKey('daily', '1h'), '1d'); assert.equal(intervalKey('60m', '1h'), '1h'); assert.equal(intervalKey(undefined, '4h'), '4h');
   const { secCompanyMatch } = await load('src/routes/gov-data.ts');
   const entries = [{ ticker: 'AAPL', title: 'Apple Inc.' }, { ticker: 'BRK-B', title: 'BERKSHIRE HATHAWAY INC' }, { ticker: 'APLE', title: 'Apple Hospitality REIT, Inc.' }];
