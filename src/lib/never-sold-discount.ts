@@ -104,5 +104,4 @@ export const NEVER_SOLD_DISCOUNT_PATHS: ReadonlySet<string> = new Set([
   "/wallet/balance-history",
   "/wallet/related",
   "/wallet/transactions",
-  "/x402/receipt",
 ]);
