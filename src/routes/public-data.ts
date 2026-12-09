@@ -362,11 +362,22 @@ export const PUBLIC_DATA: Entry[] = [
       return { count: items.length, stories: items.map((s) => ({ id: s.id, title: s.title, url: s.url ?? null, points: s.score, comments: s.descendants ?? 0, by: s.by, time: new Date(s.time * 1000).toISOString(), discussion: `https://news.ycombinator.com/item?id=${s.id}` })) };
     }),
 
-  entry("/iss", "Where is the ISS now", "Current position of the International Space Station: latitude, longitude, altitude, speed and whether it is in daylight (wheretheiss.at). Use for space apps, education bots and sky-watching alerts.",
+  entry("/iss", "Where is the ISS now", "Current position of the International Space Station: latitude, longitude, altitude, speed and whether it is in daylight (wheretheiss.at). When that source does not answer, the position alone from Open Notify, with altitude, speed and daylight null. Use for space apps, education bots and sky-watching alerts.",
     ["space", "iss", "astronomy", ...P], {},
     { lat: 12.3, lon: -45.6, altitudeKm: 418.2, speedKmh: 27580, visibility: "daylight", time: "2026-10-18T12:00:00.000Z" },
     async () => {
-      const r = await getJson<{ latitude: number; longitude: number; altitude: number; velocity: number; visibility: string; timestamp: number }>("https://api.wheretheiss.at/v1/satellites/25544");
+      // 9 Dec 2026: wheretheiss.at stopped answering (timeouts, 2 server errors in 3 days). Open Notify still gives the
+      // position, so the call answers with that instead of a 502, and names the source it used.
+      type Where = { latitude: number; longitude: number; altitude: number; velocity: number; visibility: string; timestamp: number };
+      let r: Where;
+      try {
+        r = await getJson<Where>("https://api.wheretheiss.at/v1/satellites/25544", { timeoutMs: 5000 });
+      } catch (primary) {
+        const o = await getJson<{ timestamp?: number; iss_position?: { latitude?: string; longitude?: string } }>("http://api.open-notify.org/iss-now.json", { timeoutMs: 5000 }).catch(() => { throw primary; });
+        const lat = Number(o.iss_position?.latitude), lon = Number(o.iss_position?.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || typeof o.timestamp !== "number") throw primary;
+        return { lat, lon, altitudeKm: null, speedKmh: null, visibility: null, time: new Date(o.timestamp * 1000).toISOString(), source: "Open Notify (position only)" };
+      }
       // 21 Nov 2026: an answer without the position was a 500 (an invalid date).
       sourceShape(r, "the ISS position source", { latitude: "number", longitude: "number", altitude: "number", velocity: "number", timestamp: "number" });
       return { lat: r.latitude, lon: r.longitude, altitudeKm: Math.round(r.altitude * 10) / 10, speedKmh: Math.round(r.velocity), visibility: r.visibility, time: new Date(r.timestamp * 1000).toISOString() };

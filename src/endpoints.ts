@@ -3,6 +3,7 @@ import { FIELDS_PARAM } from "./lib/fields";
 import { FAMILIES } from "./families";
 import { ENTRY_OF } from "./routes/entry-paths";
 import { CHAIN_READ_DISCOUNT_PATHS } from "./lib/chain-read-discount";
+import { NEVER_SOLD_DISCOUNT_PATHS } from "./lib/never-sold-discount";
 import { SITEMAP_OUTPUT_SCHEMA } from "./lib/sitemap-contract";
 import { BITCOIN_FEES_OUTPUT_SCHEMA } from "./lib/bitcoin-fees-contract";
 import { SITEMAP_OUTPUT_EXAMPLE } from "./lib/sitemap-example";
@@ -1069,7 +1070,7 @@ const priceAtomic = (p: string) => Math.round(Number(p.slice(1)) * 1_000_000);
 // later, owner-approved floor that ships together with its re-settle.
 void priceAtomic; void LOSS_LEADERS; void DOC_PINNED_PATHS; void FLOOR_PRICE; void CHAIN_READ_DISCOUNT_PATHS;
 const floorPriced = (e: Endpoint): Endpoint =>
-  FINDER_TEST_PATHS.has(e.path) ? { ...e, price: FINDER_TEST_PRICE } : ACQUISITION_PATHS.has(e.path) ? { ...e, price: ACQUISITION_PRICE } : CHAIN_READ_DISCOUNT_PATHS.has(e.path) ? { ...e, price: CHAIN_READ_DISCOUNT_PRICE } : e;
+  FINDER_TEST_PATHS.has(e.path) ? { ...e, price: FINDER_TEST_PRICE } : ACQUISITION_PATHS.has(e.path) ? { ...e, price: ACQUISITION_PRICE } : CHAIN_READ_DISCOUNT_PATHS.has(e.path) ? { ...e, price: CHAIN_READ_DISCOUNT_PRICE } : NEVER_SOLD_DISCOUNT_PATHS.has(e.path) && e.price === "$0.01" ? { ...e, price: ACQUISITION_PRICE } : e;
 export const ENDPOINTS: readonly Endpoint[] = [...CORE_ENDPOINTS, ...FAMILIES.map((f) => f.endpoint).filter(e => !Object.hasOwn(PAUSED_FAMILY_TOOLS, e.path))].map(floorPriced);
 /**
  * The one tool count (16 Nov 2026): the tools a caller can call, each counted once. That is every tool in ENDPOINTS
