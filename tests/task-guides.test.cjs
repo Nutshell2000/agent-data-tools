@@ -67,7 +67,8 @@ test('free-call rules carry into the guides: a capacity-limited tool offers no t
   assert.match(news, /Not in the free calls/);
   assert.doesNotMatch(news, /\/news\?[^"]*&amp;trial=1/);
   const pdf = await (await mf.dispatchFetch('https://api.test/guides/pdf-to-text-api')).text();
-  assert.match(pdf, /Not in the free calls over HTTP/);
+  // 9 Dec 2026: /pdf/text can spend hosted-browser time, so it is outside every free path.
+  assert.match(pdf, /Not in the free calls/);
   assert.doesNotMatch(pdf, /\/pdf\/text\?[^"]*&amp;trial=1/);
   const fx = await (await mf.dispatchFetch('https://api.test/guides')).text();
   assert.ok(fx.length > 0);

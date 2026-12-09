@@ -72,7 +72,7 @@ test('the free finder names the call for a job without a payment', async () => {
   assert.match(found.howToPay, /https:\/\/api\.test\/credits\/usdc\/5/);
   const pdf = await (await get('/find?need=read%20a%20pdf')).json();
   assert.equal(pdf.picks[0].tool, '/pdf/text');
-  assert.equal(pdf.picks[0].inFreeCalls, true);
+  assert.equal(pdf.picks[0].inFreeCalls, false); // 9 Dec 2026: metered (hosted-browser fallback)
   assert.equal(pdf.picks[0].inHttpFreeCalls, false);
   assert.match(pdf.note, /inHttpFreeCalls/);
   assert.equal((await get('/pdf/text?trial=1')).status, 402);
