@@ -90,6 +90,10 @@ th{white-space:nowrap;color:var(--muted);font-weight:600}td.n{text-align:right;f
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
 .wrap{overflow-x:auto}.ok{color:var(--free)}
 footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;display:flex;gap:6px 14px;flex-wrap:wrap}footer a{min-height:44px;display:inline-flex}p a{min-height:44px;display:inline-flex}
+/* The per-tool failure table and the paid-failure table carry links too, and they sit in <main> outside
+   any <p>: measured 9 Dec at 20px, the last three small targets on the page. main a covers every one of
+   them (there is no link catalogue on this page). */
+main a{min-height:44px;display:inline-flex}
 </style></head><body><main>
 <div class="bar"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><rect x="4" y="9" width="3" height="6" rx="1.5"/><rect x="10" y="5" width="3" height="14" rx="1.5"/><rect x="16" y="8" width="3" height="8" rx="1.5"/></svg></span>
 <a class="brand" href="/">${esc(brand)}</a>
