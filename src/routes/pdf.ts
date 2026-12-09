@@ -4,7 +4,6 @@
 import { entry, num, type Entry } from "../family";
 import { HttpError, type Env } from "../lib/env";
 import { oaPdf } from "../lib/pdf-oa";
-import { pdfInBrowser } from "../lib/pdf-browser";
 import { TARGET_UNAVAILABLE, fetchFile, parseTarget } from "../lib/fetch";
 import { FILE_REF_INPUT, heldFile, isFileRef } from "../lib/file-input";
 
@@ -90,6 +89,14 @@ const fallbackWorthy = (e: unknown) =>
  * itself refuses, the Internet Archive's copy is read instead, and the answer says so (`source`, `snapshot`): the caller
  * gets the text of a dated copy and knows it is one. Nothing is spoofed: we never pretend to be a browser.
  */
+/**
+ * The hosted-browser PDF reader (lib/pdf-browser.ts), plugged in by the Worker entry (src/index.ts) so this module, which
+ * the page reader imports, never pulls the browser library into bundles that cannot load it.
+ */
+type PdfBrowserRead = (env: Env, target: URL, maxBytes: number) => Promise<{ bytes: Uint8Array; url: string }>;
+let pdfInBrowser: PdfBrowserRead | undefined;
+export const usePdfBrowser = (read: PdfBrowserRead) => { pdfInBrowser = read; };
+
 export async function loadPdf(rawUrl: string | undefined, env?: Env) {
   const url = pdfUrl(rawUrl);
   let first: unknown;
@@ -132,7 +139,7 @@ export async function loadPdf(rawUrl: string | undefined, env?: Env) {
   // anything; when both fail the caller's own error stands.
   const oa = await oaPdf(target, isPdf, MAX_BYTES, env?.OPENALEX_API_KEY).catch(() => null);
   if (oa) return { url: target, bytes: oa.bytes, source: "open-access-copy" as const, snapshot: null, note: `the site refused our fetch, so this is the paper's open-access copy (DOI ${oa.doi}) at ${oa.url}; it may differ from the publisher's file` };
-  if (env?.BROWSER && first instanceof HttpError && first.status !== 504) {
+  if (env?.BROWSER && pdfInBrowser && first instanceof HttpError && first.status !== 504) {
     try {
       const read = await pdfInBrowser(env, new URL(target), MAX_BYTES);
       if (isPdf(read.bytes)) return { url: target, bytes: read.bytes, source: "browser" as const, snapshot: null, note: "the site refused our plain fetch, so the PDF was read in a hosted browser" };

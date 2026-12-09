@@ -14,6 +14,7 @@ import { HttpError } from "./env";
 import { withBrowserPage } from "./browser";
 import { takeDailyBudget } from "./daily-cap";
 import { EXTRACT_BROWSER_FALLBACK_DAILY_CAP } from "./extract-browser";
+import { usePdfBrowser } from "../routes/pdf";
 
 const SLICE = 384 * 1024;
 
@@ -57,3 +58,5 @@ export async function pdfInBrowser(env: Env, target: URL, maxBytes: number): Pro
     return { bytes, url: target.href };
   });
 }
+
+usePdfBrowser(pdfInBrowser);
