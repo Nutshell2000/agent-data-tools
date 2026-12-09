@@ -83,7 +83,7 @@ export const PRODUCTS: readonly Product[] = [
       ["How large can the PDF be?", "Up to 10 MB, and up to 200 pages in one call. Ask for a first page and a page count to read a long report in parts."],
       ["Can I send a file instead of a URL?", "Yes. POST the file as application/pdf, as a multipart form field named file, or as base64 in JSON, up to 10 MB. firstPage, pages and maxChars go in the query string or as form fields."],
       ["What happens to a file I upload?", "It is read in memory to answer that one request and then dropped. It is not written to any store or cache and is never fetched again."],
-      ["What happens when the site blocks the download?", "The Internet Archive's dated copy is read when there is one, and the answer says so. If nothing can be read, the call is not charged."],
+      ["What happens when the site blocks the download?", "The Internet Archive's dated copy is read when there is one, then a paper's open-access copy by its DOI, then a hosted browser read; the answer says which. If nothing can be read, the call is not charged."],
       ["Is there a subscription?", "There is a monthly plan and there are one-off credit packs. Both give one API key; a plan adds credits each month and unused credits stay."],
     ],
     guides: ["pdf-to-text-api-python", "pdf-to-text-api-nodejs", "pdf-to-text-api", "extract-text-from-pdf-url", "pdf-parser-api-for-llm-and-rag", "arxiv-paper-to-text-api"],

@@ -36,7 +36,8 @@ export const CHATGPT_TOOLS: ReadonlySet<string> = new Set([
   "/robots", "/sitemap", "/url/meta", "/url/favicon", "/tech/stack", "/seo/audit", "/pack/website-audit", "/agent-readiness", "/openapi/summary", "/mcp/inspect",
   // Documents and references
   // /papers left on 21 Nov 2026: its title guess can call a model, and nothing metered runs free (lib/capacity.ts).
-  "/pdf/text", "/feed", "/wikipedia", "/book/isbn", "/book/search",
+  // /pdf/text left on 9 Dec 2026: a blocked PDF is read in the hosted browser (lib/pdf-browser.ts), which is metered.
+  "/feed", "/wikipedia", "/book/isbn", "/book/search",
   // Software packages and repositories (npm, PyPI, OSV, GitHub repository data)
   "/package", "/package-audit", "/github/repo", "/github/search", "/github/releases", "/npm/downloads", "/pypi", "/dockerfile/lint", "/semver", "/cron/next",
   // Public blockchain state: balances, prices from on-chain pools, transactions. Reads only; nothing is signed or sent.

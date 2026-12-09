@@ -100,7 +100,7 @@ test('the ChatGPT tool list keeps every rule it was chosen by', async () => {
   // Gambling, trading and payment preparation, restricted-data tools, built-in duplicates and writers stay out by name.
   const banned = /^\/(polymarket|hyperliquid|swap|bridge|ln-invoice|trade-insight|token\/verdict|check\/|x402|mev|dex|options|defi|stock|crypto|memory|page|ai\/|llm|image|transcribe|describe|summarize|search|news|extract|scrape|web\/|validate\/|calc\/|jwt|hmac|random|text\/|email|phone|ip\/|vat\/|geocode|geo\/|pack\/(?!website-audit))/;
   for (const path of CHATGPT_TOOLS) assert.doesNotMatch(path, banned, path);
-  for (const must of ['/sanctions/check', '/sec/filings', '/domain', '/pdf/text', '/wallet/balances', '/price/token', '/fx', '/weather']) assert.ok(CHATGPT_TOOLS.has(must), must);
+  for (const must of ['/sanctions/check', '/sec/filings', '/domain', '/wallet/balances', '/price/token', '/fx', '/weather']) assert.ok(CHATGPT_TOOLS.has(must), must);
 });
 
 test('what ChatGPT reads about a tool has no paid-service or deal wording and names no tool it cannot call', async () => {
