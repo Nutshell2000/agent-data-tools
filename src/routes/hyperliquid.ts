@@ -47,7 +47,10 @@ export function coinKey(raw: string): string {
   let s = raw.trim().toUpperCase().replace(/^\$/, "");
   if (Object.hasOwn(COIN_NAMES, s)) s = COIN_NAMES[s];
   s = s.replace(/[-_/:\s]?(PERP|PERPETUAL|USDT|USDC|USD)$/, "").replace(/[-_/:\s]?(PERP|PERPETUAL)$/, "");
-  return s;
+  // 9 Dec 2026: a name with a quote after a separator still left (BTC-USD-PERP -> BTC-USD, ETH/USDC:USDC -> ETH/USDC)
+  // was refused; one more separated quote is stripped, never down to nothing.
+  const once = s.replace(/[-_/:\s](USDT|USDC|USD)$/, "");
+  return once || s;
 }
 /** A perp coin symbol (BTC, ETH, kPEPE…); Hyperliquid's own names are case-sensitive, so the listed spelling is used. */
 async function coinInput(raw: string | undefined, fallback = "BTC") {
