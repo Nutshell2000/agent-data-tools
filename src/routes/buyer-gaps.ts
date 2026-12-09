@@ -117,7 +117,7 @@ export async function earningsCalendar(q: Input) {
 export const BUYER_GAPS: Entry[] = [
   entry("/kalshi/markets", "Kalshi odds",
     "Kalshi events, trending or by search or category, each with up to 8 markets: yes bid, ask, last price (implied probability), volume, close time. Use to read the odds on a Fed decision, election or crypto event.",
-    ["kalshi", "prediction-markets", "odds"],
+    ["kalshi", "prediction-markets", "odds", "elections", "forecasts"],
     {
       q: { type: "string", description: "Optional search words; default trending", example: "fed" },
       category: { type: "string", description: "Optional category, e.g. Economics, Politics, Crypto", example: "Economics" },
@@ -127,7 +127,7 @@ export const BUYER_GAPS: Entry[] = [
     (_env, q) => kalshiMarkets(q), PRICE),
   entry("/defi/dex-volumes", "DEX volumes",
     "DefiLlama DEX volume, all chains or one: 24-hour, 7-day and 30-day totals with change, and the top protocols with share. Use to rank DEXs or spot one gaining share.",
-    ["dex-volume", "defillama", "defi"],
+    ["dex-volume", "defillama", "defi", "trading-volume", "dex"],
     {
       chain: { type: "string", description: "Optional chain, e.g. Base, Solana; default all", example: "Base" },
       limit: { type: "integer", description: "Protocols to return, 1-50 (default 15)", example: 5 },
@@ -136,7 +136,7 @@ export const BUYER_GAPS: Entry[] = [
     (_env, q) => dexVolumes(q), PRICE),
   entry("/stock/earnings-calendar", "Earnings calendar",
     "US companies reporting on a day, largest first: symbol, time, market cap, quarter, EPS forecast, estimates, last year's EPS. Use to see who reports today or when a stock reports.",
-    ["earnings-calendar", "earnings", "stocks"],
+    ["earnings-calendar", "earnings", "stocks", "eps", "equities"],
     {
       date: { type: "string", description: "Day as YYYY-MM-DD (default today, UTC)", example: "2026-12-04" },
       symbol: { type: "string", description: "Optional ticker", example: "AREC" },
