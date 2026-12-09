@@ -27,12 +27,12 @@ let topPrice;
 let endpoints;
 
 before(async () => {
-  ({ homePage, llmsTxt, openApi, mcpServerCard, MCP_SERVER_VERSION: mcpServerVersion, TOP_PRICE: topPrice, USUAL_PRICE: usualPrice, ENDPOINTS: endpoints } =
+  ({ homePage, llmsTxt, openApi, mcpServerCard, MCP_SERVER_VERSION: mcpServerVersion, TOP_PRICE: topPrice, USUAL_PRICE: usualPrice, ORDINARY_PRICE: ordinaryPrice, ENDPOINTS: endpoints } =
     await loadTypeScript(require.resolve("../src/discovery.ts")));
 });
 
 // 21 Nov 2026: the guidance said "up to $0.10" while two tools cost $1.00. The ceiling and the "most tools" price are now read from the catalogue.
-const ceilingSentence = () => new RegExp(`Most tools cost ${usualPrice.replace(/[$.]/g, "\\$&")}; a few cost up to ${topPrice.replace(/[$.]/g, "\\$&")}`);
+const ceilingSentence = () => new RegExp(`Most tools cost ${usualPrice.replace(/[$.]/g, "\\$&")} and nine in ten ${ordinaryPrice.replace(/[$.]/g, "\\$&")} or less; a few cost up to ${topPrice.replace(/[$.]/g, "\\$&")}`);
 
 test("the price ceiling in buyer guidance is the dearest tool's price", () => {
   const dearest = Math.max(...endpoints.map((e) => Number(e.price.slice(1))));
@@ -73,8 +73,9 @@ test("publishes the same safely capped client example on homepage and llms.txt",
   assert.match(example, /expectedPayTo = "0x1111111111111111111111111111111111111111"/);
   assert.match(example, /0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913/);
   // Capped at the ordinary per-call price, not the cheapest tool's, so a copied client can pay for most tools.
-  assert.match(example, /const maxUsdcAtomic = 3000n; \/\/ \$0\.003 USDC, the ordinary per-call price \(\/extract costs \$0\.002\)/);
-  assert.match(example, /maxAmountPerPayment: "\$0\.003"/);
+  // 9 Dec 2026: the cap covers nine tools in ten ($0.01), not the modal $0.003 that refused the top seller.
+  assert.match(example, /const maxUsdcAtomic = 10000n; \/\/ \$0\.01 USDC, the ordinary per-call price \(\/extract costs \$0\.002\)/);
+  assert.match(example, /maxAmountPerPayment: "\$0\.01"/);
   assert.match(example, /return \/\^\\d\+\$\/\.test\(requirement\.amount\)/);
   assert.doesNotMatch(example, /trial=1/);
   assert.doesNotMatch(example, /0x[0-9a-fA-F]{64}/, "the example must not contain a private-key literal");
