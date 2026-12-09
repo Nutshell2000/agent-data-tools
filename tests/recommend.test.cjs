@@ -67,7 +67,7 @@ test('finder distinguishes HTTP trials from MCP and refuses unsupported voice jo
   const { recommend } = await load();
   const pdf = (await recommend({}, 'read a pdf', 3, null)).picks[0];
   assert.equal(pdf.tool, '/pdf/text');
-  assert.equal(pdf.inFreeCalls, true);
+  assert.equal(pdf.inFreeCalls, false); // 10 Dec 2026: metered (browser fallback).
   assert.equal(pdf.inHttpFreeCalls, false);
   const weather = (await recommend({}, 'current weather', 3, null)).picks[0];
   assert.equal(weather.inFreeCalls, true);
