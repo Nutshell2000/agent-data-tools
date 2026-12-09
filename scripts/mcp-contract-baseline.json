@@ -1,5 +1,5 @@
 {
-  "version": "1.367.0",
+  "version": "1.368.0",
   "tools": [
     {
       "name": "extract",
@@ -11318,6 +11318,95 @@
         }
       },
       "price": "$0.01"
+    },
+    {
+      "name": "kalshi_markets",
+      "description": "Kalshi events, trending or by search or category, each with up to 8 markets: yes bid, ask, last price (implied probability), volume, close time. Use to read the odds on a Fed decision, election or crypto event. Example: q=fed. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Optional search words; default trending"
+          },
+          "category": {
+            "type": "string",
+            "description": "Optional category, e.g. Economics, Politics, Crypto"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Events to return, 1-20 (default 10)"
+          }
+        }
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "defi_dex_volumes",
+      "description": "DefiLlama DEX volume, all chains or one: 24-hour, 7-day and 30-day totals with change, and the top protocols with share. Use to rank DEXs or spot one gaining share. Example: chain=Base. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "chain": {
+            "type": "string",
+            "description": "Optional chain, e.g. Base, Solana; default all"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Protocols to return, 1-50 (default 15)"
+          }
+        }
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "stock_earnings_calendar",
+      "description": "US companies reporting on a day, largest first: symbol, time, market cap, quarter, EPS forecast, estimates, last year's EPS. Use to see who reports today or when a stock reports. Example: date=2026-12-04. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Day as YYYY-MM-DD (default today, UTC)"
+          },
+          "symbol": {
+            "type": "string",
+            "description": "Optional ticker"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "Companies to return, 1-200 (default 50)"
+          }
+        }
+      },
+      "price": "$0.002"
     },
     {
       "name": "crypto_trending",
