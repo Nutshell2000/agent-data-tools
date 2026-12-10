@@ -226,7 +226,8 @@ test('card credits: a paid checkout issues one key that pays HTTP and MCP calls;
  assert.equal(quote.isError,true);assert.ok(JSON.parse(quote.content[0].text).accepts.length>0);
  assert.match(quote.content.at(-1).text,/^PAYMENT NEEDED \(\$0\.002 .*https:\/\/api\.test\/credits/);
  // Card payments are ready here, so the assistant gets the $5 Stripe checkout as one link to show its user.
- assert.match(quote.content.at(-1).text,/pay \$1 by card in one step at https:\/\/buy\.stripe\.com\/fZufZhdSGgq3bFU5MNbII06 \(Stripe; 1,000 credits, about 500 calls at \$0\.002(?: with a key)?; the key is shown right after payment/);
+ assert.match(quote.content.at(-1).text,/pay \$1 by card in one step at https:\/\/buy\.stripe\.com\/fZufZhdSGgq3bFU5MNbII06\?client_reference_id=page_L21jcA \(Stripe; 1,000 credits, about 500 calls at \$0\.002(?: with a key)?; the key is shown right after payment, or \$3 a month for 3,000 credits that carry over at https:\/\/buy\.stripe\.com\/5kQ8wP7uiflZcJYejjbII0h\?client_reference_id=page_L21jcA;/);
+  // 10 Dec 2026: the links carry page_/mcp (base64url of "/mcp") so /credits/claim attributes the sale to MCP.
   // 3 Dec 2026: the page reader can spend hosted-browser time (src/lib/extract-browser.ts), so it is paid from the
   // first call and the free-call invitation is not offered for it — it names the free tier's scope instead.
   assert.match(quote.content.at(-1).text,/This tool is not in the free calls: they run tools that only compute or look up public data/);
