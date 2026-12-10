@@ -178,6 +178,19 @@ const cases = [
 		assert.equal(requests.length, 1);
 		assert.equal(requests[0].path, '/cve');
 		assert.equal(requests[0].headers.Authorization, undefined);
+		assert.deepEqual(requests[0].query, { cve: 'CVE-2021-44228', trial: '1' }, 'asks for a free call');
+	});
+
+	await check('call any tool without a credential asks for a free call', async () => {
+		const { requests, error } = await run({ key: false, parameters: { resource: 'tool', operation: 'call', path: '/weather', parameters: '{"city":"London"}' } });
+		assert.equal(error, undefined, error?.message);
+		assert.deepEqual(requests[0].query, { city: 'London', trial: '1' });
+	});
+
+	await check('the free sample without a credential does not use a free call', async () => {
+		const { requests, error } = await run({ key: false, parameters: { resource: 'vulnerability', operation: 'get', cve: 'CVE-2021-44228', options: { sample: true } } });
+		assert.equal(error, undefined, error?.message);
+		assert.deepEqual(requests[0].query, { cve: 'CVE-2021-44228', sample: '1' });
 	});
 
 	for (const bad of ['https://evil.example/steal', '//evil.example/steal', 'weather', '/a/../b', '/weather?x=1']) {

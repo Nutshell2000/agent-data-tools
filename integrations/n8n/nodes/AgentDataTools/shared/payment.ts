@@ -1,6 +1,7 @@
 import {
 	NodeApiError,
 	type IExecuteSingleFunctions,
+	type IHttpRequestOptions,
 	type IN8nHttpFullResponse,
 	type INodeExecutionData,
 	type INodeProperties,
@@ -39,7 +40,24 @@ export async function explainPaymentRequired(
 	});
 }
 
-/** Adds the explanation above to every operation of the node. */
+/**
+ * Without a key, asks for one of the service's free calls (`trial=1`, GET only), so a first run can
+ * work before anything is bought. With a key nothing changes: the call is paid from its credits.
+ */
+export async function askForFreeCallWithoutKey(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	if ((requestOptions.method ?? 'GET') !== 'GET' || requestOptions.qs?.sample) return requestOptions;
+	const key = await this.getCredentials('agentDataToolsApi').then(
+		(credentials) => credentials?.apiKey,
+		() => undefined,
+	);
+	if (key) return requestOptions;
+	return { ...requestOptions, qs: { ...requestOptions.qs, trial: '1' } };
+}
+
+/** Adds the two functions above to every operation of the node. */
 export function withPaymentHelp(properties: INodeProperties[]): INodeProperties[] {
 	return properties.map((property) => {
 		if (property.name !== 'operation') return property;
@@ -49,6 +67,15 @@ export function withPaymentHelp(properties: INodeProperties[]): INodeProperties[
 				...option,
 				routing: {
 					...option.routing,
+					// "Find a tool" is free anyway and never sends a key.
+					...(option.value === 'find'
+						? {}
+						: {
+								send: {
+									...option.routing?.send,
+									preSend: [...(option.routing?.send?.preSend ?? []), askForFreeCallWithoutKey],
+								},
+							}),
 					request: {
 						...option.routing?.request,
 						ignoreHttpStatusErrors: { ignore: true as const, except: OTHER_ERRORS },
