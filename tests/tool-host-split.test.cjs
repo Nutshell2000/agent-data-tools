@@ -164,7 +164,8 @@ test("GlyphTools pages carry the storefront's own name, not the voice brand", as
   }
   const home = await (await ask(glyphTools, target + "/tools")).text();
   assert.match(home, /<h1>674 tools your AI agent can call<\/h1>|<h1>\d+ tools your AI agent can call<\/h1>/);
-  assert.match(home, /href="\/credits">Get a key from \$1</);
+  // 10 Dec 2026: with card payments ready the key button opens the $1 checkout (tagged page_/tools); otherwise /credits.
+  assert.match(home, /href="\/credits">Get a key from \$1<|data-ev="pack_click">Get a key: \$1 by card</);
   assert.match(home, /Failed calls are never charged/);
   const buy = await (await ask(glyphTools, target + "/credits")).text();
   assert.match(buy, /<title>API credits by card[^<]*\| GlyphTools<\/title>/);

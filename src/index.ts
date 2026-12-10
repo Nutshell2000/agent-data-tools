@@ -1287,7 +1287,7 @@ app.on("POST", [LEXGLYPH_EXPORT_PATH, `${GLYPHTOOLS_LEX_PATH}/export`], async (c
 const voicePriceOf = (path: string) => ENDPOINTS.find((e) => e.path === path)?.price ?? "$0.05";
 setVoicePrices({ long: voicePriceOf("/transcribe/long"), short: voicePriceOf("/transcribe"), summary: voicePriceOf("/transcribe/summary") });
 app.get(VOICE_PRO_PATH, (c) => c.html(voiceProPage(origin(c.req.url), voicePrices())));
-app.get("/tools", (c) => c.html(toolIndexPage(origin(c.req.url), byCategory(), toolBrand(c.env, c.req.url))));
+app.get("/tools", (c) => c.html(toolIndexPage(origin(c.req.url), byCategory(), toolBrand(c.env, c.req.url), Boolean(c.env.STRIPE_READ_KEY))));
 app.get("/tools/:slug", async (c) => {
   const tool = toolBySlug(c.req.param("slug"));
   if (!tool) return c.notFound();

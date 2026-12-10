@@ -293,3 +293,15 @@ test('tool pages: the paid line sits right under the heading only when card paym
     assert.match(ready, /<a class="btn" href="https:\/\/buy\.stripe\.com\/[^"?]+\?client_reference_id=tool_[^"]+" data-ev="plan_click">\$3 a month plan<\/a>/, path);
   }
 });
+
+test('the GlyphTools catalogue opens the $1 pack checkout and offers the plan when card payments are ready (10 Dec 2026)', async () => {
+  const { toolIndexPage } = await load('src/lib/tool-pages.ts');
+  const { ENDPOINTS } = await load('src/endpoints.ts');
+  const groups = [{ name: 'Everyday data', tools: ENDPOINTS.filter((e) => e.path === '/weather') }];
+  const ready = toolIndexPage('https://x.test', groups, 'GlyphTools', true);
+  const notReady = toolIndexPage('https://x.test', groups, 'GlyphTools', false);
+  assert.match(ready, /<a class="btn primary" href="https:\/\/buy\.stripe\.com\/[^"?]+\?client_reference_id=page_L3Rvb2xz" data-ev="pack_click">Get a key: \$1 by card<\/a>/);
+  assert.match(ready, /<a class="btn" href="https:\/\/buy\.stripe\.com\/[^"?]+\?client_reference_id=page_L3Rvb2xz" data-ev="plan_click">\$3 a month plan<\/a>/);
+  assert.ok(notReady.includes('<a class="btn primary" href="/credits">Get a key from $1</a>'));
+  assert.ok(!notReady.includes('buy.stripe.com'));
+});
