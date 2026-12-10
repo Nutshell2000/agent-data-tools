@@ -166,6 +166,7 @@ test('a job recovers a lost pack response and resumes a paid screen once', async
   const completed = await runJob(opts);
   assert.equal(completed.status, 'complete');
   assert.equal(completed.chargedUsd, 0.008);
+  assert.deepEqual(completed.nextJobFunding, { useCreditsFrom: opts.id });
   assert.equal(signatures, 1);
   assert.equal((await balance(reservedKey)).balanceCredits, 992);
   assert.deepEqual(await runJob(opts), completed);

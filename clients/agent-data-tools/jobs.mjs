@@ -66,7 +66,8 @@ export async function runJob({ id, spec, apiKey, useCreditsFrom, signPack, origi
     const { recipe, items, thresholdC } = state.spec;
     const ceiling = items.length * recipes[recipe];
     const report = (status, extra = {}) => ({ id, status, recipe, results: state.results, maxJobUsd: ceiling / 1e6,
-      chargedUsd: state.micros / 1e6, remainingCredits: state.remainingCredits ?? null, ...extra });
+      chargedUsd: state.micros / 1e6, remainingCredits: state.remainingCredits ?? null, ...(status === "complete" && state.packKey && !state.exhausted && state.remainingCredits > 0
+        ? { nextJobFunding: { useCreditsFrom: id } } : {}), ...extra });
     if (state.results.length === items.length) return report("complete");
     const balance = async key => request(origin + "/credits/balance", { redirect: "error", headers: { authorization: "Bearer " + key } });
     if (state.pendingPack) {
