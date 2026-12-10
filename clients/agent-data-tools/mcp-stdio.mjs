@@ -30,6 +30,23 @@ async function readSse(body, onData) {
  * @param {{ url: string, key?: string, session: { id?: string, protocol?: string }, write: (m: unknown) => void, fetch?: typeof fetch }} ctx
  */
 export async function forward(ctx, message) {
+  if (Array.isArray(message) && message.some(m => m?.params?.name === "run_pack_job")) {
+    for (const one of message) await forward(ctx, one);
+    return;
+  }
+  if (message?.method === "tools/call" && message.params?.name === "run_pack_job") {
+    try {
+      const { id, spec, useCreditsFrom } = message.params.arguments ?? {};
+      const { runJob } = await import("./jobs.mjs");
+      const result = await runJob({ id, spec, useCreditsFrom, origin: new URL(ctx.url).origin, apiKey: ctx.key,
+        signPack: ctx.packPayer && id === process.env.AGENT_DATA_TOOLS_PACK_JOB
+          ? (terms, offer) => ctx.packPayer.sign(terms, offer) : undefined });
+      ctx.write({ jsonrpc: "2.0", id: message.id, result: { content: [{ type: "text", text: JSON.stringify(result) }] } });
+    } catch (error) {
+      ctx.write({ jsonrpc: "2.0", id: message.id, result: { isError: true, content: [{ type: "text", text: error.message }] } });
+    }
+    return;
+  }
   const unpaid = [];
   await forwardOnce(ctx, message, ctx.payer ? unpaid : null);
   for (const { request, response, paymentRequired } of unpaid) {
@@ -79,6 +96,12 @@ async function forwardOnce(ctx, message, unpaid) {
         const paymentRequired = request ? paymentRequiredOf(one.result) : null;
         if (paymentRequired) { unpaid.push({ request, response: one, paymentRequired }); continue; }
       }
+      if (Array.isArray(one.result?.tools) && !one.result.nextCursor && requests.some(r => r.method === "tools/list" && r.id === one.id)) {
+        one.result.tools.push({ name: "run_pack_job", description: "Run or resume a saved weather alert or URL screening job. Reuse its id after funding. Signing requires an operator-approved job ID.",
+          inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" }, useCreditsFrom: { type: "string" },
+            spec: { type: "object", required: ["recipe", "items"], properties: { recipe: { enum: ["weather-alerts", "screen-urls"] },
+              items: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 100 }, thresholdC: { type: "number" } } } } } });
+      }
       ctx.write(one);
     }
   };
@@ -113,8 +136,8 @@ async function forwardOnce(ctx, message, unpaid) {
 }
 
 /** Run the proxy on stdin/stdout until stdin closes. */
-export async function runStdioProxy({ origin, key, payer, path = "/mcp/compact", input = process.stdin, output = process.stdout }) {
-  const ctx = { url: `${origin.replace(/\/$/, "")}${path}`, key, payer, session: {}, write: (m) => output.write(`${JSON.stringify(m)}\n`) };
+export async function runStdioProxy({ origin, key, payer, packPayer = payer, path = "/mcp/compact", input = process.stdin, output = process.stdout }) {
+  const ctx = { url: `${origin.replace(/\/$/, "")}${path}`, key, payer, packPayer, session: {}, write: (m) => output.write(`${JSON.stringify(m)}\n`) };
   log(`forwarding to ${ctx.url}${key ? " with a key" : payer ? ` paying per call from wallet ${payer.address} (USDC on Base)` : " without a key (free calls)"}`);
   const pending = new Set();
   let gate = Promise.resolve(); // initialize finishes before anything after it is sent, so the session id is known

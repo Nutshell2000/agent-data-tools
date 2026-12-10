@@ -70,7 +70,7 @@ export class AgentDataTools {
     try { body = JSON.parse(text); } catch { body = text; }
     if (res.status === 402) {
       const price = priceOf(body);
-      throw new PaymentRequired(`${path} needs payment${price === null ? "" : ` ($${price})`}: pass apiKey (card credits from ${this.origin}/credits, from $1) or a paying fetch (x402)`, 402, body, price, `${this.origin}/credits`);
+      throw new PaymentRequired(`${path} needs payment${price === null ? "" : ` ($${price})`}: pass apiKey (card credits from ${this.origin}/credits, from $1) or a paying fetch (x402)`, 402, body, price, body?.payByCard?.smallestPack?.buy ?? `${this.origin}/credits`);
     }
     if (!res.ok) throw new ToolError(`${path} answered HTTP ${res.status}: ${body?.error ?? String(text).slice(0, 200)}`, res.status, body);
     return body;

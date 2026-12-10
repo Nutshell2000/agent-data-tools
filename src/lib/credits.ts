@@ -286,7 +286,9 @@ export const PLAN_SYNC_MS = 12 * 3_600_000;
 interface PlanState { subscriptionId: string; credits: number; since: string; syncedAt: string }
 /** A free key's monthly allowance of calls (14 Nov 2026): `used` counts this `month` (UTC, "2026-11") and starts again in the next. */
 export interface FreeAllowance { emailHash: string; perMonth: number; month: string; used: number }
-interface Account { balanceMicros: number; purchasedMicros: number; spentMicros: number; calls: number; createdAt: string; sessions: string[]; plans?: PlanState[]; free?: FreeAllowance; creditIdentity?: string; /** Hashes of the keys this account had before a rotation (newest last, at most MOVED_KEPT). */ movedFrom?: string[] }
+type Recipe = "weather-alerts" | "screen-urls";
+type Usage = { calls: number; firstDay: string; lastDay: string };
+interface Account { externalRecipeUsage?: Partial<Record<Recipe, Usage & { wallet: string }>>; externalBuyer?: string; recipeUsage?: Partial<Record<Recipe, Usage>>; balanceMicros: number; purchasedMicros: number; spentMicros: number; calls: number; createdAt: string; sessions: string[]; plans?: PlanState[]; free?: FreeAllowance; creditIdentity?: string; /** Hashes of the keys this account had before a rotation (newest last, at most MOVED_KEPT). */ movedFrom?: string[] }
 /** key is null for a top-up: the buyer already holds it and it is never seen here. */
 export interface CheckoutPurchase {
   usdCents: number;
@@ -316,7 +318,7 @@ const accountKey = (hash: string) => `credit:acct:${hash}`;
 const sessionKey = (id: string) => `credit:session:${id}`;
 const operationKey = (id: string) => `credit:call:${id}`;
 const identityKey = (id: string) => `credit:identity:${id}`;
-interface CreditCall { identity: string; micros: number; status: "pending" | "succeeded" | "refunded"; balanceMicros: number; createdAt: string; resolvedAt?: string; resolvedBy?: "handler" | "operator" }
+interface CreditCall { jobResult?: string; identity: string; micros: number; status: "pending" | "succeeded" | "refunded"; balanceMicros: number; createdAt: string; resolvedAt?: string; resolvedBy?: "handler" | "operator" }
 export const validOperationId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
 /**
  * Where a replaced key's account went: the hash of the key that holds it now. Read only by a top-up and a refund that
@@ -350,7 +352,7 @@ const isSubscriptionId = (id: unknown): id is string => typeof id === "string" &
  * no such account, or the session was already granted to another key, nothing is written and `missing` is true: the
  * caller issues a new key instead, so a payment is never lost.
  */
-export async function issueCredits(storage: CreditStorage, grant: { sessionId: string; credits: number; key: string | null; keyHash: string; plan?: { subscriptionId: string; invoiceId: string }; purchase?: CheckoutPurchase; requireExisting?: boolean }): Promise<{ key: string | null; credits: number; balanceMicros: number; repeated: boolean; missing?: true }> {
+export async function issueCredits(storage: CreditStorage, grant: { sessionId: string; credits: number; key: string | null; keyHash: string; plan?: { subscriptionId: string; invoiceId: string }; purchase?: CheckoutPurchase; externalBuyer?: string; requireExisting?: boolean }): Promise<{ key: string | null; credits: number; balanceMicros: number; repeated: boolean; missing?: true }> {
   if (!Number.isSafeInteger(grant.credits) || grant.credits <= 0) throw new Error("invalid credit grant");
   if (grant.plan && !(isSubscriptionId(grant.plan.subscriptionId) && isInvoiceId(grant.plan.invoiceId))) throw new Error("invalid plan grant");
   return storage.transaction(async (txn) => {
@@ -368,6 +370,10 @@ export async function issueCredits(storage: CreditStorage, grant: { sessionId: s
     const micros = grant.credits * MICROS_PER_CREDIT;
     const account: Account = (await txn.get<Account>(accountKey(keyHash)))
       ?? { balanceMicros: 0, purchasedMicros: 0, spentMicros: 0, calls: 0, createdAt: at, sessions: [] };
+    // Mixed or unidentified funding stays unattributed. Only a settled grant can establish a wallet.
+    if (!account.sessions.length || account.externalBuyer !== grant.externalBuyer) {
+      account.externalBuyer = account.sessions.length ? undefined : grant.externalBuyer;
+    }
     account.balanceMicros += micros;
     account.purchasedMicros += micros;
     account.sessions.push(grant.sessionId);
@@ -508,6 +514,24 @@ export async function creditSummary(storage: { list<T>(options: { prefix: string
   }
   const sum = (pick: (a: Account) => number) => accounts.reduce((n, a) => n + pick(a), 0);
   return {
+    recipes: Object.fromEntries((["weather-alerts", "screen-urls"] as const).map(recipe => {
+      let paidCalls = 0, externalCalls = 0;
+      const buyers = new Map<string, { first: string; last: string }>();
+      for (const account of accounts) {
+        const usage = account.recipeUsage?.[recipe];
+        if (!usage) continue;
+        paidCalls += usage.calls;
+        const external = account.externalRecipeUsage?.[recipe];
+        if (!external) continue;
+        externalCalls += external.calls;
+        const days = buyers.get(external.wallet) ?? { first: external.firstDay, last: external.lastDay };
+        if (external.firstDay < days.first) days.first = external.firstDay;
+        if (external.lastDay > days.last) days.last = external.lastDay;
+        buyers.set(external.wallet, days);
+      }
+      return [recipe, { paidCalls, externalCalls, externalFundingWallets: buyers.size,
+        returningFundingWallets: [...buyers.values()].filter(d => d.first !== d.last).length }];
+    })),
     purchases: sessions.length,
     // Repeat purchases into an existing key (top-up links): the clearest sign buyers keep paying.
     topUps: sessions.filter((s) => s.key === null).length,
@@ -627,7 +651,7 @@ export async function compactCreditCalls(storage: {
 }
 
 /** Record a known outcome and refund a failed debit at most once, even after key rotation. */
-export async function finishCreditCall(storage: CreditStorage, operationId: string, outcome: "succeeded" | "failed", source: "handler" | "operator" = "handler"): Promise<CreditCall> {
+export async function finishCreditCall(storage: CreditStorage, operationId: string, outcome: "succeeded" | "failed", source: "handler" | "operator" = "handler", recipe?: Recipe, result?: string): Promise<CreditCall> {
   if (!validOperationId(operationId) || (outcome !== "succeeded" && outcome !== "failed") || (source !== "handler" && source !== "operator")) throw new Error("invalid credit operation");
   return storage.transaction(async (txn) => {
     const call = await txn.get<CreditCall>(operationKey(operationId));
@@ -644,6 +668,23 @@ export async function finishCreditCall(storage: CreditStorage, operationId: stri
       account.balanceMicros += call.micros;
       account.spentMicros -= call.micros;
       account.calls--;
+      await txn.put(accountKey(hash), account);
+    }
+    if (outcome === "succeeded" && recipe) {
+      if (result !== undefined) call.jobResult = result;
+      const day = call.createdAt.slice(0, 10);
+      const usage = (account.recipeUsage ??= {})[recipe] ?? { firstDay: day, lastDay: day, calls: 0 };
+      usage.calls++;
+      if (day < usage.firstDay) usage.firstDay = day;
+      if (day > usage.lastDay) usage.lastDay = day;
+      account.recipeUsage[recipe] = usage;
+      if (account.externalBuyer) {
+        const ext = (account.externalRecipeUsage ??= {})[recipe] ?? { firstDay: day, lastDay: day, calls: 0, wallet: account.externalBuyer };
+        ext.calls++;
+        if (day < ext.firstDay) ext.firstDay = day;
+        if (day > ext.lastDay) ext.lastDay = day;
+        account.externalRecipeUsage[recipe] = ext;
+      }
       await txn.put(accountKey(hash), account);
     }
     call.status = desired;

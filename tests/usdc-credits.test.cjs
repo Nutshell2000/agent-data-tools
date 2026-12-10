@@ -20,7 +20,7 @@ before(async () => {
       settle:async (p,r)=>({success:!p.payload.authorization.nonce.endsWith('ffff'),network:'eip155:8453',transaction:p.payload.authorization.nonce,payer:'${payer}',amount:r.amount,errorReason:'fixture-failure'})
     }}` }));
   } }] });
-  mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: b.outputFiles[0].text, compatibilityDate: '2026-09-01', compatibilityFlags: ['nodejs_compat'], durableObjects: { METRICS: { className: 'Metrics', useSQLite: true } }, kvNamespaces: ['TRIALS'], bindings: { PAY_TO: recipient, NETWORK: 'eip155:8453', PAYWALL: 'on', TRIALS_ENABLED: 'off', FACILITATOR_URL: 'https://fixture.invalid', BASE_RPC_URL: 'https://fixture.invalid' }, outboundService: async () => new Response('no network in this test', { status: 500 }) }));
+  mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: b.outputFiles[0].text, compatibilityDate: '2026-09-01', compatibilityFlags: ['nodejs_compat'], durableObjects: { METRICS: { className: 'Metrics', useSQLite: true } }, kvNamespaces: ['TRIALS'], bindings: { REVENUE_TOKEN: 'recipe-fixture', PAY_TO: recipient, NETWORK: 'eip155:8453', PAYWALL: 'on', TRIALS_ENABLED: 'off', FACILITATOR_URL: 'https://fixture.invalid', BASE_RPC_URL: 'https://fixture.invalid' }, outboundService: async () => new Response('no network in this test', { status: 500 }) }));
 });
 after(async () => { await mf?.dispose(); });
 
@@ -130,4 +130,43 @@ test('buyers are told about prepaying where they look: tool quotes, /credits, Op
     assert.ok(op.description.length <= 500);
   }
   assert.equal(api.paths['/credits/usdc/100'], undefined);
+});
+
+test('a job recovers a lost pack response and resumes a paid screen once', async t => {
+  const { runJob } = await import('../clients/agent-data-tools/jobs.mjs');
+  const fs = require('node:fs/promises');
+  const directory = await fs.mkdtemp(require('node:path').join(require('node:os').tmpdir(), 'adt-pack-'));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+  let signatures = 0, dropPack = true, dropResult = true, reservedKey;
+  const opts = { directory, origin: 'https://api.test', id: 'check-links',
+    spec: { recipe: 'screen-urls', items: ['http://127.0.0.1/'] },
+    signPack: async (terms, offer) => {
+      signatures++;
+      return JSON.parse(Buffer.from(signed(offer, '9'.repeat(64), '/credits/usdc/1')['PAYMENT-SIGNATURE'], 'base64'));
+    },
+    fetch: async (url, init) => {
+      const res = await mf.dispatchFetch(String(url), init);
+      if (init.headers?.['X-New-Credit-Key'] && dropPack) {
+        reservedKey = init.headers['X-New-Credit-Key'];
+        assert.equal(res.status, 200);
+        dropPack = false; throw Error('lost pack response');
+      }
+      if (init.headers?.['X-Recipe-Step'] && dropResult) {
+        assert.equal(res.status, 200, await res.clone().text());
+        dropResult = false; throw Error('lost paid result');
+      }
+      return res;
+    } };
+  assert.equal((await runJob({ ...opts, signPack: undefined })).status, 'funding_required');
+  await assert.rejects(runJob(opts), /lost pack response/);
+  await assert.rejects(runJob(opts), /lost paid result/);
+  const completed = await runJob(opts);
+  assert.equal(completed.status, 'complete');
+  assert.equal(completed.chargedUsd, 0.008);
+  assert.equal(signatures, 1);
+  assert.equal((await balance(reservedKey)).balanceCredits, 992);
+  assert.deepEqual(await runJob(opts), completed);
+  const report = await (await get('/revenue', { authorization: 'Bearer recipe-fixture' })).json();
+  assert.deepEqual(report.cardCredits.recipes['screen-urls'], { paidCalls: 1, externalCalls: 1, externalFundingWallets: 1, returningFundingWallets: 0 });
+  assert.ok(!JSON.stringify(completed).includes(reservedKey));
 });

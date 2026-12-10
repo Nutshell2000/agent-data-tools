@@ -17,6 +17,11 @@ async function remote() {
     let raw = '';
     req.on('data', (c) => { raw += c; });
     req.on('end', () => {
+      if (req.url.startsWith('/weather/forecast?')) {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ forecast: [{ temperatureC: 25 }] }));
+        return;
+      }
       if (req.url === '/credits/balance') {
         seen.push({ url: req.url, headers: req.headers });
         res.writeHead(200, { 'content-type': 'application/json' });
@@ -81,7 +86,7 @@ test('npm client mcp: stdio proxy forwards JSON and SSE answers, keeps the sessi
     for (const m of messages) assert.equal(m.jsonrpc, '2.0');
     const byId = new Map(messages.map((m) => [m.id, m]));
     assert.equal(byId.get(1).result.serverInfo.name, 'fake');
-    assert.deepEqual(byId.get(2).result.tools, [{ name: 'weather' }]);
+    assert.deepEqual(byId.get(2).result.tools.map(tool => tool.name), ['weather', 'run_pack_job']);
     assert.equal(byId.get('x-3').error.code, -32000);
     assert.match(byId.get('x-3').error.message, /HTTP 500/);
     assert.equal(byId.get('x-3').result, undefined);
@@ -257,4 +262,18 @@ test('npm client: key reports no key without printing one; credits lists the car
     assert.ok(pkg.files.includes('mcp-stdio.mjs'));
     assert.equal(pkg.dependencies, undefined);
   } finally { fs.rmSync(t.home, { recursive: true, force: true }); }
+});
+
+test('stdio MCP starts a recipe and resumes its completed checkpoint after restart', async () => {
+  const server = await remote();
+  const t = tempHome();
+  const call = args => run(['mcp'], { env: { ...t.env, AGENT_DATA_TOOLS_ORIGIN: server.origin },
+    stdin: [{ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'run_pack_job', arguments: args } }] });
+  try {
+    const first = await call({ id: 'mcp-forecast', spec: { recipe: 'weather-alerts', items: ['Tokyo'], thresholdC: 20 } });
+    const output = JSON.parse(JSON.parse(first.stdout).result.content[0].text);
+    assert.equal(output.status, 'complete');
+    assert.deepEqual(output.results[0].matches, [{ temperatureC: 25 }]);
+    assert.deepEqual(JSON.parse((await call({ id: 'mcp-forecast' })).stdout), JSON.parse(first.stdout));
+  } finally { await server.close(); fs.rmSync(t.home, { recursive: true, force: true }); }
 });
