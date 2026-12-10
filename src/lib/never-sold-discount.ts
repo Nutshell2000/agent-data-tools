@@ -10,6 +10,7 @@ export const NEVER_SOLD_DISCOUNT_PATHS: ReadonlySet<string> = new Set([
   "/airport/status",
   "/bic/validate",
   "/bridge/status",
+  "/dockerfile/lint",
   "/company/search",
   "/contract/abi",
   "/country",
@@ -104,4 +105,18 @@ export const NEVER_SOLD_DISCOUNT_PATHS: ReadonlySet<string> = new Set([
   "/wallet/balance-history",
   "/wallet/related",
   "/wallet/transactions",
+]);
+
+// Router-price matches (10 Dec 2026, prices delegated to the operator). Mercator ranks a task's sellers partly on price,
+// and on these jobs every seller it shows first costs $0.001-$0.002 while ours stood at $0.01, so we were missing or
+// ranked low ("ip geolocation": not in the top 20; "public holidays": #3; "swap quote": #8). Each handler has no
+// per-call cost (bundled DB-IP data read from KV; bundled holiday rules; keyless DEX quote APIs, with an optional free
+// LI.FI key). Most a cut can lose: one $0.01 sale in 29 days for the geolocation pair and one for the holidays pair,
+// i.e. $0.008 each; /swap/quote never sold. A door is listed with its canonical tool so both keep one price.
+export const ROUTER_PRICE_MATCH_PATHS: ReadonlySet<string> = new Set([
+  "/ip/geolocate",
+  "/ip/geolocation",
+  "/holidays",
+  "/holidays/public",
+  "/swap/quote",
 ]);

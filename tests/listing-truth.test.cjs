@@ -146,7 +146,8 @@ test("the service summary, page title and guidance take prices and free-call num
   const count = {};
   for (const e of m.ENDPOINTS) count[e.price] = (count[e.price] ?? 0) + 1;
   assert.equal(m.USUAL_PRICE, Object.entries(count).sort((a, b) => b[1] - a[1])[0][0]);
-  assert.equal(m.ORDINARY_PRICE, m.USUAL_PRICE);
+  // 9 Dec 2026: the copied client's cap covers nine tools in ten, not only the modal price.
+  assert.ok(m.ENDPOINTS.filter((e) => Number(e.price.slice(1)) <= Number(m.ORDINARY_PRICE.slice(1))).length >= m.ENDPOINTS.length * 0.9, m.ORDINARY_PRICE);
   assert.ok(m.SERVICE_SUMMARY.includes(`from ${m.LOWEST_PRICE} a call, most at ${m.USUAL_PRICE}.`), m.SERVICE_SUMMARY.slice(0, 160));
   assert.ok(m.SERVICE_SUMMARY.includes(`(${m.FREE_CALLS_PER_CALLER} over MCP, ${m.FREE_HTTP_CALLS_PER_CALLER} over HTTP`));
   assert.ok(m.PAGE_TITLE.endsWith(`${m.TOOL_COUNT} tools, ${m.FREE_CALLS_PER_CALLER} free calls over MCP, then from ${m.LOWEST_PRICE}`), m.PAGE_TITLE);

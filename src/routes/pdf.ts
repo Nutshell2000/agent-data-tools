@@ -2,7 +2,8 @@
 // Parsing runs inside the Worker with unpdf (PDF.js build for serverless runtimes), so there is
 // no upstream service and no per-call cost beyond CPU.
 import { entry, num, type Entry } from "../family";
-import { HttpError } from "../lib/env";
+import { HttpError, type Env } from "../lib/env";
+import { oaPdf } from "../lib/pdf-oa";
 import { TARGET_UNAVAILABLE, fetchFile, parseTarget } from "../lib/fetch";
 import { FILE_REF_INPUT, heldFile, isFileRef } from "../lib/file-input";
 
@@ -88,7 +89,15 @@ const fallbackWorthy = (e: unknown) =>
  * itself refuses, the Internet Archive's copy is read instead, and the answer says so (`source`, `snapshot`): the caller
  * gets the text of a dated copy and knows it is one. Nothing is spoofed: we never pretend to be a browser.
  */
-export async function loadPdf(rawUrl: string | undefined) {
+/**
+ * The hosted-browser PDF reader (lib/pdf-browser.ts), plugged in by the Worker entry (src/index.ts) so this module, which
+ * the page reader imports, never pulls the browser library into bundles that cannot load it.
+ */
+type PdfBrowserRead = (env: Env, target: URL, maxBytes: number) => Promise<{ bytes: Uint8Array; url: string }>;
+let pdfInBrowser: PdfBrowserRead | undefined;
+export const usePdfBrowser = (read: PdfBrowserRead) => { pdfInBrowser = read; };
+
+export async function loadPdf(rawUrl: string | undefined, env?: Env) {
   const url = pdfUrl(rawUrl);
   let first: unknown;
   let raised = false;
@@ -125,6 +134,17 @@ export async function loadPdf(rawUrl: string | undefined) {
       return { url: target, bytes: copy.bytes, source: "internet-archive" as const, snapshot };
     }
   } catch { /* no archived copy: the site's own answer is the better error */ }
+  // 9 Dec 2026: two more honest sources before giving up. A paper's open-access copy (by its DOI, from OpenAlex), then
+  // the hosted browser reading the PDF from the site's own page (lib/pdf-browser.ts). Neither spoofs or bypasses
+  // anything; when both fail the caller's own error stands.
+  const oa = await oaPdf(target, isPdf, MAX_BYTES, env?.OPENALEX_API_KEY).catch(() => null);
+  if (oa) return { url: target, bytes: oa.bytes, source: "open-access-copy" as const, snapshot: null, note: `the site refused our fetch, so this is the paper's open-access copy (DOI ${oa.doi}) at ${oa.url}; it may differ from the publisher's file` };
+  if (env?.BROWSER && pdfInBrowser && first instanceof HttpError && first.status !== 504) {
+    try {
+      const read = await pdfInBrowser(env, new URL(target), MAX_BYTES);
+      if (isPdf(read.bytes)) return { url: target, bytes: read.bytes, source: "browser" as const, snapshot: null, note: "the site refused our plain fetch, so the PDF was read in a hosted browser" };
+    } catch (e) { console.warn(`pdf browser read failed: ${String(e).slice(0, 160)}`); /* the caller's own error stands */ }
+  }
   throw first;
 }
 
@@ -145,7 +165,7 @@ export const PDF_TRY_CHARS = 6000;
 
 export const PDF: Entry[] = [
   entry("/pdf/text", "PDF to text, PDF text extraction",
-    "Extract the text of a public PDF (up to 10 MB) from its URL, page by page, with title, author and page count. Choose the first page, how many pages (up to 200) and maxChars. arXiv abstract links work. If a site blocks our fetch, the Internet Archive's dated copy is read and the answer says so. Scanned, encrypted and non-PDF files fail uncharged. Use to read papers, invoices, reports and manuals into an agent.",
+    "Extract the text of a public PDF (up to 10 MB) from its URL, page by page, with title, author and page count. Choose the first page, how many pages (up to 200) and maxChars. arXiv abstract links work. A blocked site falls back to the Internet Archive, an open-access copy or a hosted browser, and the answer says which. Scanned, encrypted and non-PDF files fail uncharged. Use to read papers, invoices, reports and manuals into an agent.",
     ["pdf", "documents", "text", "extract", "rag"], {
       // The example must load from Cloudflare's network: w3.org's dummy PDF answers Workers with 403.
       url: { type: "string", description: "Absolute public http(s) URL of the PDF. With no input at all this reads the published sample (the Bitcoin white paper); send url for your own PDF.", required: true, example: "https://bitcoin.org/bitcoin.pdf" },
@@ -158,7 +178,7 @@ export const PDF: Entry[] = [
       title: null, author: null, totalPages: 9, firstPage: 1, pagesRead: 1, chars: 46, truncated: true,
       pages: [{ page: 1, chars: 46, text: "Bitcoin: A Peer-to-Peer Electronic Cash System" }],
     },
-    async (_env, q) => {
+    async (env, q) => {
       const firstPage = num(q, "firstPage", { min: 1, max: 100_000, fallback: 1, integer: true });
       const freeTry = q(PDF_TRY_INPUT) === "1";
       const asked = num(q, "pages", { min: 1, max: MAX_PAGES, fallback: 20, integer: true });
@@ -175,12 +195,12 @@ export const PDF: Entry[] = [
         if (!isPdf(bytes)) throw new HttpError(415, "the file sent is not a PDF (nothing was charged)");
         return { url: null, source: "upload", bytes: bytes.byteLength, ...(await readPdf(bytes, firstPage, want, maxChars)) };
       }
-      const file = await loadPdf(q("url"));
+      const file = await loadPdf(q("url"), env);
       return {
         url: file.url,
         ...(await readPdf(file.bytes, firstPage, want, maxChars)),
         ...(freeTry ? { freeTry: `this free try reads at most ${PDF_TRY_PAGES} pages and ${PDF_TRY_CHARS} characters; a paid call reads up to ${MAX_PAGES} pages` } : {}),
-        ...(file.source === "origin" ? {} : { source: file.source, snapshot: file.snapshot, note: `the site refused our fetch, so this is the Internet Archive's copy${file.snapshot ? ` from ${file.snapshot}` : ""}; it may differ from the live file` }),
+        ...(file.source === "origin" ? {} : { source: file.source, snapshot: file.snapshot, note: file.source !== "internet-archive" && file.note ? file.note : `the site refused our fetch, so this is the Internet Archive's copy${file.snapshot ? ` from ${file.snapshot}` : ""}; it may differ from the live file` }),
         ...(file.note && file.source === "origin" ? { note: file.note } : {}),
       };
       // $0.005 for a wallet paying per call; a prepaid key pays less (KEY_PRICES in lib/credits.ts, the owner, 10 Nov 2026).
