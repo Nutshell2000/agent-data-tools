@@ -86,7 +86,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/domain",
-    price: "$0.01",
+    price: "$0.002",
     summary: "DNS lookup, WHOIS lookup: DNS, RDAP registration age and email authentication",
     description:
       "Domain intelligence in one call: DNS records (A, AAAA, CNAME, MX, NS, TXT, CAA), DNSSEC status, registrar, registration and expiry dates with domain age in days (RDAP/WHOIS), and email authentication (SPF and DMARC records and policies, whether the domain accepts mail). Use for lead qualification, phishing and trust checks, and deliverability audits. For a trust verdict with named flags use domain_report.",
@@ -703,7 +703,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/email",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Email verification, validation: verify an address with syntax, MX and disposable-address checks, no mail sent",
     description:
       "Check email syntax, DNS and MX records, disposable providers, role addresses, free providers and SPF/DMARC presence. Returns likely-deliverable, risky, undeliverable or invalid with reasons. No message is sent and the mail server is not contacted. These are DNS and syntax signals, not proof that a mailbox exists or accepts delivery. Use before sending mail or saving a signup.",
@@ -751,7 +751,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/fx",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Forex, currency exchange rates FX: converter and conversion",
     description:
       "Foreign exchange rates from the European Central Bank for about 30 major currencies (USD, EUR, GBP, JPY, CHF, SEK, CAD, AUD, CNY, INR, BRL and more). Give a base currency, optionally the target currencies and an amount, and get the rates, the converted amounts and the date the rates apply to. Use for currency conversion, invoice and price calculations, and reporting in another currency.",
@@ -927,7 +927,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/time",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Timezone current time, local to UTC: time zone conversion",
     description:
       "The exact current date and time in any IANA time zone (UTC when none is given), with UTC offset, weekday, abbreviation and Unix timestamp, daylight saving time handled. Optionally convert a given moment into up to 10 other time zones in the same call. Use when an agent needs to know what time it is, to schedule across time zones or to turn a timestamp into local time. A bare GET is the smallest paid end-to-end test of an x402 or MPP client.",
