@@ -85,7 +85,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/domain",
-    price: "$0.01",
+    price: "$0.002",
     summary: "DNS lookup, WHOIS lookup: DNS, RDAP registration age and email authentication",
     description:
       "Domain intelligence in one call: DNS records (A, AAAA, CNAME, MX, NS, TXT, CAA), DNSSEC status, registrar, registration and expiry dates with domain age in days (RDAP/WHOIS), and email authentication (SPF and DMARC records and policies, whether the domain accepts mail). Use for lead qualification, phishing and trust checks, and deliverability audits. For a trust verdict with named flags use domain_report.",
@@ -215,7 +215,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/wallet",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Base wallet balances and account nonce snapshot",
     description:
       "Base only (all 5 chains: wallet_balances; USD values: wallet_portfolio). An address on Base: ETH and major token balances (USDC, WETH, cbBTC, DAI, USDbC, cbETH, AERO, EURC) plus up to 20 token addresses you pass, the account nonce, and whether it is an EOA, a contract or an EIP-7702 account. The nonce counts outgoing transactions only; not transfer or trading history. Use to check a counterparty's holdings.",
@@ -367,7 +367,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/btc-address",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Bitcoin address balance and activity",
     description:
       "Bitcoin address balance and activity for any mainnet address (legacy, P2SH or bech32): confirmed balance in sats and BTC, unconfirmed pending amount, total received and sent, and transaction counts. Use for payment verification, checking whether a deposit arrived, and wallet monitoring.",
@@ -389,7 +389,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/ln-invoice",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Decode a Lightning invoice",
     description:
       "Decode a BOLT11 Lightning Network invoice without paying it: network, amount in sats and BTC, description, payment hash, creation time, expiry time and whether it has already expired. Use to check what an invoice asks for before an agent pays it.",
@@ -417,7 +417,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/package-audit",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Dependency audit: up to 10 packages, exact-version advisories and fixes",
     description:
       "Check up to 10 public dependencies, optionally pinned to exact versions, for advisory IDs, OSV affected/fixed ranges and dated FIRST EPSS CVE estimates. Scoped npm names supported. Detail and subrequest caps apply; omitted details and incomplete coverage are explicit. Missing evidence is unknown, not zero risk. Automated signals, not a safety guarantee. See the buying guide for limits. Use before installing or upgrading dependencies.",
@@ -926,7 +926,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/time",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Timezone current time, local to UTC: time zone conversion",
     description:
       "The exact current date and time in any IANA time zone (UTC when none is given), with UTC offset, weekday, abbreviation and Unix timestamp, daylight saving time handled. Optionally convert a given moment into up to 10 other time zones in the same call. Use when an agent needs to know what time it is, to schedule across time zones or to turn a timestamp into local time. A bare GET is the smallest paid end-to-end test of an x402 or MPP client.",
