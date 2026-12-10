@@ -730,7 +730,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/papers",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Research papers, Crossref: academic papers search",
     description:
       "Research papers search across journals, conferences, preprints and books (Crossref): title, authors, year, venue, citation count, DOI link and abstract where available. Optional fromYear filter and up to 20 results per call. Use for research agents, literature reviews, fact-checking a claim against published work, and finding the DOI for a citation.",

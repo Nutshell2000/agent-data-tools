@@ -78,7 +78,7 @@ A Cloudflare Worker that sells 692 tools to AI agents. Each call is paid in USDC
 | `GET /mev-simulator` | Base gas-cost estimates using fixed typical gas units; not a quote | $0.002 |
 | `GET /package?ecosystem=&name=&version=` | Latest or pinned package metadata and bounded dependency-risk signals (not a safety guarantee) | $0.002 |
 | `GET /email?address=` | Email validation without sending mail | $0.002 |
-| `GET /papers?query=` | Academic paper search | $0.01 |
+| `GET /papers?query=` | Academic paper search | $0.002 |
 | `GET /fx?from=&to=` | Currency exchange rates and conversion | $0.002 |
 | `GET /btc-price` | Bitcoin price in major currencies | $0.002 |
 | `GET /base-gas` | Base network gas price and fee estimate | $0.002 |
