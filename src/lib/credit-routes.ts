@@ -333,7 +333,12 @@ credits.get("/credits", (c) => {
   // A key pays the lower key price on most tools (lib/key-prices.ts), so one credit buys up to one call there, not
   // one call per $0.01. Quote the honest range: ~100 calls on a $0.01 tool, up to ~credits on a $0.001 tool.
   const calls = (credits: number) => `${callsAt(credits, "$0.01")}–${callsAt(credits, "$0.001")}`;
-  const packs = info.packs.map((p) => `<a class="buy" href="${esc(back ? paymentLinkForTool(p.buy, back) : p.buy)}">${p.price}: ${p.credits.toLocaleString("en-US")} credits<br><small>about ${calls(p.credits)} calls depending on the tool</small></a>`).join("");
+  // 10 Dec 2026: the bigger packs carry extra credits ($20: 10%, $100: 25%) that no button named. Computed, never typed.
+  const extra = (p: { price: string; credits: number }) => {
+    const pct = Math.round((p.credits / (Number(p.price.slice(1)) * 1_000) - 1) * 100);
+    return pct > 0 ? ` (${pct}% extra)` : "";
+  };
+  const packs = info.packs.map((p) => `<a class="buy" href="${esc(back ? paymentLinkForTool(p.buy, back) : p.buy)}">${p.price}: ${p.credits.toLocaleString("en-US")} credits${extra(p)}<br><small>about ${calls(p.credits)} calls depending on the tool</small></a>`).join("");
   const previews = [...CARD_JOBS, ...AGENT_JOBS].map(({ path, job }) => `<li><a href="${path}?sample=1">${esc(job)}</a> <code>${path}</code></li>`).join("");
   const dollarBuys = CARD_JOBS.map(({ job, credits: cost, unit }) => `<li><strong>${Math.floor(1000 / cost).toLocaleString("en-US")} ${esc(unit)}</strong>: ${esc(job)}</li>`).join("");
   // The plans this page sells are the ladder itself (the "Plans for voices and transcription" block below, built from
