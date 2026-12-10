@@ -57,7 +57,7 @@ import { OTHER_LANGS, type Lang, type OtherLang, chosenLanguage, decideHome, hom
 import { HSTS, NEGOTIATED_PATHS, setHtmlHeaders, varyOnAccept, withSocialTags } from "./lib/page-headers";
 import { decodedChallengeError, requestMetricsMiddleware } from "./lib/request-metrics";
 import { paymentHintFor } from "./lib/smart-wallet-hint";
-import { alignAccepted, differsNote, retryHeader, synthesizeFromSignature, withoutEchoedExtensions, RETRY_HEADER, retryFollows } from "./lib/accepted-terms";
+import { alignAccepted, differsNote, retryFor, RETRY_HEADER, retryFollows } from "./lib/accepted-terms";
 import { parseBody, unwrapBody } from "./lib/post-body";
 import { claimV2Payment } from "./lib/v2-claim";
 import { decodePaymentRequiredHeader, encodePaymentRequiredHeader } from "@x402/core/http";
@@ -564,11 +564,7 @@ app.use(async (c, next) => {
   if (c.res.status !== 402 || !c.res.headers.get("payment-required")) return;
   const required = c.res.headers.get("payment-required");
   const reason = decodedChallengeError(required);
-  let retry = retryHeader(signed, required, reason);
-  if (!retry && reason === "No matching payment requirements") {
-    const header = await synthesizeFromSignature(signed, required);
-    if (header) retry = { header: withoutEchoedExtensions(header) ?? header, why: "terms named by the signature" };
-  }
+  const retry = await retryFor(signed, required, reason);
   if (!retry) {
     if (reason === "No matching payment requirements") console.warn(`x402 v2 terms not matched ${c.req.path}${differsNote(alignAccepted(signed, required))}`);
     return;
@@ -928,7 +924,7 @@ app.use(async (c, next) => {
     // A verified payment whose settlement failed is answered 402 too; it is already counted as settlement_failed,
     // so marking it refused_* as well overstates refusals (16 Nov payments diagnosis: 11 payments, 45 → 34).
     if (!trace?.stages.has("verification_failed") && !trace?.stages.has("facilitator_unavailable") && !trace?.stages.has("settlement_failed") && !trace?.stages.has("verified")
-      && !retryFollows(c.req.raw.headers, response.headers)) {
+      && !(await retryFollows(c.req.raw.headers, response.headers))) {
       const reason = decodedChallengeError(response.headers.get("payment-required"));
       const stage = /network|chain|unsupported/i.test(reason) ? "refused_network" : /amount|price|value/i.test(reason) ? "refused_amount" : "refused_format";
       markStage(stage);
