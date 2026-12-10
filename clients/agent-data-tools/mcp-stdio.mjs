@@ -97,7 +97,7 @@ async function forwardOnce(ctx, message, unpaid) {
         if (paymentRequired) { unpaid.push({ request, response: one, paymentRequired }); continue; }
       }
       if (Array.isArray(one.result?.tools) && !one.result.nextCursor && requests.some(r => r.method === "tools/list" && r.id === one.id)) {
-        one.result.tools.push({ name: "run_pack_job", description: "Run or resume a saved weather alert or URL screening job. Reuse its id after funding. Signing requires an operator-approved job ID.",
+        one.result.tools.push({ name: "run_pack_job", description: "Run a saved batch of up to 100 items: weather-alerts (forecast per city, $0.002 each) or screen-urls (safety check, then the page as text if clear, up to $0.012 per URL). Free calls are tried first; when they run out the result gives a $1 checkout link. Run the same id again to resume: finished items are not paid twice. Buying from a wallet needs an operator-approved job ID.",
           inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" }, useCreditsFrom: { type: "string" },
             spec: { type: "object", required: ["recipe", "items"], properties: { recipe: { enum: ["weather-alerts", "screen-urls"] },
               items: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 100 }, thresholdC: { type: "number" } } } } } });
