@@ -295,7 +295,7 @@ export class Metrics extends DurableObject {
   async grantPlanInvoices(keyHash: string, subscriptionId: string, invoiceIds: string[]) { return grantPlanInvoices(this.ctx.storage, keyHash, subscriptionId, invoiceIds); }
   async grantSubscriptionInvoice(subscriptionId: string, invoiceId: string) { return grantSubscriptionInvoice(this.ctx.storage, subscriptionId, invoiceId); }
   async spendCredits(keyHash: string, micros: number, freeMonth?: string, operationId?: string) { return spendCredits(this.ctx.storage, keyHash, micros, freeMonth, operationId); }
-  async finishCreditCall(operationId: string, outcome: "succeeded" | "failed", source?: "operator") { return finishCreditCall(this.ctx.storage, operationId, outcome, source); }
+  async finishCreditCall(operationId: string, outcome: "succeeded" | "failed", source?: "operator", recipe?: "weather-alerts" | "screen-urls", result?: string) { return finishCreditCall(this.ctx.storage, operationId, outcome, source, recipe, result); }
   async creditCallStatus(operationId: string) { return creditCallStatus(this.ctx.storage, operationId); }
   async listPendingCreditCalls(cursor?: string) { return listPendingCreditCalls(this.ctx.storage, cursor); }
   async refundCredits(keyHash: string, micros: number, freeCall = false) { return refundCredits(this.ctx.storage, keyHash, micros, freeCall); }

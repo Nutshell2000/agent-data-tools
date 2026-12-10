@@ -656,3 +656,23 @@ test('a page_ reference round-trips, lands on the purchase as pageReference, and
     assert.equal(record[1].purchase.toolReference, undefined);
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('recipe reporting deduplicates replay and counts distinct external funding wallets across UTC days', async () => {
+  const store = storage();
+  for (const [i, buyer] of ['outside', 'outside', undefined].entries()) {
+    const hash = 'acct' + i;
+    await credits.issueCredits(store, { sessionId: 'purchase' + i, key: null, keyHash: hash, credits: 1000, externalBuyer: buyer });
+    const id = crypto.randomUUID();
+    await credits.spendCredits(store, hash, 2000, undefined, id);
+    const entry = store.records.get('credit:call:' + id);
+    entry.createdAt = '2026-12-0' + (i + 1) + 'T12:00:00Z';
+    await credits.finishCreditCall(store, id, 'succeeded', 'handler', 'weather-alerts');
+    await credits.finishCreditCall(store, id, 'succeeded', 'handler', 'weather-alerts');
+    const failed = crypto.randomUUID();
+    await credits.spendCredits(store, hash, 2000, undefined, failed);
+    await credits.finishCreditCall(store, failed, 'failed', 'handler', 'weather-alerts');
+  }
+  assert.deepEqual((await credits.creditSummary(store)).recipes['weather-alerts'], {
+    paidCalls: 3, externalCalls: 2, externalFundingWallets: 1, returningFundingWallets: 1
+  });
+});

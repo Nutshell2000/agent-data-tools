@@ -20,6 +20,8 @@ import { paymentOptions, priceOn, NETWORK_NAMES } from "./networks";
 import { resourceServer } from "./payments";
 import { builderCodeExtension } from "./bazaar-extension";
 import { paymentInfo } from "./payment-info";
+import { OWNED_WALLETS } from "./settlement-ledger";
+import { payoutWallets } from "./payout-wallets";
 import { markStage } from "./funnel";
 import { SERVICE_ICON_URL } from "../endpoints";
 import { SERVICE_BRAND } from "./public-brand";
@@ -108,9 +110,9 @@ export async function applyUnsavedCredits(env: Env, keyHash: string): Promise<nu
   const listed = await kv.list({ prefix: `credit-unsaved:${keyHash}:` }).catch(() => null);
   let applied = 0;
   for (const { name } of listed?.keys ?? []) {
-    const grant = await kv.get<{ sessionId: string; credits: number }>(name, "json").catch(() => null);
+    const grant = await kv.get<{ sessionId: string; credits: number; externalBuyer?: string }>(name, "json").catch(() => null);
     if (!grant || !Number.isSafeInteger(grant.credits) || grant.credits <= 0) continue;
-    await store.issueCredits({ sessionId: grant.sessionId, credits: grant.credits, key: null, keyHash });
+    await store.issueCredits({ sessionId: grant.sessionId, credits: grant.credits, key: null, keyHash, externalBuyer: grant.externalBuyer });
     await kv.delete(name);
     applied += grant.credits;
   }
@@ -127,6 +129,12 @@ export async function buyCreditsWithUsdc(c: C): Promise<Response> {
   // A buyer that already holds a key names it in X-API-Key: the pack tops that key up. An unknown key is refused before
   // any payment is verified, and a payment is only taken while the credit store answers.
   const existing = apiKeyFrom((n) => c.req.header(n));
+  // A resumable client saves this random account key before signing. If the receipt is
+  // lost, /credits/balance recovers the settled grant without a second payment.
+  const reservedKey = c.req.header("X-New-Credit-Key");
+  if (reservedKey !== undefined && (existing || !/^adt_[A-Za-z0-9_-]{43}$/.test(reservedKey))) {
+    return c.json({ error: "Use one valid new credit key or an existing top-up key." }, 400);
+  }
   const topUpHash = existing ? await hashCreditKey(existing) : undefined;
   const paying = Boolean(c.req.header("payment-signature"));
   let known: unknown = null;
@@ -156,7 +164,7 @@ export async function buyCreditsWithUsdc(c: C): Promise<Response> {
   const send = (r: Response): Response => { c.res = undefined as never; c.res = r; return r; };
 
   const receipt = response.headers.get("PAYMENT-RESPONSE");
-  let settled: { success?: boolean; transaction?: string; network?: string } | undefined;
+  let settled: { success?: boolean; transaction?: string; payer?: string; network?: string } | undefined;
   try { settled = receipt ? decodePaymentResponseHeader(receipt) as typeof settled : undefined; } catch { settled = undefined; }
 
   if (!ran || !response.ok || !settled?.success || !settled.transaction) {
@@ -174,6 +182,7 @@ export async function buyCreditsWithUsdc(c: C): Promise<Response> {
       credits: pack.credits,
       pay: `x402 v2, exact scheme, USDC on ${networks}: the terms are in the PAYMENT-REQUIRED header. Pay with any x402 client and repeat this GET.`,
       topUp: "To add the credits to a key you already hold, send it as X-API-Key on the same request.",
+      supportsReservedKey: true,
       otherPacks: usdcPackList(origin).filter((p) => p.buy !== `${origin}${usdcPackPath(pack)}`),
       byCard: `${origin}/credits`,
     }), { status: 402, headers }));
@@ -185,12 +194,15 @@ export async function buyCreditsWithUsdc(c: C): Promise<Response> {
   // requireExisting), which also follows a key that was replaced since the check above. If the account is gone all the
   // same, the payment is not lost: the buyer gets a new key, as if none had been sent.
   let topUp = topUpHash;
-  let fresh = topUp ? null : newCreditKey();
+  let fresh = topUp ? null : reservedKey ?? newCreditKey();
   let keyHash = topUp ?? await hashCreditKey(fresh!);
+  const buyer = settled.payer?.toLowerCase();
+  const externalBuyer = buyer && /^0x[0-9a-f]{40}$/.test(buyer) && !OWNED_WALLETS.has(buyer)
+    && !payoutWallets(c.env).some(w => w.toLowerCase() === buyer) ? await hashCreditKey(buyer) : undefined;
   let issued: { key: string | null; credits: number; balanceMicros: number; missing?: true } | undefined;
   for (let attempt = 0; attempt < 2 && !issued; attempt++) {
     try {
-      let answer = await store.issueCredits({ sessionId, credits: pack.credits, key: fresh, keyHash, ...(topUp ? { requireExisting: true } : {}) });
+      let answer = await store.issueCredits({ sessionId, credits: pack.credits, key: fresh, keyHash, externalBuyer, ...(topUp ? { requireExisting: true } : {}) });
       if (answer.missing) {
         console.warn(`usdc credits: settled ${sessionId} for a key that no longer exists; issuing a new key`);
         topUp = undefined; fresh = newCreditKey(); keyHash = await hashCreditKey(fresh);
@@ -208,7 +220,7 @@ export async function buyCreditsWithUsdc(c: C): Promise<Response> {
   const use = "Send the key as Authorization: Bearer <key> (or X-API-Key) on any tool call, or connect MCP clients to the mcpUrl. Each successful call spends the tool's price in credits; failed calls cost nothing. Balance: GET /credits/balance with the key.";
   if (!issued) {
     // Paid, and the ledger still cannot be written: keep the grant where the next balance check applies it.
-    const parked = await c.env.TRIALS?.put(unsavedKey(keyHash, sessionId), JSON.stringify({ sessionId, credits: pack.credits })).then(() => true).catch(() => false);
+    const parked = await c.env.TRIALS?.put(unsavedKey(keyHash, sessionId), JSON.stringify({ sessionId, credits: pack.credits, externalBuyer })).then(() => true).catch(() => false);
     console.error(`usdc credits: CREDITS_UNSAVED ${sessionId} keyHash ${keyHash.slice(0, 12)} credits ${pack.credits} parked=${parked ?? false}; operator reconciliation may be needed`);
     return send(new Response(JSON.stringify({
       ...(fresh ? { apiKey: fresh, mcpUrl: `${origin}/mcp/k/${fresh}` } : {}),

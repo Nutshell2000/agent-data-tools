@@ -1,13 +1,14 @@
 {
   "name": "agent-data-tools",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "mcpName": "io.github.Nutshell2000/agent-data-tools",
   "description": "Data tools for AI agents, one call each: PDF to text, web page to Markdown, web search, news, token prices, OFAC sanctions checks, chain reads, IP geolocation, hosted pages. 3 free HTTP calls (10 over MCP) on lookup and compute tools, then card credits or x402.",
   "type": "module",
   "main": "./index.mjs",
   "exports": {
     ".": "./index.mjs",
-    "./ai-sdk": "./ai-sdk.mjs"
+    "./ai-sdk": "./ai-sdk.mjs",
+    "./jobs": "./jobs.mjs"
   },
   "bin": {
     "agent-data-tools": "cli.mjs"
@@ -19,7 +20,8 @@
     "wallet-pay.mjs",
     "ai-sdk.mjs",
     "examples",
-    "README.md"
+    "README.md",
+    "jobs.mjs"
   ],
   "engines": {
     "node": ">=20"
