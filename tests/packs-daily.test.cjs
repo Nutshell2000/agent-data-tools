@@ -10,11 +10,11 @@ before(async () => {
   P = m.exports;
 });
 
-test('daily brief pack: one path, one cent, listing name starts with the phrase buyers type', () => {
+test('daily brief pack: one path, half a cent (10 Dec 2026, scheduled-job price), listing name starts with the phrase buyers type', () => {
   assert.equal(P.PACKS_DAILY.length, 1);
   const e = P.PACKS_DAILY[0];
   assert.equal(e.endpoint.path, '/pack/daily-brief');
-  assert.equal(e.endpoint.price, '$0.01');
+  assert.equal(e.endpoint.price, '$0.005');
   assert.match(e.endpoint.summary, /^Daily market brief:/);
   assert.ok(e.endpoint.tags.length >= 5);
   assert.deepEqual(Object.keys(e.endpoint.params).sort(), ['markets', 'stocks', 'tokens']);
