@@ -72,6 +72,11 @@ export const FUNNEL_BEACON_EVENTS: ReadonlySet<string> = new Set(["page_view", "
   // The pricing-page one-tap check-in and its optional next step. These are aggregate clicks only: no free text,
   // account, or identifier is sent.
   "pricing_fit_yes", "pricing_fit_no", "pricing_try_free", "pricing_calculator", "pricing_contact",
+  // Buying steps that pages already send but the funnel dropped (10 Dec 2026): the monthly-plan buttons on /credits
+  // (credits_tier_<plan id>), the plan, tool-page, USDC and trial buttons, and the key copy/download that follow a
+  // purchase. Without them /revenue showed thousands of /credits views and no plan click at all.
+  "credits_tier_starter", "credits_tier_creator", "credits_tier_pro", "credits_tier_scale", "credits_tier_business",
+  "plan_click", "toolpage_buy", "usdc_click", "trial_click", "free_start", "home_start_click", "home_use_click", "key_copy", "key_download", "welcome_manage",
   // The Studio's own workflow events (30 Nov 2026), measured on voice.glyphcall.com: the pages send
   // studio_click and the app sends its ws_* names. Without these, the counts a buyer's Studio session produces
   // reached Analytics Engine but never the funnel, so /revenue could show page views and plays and nothing else.
