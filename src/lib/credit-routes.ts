@@ -10,7 +10,7 @@ import { FREE_CALLS_PER_CALLER, FREE_CALLS_PER_DAY, FREE_HTTP_CALLS_PER_CALLER, 
 
 import {
 CREDIT_PACKS, PLAN_PORTAL_URL, PLAN_SYNC_MS, WEB_PACKS, WEB_PLANS, VOICE_HOURS_PACK_CREDITS, CheckoutError, apiKeyFrom, callsAt, checkoutPurchase, creditsFromMicros, hashCreditKey, newCreditKey, paidPlanInvoices, planLinks, priceMicros, topUpLinks, usdcPackList, usdcPrepayLine, utcMonth, validOperationId, verifyCheckout,
-  type PlanRead, type SpendResult, PLAN_LADDER, speechCharacters, paymentLinkForTool,
+  type PlanRead, type SpendResult, PLAN_LADDER, speechCharacters, paymentLinkForTool, pageReferenceForPage,
   type CheckoutPurchase, type StripeCheckoutSession,
 } from "./credits";
 import { applyUnsavedCredits, buyCreditsWithUsdc } from "./usdc-credits";
@@ -746,8 +746,14 @@ export function paymentHint(origin: string, price: string, signedIn = false, car
   // A key may pay LESS than the public price (many tools cost 1 credit with a key): quote the pack's value at the
   // price the key actually pays, or an agent understates a $1 pack by up to 10x to the human who must approve it.
   const [starter] = WEB_PACKS;
+  // 10 Dec 2026: MCP is where most callers run out of free calls (about 30 a day). Its checkout links carry
+  // page_/mcp so /credits/claim can attribute the sale, and the reply names the monthly plan too.
+  const mcpRef = pageReferenceForPage("/mcp");
+  const tagged = (link: string) => mcpRef ? `${link}?client_reference_id=${mcpRef}` : link;
+  const [plan] = WEB_PLANS;
+  const planWords = plan ? `, or $${plan.usdCents / 100} a month for ${plan.credits.toLocaleString("en-US")} credits that carry over at ${tagged(plan.url)}` : "";
   const card = cardReady
-    ? `pay $${starter.usdCents / 100} by card in one step at ${starter.url} (Stripe; ${starter.credits.toLocaleString("en-US")} credits, about ${callsAt(starter.credits, keyPerCall)} calls at ${keyPerCall} with a key; the key is shown right after payment; other packs at ${origin}/credits) ${keyPlacement(origin, signedIn)}`
+    ? `pay $${starter.usdCents / 100} by card in one step at ${tagged(starter.url)} (Stripe; ${starter.credits.toLocaleString("en-US")} credits, about ${callsAt(starter.credits, keyPerCall)} calls at ${keyPerCall} with a key; the key is shown right after payment${planWords}; other packs at ${origin}/credits) ${keyPlacement(origin, signedIn)}`
     : `buy a prepaid key by card at ${origin}/credits (from $1 = 1,000 credits, about ${callsAt(1000, keyPerCall)} calls at ${keyPerCall} with a key) ${keyPlacement(origin, signedIn)}`;
   return `PAYMENT NEEDED (${price} per successful call; failed calls are free). If your client cannot pay with x402 (USDC), tell your user: `
     + `${card}, and retry. A client with an x402 wallet can instead settle each MCP call directly, or prepay a key in one paid HTTP request (no checkout page: x402 wallets at ${origin}/credits/usdc/1, MPP wallets at ${origin}/credits/buy/1) and retry with that key. The key works for every tool on this server; a client that can only fetch a URL adds it as &api_key=adt_… to the tool URL.`
