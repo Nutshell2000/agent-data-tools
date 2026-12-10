@@ -254,11 +254,11 @@ try {
     const prepaid = resolveKey(key).key;
     // Wallet mode: no prepaid key, and a private key in the environment. The key never appears in arguments or output.
     let payer;
-    if (!prepaid && process.env.AGENT_DATA_TOOLS_WALLET_KEY) {
+    if ((!prepaid || process.env.AGENT_DATA_TOOLS_PACK_JOB) && process.env.AGENT_DATA_TOOLS_WALLET_KEY) {
       const { walletPayer, limitsFromEnv } = await import("./wallet-pay.mjs");
       payer = await walletPayer({ key: process.env.AGENT_DATA_TOOLS_WALLET_KEY.trim(), ...limitsFromEnv() });
     }
-    await runStdioProxy({ origin: origin(), key: prepaid, payer, path: serverPath(full) });
+    await runStdioProxy({ origin: origin(), key: prepaid, payer: prepaid ? undefined : payer, packPayer: payer, path: serverPath(full) });
   } else if (command === "setup") {
     const args = parseArgs(rest);
     setup(args.rest[0], args);
