@@ -95,6 +95,7 @@ const CACHE_MAX_BYTES = 12 * 1024 * 1024;
  * to /extract and /pdf/text and took the success rate from 98% to 95%).
  */
 export const TARGET_UNAVAILABLE = "TARGET_UNAVAILABLE";
+export const TARGET_REFUSED = "TARGET_REFUSED";
 const targetDown = (status: 502 | 504, message: string) => new HttpError(status, message, TARGET_UNAVAILABLE);
 
 export function targetRefusal(status: number) {

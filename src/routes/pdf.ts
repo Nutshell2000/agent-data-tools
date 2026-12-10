@@ -2,9 +2,10 @@
 // Parsing runs inside the Worker with unpdf (PDF.js build for serverless runtimes), so there is
 // no upstream service and no per-call cost beyond CPU.
 import { entry, num, type Entry } from "../family";
-import { HttpError } from "../lib/env";
-import { TARGET_UNAVAILABLE, fetchFile, parseTarget } from "../lib/fetch";
+import { HttpError, type Env } from "../lib/env";
+import { TARGET_REFUSED, TARGET_UNAVAILABLE, fetchFile, parseTarget } from "../lib/fetch";
 import { FILE_REF_INPUT, heldFile, isFileRef } from "../lib/file-input";
+import { withBrowserPage } from "../lib/browser";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 /** Bounded one-time retry ceiling for large PDFs at a public URL (19 Nov 2026 /status size refusals). */
@@ -74,13 +75,30 @@ export async function readPdf(bytes: Uint8Array, firstPage: number, want: number
 const isPdf = (b: Uint8Array) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
 const WAYBACK = "https://web.archive.org/web/2id_/";
 
+/** Find a PDF link on a rendered page: an <a href="...pdf..."> or a canonical/link URL ending in .pdf. */
+const findPdfLink = (html: string, baseUrl: string): string | undefined => {
+  const pdfLinkRegex = /<a\s+[^>]*href=["']([^"']*\.pdf[^"']*)["']/i;
+  const match = html.match(pdfLinkRegex);
+  if (match) {
+    try {
+      return new URL(match[1], baseUrl).href;
+    } catch {
+      return match[1];
+    }
+  }
+  return undefined;
+};
+
 /** The target refused or lacks the file (401/403/451/429/404/410), or answered a bot-check page instead of a PDF. */
 // Also a site that is down, slow, loops redirects or breaks the connection (TARGET_UNAVAILABLE: 5xx, 429, timeouts):
 // /status of 14 Nov 2026 showed 124 of 571 refused /pdf/text calls in that class ("target responded with HTTP 5xx" 83,
 // timeouts 33, redirect limit 5, broken connection 3) and paid calls ending in execution_failed, while /extract already
 // read the archive for the same class.
+// A bot wall (TARGET_REFUSED: 401/403/451) is browser-curable: read the page in a hosted browser and look for a PDF
+// link there, then fall back to the Internet Archive if the browser also fails. (/extract does the same for pages;
+// /pdf/text was missing it, so a bot wall answered an uncharged 415 and the sale was lost.)
 const fallbackWorthy = (e: unknown) =>
-  e instanceof HttpError && (e.code === TARGET_UNAVAILABLE || (e.status === 422 && /refused automated access|was not found/.test(e.message)) || (e.status === 415 && /web page/.test(e.message)));
+  e instanceof HttpError && (e.code === TARGET_UNAVAILABLE || e.code === "TARGET_REFUSED" || (e.status === 422 && /refused automated access|was not found/.test(e.message)) || (e.status === 415 && /web page/.test(e.message)));
 
 /**
  * The PDF's bytes. Many PDF hosts refuse Cloudflare's shared egress addresses (bot walls answering 403, or a 200 with a
@@ -88,7 +106,7 @@ const fallbackWorthy = (e: unknown) =>
  * itself refuses, the Internet Archive's copy is read instead, and the answer says so (`source`, `snapshot`): the caller
  * gets the text of a dated copy and knows it is one. Nothing is spoofed: we never pretend to be a browser.
  */
-export async function loadPdf(rawUrl: string | undefined) {
+export async function loadPdf(env: Env, rawUrl: string | undefined) {
   const url = pdfUrl(rawUrl);
   let first: unknown;
   let raised = false;
@@ -112,6 +130,33 @@ export async function loadPdf(rawUrl: string | undefined) {
     first = new HttpError(415, "url returned a web page, not a PDF file; read web pages with extract (nothing was charged)");
   } catch (e) {
     if (!fallbackWorthy(e)) throw e;
+    // A bot wall (TARGET_REFUSED) is browser-curable: read the page in a hosted browser
+    // and look for a PDF link there before falling back to the Internet Archive.
+    if (e instanceof HttpError && e.code === "TARGET_REFUSED" && env) {
+      let html = "";
+      let finalUrl = String(url);
+      try {
+        await withBrowserPage(env, parseTarget(url), { width: 1280, height: 800 }, async (p) => {
+          html = await p.content();
+          finalUrl = p.url();
+        });
+      } catch {
+        // Browser unavailable, out of its day's budget, or could not render: fall
+        // through to the Internet Archive below; the caller's own error stands if
+        // that also fails.
+      }
+      if (html) {
+        const pdfLink = findPdfLink(html, finalUrl);
+        if (pdfLink) {
+          try {
+            const found = await fetchFile(pdfLink, /^/, MAX_BYTES, "a PDF", { cacheSeconds: 600, budgetMs: 20_000 });
+            if (isPdf(found.bytes)) return { url: pdfLink, bytes: found.bytes, source: "origin" as const, snapshot: null };
+          } catch {
+            // The browser-fetched PDF link also failed; fall through to Internet Archive below
+          }
+        }
+      }
+    }
     first = e;
   }
   const target = parseTarget(url).href;
@@ -175,7 +220,7 @@ export const PDF: Entry[] = [
         if (!isPdf(bytes)) throw new HttpError(415, "the file sent is not a PDF (nothing was charged)");
         return { url: null, source: "upload", bytes: bytes.byteLength, ...(await readPdf(bytes, firstPage, want, maxChars)) };
       }
-      const file = await loadPdf(q("url"));
+      const file = await loadPdf(_env, q("url"));
       return {
         url: file.url,
         ...(await readPdf(file.bytes, firstPage, want, maxChars)),
