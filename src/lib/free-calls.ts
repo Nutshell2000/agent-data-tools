@@ -36,6 +36,15 @@ export const FREE_HTTP_CALLS_PER_CALLER = 3;
 // the MCP free calls, and its price is the lowest in the catalog.
 export const HTTP_FREE_EXCLUDED: ReadonlySet<string> = new Set(["/pdf/text", "/pdf/extract"]);
 
+/**
+ * Of the day's total, at most this many go to browser-style callers, so programs and agents always have the rest. On
+ * 6-10 Dec 2026 the day's 500 ran out daily, most of it to requests with a browser's User-Agent spread over hundreds of
+ * tools (people, and crawlers that follow the "Run it free" links).
+ */
+export const FREE_BROWSER_CALLS_PER_DAY = 350;
+/** A browser's User-Agent, or one of the web crawlers that follows links without one. */
+export const isBrowserStyle = (userAgent: string | undefined) => /^(Mozilla\/|meta-externalagent|meta-webindexer)/i.test(userAgent ?? "");
+
 import { FREE_CALL_CHARGE, budgetDayOf, chargeInTxn, giveBackInTxn, type FreeCharge } from "./free-budget";
 
 interface Txn {
@@ -56,6 +65,7 @@ export interface FreeCallStorage { transaction<T>(callback: (txn: Txn) => Promis
  */
 const callerKey = (day: string, hash: string) => `free:caller:${day}:${hash}`;
 const dayKey = (day: string) => `free:day:${day}`;
+const browserKey = (day: string) => `free:browser:${day}`;
 
 // Every take below also charges the day's budget for all free work (lib/free-budget.ts) in the SAME transaction:
 // `charge` is the call's worst case (a free tool call by default; a voice key passes its characters or minutes, the
@@ -63,24 +73,27 @@ const dayKey = (day: string) => `free:day:${day}`;
 // ordinary "used up" answer, and nothing is written. A refund gives the same charge back.
 
 /** Takes one free call; returns how many the caller has left after it, or null when none can be given. */
-export async function takeFreeCall(storage: FreeCallStorage, callerHash: string, day: string, limit = FREE_CALLS_PER_CALLER, charge: FreeCharge | null = FREE_CALL_CHARGE): Promise<number | null> {
+export async function takeFreeCall(storage: FreeCallStorage, callerHash: string, day: string, limit = FREE_CALLS_PER_CALLER, charge: FreeCharge | null = FREE_CALL_CHARGE, browser = false): Promise<number | null> {
   return storage.transaction(async (txn) => {
     const used = (await txn.get<number>(callerKey(day, callerHash))) ?? 0;
     const today = (await txn.get<number>(dayKey(day))) ?? 0;
-    if (used >= limit || today >= FREE_CALLS_PER_DAY) return null;
+    const browsers = browser ? (await txn.get<number>(browserKey(day))) ?? 0 : 0;
+    if (used >= limit || today >= FREE_CALLS_PER_DAY || browsers >= FREE_BROWSER_CALLS_PER_DAY) return null;
     if (charge && !await chargeInTxn(txn, budgetDayOf(day), charge.kind, charge.units)) return null;
     await txn.put(callerKey(day, callerHash), used + 1);
     await txn.put(dayKey(day), today + 1);
+    if (browser) await txn.put(browserKey(day), browsers + 1);
     return limit - used - 1;
   });
 }
 
 /** The day's shared counter and one caller's counter, read together without writing. Used to explain why a free call was refused. */
 export type FreeTrialState = "available" | "exhausted" | "global";
-export async function readFreeTrialState(storage: FreeCallStorage, callerHash: string, day: string, limit = FREE_HTTP_CALLS_PER_CALLER): Promise<FreeTrialState> {
+export async function readFreeTrialState(storage: FreeCallStorage, callerHash: string, day: string, limit = FREE_HTTP_CALLS_PER_CALLER, browser = false): Promise<FreeTrialState> {
   return storage.transaction(async (txn) => {
     const today = (await txn.get<number>(dayKey(day))) ?? 0;
     if (today >= FREE_CALLS_PER_DAY) return "global";
+    if (browser && ((await txn.get<number>(browserKey(day))) ?? 0) >= FREE_BROWSER_CALLS_PER_DAY) return "global";
     const used = (await txn.get<number>(callerKey(day, callerHash))) ?? 0;
     return used >= limit ? "exhausted" : "available";
   });
@@ -98,12 +111,12 @@ export async function compactFreeCallRows(storage: FreeCallStorage, today: strin
   cutoff.setUTCDate(cutoff.getUTCDate() - keepDays);
   const oldest = cutoff.toISOString().slice(0, 10);
   const expired = (key: string) => {
-    const day = /^free:(caller|day|sessions):(\d{4}-\d{2}-\d{2})(?::|$)/.exec(key)?.[2];
+    const day = /^free:(caller|day|sessions|browser):(\d{4}-\d{2}-\d{2})(?::|$)/.exec(key)?.[2];
     return day !== undefined && day < oldest;
   };
   return storage.transaction(async (txn) => {
     let removed = 0;
-    for (const prefix of ["free:caller:", "free:day:", "free:sessions:"]) {
+    for (const prefix of ["free:caller:", "free:day:", "free:sessions:", "free:browser:"]) {
       let start: string | undefined;
       for (;;) {
         const page = await txn.list({ prefix, limit: 200, ...(start ? { start } : {}) });
@@ -128,8 +141,12 @@ const usedOn = (c: DayCount | undefined, day: string) => (c && c.day === day ? c
 
 /** Takes one call of the day; returns how many the caller has left today, or null when the caller or the day is used up. */
 /** Gives back a free call whose tool failed, so only successful calls use the allowance. */
-export async function refundFreeCall(storage: FreeCallStorage, callerHash: string, day: string, charge: FreeCharge | null = FREE_CALL_CHARGE): Promise<void> {
+export async function refundFreeCall(storage: FreeCallStorage, callerHash: string, day: string, charge: FreeCharge | null = FREE_CALL_CHARGE, browser = false): Promise<void> {
   await storage.transaction(async (txn) => {
+    if (browser) {
+      const browsers = (await txn.get<number>(browserKey(day))) ?? 0;
+      if (browsers > 0) await txn.put(browserKey(day), browsers - 1);
+    }
     const used = (await txn.get<number>(callerKey(day, callerHash))) ?? 0;
     const today = (await txn.get<number>(dayKey(day))) ?? 0;
     if (used > 0) await txn.put(callerKey(day, callerHash), used - 1);
