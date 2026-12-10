@@ -158,8 +158,8 @@ test('a job recovers a lost pack response and resumes a paid screen once', async
       return res;
     } };
   assert.equal((await runJob({ ...opts, signPack: undefined })).status, 'funding_required');
-  await assert.rejects(runJob(opts), /lost pack response/);
-  await assert.rejects(runJob(opts), /lost paid result/);
+  assert.equal((await runJob(opts)).status, 'purchase_pending');
+  assert.equal((await runJob(opts)).status, 'resume_required');
   const completed = await runJob(opts);
   assert.equal(completed.status, 'complete');
   assert.equal(completed.chargedUsd, 0.008);

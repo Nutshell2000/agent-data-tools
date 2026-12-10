@@ -97,8 +97,13 @@ export async function runJob({ id, spec, apiKey, useCreditsFrom, signPack, origi
       }
       state.callPending = true;
       await save(path, state);
-      const res = await request(url, { headers, redirect: "error" });
-      const body = await res.json();
+      let res, body;
+      try {
+        res = await request(url, { headers, redirect: "error" });
+        body = await res.json();
+      } catch {
+        return report("resume_required", { message: "Response unavailable. Resume this job ID and step." });
+      }
       if (res.status === 401 && key) {
         state.callPending = false;
         delete state.step;
@@ -124,10 +129,15 @@ export async function runJob({ id, spec, apiKey, useCreditsFrom, signPack, origi
         state.packKey = "adt_" + randomBytes(32).toString("base64url");
         state.pendingPack = true;
         await save(path, state);
-        const bought = await request(pack, { redirect: "error", headers: { "X-New-Credit-Key": state.packKey,
-          "PAYMENT-SIGNATURE": Buffer.from(JSON.stringify(signature)).toString("base64") } });
-        if (!bought.ok) return report("purchase_pending");
-        const grant = await bought.json();
+        let grant;
+        try {
+          const bought = await request(pack, { redirect: "error", headers: { "X-New-Credit-Key": state.packKey,
+            "PAYMENT-SIGNATURE": Buffer.from(JSON.stringify(signature)).toString("base64") } });
+          if (!bought.ok) return report("purchase_pending");
+          grant = await bought.json();
+        } catch {
+          return report("purchase_pending", { message: "Resume this job ID to look up the settled pack." });
+        }
         if (grant.apiKey !== state.packKey || grant.creditsAdded !== 1000) return report("purchase_pending");
         state.remainingCredits = grant.balanceCredits;
         key = state.packKey;
