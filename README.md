@@ -59,7 +59,7 @@ A Cloudflare Worker that sells 690 tools to AI agents. Each call is paid in USDC
 | `GET /extract?url=` | Web page as clean text, headings and links | $0.002 |
 | `GET /domain?name=` | DNS, registration age, SPF/DMARC | $0.01 |
 | `GET /domain-report?name=` | Domain trust verdict and email-auth flags | $0.02 |
-| `GET /token?address=` | Base ERC-20 facts and risk flags | $0.01 |
+| `GET /token?address=` | Base ERC-20 facts and risk flags | $0.002 |
 | `GET /token-report?address=` | Base token risks and live DEX market data | $0.01 |
 | `GET /wallet?address=` | Base wallet balances and account nonce | $0.01 |
 | `GET /summarize?url=` | Short summary and key points of a page | $0.01 |
@@ -71,11 +71,11 @@ A Cloudflare Worker that sells 690 tools to AI agents. Each call is paid in USDC
 | `GET /btc-address?address=` | Bitcoin address balance and activity | $0.01 |
 | `GET /ln-invoice?invoice=` | Decoded Lightning invoice | $0.01 |
 | `GET /package-audit?packages=` | Audit up to 10 dependencies; supports exact-version advisories and fixes | $0.01 |
-| `GET /wallet-audit?address=` | Base token holdings and nonce-based heuristic risk indicators | $0.01 |
-| `GET /contract-risk?address=` | Limited bytecode, EIP-1967 slot and zero-supply heuristics | $0.01 |
-| `GET /trade-insight?token=&wallet=` | Separate token and wallet risk indicators; no trade recommendation | $0.01 |
-| `GET /liquidity-pool-audit?address=` | Verified Base DEX pair details and reported market data | $0.01 |
-| `GET /mev-simulator` | Base gas-cost estimates using fixed typical gas units; not a quote | $0.01 |
+| `GET /wallet-audit?address=` | Base token holdings and nonce-based heuristic risk indicators | $0.002 |
+| `GET /contract-risk?address=` | Limited bytecode, EIP-1967 slot and zero-supply heuristics | $0.002 |
+| `GET /trade-insight?token=&wallet=` | Separate token and wallet risk indicators; no trade recommendation | $0.002 |
+| `GET /liquidity-pool-audit?address=` | Verified Base DEX pair details and reported market data | $0.002 |
+| `GET /mev-simulator` | Base gas-cost estimates using fixed typical gas units; not a quote | $0.002 |
 | `GET /package?ecosystem=&name=&version=` | Latest or pinned package metadata and bounded dependency-risk signals (not a safety guarantee) | $0.002 |
 | `GET /email?address=` | Email validation without sending mail | $0.002 |
 | `GET /papers?query=` | Academic paper search | $0.01 |
@@ -88,7 +88,7 @@ A Cloudflare Worker that sells 690 tools to AI agents. Each call is paid in USDC
 | `GET /weather?lat=&lon=` | Current weather and hourly forecast | $0.002 |
 | `GET /time?zone=` | Current time and time zone conversion | $0.01 |
 
-Free calls are on: 10 successful calls per caller over MCP, 3 over HTTP (not `/pdf/text`), and 500 a day in total (`src/lib/free-calls.ts`), automatic over MCP and with `trial=1` over HTTP, and only on tools that only compute or look up public data (`FREE_EXCLUDED_METERED` in `src/lib/capacity.ts` lists what no free path runs: AI, speech, transcription, images, rendering, search or resold data). Without `trial=1`, an unpaid HTTP request gets the normal 402 challenge. The table above lists a few core tools; the full, current catalog is at [/#tools](https://agent-data-tools.revmesh2074.workers.dev/#tools) and in `/openapi.json`.
+Free calls are on: 10 successful calls per caller over MCP, 3 over HTTP (not `/pdf/text`), and 1,000 a day in total (browser-style callers at most 700 of them) (`src/lib/free-calls.ts`), automatic over MCP and with `trial=1` over HTTP, and only on tools that only compute or look up public data (`FREE_EXCLUDED_METERED` in `src/lib/capacity.ts` lists what no free path runs: AI, speech, transcription, images, rendering, search or resold data). Without `trial=1`, an unpaid HTTP request gets the normal 402 challenge. The table above lists a few core tools; the full, current catalog is at [/#tools](https://agent-data-tools.revmesh2074.workers.dev/#tools) and in `/openapi.json`.
 
 The homepage and `llms.txt` include a copy-pastable Node.js/TypeScript x402 client using `@x402/fetch`, `@x402/evm` and viem. It reads the private key from `X402_PRIVATE_KEY` (never hard-code or commit it), pins Base, the service's published `PAY_TO` recipient and Base USDC, and caps each payment at $0.01, the ordinary per-call price, so it can pay for every tool priced at $0.01 or less. It does not add `trial=1`. `/package-audit` remains $0.20 per call and is intentionally refused by this lower-spend example. The OpenAPI `x-guidance` carries the same client, price and trial notes. Tool-specific guides (`/guides/web-reading`, `/guides/bitcoin-fees`, `/guides/dependency-audit`) pin that one tool's exact price instead.
 

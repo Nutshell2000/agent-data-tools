@@ -179,7 +179,7 @@ test("the free pages that are not tools reach nothing metered, and the free voic
 test("the free numbers are the owner's, each in one exported constant", async () => {
   assert.equal(free.FREE_CALLS_PER_CALLER, 10);
   assert.equal(free.FREE_HTTP_CALLS_PER_CALLER, 3);
-  assert.equal(free.FREE_CALLS_PER_DAY, 500);
+  assert.equal(free.FREE_CALLS_PER_DAY, 1000);
   assert.match(free.FREE_TOOLS_KIND, /only compute or look up public data/);
   assert.match(free.FREE_NOT_FOR, /AI, speech, transcription, images, rendering, search/);
   // The day's total is a hard stop for every caller together.

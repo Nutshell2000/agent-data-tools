@@ -159,14 +159,26 @@ test('a job recovers a lost pack response and resumes a paid screen once', async
     } };
   assert.equal((await runJob({ ...opts, signPack: undefined })).status, 'funding_required');
   assert.equal((await runJob(opts)).status, 'purchase_pending');
+  const unavailable = await runJob({ ...opts, fetch: async () => { throw Error('balance offline'); } });
+  assert.equal(unavailable.status, 'purchase_pending');
+  assert.equal(signatures, 1);
   assert.equal((await runJob(opts)).status, 'resume_required');
   const completed = await runJob(opts);
   assert.equal(completed.status, 'complete');
   assert.equal(completed.chargedUsd, 0.008);
+  assert.deepEqual(completed.nextJobFunding, { useCreditsFrom: opts.id });
   assert.equal(signatures, 1);
   assert.equal((await balance(reservedKey)).balanceCredits, 992);
   assert.deepEqual(await runJob(opts), completed);
+  const next = await runJob({ ...opts, ...completed.nextJobFunding, id: 'next-job' });
+  assert.equal(next.status, 'complete');
+  assert.deepEqual(next.nextJobFunding, { useCreditsFrom: opts.id });
+  const third = await runJob({ ...opts, ...next.nextJobFunding, id: 'third-job' });
+  assert.equal(third.status, 'complete');
+  assert.equal(signatures, 1);
+  assert.equal((await balance(reservedKey)).balanceCredits, 976);
+
   const report = await (await get('/revenue', { authorization: 'Bearer recipe-fixture' })).json();
-  assert.deepEqual(report.cardCredits.recipes['screen-urls'], { paidCalls: 1, externalCalls: 1, externalFundingWallets: 1, returningFundingWallets: 0 });
+  assert.deepEqual(report.cardCredits.recipes['screen-urls'], { paidCalls: 3, externalCalls: 3, externalFundingWallets: 1, returningFundingWallets: 0 });
   assert.ok(!JSON.stringify(completed).includes(reservedKey));
 });

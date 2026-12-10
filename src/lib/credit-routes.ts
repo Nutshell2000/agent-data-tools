@@ -648,14 +648,14 @@ export async function chargeCredits(c: C, price: string, key: string, next: Next
 
 /** Read-only view of the HTTP free-trial allowance, for a 402 that must not spend a call. */
 export type FreeCallStatus = "available" | "exhausted" | "unavailable" | "off";
-export async function freeCallStatus(env: Env, ip: string | undefined, limit = FREE_HTTP_CALLS_PER_CALLER): Promise<FreeCallStatus> {
+export async function freeCallStatus(env: Env, ip: string | undefined, limit = FREE_HTTP_CALLS_PER_CALLER, browser = false): Promise<FreeCallStatus> {
   if (!trialsEnabled(env)) return "off";
   if (await switchedOff(env, "free")) return "unavailable";
   const store = ledger(env);
   if (!store) return "off";
   const address = `http:${await callerHash(ip ?? "unknown")}`;
   try {
-    const state = await store.freeTrialStatus(address, utcDay(), limit);
+    const state = await store.freeTrialStatus(address, utcDay(), limit, browser);
     return state === "global" ? "unavailable" : state;
   } catch (e) {
     // A read-only status failure is not proof of a capacity pause: the trial path itself sets freePaused when it
@@ -674,7 +674,7 @@ export async function freeCallStatus(env: Env, ip: string | undefined, limit = F
  * 503 that request-metrics counts as a server error. A caller is only told about a pause the operator made.
  */
 export type FreeCallUnavailable = "off" | "unavailable";
-export async function useFreeCall(env: Env, ip: string | undefined, onUnavailable?: (reason: FreeCallUnavailable) => void, limit: number = FREE_CALLS_PER_CALLER, session?: string, surface?: string) {
+export async function useFreeCall(env: Env, ip: string | undefined, onUnavailable?: (reason: FreeCallUnavailable) => void, limit: number = FREE_CALLS_PER_CALLER, session?: string, surface?: string, browser = false) {
   const store = ledger(env);
   if (!store || !trialsEnabled(env)) return null;
   // The operator's off-switch (lib/switches.ts): the caller gets the payment request, with the "unavailable" note.
@@ -687,7 +687,7 @@ export async function useFreeCall(env: Env, ip: string | undefined, onUnavailabl
   // request like any unpaid call instead of a 500, and onUnavailable lets the caller say why.
   // session: the id of an MCP connection's verified token (lib/free-sessions.ts). Its calls are counted on the token
   // while this address may still admit one today, otherwise on the address; `caller` is the counter that was used.
-  const taken = await (session ? store.takeSessionFreeCall(session, address, day, limit) : store.takeFreeCall(address, day, limit).then((left) => ({ left, caller: address })))
+  const taken = await (session ? store.takeSessionFreeCall(session, address, day, limit) : store.takeFreeCall(address, day, limit, undefined, browser).then((left) => ({ left, caller: address })))
     .catch((err: unknown) => { console.error(`free calls: unavailable (${err instanceof Error ? err.message : err})`); return undefined; });
   if (taken === undefined) {
     onUnavailable?.("unavailable");
@@ -709,14 +709,14 @@ export async function useFreeCall(env: Env, ip: string | undefined, onUnavailabl
     // The single null return covers two very different cases (free-calls.ts:57): this caller spent its allowance,
     // or everybody hit the shared 500/day ceiling. Tell the caller which, so a capacity pause is not sold back as
     // "you used your 3 free calls" (the audit of 24 Nov 2026).
-    const why = await store.freeTrialStatus(caller, day, limit).catch(() => "exhausted" as const);
+    const why = await store.freeTrialStatus(caller, day, limit, browser).catch(() => "exhausted" as const);
     if (why === "global") onUnavailable?.("off"); else markStage("free_exhausted");
     return null;
   }
   markUnpaidCall();
   // The refund must never reject: a KV write failure during a refund must not turn the caller's failed call into a
   // 500, and every caller of refund() should be able to await it without its own catch.
-  return left === null ? null : { left, refund: () => store.refundFreeCall(caller, day).catch((e: unknown) => console.error("free call: refund failed; reconcile", e)) };
+  return left === null ? null : { left, refund: () => store.refundFreeCall(caller, day, undefined, browser).catch((e: unknown) => console.error("free call: refund failed; reconcile", e)) };
 }
 
 /**
