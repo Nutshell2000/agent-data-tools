@@ -10,7 +10,7 @@ import { FREE_CALLS_PER_CALLER, FREE_HTTP_CALLS_PER_CALLER } from "./free-calls"
 import { CAPACITY_LIMITED } from "./capacity";
 import { TOOL_SEO } from "./tool-seo";
 import { keyOfferNumbers } from "./key-prices";
-import { WEB_PACKS, WEB_PLANS, pageReferenceForPage, paymentLinkForTool } from "./credits";
+import { WEB_PACKS, WEB_PLANS, callsAt, pageReferenceForPage, paymentLinkForTool } from "./credits";
 // 10 Dec 2026: nearly every checkout click became a sale while few reached checkout, so the main button goes straight
 // to the $1 pack with this request attached (as the browser 402 page does); /credits stays one click away for the rest.
 const FIRST_PACK = WEB_PACKS[0];
@@ -143,7 +143,7 @@ ${freeCalls ? TRY_FORM_CSS : ""}
 <p class="meta">The same method on other networks: <a href="/tools/${esc(toolSlug(cloneOf))}">${esc(cloneOf)}</a> and its related tools.</p>` : ""}
 <h1>${esc(heading)}</h1>${Object.hasOwn(PEOPLE_PAGE, e.path) ? `
 <p class="people"><strong><a href="${esc(PEOPLE_PAGE[e.path][0])}">${esc(PEOPLE_PAGE[e.path][1])}</a></strong></p>` : ""}${cardReady ? `
-<p class="paid"><span>${esc(TOOL_PAGE_PAID_LINE)}</span> <a class="btn primary" href="${esc(FIRST_PACK ? paymentLinkForTool(FIRST_PACK.url, `${e.path}?${query}`) : buyCredits)}" data-ev="toolpage_buy">${FIRST_PACK ? `Get a key by card: $${FIRST_PACK.usdCents / 100}` : "Get a key by card"}</a>${FIRST_PLAN ? ` <a class="btn" href="${esc(paymentLinkForTool(FIRST_PLAN.url, `${e.path}?${query}`))}" data-ev="plan_click">$${FIRST_PLAN.usdCents / 100} a month plan</a>` : ""}</p>` : ""}
+<p class="paid"><span>${esc(TOOL_PAGE_PAID_LINE)}</span> <a class="btn primary" href="${esc(FIRST_PACK ? paymentLinkForTool(FIRST_PACK.url, `${e.path}?${query}`) : buyCredits)}" data-ev="toolpage_buy">${FIRST_PACK ? `Get a key by card: $${FIRST_PACK.usdCents / 100} = ${callsAt(FIRST_PACK.credits, keyOffer ? keyOffer.price : e.price)} calls` : "Get a key by card"}</a>${FIRST_PLAN ? ` <a class="btn" href="${esc(paymentLinkForTool(FIRST_PLAN.url, `${e.path}?${query}`))}" data-ev="plan_click">$${FIRST_PLAN.usdCents / 100} a month plan</a>` : ""}</p>` : ""}
 <p class="meta"><span class="price">${keyOffer ? `${esc(keyOffer.price)} per call with a key` : `${esc(e.price)} per call`}</span>${keyOffer ? ` (${esc(e.price)} paid per call from a wallet)` : ""} · failed calls are never charged · no account needed: a card key or USDC</p>${PRODUCT_FOR_TOOL.has(e.path) ? `\n<p><strong><a href="/${esc(PRODUCT_FOR_TOOL.get(e.path)!.slug)}">${esc(PRODUCT_FOR_TOOL.get(e.path)!.name)}</a>:</strong> code samples in curl, Python and Node, and monthly plans.</p>` : ""}
 <p>${esc(e.description)}</p>
 ${seo ? `<h2>When to use it</h2><ul>${seo.uses.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : ""}

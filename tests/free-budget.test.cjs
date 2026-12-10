@@ -278,7 +278,7 @@ test('tool pages: the paid line sits right under the heading only when card paym
     const notReady = toolDocPage(e, 'https://x.test', false, undefined, undefined, 'Brand', false);
     assert.equal((ready.match(/data-ev="toolpage_buy"/g) ?? []).length, 1, path);
     // 10 Dec 2026: the main button opens the $1 pack's checkout with this request attached, not /credits.
-    assert.match(ready, /<a class="btn primary" href="https:\/\/buy\.stripe\.com\/[^"?]+\?client_reference_id=tool_[^"]+" data-ev="toolpage_buy">Get a key by card: \$1<\/a>/);
+    assert.match(ready, /<a class="btn primary" href="https:\/\/buy\.stripe\.com\/[^"?]+\?client_reference_id=tool_[^"]+" data-ev="toolpage_buy">Get a key by card: \$1 = [0-9,]+ calls<\/a>/);
     assert.ok(ready.includes(TOOL_PAGE_PAID_LINE), path);
     assert.ok(ready.indexOf('data-ev="toolpage_buy"') > ready.indexOf('<h1>') && ready.indexOf('data-ev="toolpage_buy"') < ready.indexOf('<p class="meta">'), `${path}: above the price line, under the heading`);
     assert.ok(!notReady.includes('toolpage_buy') && !notReady.includes(TOOL_PAGE_PAID_LINE), path);
@@ -304,4 +304,17 @@ test('the GlyphTools catalogue opens the $1 pack checkout and offers the plan wh
   assert.match(ready, /<a class="btn" href="https:\/\/buy\.stripe\.com\/[^"?]+\?client_reference_id=page_L3Rvb2xz" data-ev="plan_click">\$3 a month plan<\/a>/);
   assert.ok(notReady.includes('<a class="btn primary" href="/credits">Get a key from $1</a>'));
   assert.ok(!notReady.includes('buy.stripe.com'));
+});
+
+test('the tool page key button says how many calls of this tool $1 buys (10 Dec 2026)', async () => {
+  const { toolDocPage } = await load('src/lib/tool-pages.ts');
+  const { ENDPOINTS } = await load('src/endpoints.ts');
+  const { keyOfferNumbers } = await load('src/lib/key-prices.ts');
+  for (const path of ['/weather', '/pdf/text', '/ai/chat']) {
+    const e = ENDPOINTS.find((x) => x.path === path);
+    const price = keyOfferNumbers(e.path, e.price)?.price ?? e.price;
+    const calls = Math.floor(1000 / Math.round(Number(price.slice(1)) * 1000)).toLocaleString('en-US');
+    const html = toolDocPage(e, 'https://x.test', false, undefined, undefined, 'Brand', true);
+    assert.ok(html.includes(`>Get a key by card: $1 = ${calls} calls</a>`), `${path}: $1 = ${calls} calls at ${price}`);
+  }
 });
