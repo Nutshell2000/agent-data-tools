@@ -20,6 +20,7 @@ import { relatedLinkHeader } from "./lib/related";
 import { browserTrialErrorPage, browserTrialPausedPage, browserTrialResultPage, freeCallsPausedNote, hoursToUtcMidnight, isBrowser } from "./lib/browser-402";
 import { toolBySlug, toolDocPage, toolIndexPage } from "./lib/tool-pages";
 import { PRODUCTS as PRODUCT_PAGES, productPage } from "./lib/product-pages";
+import { PACK_PAGES, packPage } from "./lib/pack-pages";
 import { removedPageTarget } from "./lib/removed-pages";
 import { GLYPHTOOLS_LEX_PATH, GLYPHTOOLS_ORIGIN, glyphToolsLexPath, LEXGLYPH_EXPORT_PATH, LEXGLYPH_PATH, LEXGLYPH_SECURITY_PATH, LEXGLYPH_VERSION_PATH, LEX_ORIGIN, lexglyphHtml } from "./lib/lexglyph-page";
 import { lexglyphExport, lexglyphVersionHtml } from "./lib/lexglyph-extra";
@@ -1219,6 +1220,10 @@ for (const product of PRODUCT_PAGES) {
     const tryIt = trialsEnabled(c.env) && (httpFree(product.tool) || capped);
     return c.html(productPage(product, origin(c.req.url), tryIt, (slug) => taskGuide(slug)?.phrase, capped ? `Try it free on your PDF (first ${PDF_TRY_PAGES} pages)` : undefined, Boolean(c.env.STRIPE_READ_KEY), toolBrand(c.env, c.req.url), freeKeysOn(c.env) && freeEligible(product.tool)));
   });
+}
+// Pack product pages: SEO pages for each credit pack denomination ($1/$5/$20/$100 card, $3/$7 USDC).
+for (const { slug, pack } of PACK_PAGES) {
+  app.get(`/${slug}`, (c) => c.html(packPage(pack, origin(c.req.url)), 200, { "Cache-Control": "public, max-age=300" }));
 }
 // Per-country VAT check pages (lib/vat-pages.ts), part of the company-check product.
 app.get(VAT_BASE, (c) => c.html(vatIndexPage(origin(c.req.url), trialsEnabled(c.env) && httpFree("/vat/validate"), toolBrand(c.env, c.req.url))));
