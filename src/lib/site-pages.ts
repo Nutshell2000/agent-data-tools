@@ -28,7 +28,12 @@ main{max-width:980px;margin:0 auto;padding:8px 16px 64px}h1{font-size:2.4rem;lin
 main :not(pre)>code{overflow-wrap:anywhere}
 pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font-size:.85rem;line-height:1.5}code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 table{border-collapse:collapse;width:100%;font-size:.94rem}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}.wrap{overflow-x:auto}
-ul{padding-left:20px}.small{color:var(--muted);font-size:.92rem}footer{max-width:980px;margin:0 auto;padding:24px 16px 48px;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}`;
+ul{padding-left:20px}.small{color:var(--muted);font-size:.92rem}footer{max-width:980px;margin:0 auto;padding:24px 16px 48px;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
+/* This page has its own STYLE, so the shared site-style.ts thumb rule never reached it: measured 1 Dec 2026,
+   54 tap targets under 40px - the brand 29px, every header and footer link 26px, the prose 21px. Nothing here
+   is a catalogue row (that stays its own size on purpose), so every link gets the 44px minimum; inline-flex
+   keeps the underline and the line box, and min-height only grows the hit area, never the visual size. */
+header.top a,main p a,main li a,footer a{display:inline-flex;align-items:center;min-height:44px;vertical-align:baseline}`;
 
 const top = (brand: string, freeKey = false) => `<header class="top"><a class="brand" href="/">${esc(brand)}</a><nav>${PRODUCTS.map((p) => `<a href="/${esc(p.slug)}">${esc(p.name.replace(/ API$/, ""))}</a>`).join("")}<a href="/credits">Pricing</a><a href="/docs">Docs</a><a href="/account">Sign in</a>${freeKey ? `<a href="/keys/free">Get a free key</a>` : ""}</nav></header>`;
 const foot = () => `<footer>${PRODUCTS.map((p) => `<a href="/${esc(p.slug)}">${esc(p.name)}</a>`).join(" Â· ")} Â· <a href="/docs">Docs</a> Â· <a href="/credits">Pricing</a> Â· <a href="/agents">For AI agents</a> Â· <a href="/status">Status</a> Â· ${COMPANY_FOOTER}</footer>`;
