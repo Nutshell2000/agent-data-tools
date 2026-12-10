@@ -131,4 +131,13 @@ export const ROUTER_PRICE_MATCH_PATHS: ReadonlySet<string> = new Set([
   // Neither pack calls a model or a keyed upstream. Most a cut can lose: one $0.01 location-brief sale in 29 days.
   "/pack/ip-intelligence",
   "/pack/location-brief",
+  // 10 Dec 2026: "llm pricing" on Mercator shows $0.002 (MonimakerCryptoPrice) and $0.004 (1gateway) above our
+  // /llm/prices at $0.01 (#3). The tool reads OpenRouter's public model list, kept 10 minutes in memory: no per-call
+  // cost. A price table is a job an agent re-runs on a schedule. Most a cut can lose: 2 sales in 29 days ($0.016).
+  // The four provider doors share the canonical's price.
+  "/llm/prices",
+  "/gpt/pricing",
+  "/claude/pricing",
+  "/grok/pricing",
+  "/minimax/pricing",
 ]);
