@@ -159,10 +159,14 @@ test('a job recovers a lost pack response and resumes a paid screen once', async
     } };
   assert.equal((await runJob({ ...opts, signPack: undefined })).status, 'funding_required');
   assert.equal((await runJob(opts)).status, 'purchase_pending');
+  const unavailable = await runJob({ ...opts, fetch: async () => { throw Error('balance offline'); } });
+  assert.equal(unavailable.status, 'purchase_pending');
+  assert.equal(signatures, 1);
   assert.equal((await runJob(opts)).status, 'resume_required');
   const completed = await runJob(opts);
   assert.equal(completed.status, 'complete');
   assert.equal(completed.chargedUsd, 0.008);
+  assert.deepEqual(completed.nextJobFunding, { useCreditsFrom: opts.id });
   assert.equal(signatures, 1);
   assert.equal((await balance(reservedKey)).balanceCredits, 992);
   assert.deepEqual(await runJob(opts), completed);
