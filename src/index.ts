@@ -56,7 +56,7 @@ import { OTHER_LANGS, type Lang, type OtherLang, chosenLanguage, decideHome, hom
 import { HSTS, NEGOTIATED_PATHS, setHtmlHeaders, varyOnAccept, withSocialTags } from "./lib/page-headers";
 import { decodedChallengeError, requestMetricsMiddleware } from "./lib/request-metrics";
 import { paymentHintFor } from "./lib/smart-wallet-hint";
-import { alignAccepted, differsNote, retryHeader, RETRY_HEADER, retryFollows } from "./lib/accepted-terms";
+import { alignAccepted, differsNote, retryHeader, synthesizeFromSignature, withoutEchoedExtensions, RETRY_HEADER, retryFollows } from "./lib/accepted-terms";
 import { parseBody, unwrapBody } from "./lib/post-body";
 import { claimV2Payment } from "./lib/v2-claim";
 import { decodePaymentRequiredHeader, encodePaymentRequiredHeader } from "@x402/core/http";
@@ -563,7 +563,11 @@ app.use(async (c, next) => {
   if (c.res.status !== 402 || !c.res.headers.get("payment-required")) return;
   const required = c.res.headers.get("payment-required");
   const reason = decodedChallengeError(required);
-  const retry = retryHeader(signed, required, reason);
+  let retry = retryHeader(signed, required, reason);
+  if (!retry && reason === "No matching payment requirements") {
+    const header = await synthesizeFromSignature(signed, required);
+    if (header) retry = { header: withoutEchoedExtensions(header) ?? header, why: "terms named by the signature" };
+  }
   if (!retry) {
     if (reason === "No matching payment requirements") console.warn(`x402 v2 terms not matched ${c.req.path}${differsNote(alignAccepted(signed, required))}`);
     return;
