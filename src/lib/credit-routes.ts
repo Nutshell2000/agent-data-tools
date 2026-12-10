@@ -1,7 +1,7 @@
 // Card credits over HTTP: the /credits pages, the API-key charge used by the paywall, and the MCP charge.
 import { PACK_PAGES } from "./pack-pages";
 import { markUnpaidCall } from "./unpaid-call";
-import { SUPPORT_EMAIL } from "../endpoints";
+import { ENDPOINTS, SUPPORT_EMAIL } from "../endpoints";
 import { Hono, type Context, type Next } from "hono";
 import { trialsEnabled, type Env } from "./env";
 import { switchedOff } from "./switches";
@@ -11,7 +11,7 @@ import { FREE_CALLS_PER_CALLER, FREE_CALLS_PER_DAY, FREE_HTTP_CALLS_PER_CALLER, 
 
 import {
 CREDIT_PACKS, PLAN_PORTAL_URL, PLAN_SYNC_MS, WEB_PACKS, WEB_PLANS, VOICE_HOURS_PACK_CREDITS, CheckoutError, apiKeyFrom, callsAt, checkoutPurchase, creditsFromMicros, hashCreditKey, newCreditKey, paidPlanInvoices, planLinks, priceMicros, topUpLinks, usdcPackList, usdcPrepayLine, utcMonth, validOperationId, verifyCheckout,
-  type PlanRead, type SpendResult, PLAN_LADDER, speechCharacters, paymentLinkForTool,
+  type PlanRead, type SpendResult, PLAN_LADDER, speechCharacters, paymentLinkForTool, pageReferenceForPage,
   type CheckoutPurchase, type StripeCheckoutSession,
 } from "./credits";
 import { applyUnsavedCredits, buyCreditsWithUsdc } from "./usdc-credits";
@@ -704,6 +704,27 @@ export async function useDailyCall(env: Env, caller: string, perCaller: number, 
   return left === null ? null : { left, refund: () => store.refundDailyCall(hash, day).catch((e: unknown) => console.error("daily call: refund failed; reconcile", e)) };
 }
 
+/**
+ * "Most cost X or less": the lowest price at least 60% of tools charge or undercut, so the sentence is true by
+ * construction (10 Dec 2026: every MCP connection was told "Most cost $0.01" while 607 of 798 tools cost $0.002-0.003).
+ */
+const MOST_COST = (() => {
+  const prices = ENDPOINTS.map((e) => Number(e.price.slice(1))).sort((a, b) => a - b);
+  const at = prices[Math.ceil(prices.length * 0.6) - 1];
+  return ENDPOINTS.find((e) => Number(e.price.slice(1)) === at)!.price;
+})();
+const MOST_COST_LINE = `Most cost ${MOST_COST} or less per successful call.`;
+/** The card offer every MCP connection hears at initialize: direct checkout links tagged page_/mcp (see paymentHint). */
+const MCP_CARD_OFFER = (() => {
+  const ref = pageReferenceForPage("/mcp");
+  const tag = (link: string) => ref ? `${link}?client_reference_id=${ref}` : link;
+  const [pack] = WEB_PACKS;
+  const [plan] = WEB_PLANS;
+  if (!pack) return "from $1 (1,000 credits";
+  return `$${pack.usdCents / 100} for ${pack.credits.toLocaleString("en-US")} credits at ${tag(pack.url)} (about ${callsAt(pack.credits, MOST_COST)} calls at ${MOST_COST}; the key is shown right after payment`
+    + (plan ? `; or $${plan.usdCents / 100} a month for ${plan.credits.toLocaleString("en-US")} credits that carry over at ${tag(plan.url)}` : "");
+})();
+
 /** MCP initialize instructions: how calls are paid, so the model can plan and tell its user what to do. */
 /** Where a newly bought key goes: signed-in connectors sign in again; others add a header or use the key URL. */
 const keyPlacement = (origin: string, signedIn: boolean) => signedIn
@@ -724,11 +745,11 @@ export function mcpInstructions(origin: string, hasKey: boolean, toolCount: numb
     : hasKey
     ?"This connection carries a card-credit API key: each successful call spends the tool's price from it (1 credit = $0.001); failed calls cost nothing. Balance: GET " + origin + "/credits/balance with the same header."
     : `Each caller gets ${FREE_CALLS_PER_CALLER} free successful calls, used automatically, on ${FREE_TOOLS_KIND} (${FREE_NOT_FOR}); failed calls never count. ${FREE_REST_PAID} Where the server issues a session id at initialize, keeping it counts calls per connection; otherwise calls are counted per network address, which cloud apps such as Claude and ChatGPT share between users: there, ${origin}/mcp/account gives each person their own. `
-      + `After that a call returns an x402 payment request. If your client pays x402 (USDC on Base, Polygon, Arbitrum or Solana) it can pay it, or prepay once: GET ${origin}/credits/usdc/5 with x402 returns a key worth 5,000 credits for later calls. Otherwise tell your user they can buy a prepaid key by card at ${origin}/credits (from $1 = 1,000 credits, about 100 calls at $0.01) ${keyPlacement(origin, signedIn)}.${agentPurchase ? ` If your client supports MPP with a Link agent wallet, it can buy a pack itself over HTTP: GET ${origin}/credits/buy/5 (or /20, /100) and pay the 402; the response carries the key (send an existing key as X-API-Key to top it up instead).` : ""}`;
+      + `After that a call returns an x402 payment request. If your client pays x402 (USDC on Base, Polygon, Arbitrum or Solana) it can pay it, or prepay once: GET ${origin}/credits/usdc/5 with x402 returns a key worth 5,000 credits for later calls. Otherwise tell your user they can buy a prepaid key by card: ${MCP_CARD_OFFER}; other packs at ${origin}/credits) ${keyPlacement(origin, signedIn)}.${agentPurchase ? ` If your client supports MPP with a Link agent wallet, it can buy a pack itself over HTTP: GET ${origin}/credits/buy/5 (or /20, /100) and pay the 402; the response carries the key (send an existing key as X-API-Key to top it up instead).` : ""}`;
   // The signed-in server has the directory tool set (mcp.ts): no generative media, no web search or news.
-  if (focus) return `GlyphTools, ${toolCount} pay-per-call tools for ${focus.kinds}. ${focus.prices ?? "Most cost $0.01 per successful call."} ${pay} Every tool's result shape is in its output schema. ${focus.pick}`;
+  if (focus) return `GlyphTools, ${toolCount} pay-per-call tools for ${focus.kinds}. ${focus.prices ?? MOST_COST_LINE} ${pay} Every tool's result shape is in its output schema. ${focus.pick}`;
   const kinds = signedIn ? DIRECTORY_KINDS : "LLM chat and embeddings, speech to text and text to speech, image generation and description, web search and news, blockchain reads, token prices, sanctions and company checks, web and PDF text, weather, time, utilities";
-  return `GlyphTools: ${toolCount} pay-per-call tools: ${kinds}. Most cost $0.01 per successful call. ${pay} Every tool's result shape is in its output schema. ${signedIn ? DIRECTORY_PICK : PICK_BY_TASK}`;
+  return `GlyphTools: ${toolCount} pay-per-call tools: ${kinds}. ${MOST_COST_LINE} ${pay} Every tool's result shape is in its output schema. ${signedIn ? DIRECTORY_PICK : PICK_BY_TASK}`;
 }
 
 /** Server instructions for the ChatGPT plugin server: no prices, payment methods or links (ChatGPT plugin rules). */
@@ -747,8 +768,14 @@ export function paymentHint(origin: string, price: string, signedIn = false, car
   // A key may pay LESS than the public price (many tools cost 1 credit with a key): quote the pack's value at the
   // price the key actually pays, or an agent understates a $1 pack by up to 10x to the human who must approve it.
   const [starter] = WEB_PACKS;
+  // 10 Dec 2026: MCP is where most callers run out of free calls (about 30 a day). Its checkout links carry
+  // page_/mcp so /credits/claim can attribute the sale, and the reply names the monthly plan too.
+  const mcpRef = pageReferenceForPage("/mcp");
+  const tagged = (link: string) => mcpRef ? `${link}?client_reference_id=${mcpRef}` : link;
+  const [plan] = WEB_PLANS;
+  const planWords = plan ? `, or $${plan.usdCents / 100} a month for ${plan.credits.toLocaleString("en-US")} credits that carry over at ${tagged(plan.url)}` : "";
   const card = cardReady
-    ? `pay $${starter.usdCents / 100} by card in one step at ${starter.url} (Stripe; ${starter.credits.toLocaleString("en-US")} credits, about ${callsAt(starter.credits, keyPerCall)} calls at ${keyPerCall} with a key; the key is shown right after payment; other packs at ${origin}/credits) ${keyPlacement(origin, signedIn)}`
+    ? `pay $${starter.usdCents / 100} by card in one step at ${tagged(starter.url)} (Stripe; ${starter.credits.toLocaleString("en-US")} credits, about ${callsAt(starter.credits, keyPerCall)} calls at ${keyPerCall} with a key; the key is shown right after payment${planWords}; other packs at ${origin}/credits) ${keyPlacement(origin, signedIn)}`
     : `buy a prepaid key by card at ${origin}/credits (from $1 = 1,000 credits, about ${callsAt(1000, keyPerCall)} calls at ${keyPerCall} with a key) ${keyPlacement(origin, signedIn)}`;
   return `PAYMENT NEEDED (${price} per successful call; failed calls are free). If your client cannot pay with x402 (USDC), tell your user: `
     + `${card}, and retry. A client with an x402 wallet can instead settle each MCP call directly, or prepay a key in one paid HTTP request (no checkout page: x402 wallets at ${origin}/credits/usdc/1, MPP wallets at ${origin}/credits/buy/1) and retry with that key. The key works for every tool on this server; a client that can only fetch a URL adds it as &api_key=adt_… to the tool URL.`

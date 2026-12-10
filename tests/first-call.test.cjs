@@ -215,6 +215,12 @@ test('a tool outside the HTTP free trial gets no freeTrial, and a caller who use
   assert.match(body.hint, /repeat this exact URL with the key:/);
   assert.equal(body.resume.usedFreeCalls, 3);
   assert.match(body.resume.buy, /^https:\/\/buy\.stripe\.com\//);
+  // 10 Dec 2026: the checkout carries this request (without trial=1) so the buyer is sent back to it after paying.
+  const ref = new URL(body.resume.buy).searchParams.get('client_reference_id');
+  assert.match(ref, /^tool_[A-Za-z0-9_-]+$/);
+  const request = Buffer.from(ref.slice(5), 'base64url').toString();
+  assert.match(request, /^\/validate\/luhn\?/);
+  assert.doesNotMatch(request, /trial=/);
   assert.match(body.resume.retry, /\/validate\/luhn\?/);
   // 20 Nov 2026: resume.retry still holds trial=1 and is a dead end; retryWithKey is the actionable URL.
   assert.match(body.resume.retryWithKey, /\/validate\/luhn\?/);
