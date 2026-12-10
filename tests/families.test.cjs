@@ -46,7 +46,7 @@ const ZERO_COST_TIER = new Set(["/keccak", "/echo", "/ping", "/coin", "/dice", "
 // 10 Dec 2026 (L3 reprice, owner go-ahead): seven zero-settlement chain/risk tools at $0.002 — free public RPC and
 // DexScreener upstream, so cutting the $0.01 price loses nothing (they had zero settlements). Conversion dies at $0.01
 // (0.01% vs 0.89% at $0.002), so they join the entry tier.
-const L3_REPRICE = new Set(["/token", "/token-report", "/wallet-audit", "/contract-risk", "/trade-insight", "/liquidity-pool-audit", "/mev-simulator"]);
+const L3_REPRICE = new Set(["/token", "/wallet-audit", "/contract-risk", "/trade-insight", "/liquidity-pool-audit", "/mev-simulator"]);
 const PRICE_TEST = { "/pack/kyb-eu": "$0.02", "/dns/propagation": "$0.03", "/text/keyword-density": "$0.04", "/text-to-speech": "$0.08", "/transcribe/long": "$0.05", "/text-to-speech/lite": "$0.04", "/transcribe/summary": "$0.05", "/transcribe/speakers": "$0.10", "/subtitles/translate": "$0.02", "/dub": "$0.10", "/voice/agent": "$0.05", "/dialogue": "$0.10", "/text-to-speech/captions": "$0.08", "/pack/fun-toolbox": "$0.005" };
 // 8 Dec 2026 (owner: "do it get all the gains", "we can reprice stuff no problem"): the "agent treats" doors from the
 // 7 Dec Bazaar walk (523 fun listings / 270,830 calls l30d) land at the bands the live market sells at, and /fortune

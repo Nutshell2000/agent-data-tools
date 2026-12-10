@@ -7,7 +7,7 @@
     "/domain": "$0.01",
     "/domain-report": "$0.02",
     "/token": "$0.002",
-    "/token-report": "$0.002",
+    "/token-report": "$0.01",
     "/wallet": "$0.01",
     "/summarize": "$0.01",
     "/screenshot": "$0.01",

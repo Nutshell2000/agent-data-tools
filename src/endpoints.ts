@@ -174,7 +174,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/token-report",
-    price: "$0.002",
+    price: "$0.01",
     summary: "Is this token safe, honeypot token check: red flags, token risk and live DEX liquidity for a Base token before a swap",
     description:
       "Check a Base token before you swap into it: a high/medium/low risk verdict with named red flags (paused transfers, blacklist, owner-set fees or tax, a mint selector with a live owner, upgradeable proxy, no or thin liquidity, a pair under 7 days old, buys but no sells as a honeypot sign) plus live DexScreener price, liquidity, volume and FDV. Heuristic screening, not a safety guarantee. Use before swapping into an unfamiliar Base token.",
