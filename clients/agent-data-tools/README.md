@@ -55,6 +55,36 @@ npx agent-data-tools read urls.txt --concurrency 16 --format text --max-chars 50
 
 Each line is `{url, ok, status, title, markdown, chars}` or `{url, ok: false, status, error}`. Pages that block bots, need JavaScript, are empty or missing are reported and never charged; the run goes on. Pricing per page: https://agent-data-tools.revmesh2074.workers.dev/bulk-web-reader-api
 
+## Finish a saved job (Node SDK or local MCP)
+
+Install `agent-data-tools` 1.5.0 or later. Each job has a caller-chosen ID. Reuse that ID after a restart or after adding credits. These executable examples are included in the npm package:
+
+```sh
+node node_modules/agent-data-tools/examples/weather-alerts.mjs stockholm-forecast
+node node_modules/agent-data-tools/examples/screen-urls.mjs screen-my-links
+```
+
+**Weather alerts** returns hourly forecast points at or above `thresholdC` for each city. Ten cities cost at most $0.02 in tool credits. **Screen URLs** returns the safety verdict for every address and reads the final URL only for a clear verdict. Ten links cost at most $0.12. Missing checks, blocked links and failed page reads remain visible in the results. A clear verdict describes this screening result only.
+
+```js
+import { runJob, packSignerFromEnv } from "agent-data-tools/jobs";
+const id = "daily-cities";
+const job = await runJob({
+  id, spec: { recipe: "weather-alerts", items: ["Tokyo", "Stockholm"], thresholdC: 25 },
+  apiKey: process.env.ADT_API_KEY,
+  signPack: await packSignerFromEnv(id),
+});
+console.log(job.status, job.maxJobUsd, job.chargedUsd, job.results);
+```
+
+Without a key the runner tries the free allowance. On `funding_required`, open the returned checkout, save the claimed key as `ADT_API_KEY`, and rerun the same ID. For wallet funding, set `AGENT_DATA_TOOLS_WALLET_KEY` and explicitly set `AGENT_DATA_TOOLS_PACK_JOB` to that exact ID. This authorizes **one $1 USDC pack** for that saved job independently of ordinary per-call wallet limits. A denied signer leaves the job waiting. A new job can reuse the remaining credits with `useCreditsFrom: "daily-cities"`. Keep the job directory private and backed up. It stores results and the prepaid spending key for any purchased pack. Removing it also removes purchase and replay protection for that job ID.
+
+For MCP configure the local command `npx -y agent-data-tools@1.5.0 mcp`, with the same operator-supplied environment. Call `run_pack_job` with `{"id":"daily-cities","spec":{"recipe":"weather-alerts","items":["Tokyo"],"thresholdC":25}}`; resume with `{"id":"daily-cities"}`. Hosted HTTP connections can continue to use individual tools. The local process owns the job files and wallet signer.
+
+A lost purchase response is reconciled through the pre-saved key's balance. Ambiguous signed purchases remain pending until confirmed. A lost credit-paid result can be recovered with the same job, key and step within 24 hours (up to 64 KB per cached result). An expired, oversized or unresolved operation returns an unknown outcome for reconciliation. Completed items are checkpoints. A new ID starts a new job.
+
+The owner's authenticated `/revenue` response includes `cardCredits.recipes`. For each recipe, `paidCalls` counts successfully finished prepaid debits. `externalCalls` and wallet counts cover accounts with identifiable external USDC funding; `returningFundingWallets` counts those using the recipe on distinct UTC days. A recipe tag describes the client-reported source. Redemption is usage, not additional pack revenue.
+
 ## Give the tools to a model
 
 `openAiTools()` returns OpenAI function-calling definitions; [examples/openai-agent.mjs](examples/openai-agent.mjs) is a complete loop in 30 lines.

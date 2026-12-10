@@ -565,7 +565,30 @@ export async function chargeCredits(c: C, price: string, key: string, next: Next
     return;
   }
   const micros = priceMicros(price);
-  const operationId = crypto.randomUUID();
+  const cap = c.req.header("X-Max-Credit-Micros");
+  if (cap !== undefined && (!/^\d+$/.test(cap) || micros > Number(cap))) {
+    return c.json({ error: "Tool price exceeds the caller's credit budget." }, 412);
+  }
+  const tag = c.req.header("X-Agent-Recipe");
+  const recipe = tag === "weather-alerts" && c.req.path === "/weather/forecast" ? tag
+    : tag === "screen-urls" && ["/web/read", "/pack/url-safety"].includes(c.req.path) ? tag : undefined;
+  let operationId: string = crypto.randomUUID();
+  const step = c.req.header("X-Recipe-Step");
+  if (step && recipe) {
+    // Limit replay to one day, inside the credit journal's retention period.
+    const ms = Number(step.split(".")[0]);
+    if (c.req.method !== "GET" || !/^\d{13}\.[a-f0-9-]{36}$/.test(step) || ms > Date.now() + 60000 || Date.now() - ms > 86400000)
+      return c.json({ error: "Job step expired or malformed. Check its outcome before retrying." }, 409);
+    const digest = await hashCreditKey(JSON.stringify([keyHash, step, c.req.url, recipe]));
+    operationId = [digest.slice(0,8), digest.slice(8,12), digest.slice(12,16), digest.slice(16,20), digest.slice(20,32)].join("-");
+    const prior = await store.creditCallStatus(operationId);
+    if (prior) {
+      if (prior.status === "succeeded" && prior.jobResult !== undefined)
+        return new Response(prior.jobResult, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Credits-Remaining": String(creditsFromMicros(prior.balanceMicros)), "X-Credits-Charged": String(creditsFromMicros(prior.micros)) } });
+      if (prior.status === "refunded") return c.json({ error: "This job step was refunded." }, 422, { "X-Credits-Charged": "0" });
+      return c.json({ error: "Credit operation needs reconciliation.", operationId }, 409);
+    }
+  }
   const spent = await spendWithPlans(c.env, store, keyHash, micros, freeEligible ? utcMonth() : undefined, operationId).catch((e: unknown) => { console.error("credits: spend outcome unknown", operationId, e); return null; });
   if (!spent) return c.json({ error: `Credit charge status is unknown; contact ${SUPPORT_EMAIL} with this operation ID before retrying.`, operationId }, 503, { "Retry-After": "300", "X-Credits-Charged": "unknown", "X-Credit-Operation-Id": operationId });
   if (spent.ok && spent.free) {
@@ -607,7 +630,14 @@ export async function chargeCredits(c: C, price: string, key: string, next: Next
       return;
     }
   } else {
-    try { await store.finishCreditCall(operationId, "succeeded"); }
+    try {
+      let result: string | undefined;
+      if (recipe && step) {
+        const text = await c.res.clone().text();
+        if (new TextEncoder().encode(text).length <= 64_000) result = text;
+      }
+      await store.finishCreditCall(operationId, "succeeded", undefined, recipe, result);
+    }
     catch (e) { console.error("credits: successful call needs reconciliation", operationId, e); }
     c.res.headers.set("X-Credits-Charged", String(creditsFromMicros(micros)));
     markStage("credits_call");
