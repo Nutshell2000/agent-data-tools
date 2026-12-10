@@ -135,6 +135,24 @@ export function translationComplete(source: string, out: string, to: string): bo
   return (src.match(/https?:\/\/[^\s)]+/g) ?? []).every((url) => got.includes(url.replace(/[.,;:!?]+$/, "")));
 }
 
+/**
+ * The text of a Workers AI chat answer, whatever shape it came in. Llama models answer with `response`; the OpenAI
+ * open-weight models may answer in the Responses shape (`output`); Qwen3 and Granite in the chat-completions shape
+ * (`choices`). Llama 4 Scout hands back an answer that is valid JSON as an already-parsed OBJECT in `response`
+ * (measured 3 Dec 2026: 9 of 9 /transcribe/summary prompts in en/sv/es) — read as text that became "", so every
+ * JSON-shaped Scout answer failed as "the AI model returned an empty answer". It is serialised back to JSON text, the
+ * way the native chat path already does, so callers that parse JSON get what they asked for.
+ */
+export function modelReplyText(out: unknown): string {
+  const o = (out ?? {}) as { response?: unknown; output?: { type?: string; content?: { text?: string }[] }[]; choices?: { message?: { content?: unknown } }[] };
+  if (typeof o.response === "string") return o.response;
+  if (o.response !== null && typeof o.response === "object") return JSON.stringify(o.response);
+  const fromChoices = o.choices?.[0]?.message?.content;
+  if (typeof fromChoices === "string") return fromChoices;
+  if (fromChoices !== null && typeof fromChoices === "object") return JSON.stringify(fromChoices);
+  return Array.isArray(o.output) ? o.output.filter((x) => x?.type === "message").flatMap((x) => (x.content ?? []).map((c) => c?.text ?? "")).join("") : "";
+}
+
 export async function chat(env: Env, system: string, user: string, maxTokens = 400, temperature = 0.2, model: string = MODELS.text): Promise<string> {
   // OpenAI's open-weight models take the Responses input shape and answer in `output`; the Llama models take
   // `messages` and answer in `response`.
@@ -142,11 +160,7 @@ export async function chat(env: Env, system: string, user: string, maxTokens = 4
   const out = await runAi<{ response?: unknown; output?: { type?: string; content?: { type?: string; text?: string }[] }[] }>(env, model, responsesShape
     ? { input: [{ role: "system", content: system }, { role: "user", content: user }], reasoning: { effort: "low" }, max_output_tokens: maxTokens, temperature }
     : { messages: [{ role: "system", content: system }, { role: "user", content: user }], max_tokens: maxTokens, temperature });
-  // Llama models answer with `response`; the OpenAI open-weight models may answer in the Responses shape (`output`);
-  // Qwen3 and Granite answer in the chat-completions shape (`choices`).
-  const fromOutput = Array.isArray(out?.output) ? out.output.filter((o) => o?.type === "message").flatMap((o) => (o.content ?? []).map((c) => c?.text ?? "")).join("") : "";
-  const fromChoices = (out as { choices?: { message?: { content?: unknown } }[] })?.choices?.[0]?.message?.content;
-  const raw = String(typeof out?.response === "string" ? out.response : typeof fromChoices === "string" ? fromChoices : fromOutput);
+  const raw = modelReplyText(out);
   // Reasoning models (DeepSeek R1 distill, Qwen3) think inside <think>…</think> before they answer: the answer is what follows.
   if (/<think>/i.test(raw) && !/<\/think>/i.test(raw)) throw new HttpError(502, "the model used every output token on its reasoning and gave no answer; raise maxTokens (nothing was charged)");
   const reply = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
