@@ -91,3 +91,20 @@ test('a missing accepted is synthesized when the signed authorization identifies
   const wrong = b64({ x402Version: 2, resource: { url: 'https://x.test/contents' }, payload: { signature: '0xabc', authorization: { ...authorization, value: '9999' } } });
   assert.equal(alignAccepted(wrong, one).header, undefined, 'wrong amount: no synthesis');
 });
+
+test('a missing accepted with the same price on several chains is named by the signature, or refused', async () => {
+  const { synthesizeFromSignature } = await load();
+  const { privateKeyToAccount, generatePrivateKey } = require('viem/accounts');
+  const buyer = privateKeyToAccount(generatePrivateKey()); // a throwaway key, made for this test
+  const term = (chain, asset) => ({ ...OURS, network: `eip155:${chain}`, asset, extra: { name: 'USD Coin', version: '2' } });
+  const base = term(8453, '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'), polygon = term(137, '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359');
+  const quote = b64({ x402Version: 2, error: 'No matching payment requirements', resource: { url: 'https://x.test/contents' }, accepts: [base, polygon] });
+  const message = { from: buyer.address, to: OURS.payTo, value: '10000', validAfter: '0', validBefore: '9999999999', nonce: '0x' + '11'.repeat(32) };
+  const types = { TransferWithAuthorization: ['from:address', 'to:address', 'value:uint256', 'validAfter:uint256', 'validBefore:uint256', 'nonce:bytes32'].map((f) => { const [name, type] = f.split(':'); return { name, type }; }) };
+  const signature = await buyer.signTypedData({ domain: { name: 'USD Coin', version: '2', chainId: 137, verifyingContract: polygon.asset }, types, primaryType: 'TransferWithAuthorization', message });
+  const header = b64({ x402Version: 2, payload: { signature, authorization: message } });
+  assert.deepEqual(un(await synthesizeFromSignature(header, quote)).accepted, polygon);
+  // Signed by someone other than `from`: no term is picked.
+  const forged = b64({ x402Version: 2, payload: { signature, authorization: { ...message, from: OURS.payTo } } });
+  assert.equal(await synthesizeFromSignature(forged, quote), undefined);
+});
