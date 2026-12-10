@@ -43,6 +43,10 @@ const ZERO_COST_TIER = new Set(["/keccak", "/echo", "/ping", "/coin", "/dice", "
   "/barcode", "/date/business-days", "/date/zodiac", "/moon", "/sun", "/iss", "/merkle/tree", "/merkle/verify",
 // The door to /json/validate carries its canonical's price (entry-paths.ts).
 "/json/validator", "/qr"]);
+// 10 Dec 2026 (L3 reprice, owner go-ahead): seven zero-settlement chain/risk tools at $0.002 — free public RPC and
+// DexScreener upstream, so cutting the $0.01 price loses nothing (they had zero settlements). Conversion dies at $0.01
+// (0.01% vs 0.89% at $0.002), so they join the entry tier.
+const L3_REPRICE = new Set(["/token", "/token-report", "/wallet-audit", "/contract-risk", "/trade-insight", "/liquidity-pool-audit", "/mev-simulator"]);
 const PRICE_TEST = { "/pack/kyb-eu": "$0.02", "/dns/propagation": "$0.03", "/text/keyword-density": "$0.04", "/text-to-speech": "$0.08", "/transcribe/long": "$0.05", "/text-to-speech/lite": "$0.04", "/transcribe/summary": "$0.05", "/transcribe/speakers": "$0.10", "/subtitles/translate": "$0.02", "/dub": "$0.10", "/voice/agent": "$0.05", "/dialogue": "$0.10", "/text-to-speech/captions": "$0.08", "/pack/fun-toolbox": "$0.005" };
 // 8 Dec 2026 (owner: "do it get all the gains", "we can reprice stuff no problem"): the "agent treats" doors from the
 // 7 Dec Bazaar walk (523 fun listings / 270,830 calls l30d) land at the bands the live market sells at, and /fortune
@@ -83,6 +87,7 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
     // Entry paths (src/routes/entry-paths.ts, 7 Nov 2026) carry their canonical tool's price: /sanctions/screen, /wallet/balance.
     else if (Object.hasOwn(FUN_8DEC, e.path)) assert.equal(e.price, FUN_8DEC[e.path], e.path);
     else if (ZERO_COST_TIER.has(e.path)) assert.equal(e.price, "$0.002", e.path);
+    else if (L3_REPRICE.has(e.path)) assert.equal(e.price, "$0.002", e.path);
     else assert.equal(e.price, e.path === "/ai/chat" || e.path === "/llm/chat" || e.path === "/chat/completions" ? "$0.003" : e.path.startsWith("/answers/") ? "$0.05" : e.path === "/x402/find" || e.path === "/scrape" || e.path === "/web/fetch" || e.path === "/web/read" || e.path === "/bitcoin/fees" || e.path === "/block/number" || e.path === "/keyword/research" || e.path === "/market/data" || e.path === "/orderbook-live" ? "$0.002" : e.path === "/image/generate" || e.path === "/document/extract" || e.path === "/image/generation" ? "$0.03" : e.path === "/search" || e.path === "/extract/rendered" || e.path === "/ai/chat-large" || e.path === "/llm/inference" ? "$0.01" : e.path === "/check/counterparty" ? "$0.01" : e.path === "/check/x402-seller" ? "$0.01" : e.path === "/check/payee" ? "$0.005" : ["/sanctions/check", "/sanctions/screen", "/ofac/check"].includes(e.path) ? "$0.009" : ["/pdf/text", "/pdf/extract", "/pdf/to-text", "/document/text", "/price/tokens", "/wallet/portfolio", "/wallet/balances", "/wallet/balance", "/balance/wallet"].includes(e.path) ? "$0.005" : e.path === "/company" || e.path === "/ai/speech" ? "$0.01" : e.path === "/x402/check" || e.path === "/feed" ? "$0.01" : e.path.startsWith("/ai/") || e.path === "/price/token" ? "$0.01" : "$0.01", e.path);
     assert.ok(e.description.length >= 40 && e.description.length <= 450, e.path);
     assert.match(e.path.slice(1).replace(/[/-]/g, "_"), /^[a-z0-9_]{1,64}$/, e.path);

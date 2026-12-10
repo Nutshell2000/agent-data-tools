@@ -145,7 +145,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/token",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Token info, Base ERC-20 facts",
     description:
       "Base only (other chains: <chain>_token_info). Live on-chain facts for an ERC-20 token on Base: name, symbol, decimals, total supply, owner and whether ownership is renounced, paused state, proxy detection (EIP-1967, minimal proxy) with implementation and admin, and bytecode heuristics for mint, pause, blacklist and fee-setter functions. Use for token due diligence and rug-pull or honeypot screening before a swap.",
@@ -174,7 +174,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/token-report",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Is this token safe, honeypot token check: red flags, token risk and live DEX liquidity for a Base token before a swap",
     description:
       "Check a Base token before you swap into it: a high/medium/low risk verdict with named red flags (paused transfers, blacklist, owner-set fees or tax, a mint selector with a live owner, upgradeable proxy, no or thin liquidity, a pair under 7 days old, buys but no sells as a honeypot sign) plus live DexScreener price, liquidity, volume and FDV. Heuristic screening, not a safety guarantee. Use before swapping into an unfamiliar Base token.",
@@ -514,7 +514,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/wallet-audit",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Wallet risk check: fresh-wallet risk tier, flags, balances and nonce for a Base address",
     description:
       "Screen a Base address for fresh or throwaway-wallet signals: a high/medium/low heuristic risk tier with named flags (no or one outgoing transaction, a near-empty balance with few transactions), plus ETH, USDC, WETH, cbBTC and DAI balances and the account nonce. Address type is reported separately and does not affect the tier; token contracts are not audited. Use to screen a Base address; OFAC and other chains: check_counterparty.",
@@ -545,7 +545,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/contract-risk",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Smart contract risk check: proxy, bytecode and supply red flags for a Base contract before approving it",
     description:
       "Check a Base contract before you approve or call it: a low to critical risk tier with named flags (proxy, proxy with no implementation, tiny bytecode, zero token supply), plus bytecode size, the EIP-1967 implementation slot and ERC-20 owner, renounced and paused reads. Unreadable reads are null; EOAs return not-applicable. Limited heuristics, not a full security audit. Use before approving a spender or calling an unfamiliar Base contract.",
@@ -582,7 +582,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/trade-insight",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Sourced token and wallet risk indicators with market facts",
     description:
       "Combines the Base token-report risk tier and flags, available DEX market data, and wallet-audit risk tier, flags, account nonce, and native balance. Returns the underlying indicators separately; it does not generate buy/sell recommendations or calibrated confidence, and does not evaluate holder concentration. The account nonce is not full transaction, token-transfer, or trading history. Use as one input before a Base trade.",
@@ -607,7 +607,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/liquidity-pool-audit",
-    price: "$0.01",
+    price: "$0.002",
     summary: "Liquidity pool check: a Base DEX pair's liquidity, volume, trades and age before trading",
     description:
       "Check a Base DEX pool before you trade: give a pair address and get the verified DEX, both tokens, reported liquidity, 24h volume and trades, and pair age from DexScreener, or read on Base when it is unavailable, with source and retrieval time. Missing fields are null; an unknown pair returns 422. Market data only, no risk assessment. Use to confirm a pair is real and deep enough before trading; token red flags: token_report.",
@@ -636,7 +636,7 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/mev-simulator",
-    price: "$0.01",
+    price: "$0.002",
     summary: "MEV and gas cost estimate, Base",
     description:
       "Estimates Base gas costs from current fees and priority-fee presets. Fixed gas units (100k simple, 250k complex, 180k liquidity) are typical assumptions, not transaction-specific estimates or quotes. Valid values: standard, high-mev (3x priority fee), low-gas (half); invalid values return HTTP 400 without charge. No transaction simulation, mempool observation, or MEV/sandwich-risk measurement. Use to budget gas for a Base transaction.",
