@@ -1,3 +1,4 @@
+import { PACK_PAGES } from "./lib/pack-pages";
 import { FREE_CALLS_PER_CALLER, FREE_CALLS_PER_DAY, FREE_HTTP_CALLS_PER_CALLER, FREE_NOT_FOR, FREE_REST_PAID, FREE_TOOLS_KIND } from "./lib/free-calls";
 import { mcpName } from "./mcp-contract";
 import { HOSTED_LANGUAGE_COUNT } from "./lib/melo";
@@ -887,7 +888,7 @@ export const TRUST_PAGES = ["/about", "/faq", "/contact"] as const;
 export function sitemapPaths(): string[] {
   const guides = ["/guides", ...TASK_GUIDES.map((g) => `/guides/${g.slug}`), "/guides/web-reading", "/guides/bitcoin-fees", "/guides/dependency-audit", "/guides/sitemap", "/guides/local-mcp", "/guides/ai-sdk"];
   const tools = ENDPOINTS.filter((e) => !Object.hasOwn(ENTRY_OF, e.path) && !chainCloneOf(e.path)).map((e) => `/tools/${toolSlug(e.path)}`);
-  return [...new Set([...PEOPLE_FIRST, ...productPaths(), ...guides, ...vatPagePaths(), ...registerPagePaths(), "/docs", "/credits", ...TRUST_PAGES, "/examples/extract/", "/tools", ...tools])];
+  return [...new Set([...PEOPLE_FIRST, ...productPaths(), ...guides, ...vatPagePaths(), ...registerPagePaths(), "/docs", "/credits", ...PACK_PAGES.map((p) => `/${p.slug}`), ...TRUST_PAGES, "/examples/extract/", "/tools", ...tools])];
 }
 
 const urlset = (urls: string[]) => `<?xml version="1.0" encoding="UTF-8"?>
