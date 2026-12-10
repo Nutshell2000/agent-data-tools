@@ -5,7 +5,7 @@ Buy one structured result using an existing funded x402 wallet. No service accou
 | Operation | Existing API | Required flags | Maximum per invocation |
 | --- | --- | --- | --- |
 | `tx` | `/base-tx` | `--hash` | $0.003 |
-| `wallet` | `/wallet` | `--address` | $0.01 |
+| `wallet` | `/wallet` | `--address` | $0.002 |
 | `gas` | `/base-gas` | none | $0.002 |
 | `allowance` | `/base-allowance` | `--token`, `--owner`, `--spender` | $0.002 |
 
@@ -64,7 +64,7 @@ Inspect `ok`, `paymentStatus`, `result.status`, `result.confirmations`, `result.
 
 `pending` is inconclusive; upstream receipt availability may also be incomplete. Do not start a paid polling loop. A future check is a separate purchase requiring a task reason and spending authorization.
 
-## Workflow 2: inspect a wallet before a transaction — maximum $0.01 for the wallet snapshot
+## Workflow 2: inspect a wallet before a transaction — maximum $0.002 for the wallet snapshot
 
 Replace the illustrative public address with the wallet the buyer deliberately chooses. No wallet is connected by these commands.
 
@@ -124,7 +124,7 @@ node ./chain-client.mjs buy allowance --token $tokenAddress --owner $ownerAddres
 
 `approved: true` means positive allowance, not sufficient allowance for the intended amount. Compare the raw amount using the token's decimals; do not infer permission to trade or transfer. The client never sends an approval.
 
-Wallet plus both optional checks costs at most **$0.014**, if separately authorized. A later transaction-status purchase adds at most **$0.003**. These are alternatives and optional steps, not a sequence the client executes for you.
+Wallet plus both optional checks costs at most **$0.005**, if separately authorized. A later transaction-status purchase adds at most **$0.003**. These are alternatives and optional steps, not a sequence the client executes for you.
 
 ## Interpret the outcome before another purchase
 

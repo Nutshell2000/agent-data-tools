@@ -26,7 +26,7 @@ Failed calls are never charged. Free previews of every tool's output: add `sampl
 
 ## Details and buyer clients
 
-Operated by **SpellzCode**. [Check a Base transaction or wallet through a capped, account-free client](docs/chain-checks.md): one transaction-status result costs **$0.003**, a wallet snapshot **$0.01**. Inspect a free quote before an explicitly authorized purchase. Optional gas and allowance checks cost **$0.002 each**; the client never buys them automatically. Uses an existing funded Base x402 wallet and never sends the transaction being checked.
+Operated by **SpellzCode**. [Check a Base transaction or wallet through a capped, account-free client](docs/chain-checks.md): one transaction-status result costs **$0.003**, a wallet snapshot **$0.002**. Inspect a free quote before an explicitly authorized purchase. Optional gas and allowance checks cost **$0.002 each**; the client never buys them automatically. Uses an existing funded Base x402 wallet and never sends the transaction being checked.
 
 For [static documentation reading](docs/web-reading.md), get clean text, Markdown, code and tables for **$0.002 USDC on Base**. No account or subscription. Static HTML, Markdown and plain text only; no JavaScript rendering, authenticated pages or paywall access.
 
@@ -57,20 +57,20 @@ A Cloudflare Worker that sells 687 tools to AI agents. Each call is paid in USDC
 |---|---|---|
 | `GET /sitemap?url=&contains=&maxUrls=&offset=` | XML sitemap URLs, source-reported dates and pagination (bounded, no crawling) | $0.002 |
 | `GET /extract?url=` | Web page as clean text, headings and links | $0.002 |
-| `GET /domain?name=` | DNS, registration age, SPF/DMARC | $0.01 |
+| `GET /domain?name=` | DNS, registration age, SPF/DMARC | $0.002 |
 | `GET /domain-report?name=` | Domain trust verdict and email-auth flags | $0.02 |
 | `GET /token?address=` | Base ERC-20 facts and risk flags | $0.002 |
 | `GET /token-report?address=` | Base token risks and live DEX market data | $0.01 |
-| `GET /wallet?address=` | Base wallet balances and account nonce | $0.01 |
+| `GET /wallet?address=` | Base wallet balances and account nonce | $0.002 |
 | `GET /summarize?url=` | Short summary and key points of a page | $0.01 |
 | `GET /screenshot?url=` | JPEG of the rendered page (base64) | $0.01 |
 | `GET /image?prompt=` | Generated 1024x1024 image (base64) | $0.03 |
 | `GET /transcribe?url=` | Text of an audio file (max 5 MB) | $0.01 |
 | `GET /describe?url=` | Description of an image, or an answer about it | $0.01 |
 | `GET /btc-fees` | Bitcoin fee rates and mempool status | $0.002 |
-| `GET /btc-address?address=` | Bitcoin address balance and activity | $0.01 |
-| `GET /ln-invoice?invoice=` | Decoded Lightning invoice | $0.01 |
-| `GET /package-audit?packages=` | Audit up to 10 dependencies; supports exact-version advisories and fixes | $0.01 |
+| `GET /btc-address?address=` | Bitcoin address balance and activity | $0.002 |
+| `GET /ln-invoice?invoice=` | Decoded Lightning invoice | $0.002 |
+| `GET /package-audit?packages=` | Audit up to 10 dependencies; supports exact-version advisories and fixes | $0.002 |
 | `GET /wallet-audit?address=` | Base token holdings and nonce-based heuristic risk indicators | $0.002 |
 | `GET /contract-risk?address=` | Limited bytecode, EIP-1967 slot and zero-supply heuristics | $0.002 |
 | `GET /trade-insight?token=&wallet=` | Separate token and wallet risk indicators; no trade recommendation | $0.002 |
@@ -86,7 +86,7 @@ A Cloudflare Worker that sells 687 tools to AI agents. Each call is paid in USDC
 | `GET /base-allowance?token=&owner=&spender=` | ERC-20 approval check on Base | $0.002 |
 | `GET /ens?name=` | ENS name/address resolution | $0.002 |
 | `GET /weather?lat=&lon=` | Current weather and hourly forecast | $0.002 |
-| `GET /time?zone=` | Current time and time zone conversion | $0.01 |
+| `GET /time?zone=` | Current time and time zone conversion | $0.002 |
 
 Free calls are on: 10 successful calls per caller over MCP, 3 over HTTP (not `/pdf/text`), and 500 a day in total (`src/lib/free-calls.ts`), automatic over MCP and with `trial=1` over HTTP, and only on tools that only compute or look up public data (`FREE_EXCLUDED_METERED` in `src/lib/capacity.ts` lists what no free path runs: AI, speech, transcription, images, rendering, search or resold data). Without `trial=1`, an unpaid HTTP request gets the normal 402 challenge. The table above lists a few core tools; the full, current catalog is at [/#tools](https://agent-data-tools.revmesh2074.workers.dev/#tools) and in `/openapi.json`.
 
