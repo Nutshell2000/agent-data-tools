@@ -21,7 +21,7 @@ export function requestMetricsMiddleware(
     // invisible on the page that reports /scrape successRate 1). Counted apart as `paidfailed`.
     const paying = () => Boolean(c.req.header("payment-signature") || c.req.header("x-payment") || /(^|,)\s*Payment\s/i.test(c.req.header("authorization") ?? ""));
     // The first pass of a payment that is retried once in a corrected form: the retry is counted, not this.
-    if (c.res.status === 402 && retryFollows(c.req.raw.headers, c.res.headers)) return;
+    if (c.res.status === 402 && (await retryFollows(c.req.raw.headers, c.res.headers))) return;
     let outcome: Outcome;
     let revenueUsdMicros: number | undefined;
     const market = isMarketplace(c.env, c.req.header("x-rapidapi-proxy-secret"), c.req.header("x-fluxa-proxy-secret"), orthogonalSecret((n) => c.req.header(n)));

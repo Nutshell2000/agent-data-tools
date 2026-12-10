@@ -112,6 +112,70 @@ const AUTHORIZATION_TYPES = {
   ],
 } as const;
 
+/** True when this signature over this authorization, in the term's token domain, is the `from` wallet's. */
+async function signedByFrom(term: Terms, a: Record<string, string>, signature: `0x${string}`): Promise<boolean> {
+  const chain = /^eip155:(\d+)$/.exec(text(term.network));
+  const extra = (term.extra ?? {}) as Terms;
+  if (!chain) return false;
+  const signer = await recoverTypedDataAddress({
+    domain: { name: text(extra.name), version: text(extra.version), chainId: Number(chain[1]), verifyingContract: text(term.asset) as `0x${string}` },
+    types: AUTHORIZATION_TYPES,
+    primaryType: "TransferWithAuthorization",
+    message: { from: a.from as `0x${string}`, to: a.to as `0x${string}`, value: BigInt(a.value), validAfter: BigInt(a.validAfter), validBefore: BigInt(a.validBefore), nonce: a.nonce as `0x${string}` },
+    signature,
+  });
+  return same(signer, a.from);
+}
+
+// An ECDSA signature has two equal forms, s and n - s (with the recovery bit flipped). Token contracts accept only the
+// lower one; some signers (key management services among them) hand out either. Rewriting the upper form authorizes the
+// same transfer with the same nonce, signed by the same wallet.
+const CURVE_ORDER = BigInt("0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141");
+
+/** The low-s form of a 65-byte signature whose s is in the upper half; undefined when there is nothing to rewrite. */
+export function lowS(signature: unknown): `0x${string}` | undefined {
+  const m = /^0x([0-9a-f]{64})([0-9a-f]{64})(00|01|1b|1c)$/i.exec(typeof signature === "string" ? signature : "");
+  if (!m) return undefined;
+  const s = BigInt(`0x${m[2]}`);
+  if (s <= CURVE_ORDER / 2n || s >= CURVE_ORDER) return undefined;
+  const v = parseInt(m[3], 16);
+  const parity = v >= 27 ? v - 27 : v;
+  return `0x${m[1]}${(CURVE_ORDER - s).toString(16).padStart(64, "0")}${(28 - parity).toString(16)}`;
+}
+
+/** The payment header with its signature in the low-s form, when that is what a signature refusal was about. */
+async function withLowS(paymentHeader: string | null | undefined, requiredHeader: string | null | undefined): Promise<string | undefined> {
+  try {
+    const payload = decodePaymentSignatureHeader(paymentHeader ?? "") as unknown as Record<string, unknown>;
+    const { signature, authorization: a } = (payload.payload ?? {}) as { signature?: string; authorization?: Record<string, string> };
+    const fixed = lowS(signature);
+    if (!fixed || !a) return undefined;
+    const network = networkOf((payload.accepted as Terms | undefined)?.network);
+    const ours = (decodePaymentRequiredHeader(requiredHeader ?? "").accepts ?? []) as unknown as Terms[];
+    const term = ours.find((o) => text(o.network) === network);
+    if (!term || !(await signedByFrom(term, a, fixed))) return undefined;
+    return encodePaymentSignatureHeader({ ...payload, payload: { ...(payload.payload as Terms), signature: fixed } } as never);
+  } catch { return undefined; }
+}
+
+/**
+ * Every retry the service makes for a refused payment. The counters ask the same question through `retryFollows`, so a
+ * payment that is retried is never also counted as refused.
+ */
+export async function retryFor(paymentHeader: string | null | undefined, requiredHeader: string | null | undefined, reason: string): Promise<{ header: string; why: string } | undefined> {
+  const quick = retryHeader(paymentHeader, requiredHeader, reason);
+  if (quick) return quick;
+  let header: string | undefined, why = "";
+  if (reason === "No matching payment requirements") {
+    header = await synthesizeFromSignature(paymentHeader, requiredHeader);
+    why = "terms named by the signature";
+  } else if (/signature/i.test(reason)) {
+    header = await withLowS(paymentHeader, requiredHeader);
+    why = "signature rewritten to its low-s form";
+  }
+  return header ? { header: withoutEchoedExtensions(header) ?? header, why } : undefined;
+}
+
 /** The payment header with `accepted` written in, when the signature names exactly one of our terms; else undefined. */
 export async function synthesizeFromSignature(paymentHeader: string | null | undefined, requiredHeader: string | null | undefined): Promise<string | undefined> {
   try {
@@ -122,19 +186,10 @@ export async function synthesizeFromSignature(paymentHeader: string | null | und
     if (!signature || !a) return undefined;
     const matches: Terms[] = [];
     for (const term of ours) {
-      const chain = /^eip155:(\d+)$/.exec(text(term.network));
-      const extra = (term.extra ?? {}) as Terms;
-      if (!chain || !same(term.payTo, a.to) || atomic(term.amount) !== atomic(a.value)) continue;
-      const signer = await recoverTypedDataAddress({
-        domain: { name: text(extra.name), version: text(extra.version), chainId: Number(chain[1]), verifyingContract: text(term.asset) as `0x${string}` },
-        types: AUTHORIZATION_TYPES,
-        primaryType: "TransferWithAuthorization",
-        message: { from: a.from as `0x${string}`, to: a.to as `0x${string}`, value: BigInt(a.value), validAfter: BigInt(a.validAfter), validBefore: BigInt(a.validBefore), nonce: a.nonce as `0x${string}` },
-        signature,
-      });
-      if (same(signer, a.from)) matches.push(term);
+      if (!same(term.payTo, a.to) || atomic(term.amount) !== atomic(a.value)) continue;
+      if (await signedByFrom(term, a, signature)) matches.push(term);
     }
-    return matches.length === 1 ? encodePaymentSignatureHeader({ ...payload, x402Version: 2, accepted: matches[0] } as never) : undefined;
+    return matches.length === 1 ? encodePaymentSignatureHeader({ ...payload, x402Version: 2, accepted: matches[0], payload: { ...(payload.payload as Terms), signature: lowS(signature) ?? signature } } as never) : undefined;
   } catch { return undefined; }
 }
 
@@ -179,11 +234,11 @@ export function retryHeader(paymentHeader: string | null | undefined, requiredHe
  * Whether this answer to a GET is the first pass of a payment that will be retried once (retryHeader). Its refusal is
  * not counted: the retry is counted instead, so a payment that went through on the retry is one attempt and one sale.
  */
-export function retryFollows(request: Headers, response: Headers): boolean {
+export async function retryFollows(request: Headers, response: Headers): Promise<boolean> {
   const signed = request.get("payment-signature");
   const required = response.get("payment-required");
   if (!signed || !required || request.has(RETRY_HEADER)) return false;
   let reason: string;
   try { reason = String(decodePaymentRequiredHeader(required).error ?? ""); } catch { return false; }
-  return retryHeader(signed, required, reason) !== undefined;
+  return (await retryFor(signed, required, reason)) !== undefined;
 }
