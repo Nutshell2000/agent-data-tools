@@ -60,14 +60,19 @@ export async function runJob({ id, spec, apiKey, useCreditsFrom, signPack, origi
   try {
     let state = await load(path);
     if (!state) {
-      state = { spec: validate(spec), results: [], micros: 0 };
+      state = { spec: validate(spec), results: [], micros: 0, ...(useCreditsFrom ? { useCreditsFrom } : {}) };
       await save(path, state);
     } else if (spec && JSON.stringify(validate(spec)) !== JSON.stringify(state.spec)) throw Error("Job ID belongs to another request.");
+    if (useCreditsFrom && state.useCreditsFrom && useCreditsFrom !== state.useCreditsFrom) throw Error("Job ID belongs to another funding source.");
+    if (useCreditsFrom && !state.useCreditsFrom) {
+      state.useCreditsFrom = useCreditsFrom;
+      await save(path, state);
+    }
     const { recipe, items, thresholdC } = state.spec;
     const ceiling = items.length * recipes[recipe];
     const report = (status, extra = {}) => ({ id, status, recipe, results: state.results, maxJobUsd: ceiling / 1e6,
-      chargedUsd: state.micros / 1e6, remainingCredits: state.remainingCredits ?? null, ...(status === "complete" && state.packKey && !state.exhausted && state.remainingCredits > 0
-        ? { nextJobFunding: { useCreditsFrom: id } } : {}), ...extra });
+      chargedUsd: state.micros / 1e6, remainingCredits: state.remainingCredits ?? null, ...(status === "complete" && (state.packKey || state.useCreditsFrom) && !state.exhausted && state.remainingCredits > 0
+        ? { nextJobFunding: { useCreditsFrom: state.packKey ? id : state.useCreditsFrom } } : {}), ...extra });
     if (state.results.length === items.length) return report("complete");
     const balance = async key => request(origin + "/credits/balance", { redirect: "error", headers: { authorization: "Bearer " + key } });
     if (state.pendingPack) {
@@ -82,8 +87,8 @@ export async function runJob({ id, spec, apiKey, useCreditsFrom, signPack, origi
       state.pendingPack = false;
       await save(path, state);
     }
-    const previous = useCreditsFrom && await load(join(dir, useCreditsFrom + ".json"));
-    if (useCreditsFrom && (!previous?.packKey || previous.pendingPack)) throw Error("Funding job has no confirmed pack.");
+    const previous = state.useCreditsFrom && await load(join(dir, state.useCreditsFrom + ".json"));
+    if (state.useCreditsFrom && (!previous?.packKey || previous.pendingPack)) throw Error("Funding job has no confirmed pack.");
     let key = state.packKey && !state.exhausted ? state.packKey : apiKey ?? previous?.packKey ?? state.packKey;
     while (state.results.length < items.length) {
       if (state.callPending && state.keyFingerprint) {
