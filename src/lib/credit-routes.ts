@@ -583,7 +583,7 @@ export async function chargeCredits(c: C, price: string, key: string, next: Next
     const origin = new URL(c.req.url).origin;
     return spent.reason === "unknown_key"
       ? c.json(unknownKey(c.env, origin, key), 401)
-      : c.json({ error: `This key does not have enough credits for this call: it costs ${creditsFromMicros(micros)} credits and the key has ${creditsFromMicros(spent.balanceMicros)}. Nothing was charged. Top up this key by card (no new key needed) with one of the links in topUp.`, code: "insufficient_credits", ...(spent.freeKey ? { freeKey: freeEligible ? "this free key has used its calls for this month (UTC); they start again next month, or add credits to keep going" : "a free key's monthly calls do not cover this tool; add credits to use it" } : {}), topUp: topUpLinks(keyHash) }, 402);
+      : c.json({ error: `This key does not have enough credits for this call: it costs ${creditsFromMicros(micros)} credits and the key has ${creditsFromMicros(spent.balanceMicros)}. Nothing was charged. Top up this key by card (no new key needed) with one of the links in topUp, or from a wallet with topUpWithWallet.`, code: "insufficient_credits", ...(spent.freeKey ? { freeKey: freeEligible ? "this free key has used its calls for this month (UTC); they start again next month, or add credits to keep going" : "a free key's monthly calls do not cover this tool; add credits to use it" } : {}), topUp: topUpLinks(keyHash), topUpWithWallet: selfTopUp(origin, mppEnabled(c.env)), ...(WEB_PLANS.length ? { monthlyPlan: { ...planLinks(keyHash)[0], what: "adds the credits to this same key every month; unused credits carry over" } } : {}) }, 402);
   }
   let remaining = spent.balanceMicros;
   try {
@@ -725,6 +725,21 @@ const MCP_CARD_OFFER = (() => {
     + (plan ? `; or $${plan.usdCents / 100} a month for ${plan.credits.toLocaleString("en-US")} credits that carry over at ${tag(plan.url)}` : "");
 })();
 
+/**
+ * 10 Dec 2026: a key that ran out (or ran low) was offered card links only, which an agent cannot pay by itself. Name the
+ * two refills an agent can do on its own (x402 USDC, MPP) and the monthly plan that keeps this same key topped up.
+ */
+const selfTopUp = (origin: string, mpp: boolean) => ({
+  x402: `${origin}/credits/usdc/5`,
+  ...(mpp ? { mpp: `${origin}/credits/buy/5` } : {}),
+  how: "GET either with this key as X-API-Key and pay the 402: the credits are added to this same key, nothing to reconfigure.",
+});
+const selfTopUpLine = (origin: string, mpp: boolean) => ` An agent with an x402 wallet (USDC) can top up this key itself: GET ${origin}/credits/usdc/5 with this key as X-API-Key and pay the 402${mpp ? ` (MPP clients with a Link agent wallet: ${origin}/credits/buy/5, same header)` : ""}.`;
+const planForKeyLine = (keyHash: string) => {
+  const [plan] = planLinks(keyHash);
+  return plan ? ` To keep this key topped up automatically: ${plan.price} adds ${plan.creditsEachMonth.toLocaleString("en-US")} credits to it every month (unused credits carry over): ${plan.buy}` : "";
+};
+
 /** MCP initialize instructions: how calls are paid, so the model can plan and tell its user what to do. */
 /** Where a newly bought key goes: signed-in connectors sign in again; others add a header or use the key URL. */
 const keyPlacement = (origin: string, signedIn: boolean) => signedIn
@@ -820,7 +835,7 @@ export function creditCharger(env: Env, key: string, price: string, origin: stri
       : `not enough credits on this account (${creditsFromMicros(spent.balanceMicros)} left, this call needs ${creditsFromMicros(micros)}), so this tool is not available on the current balance. Nothing was charged.`);
     if (!spent.ok) return fail(spent.reason === "unknown_key"
       ? `unknown API key; not charged. Buy credits at ${origin}/credits`
-      : `not enough credits (${creditsFromMicros(spent.balanceMicros)} left, this call costs ${creditsFromMicros(micros)}); not charged. Tell your user to top up this same key by card, with nothing to reconfigure: ${topUpLinks(keyHash).map((l) => `${l.price} (${l.credits.toLocaleString("en-US")} credits): ${l.buy}`).join(" · ")}${mppEnabled(env) ? `. If your client pays MPP with a Link agent wallet, it can top up itself: GET ${origin}/credits/buy/5 with this key as X-API-Key.` : ""}`);
+      : `not enough credits (${creditsFromMicros(spent.balanceMicros)} left, this call costs ${creditsFromMicros(micros)}); not charged. Tell your user to top up this same key by card, with nothing to reconfigure: ${topUpLinks(keyHash).map((l) => `${l.price} (${l.credits.toLocaleString("en-US")} credits): ${l.buy}`).join(" · ")}.${selfTopUpLine(origin, mppEnabled(env))}${planForKeyLine(keyHash)}`);
     let result: R;
     const refund = async () => {
       try { await store.finishCreditCall(operationId, "failed"); return true; }
@@ -838,7 +853,7 @@ export function creditCharger(env: Env, key: string, price: string, origin: stri
     if (!result.isError && crossedLow(spent.balanceMicros + micros, spent.balanceMicros)) {
       // Said once, on the call that crosses the line, so the agent can warn its user before calls stop.
       const links = topUpLinks(keyHash).map((l) => `${l.price}: ${l.buy}`).join(" · ");
-      return { ...result, content: [...(result.content ?? []), { type: "text", text: `Credits running low: ${creditsFromMicros(spent.balanceMicros)} left on this key. Tell your user they can top up the same key by card (nothing to reconfigure): ${links}` }] };
+      return { ...result, content: [...(result.content ?? []), { type: "text", text: `Credits running low: ${creditsFromMicros(spent.balanceMicros)} left on this key. Tell your user they can top up the same key by card (nothing to reconfigure): ${links}.${selfTopUpLine(origin, mppEnabled(env))}${planForKeyLine(keyHash)}` }] };
     }
     return result;
   };
