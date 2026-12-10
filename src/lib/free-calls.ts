@@ -8,13 +8,13 @@
 // together must never be able to cost more than $5 a month, by code. So a free call runs only a tool outside
 // FREE_EXCLUDED_METERED (lib/capacity.ts: nothing that can spend model money, browser rendering, paid search, resold
 // data or a Vectorize query), and the numbers went down: MCP 25 -> 10 per caller, the day's total 2,000 -> 500.
-// What is left costs requests only, and FREE_CALLS_PER_DAY bounds those: 500 a day is about 15,500 tool runs a month.
+// What is left costs requests only, and FREE_CALLS_PER_DAY bounds those: 1,000 a day is about 31,000 tool runs a month.
 // Every text that names a number or the kind of tool reads it from the constants below.
 
 /** Free successful calls per caller over MCP (anonymous per connection or address, signed in per account). */
 export const FREE_CALLS_PER_CALLER = 10;
 /** Free calls a UTC day for everybody together, HTTP and MCP: the hard ceiling of the free calls. */
-export const FREE_CALLS_PER_DAY = 500;
+export const FREE_CALLS_PER_DAY = 1000;
 /**
  * Successful calls a free key (lib/free-keys.ts) makes each calendar month, on the same tools as the free calls. Free
  * keys are switched off in production (each sign-up sends an e-mail); the number applies to keys issued from now on,
@@ -38,10 +38,10 @@ export const HTTP_FREE_EXCLUDED: ReadonlySet<string> = new Set(["/pdf/text", "/p
 
 /**
  * Of the day's total, at most this many go to browser-style callers, so programs and agents always have the rest. On
- * 6-10 Dec 2026 the day's 500 ran out daily, most of it to requests with a browser's User-Agent spread over hundreds of
+ * 6-10 Dec 2026 the day's total, then 500, ran out daily, most of it to requests with a browser's User-Agent spread over hundreds of
  * tools (people, and crawlers that follow the "Run it free" links).
  */
-export const FREE_BROWSER_CALLS_PER_DAY = 350;
+export const FREE_BROWSER_CALLS_PER_DAY = 700;
 /** A browser's User-Agent, or one of the web crawlers that follows links without one. */
 export const isBrowserStyle = (userAgent: string | undefined) => /^(Mozilla\/|meta-externalagent|meta-webindexer)/i.test(userAgent ?? "");
 

@@ -117,15 +117,15 @@ test('browser-style callers cannot take the free calls kept for programs', async
 
 test('over HTTP, programs still get a free call after browsers have used their share', async () => {
   const browserUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36';
-  const call = (n, ua) => mf.dispatchFetch('https://api.test/time?zone=UTC&trial=1', { headers: { 'cf-connecting-ip': `203.0.113.${n}`, 'user-agent': ua, accept: 'application/json' } });
+  const call = (n, ua) => mf.dispatchFetch('https://api.test/time?zone=UTC&trial=1', { headers: { 'cf-connecting-ip': `10.9.${Math.floor(n / 200)}.${n % 200}`, 'user-agent': ua, accept: 'application/json' } });
   let served = 0, last;
   for (let i = 0; i <= free.FREE_BROWSER_CALLS_PER_DAY; i++) {
-    last = await call(i % 200, browserUa);
+    last = await call(i, browserUa);
     if (last.status !== 200) break;
     await last.arrayBuffer();
     served++;
   }
-  assert.ok(served > 300 && served <= free.FREE_BROWSER_CALLS_PER_DAY, `browsers were stopped at their share, served ${served}`);
+  assert.ok(served > 650 && served <= free.FREE_BROWSER_CALLS_PER_DAY, `browsers were stopped at their share, served ${served}`);
   assert.equal(last.status, 402);
-  assert.equal((await call(250, 'node')).status, 200);
+  assert.equal((await call(900, 'node')).status, 200);
 });
