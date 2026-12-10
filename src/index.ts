@@ -96,7 +96,7 @@ import { MCP_SERVER_VERSION } from "./discovery";
 import { pdfTryFor, pdfTryOn, pdfTryRequests, refundPdfTry, takePdfTry } from "./lib/pdf-try";
 import { PDF_TRY_INPUT, PDF_TRY_PAGES } from "./routes/pdf";
 import { isFileRef, FILE_INPUT, FILE_INPUT_PATHS, FILE_REF_INPUT, holdFile, releaseFile, sentFile } from "./lib/file-input";
-import { FREE_HTTP_CALLS_PER_CALLER } from "./lib/free-calls";
+import { FREE_HTTP_CALLS_PER_CALLER, isBrowserStyle } from "./lib/free-calls";
 import { legal } from "./lib/legal";
 import { mppCreditOpenApiPaths, mppEnabled } from "./lib/mpp-credits";
 import { usdcCreditOpenApiPaths } from "./lib/usdc-credits";
@@ -790,7 +790,7 @@ app.use(async (c, next) => {
   // The capped PDF try (lib/pdf-try.ts): off unless PDF_TRY=on; a browser only, inside the day's total.
   const pdfTry = Boolean(endpoint) && trialable && c.req.method === "GET" && c.req.query("trial") === "1" && !c.req.header("payment-signature") && pdfTryFor(c.env, c.req.path, c.req.header("accept"), c.req.header("user-agent"));
   if (endpoint && trialable && (httpFree(c.req.path) || pdfTry) && c.req.method === "GET" && c.req.query("trial") === "1" && !c.req.header("payment-signature")) {
-    let free = await useFreeCall(c.env, c.req.header("cf-connecting-ip"), (reason) => { if (reason === "off") freePaused = true; }, FREE_HTTP_CALLS_PER_CALLER, undefined, "http");
+    let free = await useFreeCall(c.env, c.req.header("cf-connecting-ip"), (reason) => { if (reason === "off") freePaused = true; }, FREE_HTTP_CALLS_PER_CALLER, undefined, "http", isBrowserStyle(c.req.header("user-agent")));
     // A PDF try also needs room in the day's total; it is taken only once the visitor's own free call is in hand, so a
     // visitor who is out of tries cannot use up the total for everyone else.
     if (free && pdfTry) {
@@ -936,7 +936,7 @@ app.use(async (c, next) => {
   // 24 Nov 2026: a plain unpaid 402 used to offer "Try it free" even after all three calls were gone, because only a
   // trial=1 request ever read the counter. Read it once here (no write) so the buy path comes first for a spent caller.
   const trialState = !tracedExhausted && endpoint && trialsEnabled(c.env) && (httpFree(c.req.path) || pdfTryFor(c.env, c.req.path, c.req.header("accept"), c.req.header("user-agent")))
-    ? await freeCallStatus(c.env, c.req.header("cf-connecting-ip")) : "off";
+    ? await freeCallStatus(c.env, c.req.header("cf-connecting-ip"), FREE_HTTP_CALLS_PER_CALLER, isBrowserStyle(c.req.header("user-agent"))) : "off";
   const usedFreeCalls = tracedExhausted || trialState === "exhausted";
   const globalPause = freePaused || trialState === "unavailable";
   if (globalPause) freePaused = true;

@@ -339,9 +339,9 @@ export class Metrics extends DurableObject {
   async mppSwap(key: string, expected: string, next: { value: unknown } | null) { return swapReplay(this.ctx.storage, key, expected, next); }
   // `charge` (lib/free-budget.ts): the call's worst case for the day's budget of all free work; omitted, a free tool
   // call; null charges nothing (the issue gate). Called on "credits".
-  async takeFreeCall(caller: string, day: string, limit?: number, charge?: FreeCharge | null) { return takeFreeCall(this.ctx.storage, caller, day, limit, charge); }
-  async refundFreeCall(caller: string, day: string, charge?: FreeCharge | null) { return refundFreeCall(this.ctx.storage, caller, day, charge); }
-  async freeTrialStatus(caller: string, day: string, limit?: number) { return readFreeTrialState(this.ctx.storage, caller, day, limit); }
+  async takeFreeCall(caller: string, day: string, limit?: number, charge?: FreeCharge | null, browser?: boolean) { return takeFreeCall(this.ctx.storage, caller, day, limit, charge, browser); }
+  async refundFreeCall(caller: string, day: string, charge?: FreeCharge | null, browser?: boolean) { return refundFreeCall(this.ctx.storage, caller, day, charge, browser); }
+  async freeTrialStatus(caller: string, day: string, limit?: number, browser?: boolean) { return readFreeTrialState(this.ctx.storage, caller, day, limit, browser); }
   // The day's budget for all free work, for free paths that have no counter of their own here. Called on "credits".
   async freeBudgetTake(day: string, kind: string, units: number) { return takeFreeBudgetIn(this.ctx.storage, day, kind, units); }
   async freeBudgetGiveBack(day: string, kind: string, units: number) { return giveBackFreeBudgetIn(this.ctx.storage, day, kind, units); }
