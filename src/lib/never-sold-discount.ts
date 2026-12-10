@@ -119,4 +119,10 @@ export const ROUTER_PRICE_MATCH_PATHS: ReadonlySet<string> = new Set([
   "/holidays",
   "/holidays/public",
   "/swap/quote",
+  // 10 Dec 2026: "verify email address" / "email verification" on Mercator show $0.001-$0.005 first (NetIntel $0.001,
+  // Resolve402 $0.003, Bytecheck $0.002) while ours ranked #4-#7 at $0.01. The handler reads public DNS (DoH) and a
+  // cached disposable-domain list: no per-call cost. Most a cut can lose: 2 + 3 sales in 29 days, $0.04 at the old price.
+  "/email",
+  "/email/verify",
+  "/email/validate",
 ]);

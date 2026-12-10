@@ -131,6 +131,8 @@ export const SEARCH_TAGS: Readonly<Record<string, readonly string[]>> = Object.f
   "/search": ["web-search", "search-api", "exa-search", "web-search-api"],
   // 21 Nov 2026: its first five tags (vision, image, ocr, caption, ai) held no task phrase; Mercator ranked it #7 for "describe image".
   "/describe": ["describe-image", "image-description"],
+  // "web research" on Mercator, 10 Dec 2026: our pack was not in the top 20 (AgentSearch, Tavily, Exa, Parallel were).
+  "/pack/web-research": ["web-research", "deep-research", "search-and-read", "research-agent"],
   // "email auth" (9 results) and "spf dkim dmarc" (20) on 6 Nov 2026: our pack was absent from both.
   "/pack/email-deliverability": ["email-auth", "spf-dkim-dmarc", "dmarc-check", "email-deliverability"],
   "/hyperliquid/account": ["hyperliquid-account", "hyperliquid-positions", "trader-positions"],
@@ -167,7 +169,7 @@ export const SEARCH_TAGS: Readonly<Record<string, readonly string[]>> = Object.f
   "/econ/unemployment": ["unemployment-rate"], "/weather": ["weather-forecast"], "/price/token": ["token-price", "crypto-price", "dex-price"],
   "/sanctions/check": ["sanctions-check", "ofac-screening", "aml-check"], "/check/payee": ["payee-screening"],
   "/wallet/balances": ["wallet-balance", "usdc-balance", "multi-chain-wallet", "bulk-balance"], "/wallet-audit": ["wallet-risk"], "/extract/rendered": ["web-page-to-markdown"],
-  "/extract": ["scrape-website", "web-scraping", "web-fetch", "read-webpage", "web-read"], "/email": ["email-validation", "email-verification"], "/company": ["company-data"],
+  "/extract": ["scrape-website", "web-scraping", "web-fetch", "read-webpage", "web-read"], "/email": ["email-validation", "email-verification", "verify-email", "email-checker"], "/company": ["company-data"],
   "/domain-report": ["domain-lookup", "trust-score", "domain-check"], "/domain": ["dns-lookup", "whois-lookup"], "/eth/gas": ["gas-price", "gas-fee-estimate"],
   "/btc-fees": ["bitcoin-fees"], "/pdf/text": ["pdf-to-text"], "/geocode": ["geocoding", "forward-geocoding"], "/sec/filings": ["sec-filings", "sec-edgar-search"],
   "/token-report": ["honeypot-token-check", "token-security"], "/contract-risk": ["smart-contract-risk"], "/check/x402-seller": ["x402-audit"], "/x402/check": ["x402-endpoint", "x402-check"],
