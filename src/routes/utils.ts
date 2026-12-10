@@ -827,5 +827,5 @@ export const UTILS: Entry[] = [
       const mime = Object.hasOwn(MIME, ext) ? MIME[ext] : undefined;
       if (!mime) throw new HttpError(404, `unknown extension .${ext}`);
       return { extension: ext, mime, inline: inline(mime) };
-    }),
+    }, "$0.002"),
 ];
