@@ -2,7 +2,7 @@
 // One page per pack ($1, $5, $20, $100 card packs; $3 and $7 USDC-only packs).
 // What it costs, how many calls it buys at common tool prices, how to use the key.
 // Prices and call counts are computed from CREDIT_PACKS / USDC_PACKS, never typed.
-import { CREDIT_PACKS, USDC_PACKS, usdcPackPath, callsAt } from "./credits";
+import { CREDIT_PACKS, USDC_PACKS, callsAt } from "./credits";
 import { COMPANY_FOOTER } from "./legal";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -13,12 +13,11 @@ const STYLE = `:root{--bg:#fff;--fg:#16181d;--muted:#5b616b;--card:#f5f6f8;--lin
 /** How many calls this pack buys at each tool price tier, for the table. */
 function callsTable(credits: number): string {
   const tiers = [
-    ["$0.001 (compute tools)", "$0.001"],
-    ["$0.002 (page reads, weather, company checks)", "$0.002"],
+    ["$0.001 (hashes, converters, calculators)", "$0.001"],
+    ["$0.002 (page reads, PDF text, weather, company checks)", "$0.002"],
     ["$0.003 (chain reads)", "$0.003"],
-    ["$0.005 (PDF text)", "$0.005"],
-    ["$0.01 (most tools)", "$0.01"],
-    ["$0.02+ (premium tools)", "$0.02"],
+    ["$0.008 (URL safety check, news search)", "$0.008"],
+    ["$0.01 tools", "$0.01"],
   ];
   return tiers.map(([label, price]) => {
     const micro = Number(price.slice(1)) * 1000;
@@ -60,13 +59,13 @@ print(r.json())
 const r = await fetch("${origin}/eth/balance?address=0x4200000000000000000000000000000000000006",
   { headers: { Authorization: \`Bearer \${process.env.API_KEY}\` } });
 console.log(await r.json());
-</code></pre><h2>Questions</h2><dl><dt>Where do I buy this pack?</dt><dd>${pack.kind === "card" ? `<a href="${esc(pack.buy)}">Buy by card through Stripe</a>. Your key appears right after payment.` : `<a href="${esc(pack.buy)}">Pay with USDC on Base</a>. Your key appears right after payment.`}</dd><dt>Can I top up an existing key?</dt><dd>Yes. Send your current key as <code>X-API-Key</code> (or <code>Authorization: Bearer</code>) on the same purchase request and the credits are added to it instead of issuing a new key.</dd><dt>Do credits expire?</dt><dd>No. Credits never expire and nothing renews.</dd><dt>What if a call fails?</dt><dd>Failed calls are never charged. The price is taken before the call runs and refunded if the call fails.</dd><dt>Can I use one key for every tool?</dt><dd>Yes. One key pays every tool in the catalog, so you can mix chain reads, page reads, company checks, weather calls and more from the same balance.</dd></dl><h2>For AI agents</h2><p>The same pack is on the MCP server <code>${esc(origin)}/mcp</code> (the first 3 successful calls are free), and an agent with a wallet can pay per call in USDC: the tool URL answers <code>402 Payment Required</code> with x402 and MPP terms. Reference: <a href="${esc(origin)}/openapi.json">OpenAPI</a> · <a href="${esc(origin)}/llms.txt">docs for agents</a>.</p><footer>${COMPANY_FOOTER} · <a href="${esc("/credits")}">All packs and plans</a> · <a href="${esc("/tools")}">All tools</a></footer></main></body></html>`;
+</code></pre><h2>Questions</h2><dl><dt>Where do I buy this pack?</dt><dd>${pack.kind === "card" ? `<a href="${esc(pack.buy)}">Buy by card through Stripe</a>. Your key appears right after payment.` : `<a href="${esc(pack.buy)}">Pay with USDC on Base</a>. Your key appears right after payment.`}</dd><dt>Can I top up an existing key?</dt><dd>Yes. Send your current key as <code>X-API-Key</code> (or <code>Authorization: Bearer</code>) on the same purchase request and the credits are added to it instead of issuing a new key.</dd><dt>Do credits expire?</dt><dd>No. Credits never expire and nothing renews.</dd><dt>What if a call fails?</dt><dd>Failed calls are never charged. The price is taken before the call runs and refunded if the call fails.</dd><dt>Can I use one key for every tool?</dt><dd>Yes. One key pays every tool in the catalog, so you can mix chain reads, page reads, company checks, weather calls and more from the same balance.</dd></dl><h2>For AI agents</h2><p>The same tools are on the MCP server <code>${esc(origin)}/mcp</code> (the first 3 successful calls are free), and an agent with a wallet can pay per call in USDC: the tool URL answers <code>402 Payment Required</code> with x402 and MPP terms. Reference: <a href="${esc(origin)}/openapi.json">OpenAPI</a> · <a href="${esc(origin)}/llms.txt">docs for agents</a>.</p><footer>${COMPANY_FOOTER} · <a href="${esc("/credits")}">All packs and plans</a> · <a href="${esc("/tools")}">All tools</a></footer></main></body></html>`;
 }
 
 /** All pack product pages as slug → pack definition, for registration in index.ts. */
 export const PACK_PAGES: readonly { slug: string; pack: { usdCents: number; credits: number; buy: string; kind: "card" | "usdc" } }[] = [
   ...CREDIT_PACKS.map((p) => ({ slug: `pack-credits-${p.usdCents / 100}`, pack: { usdCents: p.usdCents, credits: p.credits, buy: p.url!, kind: "card" as const } })),
-  ...USDC_PACKS.filter((p) => p.usdCents <= 2_000).map((p) => ({ slug: `pack-credits-usdc-${p.usdCents / 100}`, pack: { usdCents: p.usdCents, credits: p.credits, buy: usdcPackPath(p), kind: "usdc" as const } })),
+  ...USDC_PACKS.filter((p) => p.usdCents <= 2_000).map((p) => ({ slug: `pack-credits-usdc-${p.usdCents / 100}`, pack: { usdCents: p.usdCents, credits: p.credits, buy: "/credits/usdc", kind: "usdc" as const } })),
 ];
 
 export const packPageBySlug = (slug: string) => PACK_PAGES.find((p) => p.slug === slug)?.pack;

@@ -11,6 +11,7 @@
 // `accepted` said. So when the buyer's `accepted` clearly means one of our terms (same scheme and network, the same
 // amount, and the same recipient and token where it names them), the payment is sent on with that term written exactly
 // as we quote it. A different amount is never aligned: the price is ours to state and the buyer's to agree to.
+import { recoverTypedDataAddress } from "viem";
 import { decodePaymentRequiredHeader, decodePaymentSignatureHeader, encodePaymentSignatureHeader } from "@x402/core/http";
 
 const V1_NETWORKS: Readonly<Record<string, string>> = { base: "eip155:8453", polygon: "eip155:137", arbitrum: "eip155:42161", "base-sepolia": "eip155:84532", solana: "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp" };
@@ -99,6 +100,43 @@ export function alignAccepted(paymentHeader: string | null | undefined, required
 
 /** " (differs: a, b)" for a refusal reason, or "" when nothing can be said. */
 export const differsNote = (a: Alignment) => (a.differs.length ? ` (differs: ${a.differs.join(", ")})` : "");
+
+// The same price is quoted on several EVM chains with the same payTo, so an authorization alone does not say which
+// one the buyer meant. Its signature does: the token's EIP-712 domain carries the chain id and the token contract.
+// The signer is recovered against each candidate term, and only a single one that recovers to `from` is used. Nothing
+// about the money changes, and the facilitator still checks the signature against OUR term.
+const AUTHORIZATION_TYPES = {
+  TransferWithAuthorization: [
+    { name: "from", type: "address" }, { name: "to", type: "address" }, { name: "value", type: "uint256" },
+    { name: "validAfter", type: "uint256" }, { name: "validBefore", type: "uint256" }, { name: "nonce", type: "bytes32" },
+  ],
+} as const;
+
+/** The payment header with `accepted` written in, when the signature names exactly one of our terms; else undefined. */
+export async function synthesizeFromSignature(paymentHeader: string | null | undefined, requiredHeader: string | null | undefined): Promise<string | undefined> {
+  try {
+    const payload = decodePaymentSignatureHeader(paymentHeader ?? "") as unknown as Record<string, unknown>;
+    if (payload.accepted) return undefined;
+    const ours = (decodePaymentRequiredHeader(requiredHeader ?? "").accepts ?? []) as unknown as Terms[];
+    const { signature, authorization: a } = (payload.payload ?? {}) as { signature?: `0x${string}`; authorization?: Record<string, string> };
+    if (!signature || !a) return undefined;
+    const matches: Terms[] = [];
+    for (const term of ours) {
+      const chain = /^eip155:(\d+)$/.exec(text(term.network));
+      const extra = (term.extra ?? {}) as Terms;
+      if (!chain || !same(term.payTo, a.to) || atomic(term.amount) !== atomic(a.value)) continue;
+      const signer = await recoverTypedDataAddress({
+        domain: { name: text(extra.name), version: text(extra.version), chainId: Number(chain[1]), verifyingContract: text(term.asset) as `0x${string}` },
+        types: AUTHORIZATION_TYPES,
+        primaryType: "TransferWithAuthorization",
+        message: { from: a.from as `0x${string}`, to: a.to as `0x${string}`, value: BigInt(a.value), validAfter: BigInt(a.validAfter), validBefore: BigInt(a.validBefore), nonce: a.nonce as `0x${string}` },
+        signature,
+      });
+      if (same(signer, a.from)) matches.push(term);
+    }
+    return matches.length === 1 ? encodePaymentSignatureHeader({ ...payload, x402Version: 2, accepted: matches[0] } as never) : undefined;
+  } catch { return undefined; }
+}
 
 // Echoed extensions (21 Nov 2026). A v2 payment may echo the extensions of the quote it answers (Bazaar listing info,
 // builder codes). The library refuses the payment with "extension_echo_mismatch" when an echoed value differs from what
