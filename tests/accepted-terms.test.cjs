@@ -108,3 +108,26 @@ test('a missing accepted with the same price on several chains is named by the s
   const forged = b64({ x402Version: 2, payload: { signature, authorization: { ...message, from: OURS.payTo } } });
   assert.equal(await synthesizeFromSignature(forged, quote), undefined);
 });
+
+test('a high-s signature is retried in its low-s form, and the retry is what the counters see', async () => {
+  const { retryFor, retryFollows, lowS } = await load();
+  const { privateKeyToAccount, generatePrivateKey } = require('viem/accounts');
+  const buyer = privateKeyToAccount(generatePrivateKey()); // a throwaway key, made for this test
+  const term = { ...OURS, network: 'eip155:8453', asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', extra: { name: 'USD Coin', version: '2' } };
+  const reason = 'invalid_exact_evm_payload_signature: invalid signature s';
+  const quote = b64({ x402Version: 2, error: reason, resource: { url: 'https://x.test/contents' }, accepts: [term] });
+  const message = { from: buyer.address, to: OURS.payTo, value: '10000', validAfter: '0', validBefore: '9999999999', nonce: '0x' + '22'.repeat(32) };
+  const types = { TransferWithAuthorization: ['from:address', 'to:address', 'value:uint256', 'validAfter:uint256', 'validBefore:uint256', 'nonce:bytes32'].map((f) => { const [name, type] = f.split(':'); return { name, type }; }) };
+  const low = await buyer.signTypedData({ domain: { name: 'USD Coin', version: '2', chainId: 8453, verifyingContract: term.asset }, types, primaryType: 'TransferWithAuthorization', message });
+  const N = BigInt('0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141');
+  const high = low.slice(0, 66) + (N - BigInt('0x' + low.slice(66, 130))).toString(16).padStart(64, '0') + (low.endsWith('1b') ? '1c' : '1b');
+  assert.equal(lowS(high), low);
+  assert.equal(lowS(low), undefined, 'a low-s signature is left alone');
+  const header = (signature, authorization = message) => b64({ x402Version: 2, accepted: term, payload: { signature, authorization } });
+  const retry = await retryFor(header(high), quote, reason);
+  assert.equal(un(retry.header).payload.signature, low);
+  assert.deepEqual(un(retry.header).payload.authorization, message, 'the money terms are untouched');
+  assert.equal(await retryFor(header(low), quote, reason), undefined, 'nothing to rewrite, nothing to retry');
+  assert.equal(await retryFor(header(high, { ...message, from: OURS.payTo }), quote, reason), undefined, 'not the wallet named: no retry');
+  assert.equal(await retryFollows(new Headers({ 'payment-signature': header(high) }), new Headers({ 'payment-required': quote })), true);
+});
