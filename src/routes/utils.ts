@@ -687,13 +687,13 @@ export const UTILS: Entry[] = [
       const algo = pick(tidyQ, "algorithm", ["sha256", "sha1", "sha384", "sha512"] as const, "sha256");
       const d = await crypto.subtle.digest(ALGOS[algo], new TextEncoder().encode(need(q, "text", MAX)));
       return { algorithm: algo, hex: hex(d), base64: btoa(String.fromCharCode(...new Uint8Array(d))) };
-    }),
+    }, "$0.002"),
   entry("/hmac", "HMAC signature", "Compute an HMAC of a message with a key using SHA-256 (default), SHA-1, SHA-384 or SHA-512, in hex and base64. Use to check webhook signatures. The key is used only for this call and is not stored.",
     ["hmac", "crypto", "webhook", ...U], { message: T("hello", "The message"), key: T("secret", "The key"), algorithm: { type: "string", description: "sha256 (default), sha1, sha384 or sha512", example: "sha256" } }, { algorithm: "sha256", hex: "88aab3ede8d3adf94d26ab90d3bafd4a2083070c3bcce9c014ee04a443847c0b" },
-    async (_e, q) => { const algo = pick(q, "algorithm", ["sha256", "sha1", "sha384", "sha512"] as const, "sha256"); const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(need(q, "key", 1000)), { name: "HMAC", hash: ALGOS[algo] }, false, ["sign"]); const s = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(need(q, "message", MAX))); return { algorithm: algo, hex: hex(s), base64: btoa(String.fromCharCode(...new Uint8Array(s))) }; }),
+    async (_e, q) => { const algo = pick(q, "algorithm", ["sha256", "sha1", "sha384", "sha512"] as const, "sha256"); const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(need(q, "key", 1000)), { name: "HMAC", hash: ALGOS[algo] }, false, ["sign"]); const s = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(need(q, "message", MAX))); return { algorithm: algo, hex: hex(s), base64: btoa(String.fromCharCode(...new Uint8Array(s))) }; }, "$0.002"),
   entry("/uuid", "UUID generator, ID generator", "Generate 1 to 100 random version-4 UUIDs from a cryptographic random source. Use for IDs, idempotency keys and test data.",
     ["uuid", "random", ...U], { count: { type: "integer", description: "How many (1-100, default 1)", example: 3 } }, { uuids: ["3b241101-e2bb-4255-8caf-4136c566a962"] },
-    (_e, q) => ({ uuids: Array.from({ length: num(q, "count", { min: 1, max: 100, fallback: 1, integer: true }) }, () => crypto.randomUUID()) })),
+    (_e, q) => ({ uuids: Array.from({ length: num(q, "count", { min: 1, max: 100, fallback: 1, integer: true }) }, () => crypto.randomUUID()) }, "$0.002"),
   entry("/slug", "Slugify, make a URL slug", "Turn any text into a URL-friendly slug: accents removed (é→e, ß→ss), lower case, non-alphanumerics replaced by a separator (- by default). Use for file names, URLs and IDs.",
     ["slug", "url", ...U], { text: T("Crème Brûlée & Straße!", "The text"), separator: { type: "string", description: "- (default) or _", example: "-" } }, { slug: "creme-brulee-strasse" },
     (_e, q) => ({ slug: slugify(need(q, "text", 2000), q("separator") === "_" ? "_" : "-") }), "$0.01"),
@@ -827,5 +827,5 @@ export const UTILS: Entry[] = [
       const mime = Object.hasOwn(MIME, ext) ? MIME[ext] : undefined;
       if (!mime) throw new HttpError(404, `unknown extension .${ext}`);
       return { extension: ext, mime, inline: inline(mime) };
-    }),
+    }, "$0.002"),
 ];
