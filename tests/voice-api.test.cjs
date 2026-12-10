@@ -275,7 +275,11 @@ test('out of credits: the sentence first, then the code and the top-up links (an
   assert.equal(body.code, 'insufficient_credits');
   assert.ok(Array.isArray(body.topUp) && body.topUp.length > 0);
   const shaped = await (await bill.asFrontKeyError(res, 'openai')).json();
-  assert.deepEqual(Object.keys(shaped), ['error', 'topUp']);
+  // 10 Dec 2026: the refusal also names the refills an agent can pay itself and the plan that refills this key monthly.
+  assert.deepEqual(Object.keys(shaped), ['error', 'topUp', 'topUpWithWallet', 'monthlyPlan']);
+  assert.match(shaped.topUpWithWallet.x402, /\/credits\/usdc\/5$/);
+  assert.match(shaped.topUpWithWallet.how, /X-API-Key/);
+  assert.match(shaped.monthlyPlan.buy, /client_reference_id=topup_/);
   assert.equal(shaped.error.type, 'insufficient_quota');
   assert.equal(shaped.error.code, 'insufficient_credits');
   assert.match(shaped.error.message, /^This key does not have enough credits/);
