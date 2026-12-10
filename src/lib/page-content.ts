@@ -40,13 +40,20 @@ const block = new Set([
   "figcaption",
 ]);
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+// Site chrome that sits inside <main>/<article> and is not part of the reading (11 Dec 2026): Wikipedia's article opened
+// with about 200 links to other-language editions, which filled the link list before any link of the article. Matched
+// by ARIA role and by MediaWiki's own class names only, so an author's content class is never guessed at.
+const CHROME_ROLES = new Set(["navigation", "search", "menu", "menubar"]);
+const CHROME_CLASS = /(?:^|\s)(?:mw-editsection|mw-jump-link|mw-portlet-lang|mw-interlanguage-selector|interlanguage-link|vector-menu|vector-dropdown|navbox)(?:$|\s)/;
+const isChrome = (n: Node) => CHROME_ROLES.has(n.attrs.role) || CHROME_CLASS.test(n.attrs.class ?? "");
 const concealed = (n: Node) =>
   "hidden" in n.attrs ||
   n.attrs["aria-hidden"] === "true" ||
   /(?:display\s*:\s*none|visibility\s*:\s*hidden)/i.test(n.attrs.style ?? "") ||
   /(?:^|\s)cookie[-_](?:banner|notice|consent)(?:$|\s)/i.test(
     n.attrs.class ?? "",
-  );
+  ) ||
+  isChrome(n);
 const hidden = (n: Node) => n.omitPermalink || skip.has(n.tag) || concealed(n);
 const imageAlt = (n: Node) => n.attrs.alt === undefined ? null : squash(n.attrs.alt);
 const imageLabel = (n: Node) => { const alt=imageAlt(n); return alt ? `[Image alt text: ${alt}]` : ""; };
@@ -397,6 +404,25 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
   };
   const linkedMarkdown = (label: string, href: string) =>
     `[${label.trim()}](${href.replace(/\|/g, "%7C").replace(/[()\\]/g, c => "\\" + c)})`;
+  // A table used for page layout (old sites, newsletters, Hacker News) is not data: read as one, its whole content
+  // collapsed into a single line. Marked presentational, or without headers or caption and holding other tables; a
+  // header-less table inside a layout table is layout too.
+  const layoutTables = new Set<Node>();
+  const isLayoutTable = (n: Node) => {
+    if (n.attrs.role === "presentation" || n.attrs.role === "none") return true;
+    let headed = false, nested = false;
+    const look = (v: Node) => {
+      if (hidden(v)) return;
+      if (v.tag === "th" || v.tag === "thead" || v.tag === "caption") headed = true;
+      if (v.tag === "table") { nested = true; return; }
+      for (const c of v.children) if (typeof c !== "string") look(c);
+    };
+    for (const c of n.children) if (typeof c !== "string") look(c);
+    if (headed) return false;
+    if (nested) return true;
+    for (let a = parents.get(n); a; a = parents.get(a)) if (a.tag === "table") return layoutTables.has(a);
+    return false;
+  };
   const render = (
     n: Node,
     inheritedLanguage: string | null = null,
@@ -434,7 +460,9 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
         md: "\n\n" + protect(fencedCode(value, language)) + "\n\n",
       };
     }
-    if (n.tag === "table") {
+    const layout = n.tag === "table" && isLayoutTable(n);
+    if (layout) layoutTables.add(n);
+    if (n.tag === "table" && !layout) {
       const bodyRows: string[][] = [],
         markdownRows: string[][] = [],
         bodyHeaders: number[] = [];
@@ -633,7 +661,21 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
       const href = safeUrl(n.attrs.href);
       if (href) {
         rememberLink(href, squash(restore(text)));
-        md = linkedMarkdown(md, href);
+        const body = md.trim();
+        // An empty label (vote arrows, heading anchors, icon links) is noise; the address stays in `links`.
+        if (!body) md = "";
+        else if (!body.includes("\n") && !/^#{1,6} /.test(body)) md = linkedMarkdown(md, href);
+        else {
+          // A card link wraps a heading and paragraphs; Markdown has no link across blocks, so wrapping it all gave
+          // broken output ("December 10[## Title ... ](url)"). Link the heading (or first line) and keep the rest.
+          const lines = body.split("\n");
+          const heading = lines.findIndex((l) => /^#{1,6} \S/.test(l));
+          const at = heading >= 0 ? heading : lines.findIndex((l) => l.trim());
+          const mark = /^#{1,6} /.exec(lines[at])?.[0] ?? "";
+          lines[at] = mark + linkedMarkdown(lines[at].slice(mark.length), href);
+          md = `\n\n${lines.join("\n")}\n\n`;
+          text = `\n\n${text.trim()}\n\n`;
+        }
       }
     }
     if (n.tag === "sup" || n.tag === "sub") {
@@ -648,6 +690,9 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
         md,
       };
     if (n.tag === "br" || n.tag === "hr") return { text: "\n", md: "\n" };
+    // Only layout tables reach here: a row is a line, a cell a word group.
+    if (n.tag === "tr") return { text: `\n${text.trim()}\n`, md: `\n${md.trim()}\n` };
+    if (n.tag === "td" || n.tag === "th") return { text: ` ${text} `, md: ` ${md} ` };
     if (block.has(n.tag)) {
       text = `\n\n${text}\n\n`;
       md = `\n\n${md}\n\n`;
