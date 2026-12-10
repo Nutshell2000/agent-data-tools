@@ -207,9 +207,25 @@ export async function ledgerSummary(storage: DurableObjectStorage, includeBreakd
   return { sinceUtc: from, ...total, ...(includeBreakdown ? { byStorefront, byAsset } : {}), asset: "USDC", decimals: 6,
     payerActivity: { distinctExternalWallets: payers.size, returningOnAnotherUtcDay: [...payers.values()].filter(days => days.size > 1).length,
       repeatPayerToolPairs: [...pairs.values()].filter(days => days.size > 1).length,
+      // Which tools bring a payer back (10 Dec 2026): per tool, the distinct external payers and how many of them paid
+      // for it again on another UTC day. Top 40 by returning payers; a reader that ignores it sees what it saw before.
+      repeatByTool: repeatByTool(pairs),
       coverage: activity.size < 10_000 ? "complete since activity tracking began" : "bounded scan; counts are lower bounds",
       demandEvidence: "External means not classified as a known owned wallet, not verified customer identity. Unknown self-payments, sweeps and tests may be included; buyer task confirmation requires operator review." },
     evidence: "facilitator-reported; independent chain reconciliation pending",
     fees: "unmeasured", netIncome: null,
     note: "Gross combines six-decimal USDC settlement amounts across networks, including bridged USDC.e and prepaid credit packs. These are facilitator-reported settlements, not confirmed delivery or card sales. Known self-payments are excluded; unidentified self-payments and tests may be included. Historical paid counters are not backfilled using current prices." };
+}
+
+/** Per tool: distinct payers, and payers who paid for that tool on more than one UTC day (top 40 by returning). */
+export function repeatByTool(pairs: ReadonlyMap<string, ReadonlySet<string>>): Record<string, { payers: number; returning: number }> {
+  const byTool = new Map<string, { payers: number; returning: number }>();
+  for (const [pair, days] of pairs) {
+    const path = pair.slice(pair.indexOf(":") + 1);
+    const row = byTool.get(path) ?? { payers: 0, returning: 0 };
+    row.payers += 1;
+    if (days.size > 1) row.returning += 1;
+    byTool.set(path, row);
+  }
+  return Object.fromEntries([...byTool].sort((x, y) => y[1].returning - x[1].returning || y[1].payers - x[1].payers).slice(0, 40));
 }
