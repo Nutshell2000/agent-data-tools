@@ -8,7 +8,7 @@ import { v1Body, type RequirementsV1 } from "./x402-v1";
 import { browserToolPage } from "./browser-402";
 import { exampleParams, type Endpoint } from "../endpoints";
 import { relatedList } from "./related";
-import { WEB_PACKS, WEB_PLANS, callsAt, usdcPrepayLine } from "./credits";
+import { PLAN_LADDER, WEB_PACKS, WEB_PLANS, callsAt, usdcPrepayLine } from "./credits";
 import { keyPrice, keyPriceLine } from "./key-prices";
 
 /**
@@ -55,9 +55,12 @@ function retryUrlWithKey(url: string): string {
 /** The card route, as data: where credits are sold and the smallest pack (named only while card payments can issue keys). */
 function payByCard(origin: string, cardReady: boolean) {
   const [starter] = WEB_PACKS;
+  const [plan] = PLAN_LADDER;
   return {
     credits: `${origin}/credits`,
     ...(cardReady && starter ? { smallestPack: { price: `$${starter.usdCents / 100}`, credits: starter.credits, buy: starter.url } } : {}),
+    // 10 Dec 2026: the developer reading this 402 is who a monthly plan suits; the body named only the $1 pack.
+    ...(cardReady && plan ? { monthlyPlan: { name: plan.name, price: `$${plan.usdCents / 100} a month`, credits: plan.credits, unusedCreditsCarryOver: true, buy: plan.url, allPlans: `${origin}/credits` } } : {}),
     use: "Send the key as Authorization: Bearer adt_…, or add api_key=adt_… to the URL, then re-send this exact URL.",
   };
 }
