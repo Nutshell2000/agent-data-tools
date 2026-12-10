@@ -81,3 +81,18 @@ test('a spent caller gets the buy path on a plain 402, in HTML and JSON', async 
   assert.equal(body.freeTrial, undefined, 'no stale free-trial offer after exhaustion');
   assert.ok(body.resume && /api_key=adt_/.test(body.resume.retryWithKey));
 });
+
+test('a spent caller\'s quote is not kept for the next caller', async () => {
+  const url = 'https://api.test/time?zone=Europe%2FOslo';
+  const spent = { 'cf-connecting-ip': '198.51.100.212', accept: 'application/json' };
+  for (let i = 0; i < 3; i++) assert.equal((await mf.dispatchFetch(url + '&trial=1', { headers: spent })).status, 200);
+  const first = await mf.dispatchFetch(url, { headers: spent });
+  assert.match((await first.json()).hint, /You've used your 3 free calls here/);
+  assert.ok(first.headers.get('x-free-trial-unavailable'), 'the front is told not to store it');
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  const other = await mf.dispatchFetch(url, { headers: { 'cf-connecting-ip': '198.51.100.213', accept: 'application/json' } });
+  const body = await other.json();
+  assert.ok(body.freeTrial, 'a new caller is still offered the free try');
+  assert.doesNotMatch(body.hint, /You've used/);
+  assert.equal(other.headers.get('x-free-trial-unavailable'), null);
+});
