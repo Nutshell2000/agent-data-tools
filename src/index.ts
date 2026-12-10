@@ -1,4 +1,7 @@
+// The hosted-browser PDF reader registers itself with /pdf/text (lib/pdf-browser.ts).
+import "./lib/pdf-browser";
 import { sitemapGuideHtml, sitemapGuideMarkdown } from "./guides/sitemap";
+import { isPerRequestCreditsPage, withNofollowCheckout } from "./lib/checkout-links";
 import { sendBatchNow } from "./lib/metrics-batch";
 import { localMcpHtml, localMcpMarkdown } from "./guides/local-mcp";
 import { installMcpMarkdown } from "./guides/install-mcp";
@@ -17,6 +20,7 @@ import { relatedLinkHeader } from "./lib/related";
 import { browserTrialErrorPage, browserTrialPausedPage, browserTrialResultPage, freeCallsPausedNote, hoursToUtcMidnight, isBrowser } from "./lib/browser-402";
 import { toolBySlug, toolDocPage, toolIndexPage } from "./lib/tool-pages";
 import { PRODUCTS as PRODUCT_PAGES, productPage } from "./lib/product-pages";
+import { PACK_PAGES, packPage } from "./lib/pack-pages";
 import { removedPageTarget } from "./lib/removed-pages";
 import { GLYPHTOOLS_LEX_PATH, GLYPHTOOLS_ORIGIN, glyphToolsLexPath, LEXGLYPH_EXPORT_PATH, LEXGLYPH_PATH, LEXGLYPH_SECURITY_PATH, LEXGLYPH_VERSION_PATH, LEX_ORIGIN, lexglyphHtml } from "./lib/lexglyph-page";
 import { lexglyphExport, lexglyphVersionHtml } from "./lib/lexglyph-extra";
@@ -49,12 +53,11 @@ import { toolGuideHtml, toolGuideMarkdown } from "./guides/tool-buying";
 import { guidesIndexHtml, taskGuide, taskGuideHtml, taskGuideMarkdown } from "./guides/task-guides";
 import { headPaymentProbe } from "./lib/payment-probe";
 import { prefersHtml } from "./lib/negotiate";
-import { OTHER_LANGS, type Lang, type OtherLang, chosenLanguage, decideHome, homePath, isCrawler, withLanguages } from "./lib/i18n/locales";
-import { TRANSCRIBE_PRO_META } from "./lib/i18n/transcribe-pro-strings";
+import { OTHER_LANGS, type Lang, type OtherLang, chosenLanguage, decideHome, homePath, withLanguages } from "./lib/i18n/locales";
 import { HSTS, NEGOTIATED_PATHS, setHtmlHeaders, varyOnAccept, withSocialTags } from "./lib/page-headers";
 import { decodedChallengeError, requestMetricsMiddleware } from "./lib/request-metrics";
 import { paymentHintFor } from "./lib/smart-wallet-hint";
-import { alignAccepted, differsNote, retryHeader, RETRY_HEADER, retryFollows } from "./lib/accepted-terms";
+import { alignAccepted, differsNote, retryHeader, synthesizeFromSignature, withoutEchoedExtensions, RETRY_HEADER, retryFollows } from "./lib/accepted-terms";
 import { parseBody, unwrapBody } from "./lib/post-body";
 import { claimV2Payment } from "./lib/v2-claim";
 import { decodePaymentRequiredHeader, encodePaymentRequiredHeader } from "@x402/core/http";
@@ -87,7 +90,7 @@ import { USDC_PACKS, apiKeyFrom, usdcPackPath } from "./lib/credits";
 import { keyPrice } from "./lib/key-prices";
 import { chargeCredits, credits, freeCallStatus, useFreeCall } from "./lib/credit-routes";
 import { freeKeys, freeKeysOn } from "./lib/free-keys";
-import { freeEligible, httpFree } from "./lib/capacity";
+import { freeEligible, httpFree, marketplaceMayRun } from "./lib/capacity";
 import { quoteCacheKey, quoteFingerprint, readQuote, writeQuote } from "./lib/quote-cache";
 import { MCP_SERVER_VERSION } from "./discovery";
 import { pdfTryFor, pdfTryOn, pdfTryRequests, refundPdfTry, takePdfTry } from "./lib/pdf-try";
@@ -194,11 +197,11 @@ app.use(async (c, next) => {
   const body = await res.text();
   if (!body.includes("</body>")) return;
   const { offer, chosen } = languageOfferFor(c);
-  // /transcribe-pro already has its search title and description in every language (lib/i18n/transcribe-pro-strings),
-  // so a visitor who asked for another language reads this page's own title in it. The body stays English until it
-  // is translated, and the page is given no alternate it does not have.
-  const wanted = chosen ?? (isCrawler(c.req.header("user-agent")) ? undefined : offer);
-  const localized = path === VOICE_PRO_PATH && wanted ? localizeProMeta(body, wanted) : body;
+  // Every page served here is English until translated, /transcribe-pro included: its title and description
+  // stay English too, so a share or a screen reader never reads a localized title over an English body with
+  // lang="en" (7 Dec 2026, measured live: a Swedish title "60 timmar i månaden" over the English body).
+  // No alternate is offered that the page does not have.
+  const localized = body;
   // The installable app exists in every language, in its own URL for each: the page is rendered in that language
   // already, so the switcher leads to the app in every language and the alternates are real. The English /app is
   // still an offer: the bar leads to this page in the visitor's language, not to the front page.
@@ -215,21 +218,6 @@ app.use(async (c, next) => {
 });
 /** The install page's own language for its path ("/es/app" -> "es"); the English "/app" and every other path have none. */
 const appLangOf = (path: string): Lang | undefined => (path === APP_PATH ? undefined : OTHER_LANGS.find((l) => appPath(l) === path));
-/**
- * The one page whose title and description are already written in every language: swap them for the visitor's.
- * The html lang stays "en": this page's body is English until it is translated, and declaring a language the text is
- * not written in reads wrong to screen readers and to search engines (28 Nov 2026: a visitor whose connection came
- * from a Swedish-speaking country was served lang="sv" over an English body).
- */
-function localizeProMeta(html: string, lang: OtherLang): string {
-  const m = /Transcribe Pro: (\d+) hours a month for (\$[\d.]+)/.exec(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "");
-  if (!m) return html;
-  const meta = TRANSCRIBE_PRO_META[lang];
-  return html
-    .replace(/<title>[^<]*<\/title>/, `<title>${escAttr(meta.title("Glyphcall", Number(m[1]), m[2]))}</title>`)
-    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escAttr(meta.description(Number(m[1]), m[2]))}">`);
-}
-const escAttr = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 // A tool address written another way (21 Nov 2026): "/btc-fees/", "/BTC-FEES", "//weather" and "/weather.json" answered
 // 404, which a router counts as a failed endpoint and a client as a dead link. When such a path is not a route of its
@@ -280,13 +268,22 @@ app.use(async (c, next) => {
     const text = await c.res.text();
     const headers = new Headers(c.res.headers);
     headers.delete("content-length");
-    const page = new Response(withSocialTags(text, origin(c.req.url), toolBrand(c.env, c.req.url)), { status: 200, headers });
+    const page = new Response(withNofollowCheckout(withSocialTags(text, origin(c.req.url), toolBrand(c.env, c.req.url))), { status: 200, headers });
+    c.res = undefined as never;
+    c.res = page;
+  } else if (html && c.req.method === "GET" && c.res.status === 402) {
+    // The browser paywall carries card buy buttons too (lib/checkout-links.ts); every payment header is kept as it is.
+    const text = await c.res.text();
+    const headers = new Headers(c.res.headers);
+    headers.delete("content-length");
+    const page = new Response(withNofollowCheckout(text), { status: 402, headers });
     c.res = undefined as never;
     c.res = page;
   } else {
     c.res = new Response(c.res.body, c.res); // headers of some responses are immutable: copy first
   }
   if (html) setHtmlHeaders(c.res.headers);
+  if (html && isPerRequestCreditsPage(new URL(c.req.url))) c.res.headers.set("X-Robots-Tag", "noindex, nofollow");
   if (negotiated) varyOnAccept(c.res.headers);
 });
 
@@ -567,7 +564,11 @@ app.use(async (c, next) => {
   if (c.res.status !== 402 || !c.res.headers.get("payment-required")) return;
   const required = c.res.headers.get("payment-required");
   const reason = decodedChallengeError(required);
-  const retry = retryHeader(signed, required, reason);
+  let retry = retryHeader(signed, required, reason);
+  if (!retry && reason === "No matching payment requirements") {
+    const header = await synthesizeFromSignature(signed, required);
+    if (header) retry = { header: withoutEchoedExtensions(header) ?? header, why: "terms named by the signature" };
+  }
   if (!retry) {
     if (reason === "No matching payment requirements") console.warn(`x402 v2 terms not matched ${c.req.path}${differsNote(alignAccepted(signed, required))}`);
     return;
@@ -776,7 +777,9 @@ app.use(async (c, next) => {
   if (endpoint && v1Payment) return payV1(c, endpoint, v1Payment, next);
   // Trials cover the per-call tools only, never store purchases.
   const trialable = !c.req.path.startsWith("/buy/");
-  const market = trialable && c.req.method === "GET" && !CAPACITY_LIMITED.has(c.req.path) ? marketplaceOf(c.env, c.req.header("x-rapidapi-proxy-secret"), c.req.header("x-fluxa-proxy-secret"), orthogonalSecret((n) => c.req.header(n))) : false;
+  // A capacity-limited tool runs through a marketplace only for Orthogonal, which bills its buyer our full price (lib/capacity.ts).
+  const seller = trialable && c.req.method === "GET" ? marketplaceOf(c.env, c.req.header("x-rapidapi-proxy-secret"), c.req.header("x-fluxa-proxy-secret"), orthogonalSecret((n) => c.req.header(n))) : false;
+  const market = seller && marketplaceMayRun(seller, c.req.path) ? seller : false;
   // FluxA lists us as one catch-all endpoint at $0.01, so only tools priced at most $0.01 pass its proxy unpaid; the
   // dearer ones (/package-audit, /trade-insight, the risk checks) get the normal 402, which FluxA's proxy returns uncharged.
   // Orthogonal bills its buyer at our listed price before forwarding, so every price passes.
@@ -1222,6 +1225,10 @@ for (const product of PRODUCT_PAGES) {
     return c.html(productPage(product, origin(c.req.url), tryIt, (slug) => taskGuide(slug)?.phrase, capped ? `Try it free on your PDF (first ${PDF_TRY_PAGES} pages)` : undefined, Boolean(c.env.STRIPE_READ_KEY), toolBrand(c.env, c.req.url), freeKeysOn(c.env) && freeEligible(product.tool)));
   });
 }
+// Pack product pages: SEO pages for each credit pack denomination ($1/$5/$20/$100 card, $3/$7 USDC).
+for (const { slug, pack } of PACK_PAGES) {
+  app.get(`/${slug}`, (c) => c.html(packPage(pack, origin(c.req.url)), 200, { "Cache-Control": "public, max-age=300" }));
+}
 // Per-country VAT check pages (lib/vat-pages.ts), part of the company-check product.
 app.get(VAT_BASE, (c) => c.html(vatIndexPage(origin(c.req.url), trialsEnabled(c.env) && httpFree("/vat/validate"), toolBrand(c.env, c.req.url))));
 app.get(`${VAT_BASE}/:country{[a-z-]+}`, (c) => {
@@ -1586,7 +1593,7 @@ app.get("/p/:id", async (c) => {
   // Other people's pages never appear under the owner's puzzle domain, which only runs the indexing test.
   if (new URL(c.req.url).hostname === INDEXING_TEST_HOST) return c.notFound();
   const page = await readPage(c.env.TRIALS ?? null, c.req.param("id"));
-  if (!page) return c.html("<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>Page not found</title><p>This page does not exist or has expired. Pages published through Agent Data Tools stay online for at most 7 days.</p>", 404);
+  if (!page) return c.html("<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>Page not found</title><p>This page does not exist or has expired. Pages published through GlyphTools stay online for at most 7 days.</p>", 404);
   return c.html(pageHtml(page, SUPPORT_EMAIL), 200, {
     "X-Robots-Tag": "noindex, nofollow",
     "Content-Security-Policy": "default-src 'none'; img-src https:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",

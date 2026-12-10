@@ -4,7 +4,7 @@ import { HOME_BODY, type HomeBody } from "./i18n/home-body";
 import { homePath, type Lang } from "./i18n/locales";
 import { LOGO, STYLE } from "./site-style";
 import { BROWSER_TRANSCRIBE_LANGUAGES, CONSOLE_VOICES, CONSOLE_VOICE_LANGS, VOICE_SITE, STUDIO_SITE } from "./voice-console";
-import { PLAN_LADDER, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, speechCharacters } from "./credits";
+import { PLAN_LADDER, VOICE_HOURS_PACK_CREDITS, VOICE_HOURS_PACK_URL, pageReferenceForPage, speechCharacters } from "./credits";
 import { voiceProHours, voicePrices, type VoicePrices } from "./voice-pro";
 import { art } from "./home-art";
 import { HOME_EXTRA, type HomeExtra } from "./i18n/home-extra";
@@ -56,7 +56,7 @@ const PICK_IDS = ["tts", "audiobook", "podcast", "stt", "clean"] as const;
 const hearSection = (body: HomeBody) => `<section class="hear" id="hear" aria-labelledby="hear-title">
 <h2 id="hear-title">${escapeHtml(body.hearTitle)}</h2>
 <p>${escapeHtml(body.hearSub(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</p>
-<ul class="voices">${SAMPLE_VOICES.map(({ lang, voice }) => `<li><button type="button" aria-pressed="false" data-voice="${escapeHtml(voice!.id)}" data-ev="sample_play" aria-label="Play ${escapeHtml(voice!.name)}, ${escapeHtml(lang.label)}" title="${escapeHtml(voice!.hello)}"><span class="ic" aria-hidden="true"></span>${escapeHtml(voice!.name)} <small>${escapeHtml(lang.label)}</small></button></li>`).join("")}</ul>
+<p class="sample-error" role="status" aria-live="polite" hidden></p><ul class="voices">${SAMPLE_VOICES.map(({ lang, voice }) => `<li><button type="button" aria-pressed="false" data-voice="${escapeHtml(voice!.id)}" data-ev="sample_play" aria-label="Play ${escapeHtml(voice!.name)}, ${escapeHtml(lang.label)}" title="${escapeHtml(voice!.hello)}"><span class="ic" aria-hidden="true"></span>${escapeHtml(voice!.name)} <small>${escapeHtml(lang.label)}</small></button></li>`).join("")}</ul>
 <a class="sample-studio" href="${studio}#tts" data-ev="nav_studio">${escapeHtml(body.heroCta)} <span aria-hidden="true">→</span></a>
 </section>`;
 // One player for the whole row: a press stops whatever is playing; the file name comes from the voice host's sample
@@ -66,6 +66,7 @@ const HEAR_SCRIPT = `<script>(() => {
   if (!row) return;
   const base = "${VOICE_SITE}/samples/";
   let index, selected, player, generation = 0;
+  const message = document.querySelector(".sample-error");
   function stop() {
     generation++;
     if (selected) selected.setAttribute("aria-pressed", "false");
@@ -80,6 +81,8 @@ const HEAR_SCRIPT = `<script>(() => {
     const button = event.target.closest("button[data-voice]");
     if (!button) return;
     const toggleOff = selected === button;
+    message.hidden = true;
+    message.textContent = "";
     stop();
     if (toggleOff) return;
     const current = generation;
@@ -93,15 +96,20 @@ const HEAR_SCRIPT = `<script>(() => {
       const manifest = await index;
       if (generation !== current) return;
       const file = manifest.previews?.[button.dataset.voice];
-      if (!file) { stop(); return; }
+      if (!file) { stop(); showError(button); return; }
       player = new Audio(base + file);
-      player.onended = player.onerror = () => { if (generation === current) stop(); };
+      player.onended = () => { if (generation === current) stop(); };
+      player.onerror = () => { if (generation === current) { stop(); showError(button); } };
       await player.play();
     } catch {
-      if (generation === current) stop();
+      // The manifest fetch failed (no connection, a blocked request), not the audio. Measured 1 Dec 2026 with
+      // the sample host blocked: this branch ran and said nothing, so a visitor pressed again and again.
+      if (generation === current) { stop(); showError(button); }
     }
   });
-  window.addEventListener("pagehide", stop);
+  function showError(button) {
+    message.textContent = "This sample could not play. Check your connection and try again.";
+    message.hidden = false;\n    button.focus();\n  }\n  window.addEventListener("pagehide", stop);
 })();</script>`;
 
 // The homepage sells Glyphcall Studio only. Its footer points at the voice product's own
@@ -136,6 +144,8 @@ const checkoutLink = (url: string, placement: string) => {
   link.searchParams.set("utm_medium", "website");
   link.searchParams.set("utm_campaign", "home");
   link.searchParams.set("utm_content", placement);
+  const reference = pageReferenceForPage(`/${placement}`);
+  if (reference) link.searchParams.set("client_reference_id", reference);
   return escapeHtml(link.href);
 };
 const offerSection = (x: HomeExtra, prices: VoicePrices) => `<section class="offer wrap" id="offer" aria-labelledby="offer-title"><h2 id="offer-title">${escapeHtml(x.offerTitle)}</h2>
@@ -213,6 +223,10 @@ const styles = `
 .studio-home .hear h2{margin-bottom:8px}
 .studio-home .hear>p{margin:0 auto 20px;color:var(--muted)}
 .studio-home .voices{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0;padding:0;list-style:none}
+/* When a sample cannot play, the row says so (1 Dec 2026): a press that did nothing left a visitor pressing
+   again and again. It is a live region, so the message is announced, and it is only ever added to the DOM. */
+.studio-home .sample-error{margin:0 0 12px;color:#a43c34;font-size:.95rem;font-weight:600}
+.studio-home .sample-error[hidden]{display:none}
 .studio-home .voices button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
 .studio-home .voices button:hover{border-color:var(--c)}
 .studio-home .voices button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
@@ -280,7 +294,7 @@ ${hearSection(body)}
 <section class="studio-work wrap" id="studio-work" aria-labelledby="studio-work-title">
 <h2 id="studio-work-title">${escapeHtml(body.workTitle)}</h2>
 <div class="tiles picks">
-${body.tiles.slice(0, 5).map((tile, i) => `<a class="tile" href="${studio}#${PICK_IDS[i]}" data-ev="nav_studio">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p><p class="tile-badge">${escapeHtml(PICK_IDS[i] === "stt" ? x.proBadge : x.freeBadge)}</p><span class="go">${escapeHtml(x.start)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
+${body.tiles.slice(0, 5).map((tile, i) => `<a class="tile" href="${studio}#${PICK_IDS[i]}" data-ev="nav_studio">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p>${PICK_IDS[i] === "tts" ? `<p class="tile-badge">${escapeHtml(x.freeBadge)}</p>` : ""}<span class="go">${escapeHtml(x.start)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
 </div>
 </section>
 ${offerSection(x, voicePrices())}

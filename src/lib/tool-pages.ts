@@ -10,6 +10,10 @@ import { FREE_CALLS_PER_CALLER, FREE_HTTP_CALLS_PER_CALLER } from "./free-calls"
 import { CAPACITY_LIMITED } from "./capacity";
 import { TOOL_SEO } from "./tool-seo";
 import { keyOfferNumbers } from "./key-prices";
+import { WEB_PACKS, WEB_PLANS, paymentLinkForTool } from "./credits";
+// 10 Dec 2026: nearly every checkout click became a sale while few reached checkout, so the main button goes straight
+// to the $1 pack with this request attached (as the browser 402 page does); /credits stays one click away for the rest.
+const FIRST_PACK = WEB_PACKS[0];
 import { TRY_FORM_CSS, tryForm } from "./try-form";
 import { GUIDE_FOR_TOOL } from "../guides/task-guides";
 import { COMPANY_FOOTER } from "./legal";
@@ -19,6 +23,8 @@ import { ENTRY_OF } from "../routes/entry-paths";
 import { REGISTER_BASE, REGISTER_FOR_TOOL } from "./register-pages";
 import { breadcrumbs, metaDescription, seoTitle } from "./seo-text";
 import { chainCloneOf } from "./tool-clones";
+// Orthogonal (4 Dec 2026): the API host the OpenAPI document names, which every tool page origin also serves.
+const API_ORIGIN = "https://api.glyphcall.com";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -37,7 +43,12 @@ const PEOPLE_PAGE: Record<string, readonly [path: string, label: string]> = {
 };
 
 /** The paid way in, one line right under the heading of every tool page while card payments can issue keys. */
-export const TOOL_PAGE_PAID_LINE = "No account. Pay by card from $1 and your key appears right after payment.";
+// 10 Dec 2026: the tool page is where buyers land from search; it sold only the $1 pack and never named a monthly plan.
+const FIRST_PLAN = WEB_PLANS[0];
+const PLAN_WORDS = FIRST_PLAN ? `$${FIRST_PLAN.usdCents / 100} a month for ${FIRST_PLAN.credits.toLocaleString("en-US")} credits that carry over` : "";
+export const TOOL_PAGE_PAID_LINE = FIRST_PLAN
+  ? `No account. Pay by card from $1, or ${PLAN_WORDS}. Your key appears right after payment.`
+  : "No account. Pay by card from $1 and your key appears right after payment.";
 
 /**
  * `brand` is the public brand (lib/public-brand.ts) on the people's pages; the service name elsewhere. `cardReady`: card
@@ -70,7 +81,7 @@ export function toolDocPage(e: Endpoint, origin: string, freeCalls: boolean, liv
   const title = seoTitle(seo ? [seo.title] : [`${e.summary} API`, e.summary], brand);
   // An entry path shares its tool's description: its page says it is the other address, so the two do not repeat.
   const description = seo?.description && !Object.hasOwn(ENTRY_OF, e.path) ? metaDescription(seo.description) : metaDescription(Object.hasOwn(ENTRY_OF, e.path) ? `${e.summary}, also at /tools/${toolSlug(ENTRY_OF[e.path])}. ${e.description}` : e.description);
-  const payAnswer = `Each successful call costs ${e.price}; failed calls are not charged. ${cappedTry ? `A browser can try it free on this page (at most 2 pages a read, ${FREE_HTTP_CALLS_PER_CALLER} tries); through an MCP client the first ${FREE_CALLS_PER_CALLER} calls are free. Then` : freeCalls ? `The first ${FREE_HTTP_CALLS_PER_CALLER} calls are free (${FREE_CALLS_PER_CALLER} through an MCP client). Then` : freeEligible(e.path) ? `Over HTTP this tool is paid from the first call; through an MCP client the first ${FREE_CALLS_PER_CALLER} calls are free. Then` : `This tool is not in the free calls (they run ${FREE_TOOLS_KIND}); from the first call`} pay with card credits (from $1; the key goes in an Authorization header or, for clients that can only fetch a URL, as api_key= in the URL) or per call in USDC over x402 or MPP. No account is needed.`;
+  const payAnswer = `Each successful call costs ${e.price}; failed calls are not charged. ${cappedTry ? `A browser can try it free on this page (at most 2 pages a read, ${FREE_HTTP_CALLS_PER_CALLER} tries); through an MCP client the first ${FREE_CALLS_PER_CALLER} calls are free. Then` : freeCalls ? `The first ${FREE_HTTP_CALLS_PER_CALLER} calls are free (${FREE_CALLS_PER_CALLER} through an MCP client). Then` : freeEligible(e.path) ? `Over HTTP this tool is paid from the first call; through an MCP client the first ${FREE_CALLS_PER_CALLER} calls are free. Then` : `This tool is not in the free calls (they run ${FREE_TOOLS_KIND}); from the first call`} pay with card credits (from $1${FIRST_PLAN ? `, or ${PLAN_WORDS}` : ""}; the key goes in an Authorization header or, for clients that can only fetch a URL, as api_key= in the URL) or per call in USDC over x402 or MPP. No account is needed.`;
   const faq: [string, string][] = seo ? [...seo.faq, ["How do I pay?", payAnswer]] : [];
   const category = categoryOf(e.path);
   const related = ENDPOINTS.filter((o) => o.path !== e.path && categoryOf(o.path) === category).slice(0, 12);
@@ -132,7 +143,7 @@ ${freeCalls ? TRY_FORM_CSS : ""}
 <p class="meta">The same method on other networks: <a href="/tools/${esc(toolSlug(cloneOf))}">${esc(cloneOf)}</a> and its related tools.</p>` : ""}
 <h1>${esc(heading)}</h1>${Object.hasOwn(PEOPLE_PAGE, e.path) ? `
 <p class="people"><strong><a href="${esc(PEOPLE_PAGE[e.path][0])}">${esc(PEOPLE_PAGE[e.path][1])}</a></strong></p>` : ""}${cardReady ? `
-<p class="paid"><span>${esc(TOOL_PAGE_PAID_LINE)}</span> <a class="btn primary" href="${esc(buyCredits)}" data-ev="toolpage_buy">Get a key by card</a></p>` : ""}
+<p class="paid"><span>${esc(TOOL_PAGE_PAID_LINE)}</span> <a class="btn primary" href="${esc(FIRST_PACK ? paymentLinkForTool(FIRST_PACK.url, `${e.path}?${query}`) : buyCredits)}" data-ev="toolpage_buy">${FIRST_PACK ? `Get a key by card: $${FIRST_PACK.usdCents / 100}` : "Get a key by card"}</a>${FIRST_PLAN ? ` <a class="btn" href="${esc(paymentLinkForTool(FIRST_PLAN.url, `${e.path}?${query}`))}" data-ev="plan_click">$${FIRST_PLAN.usdCents / 100} a month plan</a>` : ""}</p>` : ""}
 <p class="meta"><span class="price">${keyOffer ? `${esc(keyOffer.price)} per call with a key` : `${esc(e.price)} per call`}</span>${keyOffer ? ` (${esc(e.price)} paid per call from a wallet)` : ""} · failed calls are never charged · no account needed: a card key or USDC</p>${PRODUCT_FOR_TOOL.has(e.path) ? `\n<p><strong><a href="/${esc(PRODUCT_FOR_TOOL.get(e.path)!.slug)}">${esc(PRODUCT_FOR_TOOL.get(e.path)!.name)}</a>:</strong> code samples in curl, Python and Node, and monthly plans.</p>` : ""}
 <p>${esc(e.description)}</p>
 ${seo ? `<h2>When to use it</h2><ul>${seo.uses.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : ""}
@@ -158,7 +169,8 @@ const data = await r.json(); // 402 until the key is in the header</code></pre>
 r = requests.get("${esc(request)}", headers={"Authorization": "Bearer adt_…"}, timeout=60)
 data = r.json()</code></pre>
 ${freeCalls && !cappedTry ? `<p>Or one of your ${FREE_HTTP_CALLS_PER_CALLER} free calls, no key — the same request with <code>&amp;trial=1</code> on the end:</p>\n<pre><code>curl "${esc(request)}&amp;trial=1"</code></pre>` : ""}
-<p>Without a key, the same URL answers <code>402 Payment Required</code> with x402 and MPP terms, so an agent with a wallet pays per call in USDC (Base, Polygon, Arbitrum or Solana over x402; Base or Tempo over MPP) and retries.</p>
+${origin === API_ORIGIN ? "" : `<p>The same tool answers at <code>${esc(API_ORIGIN + e.path)}</code>: one key, the same price and the same payment terms on both hosts.</p>
+`}<p>Without a key, the same URL answers <code>402 Payment Required</code> with x402 and MPP terms, so an agent with a wallet pays per call in USDC (Base, Polygon, Arbitrum or Solana over x402; Base or Tempo over MPP) and retries.</p>
 <h2>${live ? "Live result" : "Example result"}</h2>
 ${live ? `<p class="muted">The real answer to the request above, read ${esc(liveAt)} and refreshed every 15 minutes.</p>` : ""}
 <pre><code>${esc(shown)}</code></pre>

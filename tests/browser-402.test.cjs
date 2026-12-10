@@ -91,7 +91,9 @@ test('the paused free-call page is a rate limit (429 + Retry-After), never a ser
   // The classification keeps 5xx as a server error, so the fix is what keeps a 429 out of that count.
   const metrics = read('src/lib/request-metrics.ts');
   assert.match(metrics, /c\.res\.status >= 500\)\s*outcome = "errored"/);
-  assert.match(metrics, /else if \(c\.res\.status >= 400\)\s*outcome = "failed"/, 'a 429 is a refusal, not an error');
+  // A 4xx is a caller error, not a server error - and when the request carried a payment it is counted apart as a
+  // lost sale (paidfailed) instead of an ordinary caller error (3 Dec 2026: 11 of /scrape's 28 paid attempts).
+  assert.match(metrics, /else if \(c\.res\.status >= 400\)\s*outcome = paying\(\) \? "paidfailed" : "failed"/, 'a 429 is a refusal, not an error');
 });
 
 test('"Try it with your own inputs": a GET form with the example prefilled on the tool page and the 402 page', async () => {

@@ -36,7 +36,7 @@ async function signIn(clientId, fields, headers = {}) {
   const q = { client_id: clientId, redirect_uri: REDIRECT, state: 'st4te', code_challenge: challenge, code_challenge_method: 'S256', response_type: 'code' };
   const form = await mf.dispatchFetch(`${O}/oauth/authorize?${new URLSearchParams(q)}`);
   assert.equal(form.status, 200);
-  assert.match(await form.text(), /Sign in to Agent Data Tools/);
+  assert.match(await form.text(), /Sign in to GlyphTools/);
   const post = await mf.dispatchFetch(`${O}/oauth/authorize`, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers }, body: new URLSearchParams({ ...q, ...fields }) });
   return { post, verifier };
 }
@@ -98,7 +98,8 @@ test('continue with free calls: a token without a key gets free calls counted pe
   const clientId = await register();
   const { post, verifier } = await signIn(clientId, { mode: 'free' });
   const tokens = await (await exchange(clientId, post, verifier)).r.json();
-  const result = await mcpCall(tokens.access_token, 'extract', { url: 'https://public.example/article' });
+  // A tool that only computes (/extract is no longer free: it can spend hosted-browser time, 3 Dec 2026).
+  const result = await mcpCall(tokens.access_token, 'hash', { text: 'hello' });
   assert.notEqual(result.isError, true);
   assert.match(result.content.at(-1).text, /^Free call \(9 of 10/);
 });
@@ -145,7 +146,7 @@ test('signing in again without a key does not refill the free calls', async () =
     const clientId = await register();
     const { post, verifier } = await signIn(clientId, { mode: 'free' }, { 'cf-connecting-ip': ip });
     const tokens = await (await exchange(clientId, post, verifier)).r.json();
-    const result = await mcpCall(tokens.access_token, 'extract', { url: 'https://public.example/article' });
+    const result = await mcpCall(tokens.access_token, 'hash', { text: 'hello' });
     return result.content.at(-1).text;
   };
   assert.match(await freeCall('203.0.113.7'), /^Free call \(9 of 10/);

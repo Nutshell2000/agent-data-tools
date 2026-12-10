@@ -79,7 +79,7 @@ test('/mcp lists the finder trio and the pinned tools, under 20 definitions, and
     assert.match(how, new RegExp(`^This server lists ${tools.length} tools and reaches the whole catalog: find_tool`));
     assert.match(how, /then describe_tool .* then call_tool/);
     assert.match(how, /the full list, every tool as its own definition, is at https:\/\/api\.test\/mcp\/all\./);
-    assert.match(how, new RegExp(`Agent Data Tools: ${TOOL_COUNT} pay-per-call tools`));
+    assert.match(how, new RegExp(`GlyphTools: ${TOOL_COUNT} pay-per-call tools`));
     for (const name of pinned) assert.ok(how.includes(name), `instructions name ${name}`);
   });
   // The pinned list: canonical tools that only read, none of them a finder name.
@@ -207,7 +207,7 @@ test('/mcp/all is the full list including extra-network reads, without the entry
       if (!alias({ path })) assert.ok(names(tools).includes(contract.mcpName(path)), `${path} missing from the advertised full list`);
     }
     for (const e of formerList.filter(alias)) assert.ok(!names(tools).includes(contract.toolName(e)), `${e.path} is an entry path and is listed`);
-    assert.match(client.getInstructions(), new RegExp(`^Agent Data Tools: ${tools.length} pay-per-call tools`));
+    assert.match(client.getInstructions(), new RegExp(`^GlyphTools: ${tools.length} pay-per-call tools`));
     // /scrape is the entry path of /extract: not listed, and it still answers by name (here: its own input refusal, uncharged).
     assert.equal(ENTRY_OF['/scrape'], '/extract');
     const door = await client.callTool({ name: 'scrape', arguments: { url: 'http://127.0.0.1/private' } });

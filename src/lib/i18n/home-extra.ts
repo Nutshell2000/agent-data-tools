@@ -79,7 +79,7 @@ const EN: HomeExtra = {
     startQ: "Not sure where to start?",
     freeBadge: "Free on your device",
     proBadge: "Longer recordings with Pro",
-  allowance: (c, h) => `about ${c} characters of hosted voices, or ${h} of audio`,
+  allowance: (c, h) => `about ${c} characters of hosted voices, or ${h} hours of transcription`,
   payPromise: "Card, Apple Pay, Google Pay or Link, through Stripe. No account, nothing renews, and the key is on the very next page.",
 };
 
@@ -108,7 +108,7 @@ const DE: HomeExtra = {
     startQ: "Noch nicht sicher, wo du anfangen willst?",
     freeBadge: "Kostenlos auf deinem Gerät",
     proBadge: "Längere Aufnahmen mit Pro",
-  allowance: (c, h) => `etwa ${c} Zeichen gehostete Stimmen, oder ${h} Audio`,
+  allowance: (c, h) => `etwa ${c} Zeichen gehostete Stimmen, oder ${h} Stunden Transkription`,
   payPromise: "Karte, Apple Pay, Google Pay oder Link über Stripe. Kein Konto, nichts verlängert sich, und der Schlüssel ist auf der nächsten Seite.",
 };
 
@@ -137,7 +137,7 @@ const ES: HomeExtra = {
     startQ: "¿No sabes por dónde empezar?",
     freeBadge: "Gratis en tu dispositivo",
     proBadge: "Grabaciones más largas con Pro",
-  allowance: (c, h) => `unos ${c} caracteres de voces alojadas, o ${h} de audio`,
+  allowance: (c, h) => `unos ${c} caracteres de voces alojadas, o ${h} horas de transcripción`,
   payPromise: "Tarjeta, Apple Pay, Google Pay o Link, con Stripe. Sin cuenta, no se renueva nada y la clave está en la página siguiente.",
 };
 
@@ -166,7 +166,7 @@ const FR: HomeExtra = {
     startQ: "Vous ne savez pas par où commencer ?",
     freeBadge: "Gratuit sur votre appareil",
     proBadge: "Enregistrements plus longs avec Pro",
-  allowance: (c, h) => `environ ${c} caractères de voix hébergées, ou ${h} d'audio`,
+  allowance: (c, h) => `environ ${c} caractères de voix hébergées, ou ${h} heures de transcription`,
   payPromise: "Carte, Apple Pay, Google Pay ou Link, via Stripe. Sans compte, rien ne se renouvelle et la clé est sur la page suivante.",
 };
 
@@ -195,7 +195,7 @@ const SV: HomeExtra = {
     startQ: "Osäker på var du ska börja?",
     freeBadge: "Gratis på din enhet",
     proBadge: "Längre inspelningar med Pro",
-  allowance: (c, h) => `cirka ${c} tecken hostade röster, eller ${h} ljud`,
+  allowance: (c, h) => `cirka ${c} tecken hostade röster, eller ${h} timmars transkribering`,
   payPromise: "Kort, Apple Pay, Google Pay eller Link via Stripe. Inget konto, inget förnyas och nyckeln är på nästa sida.",
 };
 
@@ -224,7 +224,7 @@ const NL: HomeExtra = {
     startQ: "Weet je niet waar je moet beginnen?",
     freeBadge: "Gratis op je apparaat",
     proBadge: "Langere opnames met Pro",
-  allowance: (c, h) => `ongeveer ${c} tekens gehoste stemmen, of ${h} audio`,
+  allowance: (c, h) => `ongeveer ${c} tekens gehoste stemmen, of ${h} uur transcriptie`,
   payPromise: "Kaart, Apple Pay, Google Pay of Link via Stripe. Geen account, niets vernieuwt zich en de sleutel staat op de volgende pagina.",
 };
 
@@ -253,7 +253,7 @@ const LT: HomeExtra = {
     startQ: "Nežinote, nuo ko pradėti?",
     freeBadge: "Nemokamai jūsų įrenginyje",
     proBadge: "Ilgesni įrašai su Pro",
-  allowance: (c, h) => `apie ${c} simbolių talpinamų balsų, ar ${h} garso`,
+  allowance: (c, h) => `apie ${c} simbolių talpinamų balsų, ar ${h} valandų transkripcijos`,
   payPromise: "Kortele, Apple Pay, Google Pay arba Link per Stripe. Be paskyros, niekas nesinaujina ir raktas rasite kitame puslapyje.",
 };
 
@@ -282,7 +282,7 @@ const TH: HomeExtra = {
     startQ: "ไม่แน่ใจว่าจะเริ่มจากไหน?",
     freeBadge: "ฟรีบนอุปกรณ์ของคุณ",
     proBadge: "ไฟล์เสียงที่ยาวกว่านั้นใช้ Pro",
-  allowance: (c, h) => `ประมาณ ${c} ตัวอักษรของเสียงโฮสต์ หรือ ${h} ชั่วโมงเสียง`,
+  allowance: (c, h) => `ประมาณ ${c} ตัวอักษรของเสียงโฮสต์ หรือ ${h} ชั่วโมงถอดเสียง`,
   payPromise: "จ่ายด้วยบัตร Apple Pay Google Pay หรือ Link ผ่าน Stripe ไม่ต้องมีบัญชี ไม่มีการต่ออายุ และโค้ดของคุณอยู่หน้าถัดไป",
 };
 
@@ -311,7 +311,7 @@ const PT: HomeExtra = {
     startQ: "Não sabe por onde começar?",
     freeBadge: "Grátis no seu dispositivo",
     proBadge: "Gravações mais longas com o Pro",
-  allowance: (c, h) => `cerca de ${c} caracteres de vozes hospedadas, ou ${h} de áudio`,
+  allowance: (c, h) => `cerca de ${c} caracteres de vozes hospedadas, ou ${h} horas de transcrição`,
   payPromise: "Cartão, Apple Pay, Google Pay ou Link, pelo Stripe. Sem conta, nada se renova e a chave está na página seguinte.",
 };
 
@@ -340,7 +340,7 @@ const RU: HomeExtra = {
     startQ: "Не знаете, с чего начать?",
     freeBadge: "Бесплатно на вашем устройстве",
     proBadge: "Более длинные записи с Pro",
-  allowance: (c, h) => `около ${c} символов размещённых голосов, или ${h} аудио`,
+  allowance: (c, h) => `около ${c} символов размещённых голосов, или ${h} часов транскрипции`,
   payPromise: "Карта, Apple Pay, Google Pay или Link через Stripe. Без аккаунта, без продлений, и ключ будет на следующей странице.",
 };
 
@@ -369,7 +369,7 @@ const ZH: HomeExtra = {
     startQ: "不知道从哪里开始？",
     freeBadge: "免费，在你的设备上",
     proBadge: "更长的录音用 Pro",
-  allowance: (c, h) => `约 ${c} 个字符的托管语音，或 ${h} 音频`,
+  allowance: (c, h) => `约 ${c} 个字符的托管语音，或 ${h} 小时转录`,
   payPromise: "银行卡、Apple Pay、Google Pay 或 Link，通过 Stripe 支付。无需账户，不会自动续订，密钥就在下一页。",
 };
 
@@ -398,7 +398,7 @@ const UK: HomeExtra = {
     startQ: "Не знаєте, з чого почати?",
     freeBadge: "Безкоштовно на вашому пристрої",
     proBadge: "Довші записи з Pro",
-  allowance: (c, h) => `близько ${c} символів розміщених голосів, або ${h} аудіо`,
+  allowance: (c, h) => `близько ${c} символів розміщених голосів, або ${h} годин транскрипції`,
   payPromise: "Картка, Apple Pay, Google Pay або Link через Stripe. Без акаунта, без поновлень, і ключ буде на наступній сторінці.",
 };
 
@@ -427,7 +427,7 @@ const HI: HomeExtra = {
     startQ: "पता नहीं कहाँ से शुरू करें?",
     freeBadge: "आपके डिवाइस पर मुफ़्त",
     proBadge: "लंबी रिकॉर्डिंग Pro से",
-  allowance: (c, h) => `लगभग ${c} अक्षर होस्टेड आवाज़, या ${h} ऑडियो`,
+  allowance: (c, h) => `लगभग ${c} अक्षर होस्टेड आवाज़, या ${h} घंटे का ट्रांसक्रिप्शन`,
   payPromise: "कार्ड, Apple Pay, Google Pay या Link, Stripe के ज़रिए। कोई खाता नहीं, कुछ भी नवीनीकृत नहीं होता, और कुंजी अगले पृष्ठ पर है।",
 };
 
@@ -456,7 +456,7 @@ const ID: HomeExtra = {
     startQ: "Tidak yakin mau mulai dari mana?",
     freeBadge: "Gratis di perangkat Anda",
     proBadge: "Rekaman lebih panjang dengan Pro",
-  allowance: (c, h) => `sekitar ${c} karakter suara hosting, atau ${h} audio`,
+  allowance: (c, h) => `sekitar ${c} karakter suara hosting, atau ${h} jam transkripsi`,
   payPromise: "Kartu, Apple Pay, Google Pay atau Link melalui Stripe. Tanpa akun, tidak ada perpanjangan, dan kunci Anda ada di halaman berikutnya.",
 };
 

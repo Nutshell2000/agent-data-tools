@@ -73,7 +73,7 @@ test('find_tool answers a job in plain words with names, prices and inputs, and 
     assert.deepEqual(found.tools[0].requiredInputs, ['url']);
     assert.equal(found.tools[0].price, '$0.005');
     assert.equal(found.tools[0].priceWithKey, '$0.002');
-    assert.equal(found.tools[0].inFreeCalls, true);
+    assert.equal(found.tools[0].inFreeCalls, false); // 10 Dec 2026: metered (browser fallback), so no free calls.
     assert.equal(found.tools[0].inHttpFreeCalls, false);
     // 19 Nov 2026: the funding path is carried from recommend() instead of being dropped, so an agent can act before a 402.
     assert.match(found.pay, /x402/);

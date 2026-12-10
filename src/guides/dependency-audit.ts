@@ -69,7 +69,7 @@ export function auditGuideHtml(origin: string, payTo: string): string {
 <title>Dependency audit for AI agents | SpellzCode</title><meta name="description" content="Check up to 10 pinned dependencies for known advisories, affected ranges and dated EPSS evidence. One x402 request, ${escape(price)} USDC on Base.">
 <link rel="canonical" href="${escape(origin)}/guides/dependency-audit"><style>
 :root{color-scheme:light dark}body{font:16px/1.6 system-ui,sans-serif;max-width:860px;margin:0 auto;padding:32px 20px 64px}h1{font-size:2.25rem;line-height:1.15;max-width:700px}h2{margin-top:36px}a{color:#087b59}code{overflow-wrap:anywhere}pre{overflow:auto;padding:20px;background:#80808014;border:1px solid #80808040;border-radius:8px;font-size:13px;line-height:1.6}.price{font-size:1.15rem}.request{display:block;overflow-wrap:anywhere;padding:16px;border:1px solid #80808040;border-radius:8px}.note{color:#666}li{margin:8px 0}@media(prefers-color-scheme:dark){a{color:#5fd0a5}.note{color:#a39d8f}}</style></head><body><main>
-<p><a href="/">Agent Data Tools</a> / SpellzCode</p><h1>Check dependencies before your agent installs them</h1>
+<p><a href="/">GlyphTools</a> / SpellzCode</p><h1>Check dependencies before your agent installs them</h1>
 <p class="price">Up to 10 packages in one request. <strong>${escape(price)} USDC on Base.</strong> No API account required.</p>
 <ul><li>Check whether a package and pinned version exist.</li><li>Get known advisory IDs and affected/fixed ranges where available.</li><li>Inspect dated EPSS evidence and explicit gaps in source coverage.</li></ul>
 <p class="note">A bounded automated report. It does not inspect your source code or prove a dependency is safe.</p>

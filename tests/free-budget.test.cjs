@@ -271,22 +271,25 @@ test('the free offers and unpaid AI calls are refused like a used-up allowance (
 test('tool pages: the paid line sits right under the heading only when card payments are ready; titles stay the same', async () => {
   const { toolDocPage, TOOL_PAGE_PAID_LINE } = await load('src/lib/tool-pages.ts');
   const { ENDPOINTS } = await load('src/endpoints.ts');
-  assert.equal(TOOL_PAGE_PAID_LINE, 'No account. Pay by card from $1 and your key appears right after payment.');
+  assert.equal(TOOL_PAGE_PAID_LINE, 'No account. Pay by card from $1, or $3 a month for 3,000 credits that carry over. Your key appears right after payment.');
   for (const path of ['/weather', '/pdf/text', '/vat/validate', '/ai/chat']) {
     const e = ENDPOINTS.find((x) => x.path === path);
     const ready = toolDocPage(e, 'https://x.test', false, undefined, undefined, 'Brand', true);
     const notReady = toolDocPage(e, 'https://x.test', false, undefined, undefined, 'Brand', false);
     assert.equal((ready.match(/data-ev="toolpage_buy"/g) ?? []).length, 1, path);
-    assert.match(ready, /<a class="btn primary" href="\/credits\?back=%2F[^"]+" data-ev="toolpage_buy">/);
+    // 10 Dec 2026: the main button opens the $1 pack's checkout with this request attached, not /credits.
+    assert.match(ready, /<a class="btn primary" href="https:\/\/buy\.stripe\.com\/[^"?]+\?client_reference_id=tool_[^"]+" data-ev="toolpage_buy">Get a key by card: \$1<\/a>/);
     assert.ok(ready.includes(TOOL_PAGE_PAID_LINE), path);
     assert.ok(ready.indexOf('data-ev="toolpage_buy"') > ready.indexOf('<h1>') && ready.indexOf('data-ev="toolpage_buy"') < ready.indexOf('<p class="meta">'), `${path}: above the price line, under the heading`);
     assert.ok(!notReady.includes('toolpage_buy') && !notReady.includes(TOOL_PAGE_PAID_LINE), path);
     // The head is unchanged: same title and description.
     const head = (html) => html.slice(0, html.indexOf('</head>'));
     assert.equal(head(ready), head(notReady), path);
-    // Links to /credits: one more with the line, and no other change in the number of buttons.
+    // Links to /credits: unchanged by the line (its buttons go straight to checkout).
     const count = (html, re) => (html.match(re) ?? []).length;
-    assert.equal(count(ready, /href="\/credits\?back=/g), count(notReady, /href="\/credits\?back=/g) + 1, path);
-    assert.equal(count(ready, /class="btn/g), count(notReady, /class="btn/g) + 1, path);
+    assert.equal(count(ready, /href="\/credits\?back=/g), count(notReady, /href="\/credits\?back=/g), path);
+    // 10 Dec 2026: two more buttons: the key and the first monthly plan, which carries this request so the buyer comes back to it.
+    assert.equal(count(ready, /class="btn/g), count(notReady, /class="btn/g) + 2, path);
+    assert.match(ready, /<a class="btn" href="https:\/\/buy\.stripe\.com\/[^"?]+\?client_reference_id=tool_[^"]+" data-ev="plan_click">\$3 a month plan<\/a>/, path);
   }
 });

@@ -4,16 +4,35 @@ export const FAILURE_PREFIX = "#err ";
 /**
  * A failed call's status and error message with whatever the caller sent taken out (URLs, e-mail addresses, domains,
  * hex values, quoted values, numbers), so failures can be counted by kind without storing anyone's input.
+ *
+ * The one number that survives is the target's own HTTP status, because it is not the caller's input and it is the
+ * only thing that tells the kinds apart: a bot wall (401/403/451), a dead URL (404/410) and a source that is
+ * failing (5xx) were all reading "HTTP N" on /status, so a buyer-facing failure could not be diagnosed at all
+ * (5 Dec 2026: a week of /scrape's 15 failed paid calls sat on the watch list as "the site refused automated
+ * access (HTTP N)"). lib/fetch.ts writes `HTTP ${status}` itself, and nothing a caller sends reaches these
+ * messages unreplaced - a URL, an e-mail, a hex value, a quoted value and a dotted name are replaced below - so
+ * only the status word's three digits are protected through the clean-up.
  */
+const HTTP_STATUS = /\bHTTP\s?(\d{3})\b/gi;
+
 export function failureReason(status: number, message: unknown): string {
   const text = typeof message === "string" ? message : "";
-  const clean = text
+  // Park each status behind a private-use character (no digits, so the clean-up below cannot touch it) and put
+  // the original text back afterwards.
+  const kept = new Map<number, string>();
+  const marked = text.replace(HTTP_STATUS, (match) => {
+    const code = 0xe000 + kept.size;
+    kept.set(code, match);
+    return String.fromCodePoint(code);
+  });
+  const clean = marked
     .replace(/https?:\/\/\S+/gi, "<url>")
     .replace(/[^\s@]+@[^\s@]+/g, "<email>")
     .replace(/0x[0-9a-f]{4,}/gi, "<hex>")
     .replace(/"[^"]*"|'[^']*'|`[^`]*`/g, "<value>")
     .replace(/\b[\w-]+(\.[\w-]+)+\b/g, "<name>")
     .replace(/\d+/g, "N")
+    .replace(/[\uE000-\uF8FF]/g, (ch) => kept.get(ch.codePointAt(0)!) ?? ch)
     .replace(/\s+/g, " ").trim().slice(0, 100);
   return `${status} ${clean || "no message"}`;
 }

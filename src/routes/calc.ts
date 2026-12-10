@@ -233,7 +233,7 @@ export const CALC: Entry[] = [
       const ecc = (pick(q, "ecc", ["l", "m", "q", "h"] as const, "m")).toUpperCase() as "L" | "M" | "Q" | "H";
       const r = qrSvg(text, ecc, num(q, "size", { min: 1, max: 20, fallback: 4, integer: true }), num(q, "margin", { min: 0, max: 10, fallback: 4, integer: true }));
       return { text, ecc, version: r.version, modules: r.modules, svg: r.svg, dataUrl: `data:image/svg+xml;base64,${btoa(r.svg)}` };
-    }),
+    }, "$0.002"),
   entry("/calc/loan", "Loan and mortgage calculator: monthly payment, total interest and schedule",
     "Monthly payment of an amortised loan or mortgage from the amount, the annual interest rate and the term, plus the total paid, the total interest and the first months of the repayment schedule (principal, interest and balance). Fixed rate, monthly payments. Use to compare loan offers or plan a mortgage.",
     ["loan-calculator", "mortgage-calculator", "finance", "interest", ...U], {
@@ -247,7 +247,7 @@ export const CALC: Entry[] = [
     (_e, q) => {
       const months = q("months")?.trim() ? num(q, "months", { min: 1, max: 1200, integer: true }) : Math.round(num(q, "years", { min: 1 / 12, max: 100, fallback: 30 }) * 12);
       return loanSchedule(num(q, "principal", { min: 0.01, max: 1e12 }), num(q, "rate", { min: 0, max: 100 }), months, num(q, "rows", { min: 0, max: 60, fallback: 3, integer: true }));
-    }),
+    }, "$0.002"),
   entry("/calc/compound-interest", "Compound interest calculator: future value with monthly contributions",
     "Compound interest on savings or an investment: starting amount, annual rate, years, compounding (yearly, quarterly, monthly or daily) and an optional contribution at the end of each month. Returns the future value, total contributed, interest earned and the balance after each year. Use for savings goals and investment what-ifs; rates are assumed constant.",
     ["compound-interest", "finance", "savings", "investment", ...U], {
@@ -261,7 +261,7 @@ export const CALC: Entry[] = [
     (_e, q) => {
       const perYear = { yearly: 1, quarterly: 4, monthly: 12, daily: 365 }[pick(q, "compound", ["yearly", "quarterly", "monthly", "daily"] as const, "monthly")];
       return compound(num(q, "principal", { min: 0, max: 1e12 }), num(q, "rate", { min: -50, max: 100 }), num(q, "years", { min: 0, max: 100 }), perYear, num(q, "monthly", { min: 0, max: 1e9, fallback: 0 }));
-    }),
+    }, "$0.002"),
   entry("/calc/age", "Age calculator: exact age from a date of birth and the next birthday",
     "Exact age from a date of birth in years, months and days, total days lived, the weekday of birth, and the date of and days until the next birthday, measured today (UTC) or on any date you give. Use for age checks, forms and anniversaries.",
     ["age-calculator", "date", "birthday", "time", ...U], {
@@ -269,7 +269,7 @@ export const CALC: Entry[] = [
       on: { type: "string", description: "Measure on this date, YYYY-MM-DD (default today)", example: "2026-10-23" },
     },
     { years: 36, months: 5, days: 6, totalDays: 13308, nextBirthday: "2027-05-17", daysUntilNextBirthday: 206, bornOn: "Thursday" },
-    (_e, q) => age(isoDay(q, "birthdate"), isoDay(q, "on", true))),
+    (_e, q) => age(isoDay(q, "birthdate"), isoDay(q, "on", true)), "$0.002"),
   entry("/calc/bmi", "BMI calculator: body mass index and WHO category",
     "Body mass index from weight and height in metric (kg, cm) or imperial (lb, in) units, its WHO adult category (underweight, normal weight, overweight, obesity class I-III) and the weight range that counts as normal for that height. For adults; a screening number, not a diagnosis. Use for health, fitness and nutrition apps.",
     ["bmi-calculator", "health", "fitness", ...U], {
@@ -285,7 +285,7 @@ export const CALC: Entry[] = [
       const bmi = Math.round((kg / (m * m)) * 10) / 10;
       const toUnit = (x: number) => Math.round((imperial ? x / 0.45359237 : x) * 10) / 10;
       return { bmi, category: bmiCategory(bmi), normalWeightRange: { min: toUnit(18.5 * m * m), max: toUnit(24.9 * m * m), unit: imperial ? "lb" : "kg" }, note: "WHO adult categories; not a diagnosis." };
-    }),
+    }, "$0.002"),
   entry("/calc/tip", "Tip calculator: tip, total and split per person",
     "Tip and total for a bill at a tip percentage, split between any number of people, optionally rounding each share up to the next whole amount. Use for receipts, expense apps and group payments.",
     ["tip-calculator", "finance", "split-bill", ...U], {
@@ -300,7 +300,7 @@ export const CALC: Entry[] = [
       const tip = cents((bill * percent) / 100), total = cents(bill + tip);
       const perPerson = flag(q, "roundUp") ? Math.ceil(total / people) : Math.ceil((total / people) * 100) / 100;
       return { bill, percent, tip, total, people, perPerson };
-    }),
+    }, "$0.002"),
   entry("/text/lorem", "Lorem ipsum generator: placeholder paragraphs",
     "Lorem ipsum placeholder text: 1-20 paragraphs of 1-10 sentences, starting with the classic \"Lorem ipsum dolor sit amet\". The same seed always gives the same text. Use to fill mock-ups, templates and test data.",
     ["lorem-ipsum", "placeholder", "text", "design", ...U], {
@@ -334,7 +334,7 @@ export const CALC: Entry[] = [
     "XML to JSON for any XML document: attributes become \"@name\" keys, text becomes \"#text\" (or the value itself when an element only holds text), and repeated child elements become arrays. DOCTYPEs and external entities are refused, so nothing outside the document is ever loaded. Up to 100,000 characters. Use to read XML feeds, SOAP responses and config files in an agent.",
     ["xml-to-json", "xml", "json", "convert", ...U], { xml: T('<order id="7"><item sku="a1">Pen</item><item sku="b2">Ink</item></order>', "The XML document") },
     { root: "order", json: { order: { "@id": "7", item: [{ "@sku": "a1", "#text": "Pen" }, { "@sku": "b2", "#text": "Ink" }] } } },
-    (_e, q) => xmlToJson(need(q, "xml", 100_000))),
+    (_e, q) => xmlToJson(need(q, "xml", 100_000)), "$0.002"),
   entry("/json/schema", "JSON schema from example: infer a JSON Schema",
     "Infer a JSON Schema (draft 2020-12) from an example JSON value: types, nested object properties, required keys, array item shapes merged across all items, and string formats (date-time, date, email, uri, uuid). Use to document an API response or to validate later data against the same shape.",
     ["json-schema", "json", "schema", "dev", ...U], { json: T('{"id":1,"email":"ada@example.com","tags":["a","b"],"created":"2026-10-23T08:00:00Z"}', "The example JSON") },
@@ -343,5 +343,5 @@ export const CALC: Entry[] = [
       let value: Json;
       try { value = JSON.parse(need(q, "json", 50_000)); } catch (e) { throw new HttpError(400, `json is not valid JSON: ${(e as Error).message}`); }
       return { schema: { $schema: "https://json-schema.org/draft/2020-12/schema", ...inferSchema(value) } };
-    }),
+    }, "$0.002"),
 ];

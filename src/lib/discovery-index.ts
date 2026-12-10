@@ -62,13 +62,13 @@ const SALES_FIRST = [
   // 1.320.0 task doors with measured router demand (after the demanded data tools).
   "/weather/forecast", "/weather-api", "/live-weather", "/48-hour-forecast", "/check-x402-endpoint-before-paying", "/vet-x402-seller", "/verify-x402-payment", "/market/data", "/dex/pools", "/whale/alert", "/orderbook-live",
   "/pack/token-analysis", "/pack/wallet-profile", "/pack/crypto-market", "/pack/daily-brief", "/pack/website-audit", "/pack/email-deliverability", "/pack/ip-intelligence", "/pack/hash-toolbox", "/pack/json-toolbox", "/pack/encoding-toolbox",
-  "/pack/tx-explain", "/pack/nft-analysis", "/pack/text-analysis", "/pack/location-brief", "/pack/id-toolbox", "/pack/string-toolbox", "/pack/coin-research", "/pack/api-health", "/openapi/summary", "/mcp/inspect", "/text/language", "/image/metadata", "/url/favicon", "/useragent/parse", "/pack/evm-toolbox", "/pack/seo-toolkit", "/pack/gas-tracker", "/pack/domain-intel", "/pack/email-verify", "/pack/contact-verify", "/pack/vendor-check", "/tech/stack", "/btc-fees", "/btc-price", "/eth/balance", "/eth/gas",
+  "/pack/tx-explain", "/pack/nft-analysis", "/pack/text-analysis", "/pack/location-brief", "/pack/id-toolbox", "/pack/string-toolbox", "/pack/coin-research", "/pack/api-health", "/openapi/summary", "/mcp/inspect", "/text/language", "/image/metadata", "/url/favicon", "/useragent/parse", "/pack/evm-toolbox", "/pack/seo-toolkit", "/pack/gas-tracker", "/pack/domain-intel", "/pack/email-verify", "/pack/contact-verify", "/pack/vendor-check", "/pack/fun-toolbox", "/tech/stack", "/btc-fees", "/btc-price", "/eth/balance", "/eth/gas",
   "/base-gas", "/extract", "/extract/rendered", "/email", "/company", "/domain", "/domain-report", "/weather",
   "/econ/gdp", "/econ/inflation", "/econ/population", "/econ/unemployment", "/pdf/text", "/package", "/package-audit",
 ];
 /** The paths of SALES_FIRST, for short lists that feature a few of them (lib/first-call.ts). */
 export const salesFirstPaths = (): readonly string[] => SALES_FIRST;
-const SALES_LAST = /^\/(coin|dice|magic-8-ball|fortune|yes-no|echo|ping)$|^\/random\//;
+const SALES_LAST = /^\/(coin|dice|magic-8-ball|fortune|fortune-cookie|joke|excuse|compliment|riddle|trivia|fact|horoscope|roast|countdown|yes-no|echo|ping)$|^\/random\//;
 export function salesOrdered<T extends { path: string }>(list: readonly T[]): T[] {
   const rank = (path: string) => {
     const first = SALES_FIRST.indexOf(path);

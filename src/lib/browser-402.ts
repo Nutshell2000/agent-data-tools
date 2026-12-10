@@ -36,7 +36,7 @@ export function browserToolPage(endpoint: Endpoint, requestUrl: string, freeCall
   const mcpName = endpoint.path.slice(1).replace(/[/-]/g, "_");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(endpoint.summary)} · Agent Data Tools</title>
+<title>${esc(endpoint.summary)} · GlyphTools</title>
 <meta name="description" content="${esc(endpoint.description.slice(0, 300))}">
 <style>
 :root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--card:#f6f7f9;--line:#e3e5e8;--accent:#0b57d0;--accent-fg:#fff;--warn:#fdecea;--warn-fg:#8a1c12}
@@ -94,7 +94,7 @@ export function browserTrialPausedPage(endpoint: Endpoint, requestUrl: string, n
   const url = new URL(requestUrl);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(endpoint.summary)}: free calls paused · Agent Data Tools</title>
+<title>${esc(endpoint.summary)}: free calls paused · GlyphTools</title>
 <meta name="robots" content="noindex">
 <style>
 :root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--line:#e3e5e8;--accent:#0b57d0;--accent-fg:#fff}
@@ -120,7 +120,7 @@ export function browserTrialErrorPage(endpoint: Endpoint, json: string, left: nu
   if (!reason) reason = "The tool could not use these inputs.";
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(endpoint.summary)}: check the inputs · Agent Data Tools</title>
+<title>${esc(endpoint.summary)}: check the inputs · GlyphTools</title>
 <meta name="robots" content="noindex">
 <style>
 :root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--card:#f6f7f9;--line:#e3e5e8;--accent:#0b57d0;--accent-fg:#fff;--warn:#fdecea;--warn-fg:#8a1c12}
@@ -149,7 +149,7 @@ export function browserTrialResultPage(endpoint: Endpoint, json: string, left: n
   const shown = pretty.length > 20_000 ? `${pretty.slice(0, 20_000)}\n…` : pretty;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(endpoint.summary)}: result · Agent Data Tools</title>
+<title>${esc(endpoint.summary)}: result · GlyphTools</title>
 <style>
 :root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--card:#f6f7f9;--line:#e3e5e8;--accent:#0b57d0;--accent-fg:#fff;--warn:#fdecea;--warn-fg:#8a1c12}
 @media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#e8eaed;--muted:#a3a8ae;--card:#1c1f24;--line:#2c3036;--accent:#8ab4f8;--accent-fg:#0b1a33;--warn:#3b1f1c;--warn-fg:#f6b8b0}}

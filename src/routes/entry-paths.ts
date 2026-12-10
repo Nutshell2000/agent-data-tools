@@ -23,6 +23,7 @@ import { GEO_IP } from "./geo-ip";
 import { KEYWORDS } from "./keywords";
 import { CHAIN_READS } from "./chain-reads";
 import { extract } from "./extract";
+import { extractInBrowser } from "../lib/extract-browser";
 import { PAGES } from "./pages";
 import { PACKS } from "./packs";
 import { PACKS_INTEL } from "./packs-intel";
@@ -178,7 +179,7 @@ const CORE_EXTRACT = core("/extract", "$0.002", {
   format: { type: "string", description: "Returned representation: text (default), markdown, or both", enum: ["text", "markdown", "both"], example: "text" },
   // No example: an HTML ID belongs to one page, and planners fill every listed input (see bazaarInputProperties).
   section: { type: "string", description: "Optional visible HTML ID within the main content, 1-500 characters; a leading # (a docs link's fragment) or a URL ending in #id is accepted, and so is a heading's visible text when exactly one heading matches; leave it out to read the whole page", example: "" },
-}, EXTRACT_OUTPUT_EXAMPLE as Record<string, unknown>, (_env, q) => extract(q("url"), q("maxChars"), q("format"), q("section")));
+}, EXTRACT_OUTPUT_EXAMPLE as Record<string, unknown>, (env, q) => extractInBrowser(q("url"), q("maxChars"), q("format"), q("section"), { env }));
 
 const CORE_EMAIL = core("/email", "$0.01", {
   address: { type: "string", description: "The email address to verify", required: true, example: "support@cloudflare.com" },
@@ -276,11 +277,11 @@ export const ENTRY_PATHS: Entry[] = [
     ["sentiment-analysis", "text-sentiment", "sentiment", "nlp", "opinion", "ai"], from(AI_TEXT, "/ai/sentiment")),
 
   door("/web/extraction", "Web extraction: pages to clean text or Markdown",
-    "Web extraction from one to five public URLs in one call: each page's clean text (or Markdown with format=markdown), title, author and published date where the page declares them, up to 20,000 characters a page (default 4,000). Static HTML, Markdown and plain text; no JavaScript rendering. Use when an agent needs the readable content of a web page for a summary, RAG index or research task. No account, pay per call over x402.",
+    "Web extraction from one to five public URLs in one call: each page's clean text (or Markdown), title and published date where declared, up to 20,000 characters a page (default 4,000). Static HTML, Markdown and plain text; a bot wall, a failing target or an empty JavaScript page is re-read in a hosted browser at the same price. Use to read pages for a summary, RAG index or research task. No account, pay per call over x402.",
     ["web-extraction", "web-scraping", "page-to-markdown", "extract", "contents", "markdown"], from(RETRIEVAL, "/contents")),
 
   door("/web/scraping", "Web scraping: pages to clean text or Markdown",
-    "Web scraping of one to five public URLs in one call: each page's clean text (or Markdown with format=markdown), title, author and published date where the page declares them, up to 20,000 characters a page (default 4,000). Static HTML, Markdown and plain text; no JavaScript rendering and no crawling of links. Use when an agent needs the readable content of a web page for a summary, RAG index or research task. No account, pay per call over x402.",
+    "Web scraping of one to five public URLs in one call: each page's clean text (or Markdown), title and published date where declared, up to 20,000 characters a page. Static HTML, Markdown and plain text; a bot wall, a failing target or an empty JavaScript page is re-read in a hosted browser at the same price. No crawling of links. Use to read pages for a summary, RAG index or research task. No account, pay per call over x402.",
     ["web-scraping", "scrape-webpage", "web-extraction", "page-to-markdown", "page-contents", "markdown"], from(RETRIEVAL, "/contents")),
 
   door("/image/generation", "Image generation: from a text prompt",
@@ -436,7 +437,7 @@ export const ENTRY_PATHS: Entry[] = [
     ["image-generation", "text-to-image", "generate-image", "ai-image", "flux", "art"], CORE_IMAGE),
 
   door("/scrape", "Scrape a web page to Markdown: clean text or Markdown from any URL",
-    "Web scraping API: fetch any public web page URL and get its main content as clean text or Markdown (headings, code blocks, tables and links kept), ready for an LLM, RAG or an agent's context; static HTML, Markdown or text pages, up to 100,000 characters. JavaScript-rendered pages: /extract/rendered. Empty pages, bot walls and errors are never charged. Use to read articles, docs and product pages at scale.",
+    "Web scraping API: fetch any public web page URL and get its main content as clean text or Markdown (headings, code blocks, tables and links kept), for LLM, RAG and agent context. Static HTML, Markdown or text pages, up to 100,000 characters; a bot wall, a failing target or an empty JavaScript page is re-read in a hosted browser at the same price (rendered: true). Empty pages and errors are never charged. Use to read pages at scale.",
     ["web-scraping", "scrape", "scraper", "web-page-to-markdown", "extract", "rag"], CORE_EXTRACT),
 
   door("/page/host", "Host a static web page, 7 days: a public URL for HTML your agent made",
@@ -797,7 +798,7 @@ export const ENTRY_PATHS: Entry[] = [
     ["token-price", "token-price-api", "crypto-price-api", "dex-price", "coin-price"], from(PRICES, "/price/token")),
 
   door("/web/read", "Web read API: read web pages as clean text",
-    "Web read API for agents: fetch a public web page URL and return the page's main content as clean text or Markdown, with headings, tables, links and code blocks kept, up to 100,000 characters. Static HTML, Markdown and text pages; bot walls and errors are never charged. Use when an agent asks to web read a page, article or documentation URL into its context or a RAG pipeline.",
+    "Web read API for agents: fetch a public web page URL and return its main content as clean text or Markdown, with headings, tables, links and code blocks kept, up to 100,000 characters. Static HTML, Markdown and text pages; a bot wall, a failing target or an empty JavaScript page is re-read in a hosted browser at the same price (rendered: true). Bot walls and errors are never charged. Use to read an article or documentation URL.",
     ["web-read", "web-read-api", "read-webpage", "url-to-text", "page-reader"], CORE_EXTRACT),
 
   // 23 Nov 2026: the largest honest gap in the refreshed router radar — $25.51 in 7 days for honeypot checks with

@@ -158,3 +158,59 @@ test("the tool: a search, a lookup by ID or link, refusals with a reason, and th
     await assert.rejects(run({}), (err) => err.status === 400);
   } finally { globalThis.fetch = real; }
 });
+
+test("arXiv busy: the same answer shape from OpenAlex's index of arXiv, said so in source; both down keeps arXiv's error", async () => {
+  const e = endpoints.ENDPOINTS.find((x) => x.path === "/arxiv/search");
+  const work = {
+    doi: "https://doi.org/10.48550/arxiv.2005.11401", title: "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+    publication_date: "2020-05-22", authorships: [{ author: { display_name: "Patrick Lewis" } }, { author: { display_name: "Ethan Perez" } }],
+    primary_location: { landing_page_url: "http://arxiv.org/abs/2005.11401v4" }, abstract_inverted_index: { Large: [0], models: [1] },
+  };
+  const json = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
+  const real = globalThis.fetch;
+  const seen = [];
+  let openAlexUp = true;
+  globalThis.fetch = async (url) => {
+    const u = String(url); seen.push(u);
+    if (u.includes("export.arxiv.org")) return new Response("Rate exceeded.", { status: 429 });
+    if (!openAlexUp) return new Response("down", { status: 503 });
+    if (u.includes("api_key=bad")) return new Response("no", { status: 401 });
+    return u.includes("/works/doi:") ? json(work) : json({ meta: { count: 35953 }, results: [work, { title: "not arXiv", doi: "https://doi.org/10.1/x" }] });
+  };
+  try {
+    const run = (input, env = { OPENALEX_API_KEY: "good-key" }) => tools.TOOLS["/arxiv/search"](env, (n) => input[n]);
+    const found = await run({ q: "retrieval augmented generation", count: "2", category: "cs.CL" });
+    assert.deepEqual(Object.keys(found).sort(), Object.keys(e.outputExample).sort());
+    assert.deepEqual(Object.keys(found.papers[0]).sort(), Object.keys(e.outputExample.papers[0]).sort());
+    assert.equal(found.total, 35953);
+    assert.equal(found.count, 1, "a work without an arXiv identifier is dropped, not guessed");
+    assert.equal(found.papers[0].id, "2005.11401");
+    assert.equal(found.papers[0].summary, "Large models");
+    assert.equal(found.papers[0].version, null);
+    assert.match(found.source, /OpenAlex/);
+    assert.match(found.source, /category filter cs\.CL could not be applied/);
+    const asked = new URL(seen.filter((u) => u.includes("openalex")).at(-1));
+    assert.equal(asked.searchParams.get("filter"), "primary_location.source.id:S4306400194");
+    assert.equal(asked.searchParams.get("api_key"), "good-key");
+    const one = await run({ q: "2005.11401" });
+    assert.equal(one.papers[0].id, "2005.11401");
+    assert.match(seen.filter((u) => u.includes("openalex")).at(-1), /works\/doi:10\.48550\/arXiv\.2005\.11401/);
+    // A refused key is asked again without it.
+    const keyless = await run({ q: "graph networks" }, { OPENALEX_API_KEY: "bad" });
+    assert.equal(keyless.count, 1);
+    assert.equal(new URL(seen.at(-1)).searchParams.get("api_key"), null);
+    // Both down: arXiv's own uncharged 503 stands.
+    openAlexUp = false;
+    await assert.rejects(run({ q: "graph networks" }), (err) => err.status === 503 && err.code === "ARXIV_BUSY");
+  } finally { globalThis.fetch = real; }
+});
+
+test("a 400 or 404 from arXiv is an answer, never sent to the second source", async () => {
+  const real = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url) => { seen.push(String(url)); return new Response(`<?xml version='1.0'?><feed xmlns="http://www.w3.org/2005/Atom"><opensearch:totalResults xmlns:opensearch="x">0</opensearch:totalResults></feed>`, { status: 200 }); };
+  try {
+    await assert.rejects(tools.TOOLS["/arxiv/search"]({ OPENALEX_API_KEY: "k" }, (n) => ({ q: "zzqx nothing" })[n]), (err) => err.status === 404);
+    assert.equal(seen.filter((u) => u.includes("openalex")).length, 0);
+  } finally { globalThis.fetch = real; }
+});

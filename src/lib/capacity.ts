@@ -15,6 +15,14 @@ import { HTTP_FREE_EXCLUDED } from "./free-calls";
 export const CAPACITY_LIMITED = new Set(["/summarize", "/page/publish", "/page/host", "/screenshot", "/screenshot/website", "/extract/rendered", "/image", "/image/generate", "/transcribe", "/text-to-speech", "/describe", "/search", "/search/web", "/web/search", "/search/similar", "/exa/search", "/news", "/news/search", "/crypto/news", "/pack/web-research", "/pack/news-sentiment", "/ai/answer", "/ai/fact-check", "/ai/chat-large", "/llm/inference", "/ai/speech", "/ai/tts", "/audit/website", "/audit/contract", "/contract/audit", ...MODEL_PATHS]);
 // /invoice/check (1.180.0): a model call plus up to two VIES checks, $0.05: paid only.
 CAPACITY_LIMITED.add("/invoice/check");
+// Agent state (4 Dec 2026, src/routes/agent-state.ts): /agent/memory/* embeds text with Workers AI, so they are metered
+// like /ai/embed. /agent/kv/* spends only KV, but is listed with them: one family is either free or not, and a caller
+// who discovers half of it free pays for the other half.
+for (const p of ["/agent/kv/put", "/agent/kv/get", "/agent/kv/list", "/agent/kv/delete", "/agent/memory/put", "/agent/memory/search", "/agent/memory/delete"]) CAPACITY_LIMITED.add(p);
+// Semantic recall (5 Dec 2026, src/routes/memory.ts): /memory/note embeds a note on write and /memory/recall embeds the
+// query, both on the same BGE-M3 model /ai/embed sells, so neither can run free. The four KV tools in that family
+// (/memory/{set,get,list,delete}) stay free-eligible: they spend only KV.
+for (const p of ["/memory/note", "/memory/recall"]) CAPACITY_LIMITED.add(p);
 // Resold LinkedIn and X data (src/routes/resale.ts): every call buys from another seller, so never a free call.
 for (const p of ["/linkedin/profile", "/linkedin/company-posts", "/x/search"]) CAPACITY_LIMITED.add(p);
 /** True when a plain HTTP request with trial=1 may run this tool free (lib/free-calls.ts): not metered or capacity-limited (FREE_EXCLUDED_METERED below), and not taken out of the HTTP trial. */
@@ -36,6 +44,23 @@ for (const p of ["/dialogue", "/text-to-speech/captions"]) CAPACITY_LIMITED.add(
 for (const p of ["/answers/page-evidence", "/answers/company-diligence", "/evidence/bundle"]) CAPACITY_LIMITED.add(p);
 
 /**
+ * Capacity-limited tools Orthogonal may still sell (4 Dec 2026, the owner: "fix rest of orthogonal stuff"). Orthogonal
+ * bills its buyer our full listed price before it forwards a call and pays us for it, so unlike a free path every call
+ * is paid; the tools' own daily budgets (AI_DAILY_CAP, BROWSER_DAILY_CAP) still bound what a day can spend. RapidAPI
+ * and FluxA keep the old rule. Never through Orthogonal: the web search and news tools (built on a search API whose
+ * terms forbid resale), the resold LinkedIn and X data (every call buys from another seller), and the tools that store
+ * content (/page/publish, /page/host).
+ */
+export const NEVER_VIA_ORTHOGONAL: ReadonlySet<string> = new Set([
+  "/search", "/search/web", "/web/search", "/search/similar", "/exa/search", "/news", "/news/search", "/news/sentiment",
+  "/crypto/news", "/pack/web-research", "/pack/news-sentiment", "/ai/answer", "/ai/fact-check",
+  "/linkedin/profile", "/linkedin/company-posts", "/x/search", "/page/publish", "/page/host",
+]);
+/** True when a marketplace's credential may run this path: capacity-limited tools go only through Orthogonal. */
+export const marketplaceMayRun = (market: string, path: string) =>
+  !CAPACITY_LIMITED.has(path) || (market === "orthogonal" && !NEVER_VIA_ORTHOGONAL.has(path));
+
+/**
  * Metered tools that are not capacity-limited: a paying buyer and a marketplace may run them like any other tool, but
  * each call can spend model money (Workers AI: chat, embeddings, rerank, moderation, translation, OCR by a vision
  * model) or a Vectorize query, so no free path runs them (21 Nov 2026, the owner: a free user must cost nothing metered).
@@ -52,6 +77,21 @@ export const METERED_NOT_CAPACITY_LIMITED: readonly string[] = [
   "/document/text", "/document/extract", "/token/verdict", "/papers",
   // EU law search: an embedding model and a Vectorize query per call (routes/law-search.ts).
   "/law/search",
+  // The page readers (3 Dec 2026, routes/extract.ts): a call whose plain read fails is read again in a real browser,
+  // so they can spend hosted-browser time and no free path runs them. Not CAPACITY_LIMITED, so marketplaces keep
+  // selling them: the escalation has its own daily budget (EXTRACT_BROWSER_DAILY_CAP) and past it a call degrades to
+  // the plain refusal, never to a 503. /extract and its four doors (routes/entry-paths.ts).
+  "/extract", "/scrape", "/page/markdown", "/web/fetch", "/web/read",
+  // 9 Dec 2026: /pdf/text reads a PDF the plain fetch and the archive could not take in the hosted browser
+  // (lib/pdf-browser.ts), on the same escalation budget. It was already outside the free calls; its doors follow it.
+  "/pdf/text", "/pdf/extract", "/pdf/to-text",
+// 7 Dec 2026: the tools that read a page as one step of a larger job also escalate (lib/extract-browser.ts,
+// extractOrBrowser): /contents reads one to five pages in a call, so one batch can spend up to five browser
+// launches. /summarize, /pack/web-research and /answers/* already run a model and are excluded above; /contents
+// is the only one of them that was still free, so it joins the readers here rather than letting a free call
+// spend hosted-browser time. Its two doors follow it (the entry paths of a listed tool carry its canonical's
+// rule, 7 Nov 2026).
+"/contents", "/web/extraction", "/web/scraping",
 ];
 
 /**

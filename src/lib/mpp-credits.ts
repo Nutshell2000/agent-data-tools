@@ -8,6 +8,8 @@ import { Receipt } from "mppx";
 import type { Env } from "./env";
 import { CREDIT_PACKS, apiKeyFrom, creditsFromMicros, hashCreditKey, newCreditKey } from "./credits";
 import { paymentInfo } from "./payment-info";
+import { declareDiscoveryExtension } from "@x402/extensions/bazaar";
+import { builderCodeExtension } from "./bazaar-extension";
 
 type C = Context<{ Bindings: Env }>;
 
@@ -36,6 +38,10 @@ export function mppCreditOpenApiPaths() {
         tags: ["credits"],
         "x-payment-info": paymentInfo({ amount: usd.toFixed(2) }, [{ mpp: { method: "stripe", intent: "charge", currency: "usd" } }], false),
         parameters: [{ name: "X-API-Key", in: "header", required: false, description: "Optional existing adt_ key to top up instead of creating a new one", schema: { type: "string", pattern: "^adt_[A-Za-z0-9_-]{20,}$" } }],
+        extensions: {
+          ...declareDiscoveryExtension({ input: {}, inputSchema: { properties: {} }, output: { example: { apiKey: "adt_...", creditsAdded: p.credits, balanceCredits: p.credits, toppedUp: false, use: "Send the key as Authorization: Bearer <key>" } } }),
+          ...builderCodeExtension(),
+        },
         responses: {
           "200": {
             description: "Credits issued; the new key is shown only in this response",
@@ -88,7 +94,7 @@ export async function buyCreditsWithMpp(c: C) {
     // The Stripe profile that receives the card payment; MPP directories expect a recipient in every challenge.
     recipient: c.env.STRIPE_PROFILE_ID!,
     amount: (pack.usdCents / 100).toFixed(2),
-    description: `${pack.credits.toLocaleString("en-US")} Agent Data Tools credits (1 credit = $0.001)`,
+    description: `${pack.credits.toLocaleString("en-US")} GlyphTools credits (1 credit = $0.001)`,
     metadata: { adt_credits: String(pack.credits) },
   })(c.req.raw);
   if (result.status === 402) return result.challenge as Response;

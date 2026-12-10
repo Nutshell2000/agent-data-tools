@@ -58,3 +58,19 @@ test("Orthogonal's credential is read from its header, X-API-Key or a Bearer tok
   assert.equal(marketplaceOf({ RAPIDAPI_PROXY_SECRET: a }, undefined, undefined, o), false, "not configured");
   assert.equal(marketplaceOf(env, undefined, undefined, o.slice(1)), false);
 });
+
+test("capacity-limited tools run through Orthogonal only, never the resale-forbidden, resold or write tools", async () => {
+  const { marketplaceMayRun, CAPACITY_LIMITED, NEVER_VIA_ORTHOGONAL } = await loadTypeScript(require.resolve("../src/lib/capacity.ts"));
+  for (const p of ["/ai/chat-large", "/image", "/ai/speech", "/transcribe", "/screenshot", "/extract/rendered", "/audit/contract", "/summarize"]) {
+    assert.ok(CAPACITY_LIMITED.has(p), `${p} is capacity-limited`);
+    assert.equal(marketplaceMayRun("orthogonal", p), true, `${p} through Orthogonal`);
+    assert.equal(marketplaceMayRun("rapidapi", p), false, `${p} never through RapidAPI`);
+    assert.equal(marketplaceMayRun("fluxa", p), false, `${p} never through FluxA`);
+  }
+  for (const p of ["/search", "/news", "/ai/answer", "/pack/web-research", "/linkedin/profile", "/x/search", "/page/publish", "/page/host"]) {
+    assert.ok(NEVER_VIA_ORTHOGONAL.has(p), `${p} listed`);
+    assert.equal(marketplaceMayRun("orthogonal", p), false, `${p} never through Orthogonal`);
+  }
+  for (const p of NEVER_VIA_ORTHOGONAL) assert.ok(CAPACITY_LIMITED.has(p), `${p} is capacity-limited, so no marketplace runs it`);
+  assert.equal(marketplaceMayRun("rapidapi", "/uuid"), true, "an ordinary tool keeps every marketplace");
+});

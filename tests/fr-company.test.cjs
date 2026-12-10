@@ -111,3 +111,17 @@ test('register API: one more try after a timeout, none after a refusal', async (
   assert.deepEqual(await F.ask({ q: 'x' }, busyTwice, async () => {}), { results: [] });
   assert.equal(n, 3);
 });
+
+test('a busy register falls back to the Sirene mirror for a SIREN, and its own error stands when the mirror fails (9 Dec 2026)', async () => {
+  const row = { siren: '552032534', siret: '55203253400703', denominationunitelegale: 'DANONE', categoriejuridiqueunitelegale: '5599', etatadministratifunitelegale: 'Active', datecreationunitelegale: '1955-01-01', activiteprincipaleunitelegale: '70.10Z', trancheeffectifsunitelegale: '1 000 à 1 999 salariés', anneeeffectifsunitelegale: '2024', categorieentreprise: 'GE', adresseetablissement: '59 Rue LA FAYETTE', codepostaletablissement: '75009', libellecommuneetablissement: 'PARIS', statutdiffusionunitelegale: 'O' };
+  const a = await withFetch((u) => u.hostname.includes('opendatasoft') ? json({ total_count: 1, results: [row] }) : json({ erreur: 'busy' }, 429), () => run({ siren: '552032534' }));
+  assert.equal(a.name, 'DANONE');
+  assert.equal(a.status, 'active');
+  assert.equal(a.legalForm.code, '5599');
+  assert.equal(a.headOffice.city, 'PARIS');
+  assert.deepEqual(a.establishments, { open: null, total: null });
+  assert.match(a.source, /OpenDataSoft/);
+  await assert.rejects(
+    withFetch((u) => u.hostname.includes('opendatasoft') ? json({}, 500) : json({ erreur: 'busy' }, 429), () => run({ siren: '552032534' })),
+    (e) => e.status === 503 && /register is busy/.test(e.message));
+});

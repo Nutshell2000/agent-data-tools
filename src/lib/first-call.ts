@@ -93,6 +93,13 @@ export function llmsShortTxt(origin: string, f: FirstCallFacts): string {
     `- x402, USDC per call: call any tool URL; the 402 carries the terms in the PAYMENT-REQUIRED header (x402 v2, exact scheme; ${networkNames(f.networks)}) and repeats them in the body. Sign and retry with PAYMENT-SIGNATURE. Every tool with its terms: ${origin}/.well-known/x402`,
     ...(f.mpp.length ? [`- MPP: the same 402 carries a WWW-Authenticate: Payment challenge (${f.mpp.join(", ")}); an mppx client answers it in Authorization: Payment. Details: ${origin}/llms-full.txt`] : []),
     ...(usdcLead ? [`- USDC prepaid: GET ${origin}${usdcPackPath(usdcLead)} with an x402 client pays $${usdcLead.usdCents / 100} once and returns a key with ${usdcLead.credits.toLocaleString("en-US")} credits (${USDC_PACKS.filter((p) => p !== usdcLead).map((p) => `$${p.usdCents / 100}`).join(" or ")} at ${origin}/credits/usdc/<amount>); later calls need no payment each.`] : []),
+    // 7 Dec 2026, measured: the door that lets an AGENT buy our software itself has existed for six weeks
+    // (lib/credits.ts line 12 names /credits/buy/1 in a code comment) and no agent-facing document named it until
+    // now, so an agent could buy a pack only through the human card page or a USDC wallet. Probe it unpaid:
+    // GET /credits/buy/1 answers 402 with WWW-Authenticate: Payment method="stripe" and the paid answer
+    // carries the key. The same door is already named in the 402 pages (lib/browser-402.ts), the /credits JSON
+    // (lib/credit-routes.ts) and the MCP and top-up hints - llms.txt was the one agent document missing it.
+    ...(f.mpp.length ? [`- Prepaid credits with no wallet and no checkout page: GET ${origin}/credits/buy/${starter.usdCents / 100} (${CREDIT_PACKS.map((p) => `$${p.usdCents / 100}`).join(", ")}) answers 402 with an MPP Stripe challenge; an mppx client with a card-capable agent wallet pays it and the answer carries the key (${CREDIT_PACKS[0].credits.toLocaleString("en-US")} credits for $${starter.usdCents / 100}). To top up a key you already have, send it as X-API-Key on the same request.`] : []),
     "",
     "## Tools to start with",
     "",

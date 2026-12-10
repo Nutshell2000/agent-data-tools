@@ -333,6 +333,39 @@ test("status windows use calendar dates even when recent rows are missing", asyn
   assert.match(html, /Missing rows are unknown/);
 });
 
+test("a paid call answered with an error is shown apart on /status, in the JSON and on the page", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const { metrics } = createMetrics(new Map([
+    [`day:${day}`, { "/scrape": { paid: 17, paidfailed: 11, failed: 3 }, "/hash": { paid: 5 } }],
+    [`errors:${day}`, { "/scrape 422 the site refused automated access (HTTP 403)": 11 }],
+    // The revenue funnel's counters: 41 attempts, 26 settled (6 Dec 2026: the live numbers, which read 35
+    // on /revenue and 9 on this page before both were carried here).
+    [`funnel:day:${day}`, { "http:/scrape:attempt": 41, "http:/scrape:settled": 26, "http:/scrape:quote": 886, "mcp:/scrape:quote": 12 }],
+  ]));
+  const status = await metrics.status(["/scrape", "/hash"]);
+  const row = status.tools.find((t) => t.path === "/scrape");
+  assert.equal(row.paidFailures, 11, "the paid calls that failed are counted apart");
+  assert.equal(row.buyerErrors, 14, "buyerErrors keeps its total (11 paid + 3 unpaid)");
+  assert.equal(row.served, 17);
+  assert.equal(status.paidFailures, 11, "the summary carries it");
+  // The wider count beside it: 41 attempts - 26 settled = 15, which is the 11 above plus the payments that
+  // were refused or never verified. Quotes and other stages are not payment attempts and do not count.
+  assert.equal(status.unsettledAttempts, 15, "attempts that never settled are carried too");
+  assert.ok(status.unsettledAttempts >= status.paidFailures, "the wide count never counts less than the narrow one");
+  assert.ok(row.successRate === 1, "a caller error never lowers the success rate");
+  // The HTML page names them, with the reason, instead of hiding them among 14 undifferentiated errors.
+  const { statusPage } = await loadTypeScript(require.resolve("../src/lib/status-page.ts"));
+  const html = statusPage("https://api.test", status, "");
+  assert.match(html, /Paid calls answered with an error: 1 tool/);
+  assert.match(html, new RegExp(`/scrape[\\s\\S]{0,200}refused automated access`));
+  assert.match(html, /nothing was charged/);
+  assert.match(html, /payment attempts that never settled/, "the wide count is on the page too");
+  assert.match(html, /refused or could not verify/, "and the page says how the two numbers differ");
+  // And a day with none says nothing about it.
+  const clean = statusPage("https://api.test", { ...status, tools: [], paidFailures: 0, unsettledAttempts: 0 }, "");
+  assert.doesNotMatch(clean, /Paid calls answered with an error/);
+});
+
 test("compaction retains 30 UTC days across all counter families and reports exclude older rows", async () => {
   const day = (n) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
   const prefixes = ["day:", "errors:", "funnel:day:", "callers:", "mcpclients:"];
@@ -530,7 +563,13 @@ test("payment attempts answered 402 are counted as v1_payment (X-PAYMENT) or v2_
 
 test("failure reasons: counted per tool by kind, never with the caller's input, and shown in /status", async () => {
   const { failureReason } = await loadTypeScript(require.resolve("../src/lib/failure-reason.ts"));
-  assert.equal(failureReason(422, "target responded with HTTP 404; check https://evil.example/x?q=secret is public"), "422 target responded with HTTP N; check <url> is public");
+  assert.equal(failureReason(422, "target responded with HTTP 404; check https://evil.example/x?q=secret is public"), "422 target responded with HTTP 404; check <url> is public");
+  // The target's status is the one number that is not the caller's input, and it is what tells a bot wall from a
+  // dead URL from a failing source on /status: kept, while every other number still goes (5 Dec 2026 fix).
+  assert.equal(failureReason(422, "the site refused automated access (HTTP 403): it blocks bots or needs a login"), "422 the site refused automated access (HTTP 403): it blocks bots or needs a login");
+  assert.equal(failureReason(422, "the site refused automated access (HTTP 451): unavailable for legal reasons"), "422 the site refused automated access (HTTP 451): unavailable for legal reasons");
+  assert.equal(failureReason(422, "the page was not found (HTTP 410)"), "422 the page was not found (HTTP 410)");
+  assert.equal(failureReason(400, "coin must be a symbol such as BTC or ETH (sent coin=7 hours=24)"), "400 coin must be a symbol such as BTC or ETH (sent coin=N hours=N)");
   assert.equal(failureReason(404, "shop.example.com does not exist in DNS"), "404 <name> does not exist in DNS");
   assert.equal(failureReason(400, 'unknown coin "MYSECRET" for alice@example.com at 0xdeadbeef01'), "400 unknown coin <value> for <email> at <hex>");
   assert.equal(failureReason(502, undefined), "502 no message");
@@ -552,7 +591,7 @@ test("failure reasons: counted per tool by kind, never with the caller's input, 
   for (const kind of ["html", "html", "slow", "down", "page", "ok"]) await app.fetch(new Request(`https://x.test/pdf/text?kind=${kind}&url=https://a.example/b.pdf`), env, executionCtx);
   await sendBatchNow(metrics); await Promise.all(pending);
   const tool = (await metrics.status(["/pdf/text", "/weather"])).tools;
-  assert.deepEqual(tool[0].topFailures, [{ reason: "415 url must point to a PDF; got text/html", count: 2 }, { reason: "504 target did not respond within N seconds", count: 1 }, { reason: "502 target responded with HTTP N", count: 1 }]);
+  assert.deepEqual(tool[0].topFailures, [{ reason: "415 url must point to a PDF; got text/html", count: 2 }, { reason: "504 target did not respond within N seconds", count: 1 }, { reason: "502 target responded with HTTP 503", count: 1 }]);
   assert.equal(tool[1].topFailures, undefined, "no key for a tool without failures");
   assert.deepEqual([tool[0].served, tool[0].buyerErrors, tool[0].serverErrors], [1, 4, 1]);
   assert.equal((await metrics.report())[today]["#err /pdf/text 415 url must point to a PDF; got text/html"], undefined, "reasons stay out of the per-path report");

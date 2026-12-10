@@ -280,12 +280,12 @@ export const PUBLIC_DATA: Entry[] = [
   entry("/sun", "Sun times, sunrise sunset", "Sunrise, sunset, solar noon, civil dawn and dusk (UTC) and day length for any place and date, computed with the standard solar equations; handles polar day and night. No outside service. Use for photography, events and outdoor planning.",
     ["sun", "astronomy", "date", ...P], { ...LATLON, date: { type: "string", description: "Date (default today)", example: "2026-12-21" } },
     { date: "2026-12-21", sunrise: "2026-12-21T07:43:00.000Z", sunset: "2026-12-21T13:48:00.000Z", solarNoon: "2026-12-21T10:45:00.000Z", civilDawn: "2026-12-21T06:58:00.000Z", civilDusk: "2026-12-21T14:33:00.000Z", dayLengthMinutes: 365, polar: null },
-    (_e, q) => { const d = dateParam(q); return { date: d.toISOString().slice(0, 10), ...sunTimes(d, lat(q), lon(q)) }; }),
+    (_e, q) => { const d = dateParam(q); return { date: d.toISOString().slice(0, 10), ...sunTimes(d, lat(q), lon(q)) }; }, "$0.002"),
 
   entry("/moon", "Moon phase", "Moon phase name, illuminated percentage and age in days for any date, plus the next new and full moon (UTC, to the minute). Computed locally from the Moon's and Sun's orbital terms; the times agree with published almanacs within about a minute. Use for calendars and night-sky planning.",
     ["moon", "astronomy", "date", ...P], { date: { type: "string", description: "Date or ISO time (default now)", example: "2026-10-18" } },
     { date: "2026-10-18", phase: "Waning Crescent", illuminationPercent: 12.4, ageDays: 26.3, nextNewMoon: "2026-10-21T…", nextFullMoon: "2026-11-05T…" },
-    (_e, q) => { const d = dateParam(q); return { date: d.toISOString().slice(0, 10), ...moonPhase(d) }; }),
+    (_e, q) => { const d = dateParam(q); return { date: d.toISOString().slice(0, 10), ...moonPhase(d) }; }, "$0.002"),
 
   entry("/country", "Country info, country facts", "Facts about a country by ISO code (SE, SWE, US…): official World Bank name, ISO-2 and ISO-3 codes, region, income level, capital city and its coordinates, and the latest population figure with its year (World Bank open data). Use to enrich records with country data.",
     ["country", "geo", "reference", ...P], { country: { type: "string", description: "ISO 3166 alpha-2 or alpha-3 code", required: true, example: "SE" } },
@@ -362,13 +362,24 @@ export const PUBLIC_DATA: Entry[] = [
       return { count: items.length, stories: items.map((s) => ({ id: s.id, title: s.title, url: s.url ?? null, points: s.score, comments: s.descendants ?? 0, by: s.by, time: new Date(s.time * 1000).toISOString(), discussion: `https://news.ycombinator.com/item?id=${s.id}` })) };
     }),
 
-  entry("/iss", "Where is the ISS now", "Current position of the International Space Station: latitude, longitude, altitude, speed and whether it is in daylight (wheretheiss.at). Use for space apps, education bots and sky-watching alerts.",
+  entry("/iss", "Where is the ISS now", "Current position of the International Space Station: latitude, longitude, altitude, speed and whether it is in daylight (wheretheiss.at). When that source does not answer, the position alone from Open Notify, with altitude, speed and daylight null. Use for space apps, education bots and sky-watching alerts.",
     ["space", "iss", "astronomy", ...P], {},
     { lat: 12.3, lon: -45.6, altitudeKm: 418.2, speedKmh: 27580, visibility: "daylight", time: "2026-10-18T12:00:00.000Z" },
     async () => {
-      const r = await getJson<{ latitude: number; longitude: number; altitude: number; velocity: number; visibility: string; timestamp: number }>("https://api.wheretheiss.at/v1/satellites/25544");
+      // 9 Dec 2026: wheretheiss.at stopped answering (timeouts, 2 server errors in 3 days). Open Notify still gives the
+      // position, so the call answers with that instead of a 502, and names the source it used.
+      type Where = { latitude: number; longitude: number; altitude: number; velocity: number; visibility: string; timestamp: number };
+      let r: Where;
+      try {
+        r = await getJson<Where>("https://api.wheretheiss.at/v1/satellites/25544", { timeoutMs: 5000 });
+      } catch (primary) {
+        const o = await getJson<{ timestamp?: number; iss_position?: { latitude?: string; longitude?: string } }>("http://api.open-notify.org/iss-now.json", { timeoutMs: 5000 }).catch(() => { throw primary; });
+        const lat = Number(o.iss_position?.latitude), lon = Number(o.iss_position?.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || typeof o.timestamp !== "number") throw primary;
+        return { lat, lon, altitudeKm: null, speedKmh: null, visibility: null, time: new Date(o.timestamp * 1000).toISOString(), source: "Open Notify (position only)" };
+      }
       // 21 Nov 2026: an answer without the position was a 500 (an invalid date).
       sourceShape(r, "the ISS position source", { latitude: "number", longitude: "number", altitude: "number", velocity: "number", timestamp: "number" });
       return { lat: r.latitude, lon: r.longitude, altitudeKm: Math.round(r.altitude * 10) / 10, speedKmh: Math.round(r.velocity), visibility: r.visibility, time: new Date(r.timestamp * 1000).toISOString() };
-    }),
+    }, "$0.002"),
 ];

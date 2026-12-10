@@ -9,6 +9,8 @@ export interface StatusTool {
   served: number;
   serverErrors: number;
   buyerErrors: number;
+  /** Calls that carried a payment and were answered with an error: a lost sale, never charged (outcome `paidfailed`). */
+  paidFailures?: number;
   successRate: number | null;
   lastSuccessAt: string | null;
 }
@@ -16,6 +18,7 @@ export interface StatusDay {
   day: string;
   served: number;
   serverErrors: number;
+  paidFailures?: number;
   successRate: number | null;
 }
 export interface StatusReport {
@@ -23,6 +26,13 @@ export interface StatusReport {
   coverage: { sinceUtc: string; throughUtc: string; observedDays: number; missingDays: number; recentObservedDays: number; recentMissingDays: number; note: string };
   served: number;
   serverErrors: number;
+  paidFailures?: number;
+  /**
+   * Payment attempts that never settled over the same days: paid failures plus the payments we refused or
+   * could not verify, and a retry whose first pass was not counted (lib/funnel.ts stages). Always at least
+   * paidFailures; nothing was charged for any of them, so it is a wider count of lost sales, never a cost.
+   */
+  unsettledAttempts?: number;
   successRate: number | null;
   recent: { days: number; served: number; serverErrors: number; successRate: number | null };
   medianDailySuccessRate: number | null;
@@ -39,9 +49,20 @@ const num = (n: number) => n.toLocaleString("en-US");
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (d: string) => `${d.slice(8, 10)} ${MONTHS[Number(d.slice(5, 7)) - 1] ?? d.slice(5, 7)}`;
 
+/** The reason a paid call failed, for the "paid calls that failed" table. */
+function reasonOf(t: StatusTool & { topFailures?: { reason: string; count: number }[] }): string {
+  const top = t.topFailures ?? [];
+  return top.length ? `${top[0].reason}${top[0].count > 1 ? ` (×${top[0].count})` : ""}` : "see the JSON for this tool";
+}
+
 export function statusPage(origin: string, report: StatusReport, note: string, brand = "Glyphcall"): string {
   const worst = [...report.tools].sort((a, b) => b.serverErrors - a.serverErrors || b.served - a.served).slice(0, 25);
   const failing = report.tools.filter((t) => t.serverErrors > 0).length;
+  // Calls that carried a payment and were answered with an error: the buyer's job was not done and the sale was lost
+  // (nothing was charged — settle runs after a successful answer). Shown apart from every other error because it is the
+  // one number a buyer feels, and because it was invisible here for a week on 3 Dec 2026.
+  const lost = [...report.tools].filter((t) => (t.paidFailures ?? 0) > 0).sort((a, b) => (b.paidFailures ?? 0) - (a.paidFailures ?? 0));
+  const paidFailures = report.paidFailures ?? lost.reduce((n, t) => n + (t.paidFailures ?? 0), 0);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reliability: success rate per tool, ${report.windowDays} days | ${esc(brand)}</title>
@@ -53,9 +74,9 @@ export function statusPage(origin: string, report: StatusReport, note: string, b
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
 main{max-width:860px;margin:0 auto;padding:0 16px 48px}a{color:var(--accent)}h1{font-size:1.8rem;line-height:1.15;margin:0 0 8px}
 .bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:22px}
-.mark{width:28px;height:28px;border-radius:8px;background:var(--grad);display:grid;place-items:center;flex:none}
-.mark svg{width:17px;height:17px}.brand{font-weight:700;color:var(--fg);text-decoration:none}
-.bar nav{margin-left:auto;display:flex;gap:6px 14px;flex-wrap:wrap;font-size:.92rem}
+.mark{width:44px;height:44px;border-radius:10px;background:var(--grad);display:grid;place-items:center;flex:none}
+.mark svg{width:17px;height:17px}.brand{font-weight:700;color:var(--fg);text-decoration:none;min-height:44px;display:inline-flex}
+.bar nav{margin-left:auto;display:flex;gap:6px 14px;flex-wrap:wrap;font-size:.92rem}.bar nav a{min-height:44px;display:inline-flex}
 .cards{display:grid;gap:12px;grid-template-columns:1fr;margin:18px 0 22px}
 @media (min-width:680px){.cards{grid-template-columns:repeat(4,1fr)}}
 .kpi{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px}
@@ -68,7 +89,11 @@ td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertic
 th{white-space:nowrap;color:var(--muted);font-weight:600}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
 .wrap{overflow-x:auto}.ok{color:var(--free)}
-footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;display:flex;gap:6px 14px;flex-wrap:wrap}
+footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;display:flex;gap:6px 14px;flex-wrap:wrap}footer a{min-height:44px;display:inline-flex}p a{min-height:44px;display:inline-flex}
+/* The per-tool failure table and the paid-failure table carry links too, and they sit in <main> outside
+   any <p>: measured 9 Dec at 20px, the last three small targets on the page. main a covers every one of
+   them (there is no link catalogue on this page). */
+main a{min-height:44px;display:inline-flex}
 </style></head><body><main>
 <div class="bar"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><rect x="4" y="9" width="3" height="6" rx="1.5"/><rect x="10" y="5" width="3" height="14" rx="1.5"/><rect x="16" y="8" width="3" height="8" rx="1.5"/></svg></span>
 <a class="brand" href="/">${esc(brand)}</a>
@@ -80,10 +105,14 @@ footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);color:v
 <div class="kpi"><b>${pct(report.recent.successRate)}</b><span>last ${report.recent.days} days</span></div>
 <div class="kpi"><b>${num(report.served)}</b><span>calls served</span></div>
 <div class="kpi"><b>${num(report.serverErrors)}</b><span>failed server-side</span></div>
+<div class="kpi"><b>${num(paidFailures)}</b><span>paid calls answered with an error (nothing was charged)</span></div>
+<div class="kpi"><b>${num(report.unsettledAttempts ?? 0)}</b><span>payment attempts that never settled (nothing was charged)</span></div>
 </div>
+<p class="note">The two numbers count different things and both are shown so they do not have to be reconciled against the revenue funnel: a paid call answered with an error is a payment we verified and then could not serve, while a payment attempt that never settled also includes a payment we refused or could not verify and a retry whose first pass was not counted. Nothing was charged for any of them, so each is a lost sale rather than a cost.</p>
 <p class="note">${esc(note)} Rows available: ${report.coverage.observedDays} of ${report.windowDays} days; ${report.coverage.missingDays} missing. Recent: ${report.coverage.recentObservedDays} of ${report.recent.days} days; ${report.coverage.recentMissingDays} missing. ${esc(report.coverage.note)} Median observed day: ${pct(report.medianDailySuccessRate)} · observed days at 99% or better: ${report.daysAt99} · tools with at least one failure: ${failing} of ${report.tools.length}.</p>
 <h2>By day</h2><div class="wrap"><table><tr><th>Day</th><th class="n">Served</th><th class="n">Failed</th><th class="n">Answered</th></tr>${report.byDay.map((d) => `<tr><td>${esc(day(d.day))}</td><td class="n">${num(d.served)}</td><td class="n">${num(d.serverErrors)}</td><td class="n ${d.successRate !== null && d.successRate >= 0.99 ? "ok" : ""}">${pct(d.successRate)}</td></tr>`).join("")}</table></div>
 <h2>Worst ${worst.length} tools by failures</h2><div class="wrap"><table><tr><th>Tool</th><th class="n">Served</th><th class="n">Failed</th><th class="n">Answered</th><th>Last success</th></tr>${worst.map((t) => `<tr><td><a href="/tools/${esc(t.path.replace(/^\//, "").replace(/\//g, "-"))}"><code>${esc(t.path)}</code></a></td><td class="n">${num(t.served)}</td><td class="n">${num(t.serverErrors)}</td><td class="n ${t.successRate !== null && t.successRate >= 0.99 ? "ok" : ""}">${pct(t.successRate)}</td><td>${t.lastSuccessAt ? esc(t.lastSuccessAt.slice(0, 16).replace("T", " ")) : "not in this window"}</td></tr>`).join("")}</table></div>
+${lost.length ? `<h2>Paid calls answered with an error: ${lost.length} tool${lost.length === 1 ? "" : "s"}</h2><div class="wrap"><table><tr><th>Tool</th><th class="n">Paid calls that failed</th><th class="n">Served</th><th>Most common reason</th></tr>${lost.map((t) => `<tr><td><a href="/tools/${esc(t.path.replace(/^\//, "").replace(/\//g, "-"))}"><code>${esc(t.path)}</code></a></td><td class="n">${num(t.paidFailures ?? 0)}</td><td class="n">${num(t.served)}</td><td>${esc(reasonOf(t))}</td></tr>`).join("")}</table></div><p class="note">A paid call answered with an error is a sale lost, not a cost: the payment settles only after a successful answer, so nothing was charged. It is counted apart from every other error because it is the number a buyer feels.</p>` : ""}
 <footer><a href="/credits">Pricing</a><a href="/docs">Docs</a><a href="/guides">Guides</a><a href="/tools">All tools</a><a href="/llms.txt">Docs for agents</a><a href="/refunds">Refunds</a> · ${COMPANY_FOOTER}</footer>
 </main></body></html>`;
 }

@@ -31,7 +31,24 @@ const publishedInput = (endpoint) => { const p = Object.fromEntries(exampleParam
 // since 1.136.0: Mercator's gateway, their daily buyer, does not pay a quote above the price its own catalogue holds.
 // /hyperliquid/indicators was $0.05 on 13-14 Nov 2026 (no sale) and is $0.01 again since 1.168.0.
 // Glyphcall Voice (1.189.0, routes/voice.ts): an hour of Whisper costs about $0.031 and 2,000 characters of Aura-1 $0.03.
-const PRICE_TEST = { "/pack/kyb-eu": "$0.02", "/dns/propagation": "$0.03", "/text/keyword-density": "$0.04", "/text-to-speech": "$0.08", "/transcribe/long": "$0.05", "/text-to-speech/lite": "$0.04", "/transcribe/summary": "$0.05", "/transcribe/speakers": "$0.10", "/subtitles/translate": "$0.02", "/dub": "$0.10", "/voice/agent": "$0.05", "/dialogue": "$0.10", "/text-to-speech/captions": "$0.08" };
+// 6 Dec 2026, owner ("do it and no losses"): the provably zero-cost tools move to $0.002 like /hash, /hmac, /uuid and
+// /mime. Every path here reads only data in the code (no upstream request, no model, no browser) and has zero
+// settlements all-time, so the cut cannot lose a cent; the nine siblings that have each sold once keep their own price.
+const ZERO_COST_TIER = new Set(["/keccak", "/echo", "/ping", "/coin", "/dice", "/magic-8-ball", "/yes-no",
+  "/random/number", "/random/pick", "/random/shuffle", "/random/password", "/json/format", "/json/minify", "/json/repair",
+  "/json/to-csv", "/csv/to-json", "/base64/encode", "/base64/decode", "/url/encode", "/url/decode", "/case", "/semver",
+  "/jwt/decode", "/color", "/color/contrast", "/number/words", "/number/roman", "/date/diff", "/date/add", "/date/info",
+  "/cron/next", "/ip/cidr", "/json/to-yaml", "/yaml/to-json", "/json/validate", "/json/schema", "/xml/to-json",
+  "/calc/age", "/calc/bmi", "/calc/tip", "/calc/loan", "/calc/compound-interest", "/html/table-to-json", "/csv/to-markdown",
+  "/barcode", "/date/business-days", "/date/zodiac", "/moon", "/sun", "/iss", "/merkle/tree", "/merkle/verify",
+// The door to /json/validate carries its canonical's price (entry-paths.ts).
+"/json/validator", "/qr"]);
+const PRICE_TEST = { "/pack/kyb-eu": "$0.02", "/dns/propagation": "$0.03", "/text/keyword-density": "$0.04", "/text-to-speech": "$0.08", "/transcribe/long": "$0.05", "/text-to-speech/lite": "$0.04", "/transcribe/summary": "$0.05", "/transcribe/speakers": "$0.10", "/subtitles/translate": "$0.02", "/dub": "$0.10", "/voice/agent": "$0.05", "/dialogue": "$0.10", "/text-to-speech/captions": "$0.08", "/pack/fun-toolbox": "$0.005" };
+// 8 Dec 2026 (owner: "do it get all the gains", "we can reprice stuff no problem"): the "agent treats" doors from the
+// 7 Dec Bazaar walk (523 fun listings / 270,830 calls l30d) land at the bands the live market sells at, and /fortune
+// plus two zero-cost random tools join the $0.002 acquisition tier - the floor for every LOCAL_PATHS tool
+// (key-prices.test.cjs: a key call costs $0.001, and $0.001 nets nothing after CDP's $0.001/settlement fee).
+const FUN_8DEC = { "/fortune": "$0.002", "/fortune-cookie": "$0.002", "/excuse": "$0.002", "/compliment": "$0.002", "/fact": "$0.002", "/joke": "$0.002", "/riddle": "$0.002", "/trivia": "$0.002", "/roast": "$0.002", "/countdown": "$0.002", "/random/teams": "$0.002", "/random/color": "$0.002", "/horoscope": "$0.003" };
 test("family catalog: unique paths, floor price, bounded metadata and examples for every parameter", () => {
   const paths = families.map((f) => f.endpoint.path);
   assert.equal(new Set(paths).size, paths.length);
@@ -63,7 +80,12 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
     else if (e.path === "/law/search") assert.equal(e.price, "$0.005", e.path);
     // 15 Nov 2026: priced like the 8-payer "stablecoin charts by chain" listing its buyer pays (prices delegated).
     else if (e.path === "/stablecoin/charts") assert.equal(e.price, "$0.005", e.path);
+    // 9 Dec 2026 (prices delegated): jobs our repeat buyers pay other sellers for, at the entry price, under the
+    // $0.005 those sellers charge for DefiLlama and earnings data.
+    else if (["/kalshi/markets", "/defi/dex-volumes", "/stock/earnings-calendar"].includes(e.path)) assert.equal(e.price, "$0.002", e.path);
     // Entry paths (src/routes/entry-paths.ts, 7 Nov 2026) carry their canonical tool's price: /sanctions/screen, /wallet/balance.
+    else if (Object.hasOwn(FUN_8DEC, e.path)) assert.equal(e.price, FUN_8DEC[e.path], e.path);
+    else if (ZERO_COST_TIER.has(e.path)) assert.equal(e.price, "$0.002", e.path);
     else assert.equal(e.price, e.path === "/ai/chat" || e.path === "/llm/chat" || e.path === "/chat/completions" ? "$0.003" : e.path.startsWith("/answers/") ? "$0.05" : e.path === "/x402/find" || e.path === "/scrape" || e.path === "/web/fetch" || e.path === "/web/read" || e.path === "/bitcoin/fees" || e.path === "/block/number" || e.path === "/keyword/research" || e.path === "/market/data" || e.path === "/orderbook-live" ? "$0.002" : e.path === "/image/generate" || e.path === "/document/extract" || e.path === "/image/generation" ? "$0.03" : e.path === "/search" || e.path === "/extract/rendered" || e.path === "/ai/chat-large" || e.path === "/llm/inference" ? "$0.01" : e.path === "/check/counterparty" ? "$0.01" : e.path === "/check/x402-seller" ? "$0.01" : e.path === "/check/payee" ? "$0.005" : ["/sanctions/check", "/sanctions/screen", "/ofac/check"].includes(e.path) ? "$0.009" : ["/pdf/text", "/pdf/extract", "/pdf/to-text", "/document/text", "/price/tokens", "/wallet/portfolio", "/wallet/balances", "/wallet/balance", "/balance/wallet"].includes(e.path) ? "$0.005" : e.path === "/company" || e.path === "/ai/speech" ? "$0.01" : e.path === "/x402/check" || e.path === "/feed" ? "$0.01" : e.path.startsWith("/ai/") || e.path === "/price/token" ? "$0.01" : "$0.01", e.path);
     assert.ok(e.description.length >= 40 && e.description.length <= 450, e.path);
     assert.match(e.path.slice(1).replace(/[/-]/g, "_"), /^[a-z0-9_]{1,64}$/, e.path);
@@ -86,7 +108,10 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
   // 1.319.1 (20 Nov 2026): main added one more tool.
   // 1.345.0 (23 Nov 2026): one task-named honeypot door over /token-report.
   // 1.350.0 (27 Nov 2026): /law/changes.
-  assert.equal(families.length, 760);});
+  // 1.359.0 (5 Dec 2026): /memory/note and /memory/recall add semantic recall to the shipped memory family.
+  // 1.365.0 (8 Dec 2026): eleven "agent treats" doors add eleven more.
+  // 1.368.0 (9 Dec 2026): /kalshi/markets, /defi/dex-volumes, /stock/earnings-calendar.
+  assert.equal(families.length, 776);});
 
 test("every utility and fun endpoint runs on its own example input without network access", async () => {
   for (const f of [...utils.UTILS, ...fun.FUN]) {
@@ -115,7 +140,7 @@ test("paused family tools remain implemented but cannot be advertised or directl
   const {TOOLS}=await loadTypeScript(require.resolve('../src/tools.ts'));
   // 1.259.0: /econ/snapshot plus its /macro/data door take the catalog from 737 to 739 tools.
   // 19-20 Nov 2026: /market/is-open and the /rss/parse door.
-  assert.equal(ENDPOINTS.length,782);
+  assert.equal(ENDPOINTS.length,798);
   for(const path of Object.keys(PAUSED_FAMILY_TOOLS)){
     assert.ok(families.some(f=>f.endpoint.path===path));
     assert.ok(!ENDPOINTS.some(e=>e.path===path));

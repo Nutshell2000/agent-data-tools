@@ -47,7 +47,8 @@ test("the source reader finds the catalog and the tools known to be metered", ()
     assert.ok(metered.has(p), `${p} should be read as metered`);
   }
   // And tools that only compute or read free public sources are not swept in.
-  for (const p of ["/hash", "/time", "/fx", "/weather", "/eth/balance", "/pdf/text", "/sanctions/check", "/dns/lookup"]) {
+  // 9 Dec 2026: /pdf/text left this list: it now reads a blocked PDF in the hosted browser (lib/pdf-browser.ts).
+  for (const p of ["/hash", "/time", "/fx", "/weather", "/eth/balance", "/sanctions/check", "/dns/lookup"]) {
     assert.equal(metered.has(p), false, `${p} is read as metered (${metered.get(p)})`);
   }
 });

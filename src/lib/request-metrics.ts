@@ -16,6 +16,10 @@ export function requestMetricsMiddleware(
   return async (c, next) => {
     await next();
     if (!paidPaths.has(c.req.path) || !c.env.METRICS || c.req.method !== "GET") return;
+    // Whether this request carried a payment at all. A call that paid and then failed is a lost sale and was
+    // indistinguishable from an unpaid probe's 400 on /status (3 Dec 2026: 11 of /scrape's 28 payment attempts,
+    // invisible on the page that reports /scrape successRate 1). Counted apart as `paidfailed`.
+    const paying = () => Boolean(c.req.header("payment-signature") || c.req.header("x-payment") || /(^|,)\s*Payment\s/i.test(c.req.header("authorization") ?? ""));
     // The first pass of a payment that is retried once in a corrected form: the retry is counted, not this.
     if (c.res.status === 402 && retryFollows(c.req.raw.headers, c.res.headers)) return;
     let outcome: Outcome;
@@ -32,9 +36,9 @@ export function requestMetricsMiddleware(
     else if (c.res.status === 402) outcome = "challenged";
     // A target URL the caller named that was down, slow or broken (lib/fetch.ts TARGET_UNAVAILABLE) is the caller's input,
     // like a 404 target: counted as failed, not as our server error.
-    else if (c.res.status >= 500 && body?.code === TARGET_UNAVAILABLE) outcome = "failed";
+    else if (c.res.status >= 500 && body?.code === TARGET_UNAVAILABLE) outcome = paying() ? "paidfailed" : "failed";
     else if (c.res.status >= 500) outcome = "errored";
-    else if (c.res.status >= 400) outcome = "failed";
+    else if (c.res.status >= 400) outcome = paying() ? "paidfailed" : "failed";
     else if (c.res.headers.get("X-Sample") === "1") outcome = "sample";
     else if (c.res.headers.has("X-Free-Trial-Remaining")) outcome = "trial";
     else if (c.res.headers.has("X-Credits-Charged")) outcome = "credits";
@@ -47,12 +51,11 @@ export function requestMetricsMiddleware(
     const caller = callerFamily(c.req.header("user-agent"), outcome === "marketplace" ? market : false);
     queueMetricBump(metrics, (promise) => c.executionCtx.waitUntil(promise), c.req.path, outcome, revenueUsdMicros, caller);
     // Why it failed, so /status can show it (the 21-23 Oct /pdf/text failures could not be diagnosed without logs).
-    if ((outcome === "failed" || outcome === "errored") && json) {
+    if ((outcome === "failed" || outcome === "paidfailed" || outcome === "errored") && json) {
       // A paying caller refused for its inputs (a 400 on a request that carried a payment): also keep the NAMES of the
       // inputs it sent, never their values, so the next alias we lack is visible on /status (10 Nov 2026: /weather and
       // /llm/chat refused paid calls and nothing showed what the buyers had sent instead of city and prompt).
-      const paying = c.req.header("payment-signature") || c.req.header("x-payment") || /(^|,)\s*Payment\s/i.test(c.req.header("authorization") ?? "");
-      const sent = c.res.status === 400 && paying ? sentInputNames(new URL(c.req.url).searchParams) : "";
+      const sent = c.res.status === 400 && paying() ? sentInputNames(new URL(c.req.url).searchParams) : "";
       queueMetricBump(metrics, (promise) => c.executionCtx.waitUntil(promise), `${FAILURE_PREFIX}${c.req.path} ${failureReason(c.res.status, body?.error)}${sent}`, outcome);
     } else if (outcome === "errored") {
       // 21 Nov 2026: a server error with a non-JSON answer (plain text, HTML, an empty body from a crashed sub-request)

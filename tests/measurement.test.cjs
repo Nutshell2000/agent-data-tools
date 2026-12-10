@@ -43,7 +43,7 @@ before(async () => {
     stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
       export * from './src/lib/beacon.ts';
       export { aiCrawlerName, AI_CRAWLERS } from './src/lib/ai-crawlers.ts';
-      export { topUpLinks, topUpReference, keyHashFromReference, verifyCheckout, planLinks } from './src/lib/credits.ts';
+      export { topUpLinks, topUpReference, keyHashFromReference, verifyCheckout, planLinks, pageReferenceForPage, pagePathFromReference } from './src/lib/credits.ts';
       export { parseUserAgent } from './src/routes/media-text.ts';` } });
   const m = { exports: {} };
   new Function('module', 'exports', 'require', lib.outputFiles[0].text)(m, m.exports, require);
@@ -208,21 +208,47 @@ test('a campaign tag is cut to what Stripe accepts as client_reference_id', () =
   for (const r of [long, 'utm_google', 'utm_topup', `utm_${'a'.repeat(40)}`]) assert.equal(L.keyHashFromReference(r), undefined);
 });
 
-test('the tag reaches every Stripe link on /credits; without a tag, and in the JSON answer, the links are as before', async () => {
+test('every Stripe link on a page names where the sale came from: the page itself without a tag, the campaign with one', async () => {
   const links = (html) => [...html.matchAll(/href="(https:\/\/buy\.stripe\.com\/[^"]+)"/g)].map((m) => m[1]);
+  const creditsRef = L.pageReferenceForPage('/credits');
+  assert.match(creditsRef, /^page_[A-Za-z0-9_-]{1,200}$/);
+  assert.equal(L.pagePathFromReference(creditsRef), '/credits');
+  // No campaign: every bare link of /credits is tagged with the page (7 Dec 2026, page-attribution defect).
   const plain = links(await (await get('/credits', page)).text());
   assert.ok(plain.length >= 4, 'packs and plans are offered');
-  for (const link of plain) assert.match(link, /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/);
+  for (const link of plain) {
+    const u = new URL(link);
+    assert.equal(u.searchParams.get('client_reference_id'), creditsRef, link);
+    assert.equal(L.pagePathFromReference(u.searchParams.get('client_reference_id')), '/credits');
+    assert.match(u.searchParams.get('client_reference_id'), STRIPE_REFERENCE);
+  }
+  // A campaign tag wins over the page reference on every link.
   const tagged = links(await (await get('/credits?utm_source=Hacker%20News&utm_medium=social&utm_campaign=Launch_1', page)).text());
-  assert.deepEqual(tagged, plain.map((link) => `${link}?client_reference_id=utm_hacker-news_social_launch-1`));
-  for (const link of tagged) assert.match(new URL(link).searchParams.get('client_reference_id'), STRIPE_REFERENCE);
-  assert.deepEqual(links(await (await get('/credits?src=glama', page)).text()), plain.map((link) => `${link}?client_reference_id=utm_glama`));
+  assert.deepEqual(tagged.map((l) => new URL(l).searchParams.get('client_reference_id')), plain.map(() => 'utm_hacker-news_social_launch-1'));
+  assert.deepEqual(links(await (await get('/credits?src=glama', page)).text()).map((l) => new URL(l).searchParams.get('client_reference_id')), plain.map(() => 'utm_glama'));
   const json = await (await get('/credits?utm_source=google', { accept: 'application/json' })).text();
   assert.ok(!json.includes('client_reference_id'), 'the JSON answer for agents is not rewritten');
   // A tool quote is never rewritten, whatever its query says.
   const quote = await get('/time?zone=UTC&utm_source=google', page);
   assert.equal(quote.status, 402);
   assert.ok(!(await quote.text()).includes('client_reference_id=utm_'));
+});
+
+test('the link rewriter: a campaign replaces a page_ placement reference, never a topup_/tool_ one; a page_ reference only fills bare links', () => {
+  const pageRef = L.pageReferenceForPage('/pricing/starter');
+  const html = `<a href="https://buy.stripe.com/abc123?utm_source=glyphcall&amp;client_reference_id=${pageRef}">a</a>`
+    + `<a href="https://buy.stripe.com/def456">b</a>`
+    + `<a href="https://buy.stripe.com/ghi789?client_reference_id=topup_${'a'.repeat(64)}">c</a>`
+    + `<a href="https://buy.stripe.com/jkl012?client_reference_id=tool_abcDEF-123">d</a>`;
+  const campaign = L.withReferenceOnStripeLinks(html, 'utm_google');
+  assert.ok(campaign.includes(`buy.stripe.com/abc123?utm_source=glyphcall&amp;client_reference_id=utm_google`), campaign);
+  assert.ok(campaign.includes('buy.stripe.com/def456?client_reference_id=utm_google'));
+  assert.ok(campaign.includes(`topup_${'a'.repeat(64)}`), 'a top-up link keeps its key reference');
+  assert.ok(campaign.includes('tool_abcDEF-123'), 'a tool link keeps its request reference');
+  const pageTagged = L.withReferenceOnStripeLinks(html, L.pageReferenceForPage('/pricing'));
+  assert.ok(pageTagged.includes(`client_reference_id=${pageRef}`), 'a page_ reference keeps the placement reference');
+  assert.ok(pageTagged.includes(`buy.stripe.com/def456?client_reference_id=${L.pageReferenceForPage('/pricing')}`));
+  assert.ok(pageTagged.includes(`topup_${'a'.repeat(64)}`));
 });
 
 test('top-up links keep their reference and the claim still reads it; a campaign reference grants the pack exactly as none does', async () => {
@@ -233,7 +259,7 @@ test('top-up links keep their reference and the claim still reads it; a campaign
     assert.equal(L.keyHashFromReference(new URL(l.buy).searchParams.get('client_reference_id')), hash);
   }
   const html = topUps.map((l) => `<a class="buy" href="${l.buy}">x</a>`).join('') + L.planLinks(hash).map((l) => `<a href="${l.buy}">y</a>`).join('');
-  assert.equal(L.withUtmOnStripeLinks(html, 'utm_google'), html, 'a link that names a key is left alone');
+  assert.equal(L.withReferenceOnStripeLinks(html, 'utm_google'), html, 'a link that names a key is left alone');
 
   const session = (client_reference_id) => async () => Response.json({ mode: 'payment', status: 'complete', payment_status: 'paid', currency: 'usd', amount_total: 500, metadata: { adt_credits: '5000' }, client_reference_id });
   const verify = (reference) => L.verifyCheckout('rk_test_fixture', 'cs_live_Measurement0001', session(reference));

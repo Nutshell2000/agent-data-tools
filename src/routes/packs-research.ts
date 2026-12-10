@@ -8,6 +8,7 @@ import { parseTarget } from "../lib/fetch";
 import { AI_TEXT } from "./ai-text";
 import { domainReport } from "./domain-report";
 import { extract } from "./extract";
+import { extractOrBrowser } from "../lib/extract-browser";
 import { call, runSections } from "./packs";
 import { MERCATOR_TEST_PRICE, SEARCH } from "./search";
 import { PHISHING_SOURCES, phishingLookup, type PhishingVerdict } from "../lib/phishing-list";
@@ -53,7 +54,7 @@ async function sources(env: Env, query: string, read: number, budget: number) {
   if (!found.results.length) throw new HttpError(404, `no web results for "${query}"; nothing was charged`);
   const top = found.results.slice(0, 6);
   const texts = await Promise.all(top.map((r, i) => i < read
-    ? (extract(r.url, "2500", "text") as Promise<{ text?: string }>).then((p) => p.text ?? "", () => "")
+    ? (extractOrBrowser(env, r.url, "2500", "text") as Promise<{ text?: string }>).then((p) => p.text ?? "", () => "")
     : Promise.resolve("")));
   const per = Math.floor(budget / top.length);
   const list = top.map((r, i) => ({ n: i + 1, title: r.title, url: r.url, text: (texts[i] || r.snippet).replace(/\s+/g, " ").slice(0, per) }));
@@ -91,6 +92,16 @@ export function withoutUserinfo(raw: string): string | null {
   if ((u.protocol !== "http:" && u.protocol !== "https:") || (!u.username && !u.password)) return null;
   u.username = ""; u.password = "";
   return u.href;
+}
+
+/**
+ * A bare link such as "example.com" or "www.shop.example/login" read as http://, the way a browser's address bar reads
+ * it (9 Dec 2026: /status showed paying callers refused with "url must be an absolute http(s) URL" on this tool four
+ * times in seven days). Anything with a scheme, and anything that is not a host name with a dot, is returned unchanged.
+ */
+export function withWebScheme(raw: string): string {
+  const s = raw.trim();
+  return /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}(?::\d{1,5})?(?:[/?#].*)?$/i.test(s) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? `http://${s}` : raw;
 }
 
 /**
@@ -156,7 +167,7 @@ export const PACKS_RESEARCH: Entry[] = [
       const top = found.results.slice(0, pages);
       const read = await Promise.all(top.map(async (r, i) => {
         try {
-          const page = await extract(r.url, String(maxChars), "text") as { title?: string | null; text?: string; textLength?: number };
+          const page = await extractOrBrowser(env, r.url, String(maxChars), "text") as { title?: string | null; text?: string; textLength?: number };
           return { rank: i + 1, title: page.title || r.title, url: r.url, snippet: r.snippet, text: page.text ?? "", textLength: page.textLength ?? (page.text ?? "").length, error: null };
         } catch (e) {
           return { rank: i + 1, title: r.title, url: r.url, snippet: r.snippet, text: null, textLength: 0, error: String((e as Error)?.message ?? e).slice(0, 160) };
@@ -257,7 +268,7 @@ export const PACKS_RESEARCH: Entry[] = [
     },
     { pack: "url-safety", url: "http://github.com/", finalUrl: "https://github.com/", risk: "low", signals: [], blocklist: { listed: false, hosts: [{ host: "github.com", listed: false, matchedOn: null, sources: [], lookalikeOf: null }], listDate: "2026-11-18" }, redirects: { count: 1, hosts: ["github.com"], hops: [{ url: "http://github.com/", status: 301 }] }, domain: { domain: "github.com", trust: "high", ageDays: 6600, registrar: "MarkMonitor Inc." }, security: { https: true, score: 80, grade: "B" }, failed: {} },
     async (env, q) => {
-      const raw = need(q, "url", 2000);
+      const raw = withWebScheme(need(q, "url", 2000));
       // 21 Nov 2026: links built with a phishing trick were refused with a 400 instead of judged (7 days: 18 private or
       // local hosts, 6 non-web schemes, 2 user@host links, 2 odd ports), so the buyer got no verdict and we no sale.
       // Those links are answered now: a script or data URL is blocked, a local-network or odd-port link is a caution

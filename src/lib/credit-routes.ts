@@ -1,6 +1,7 @@
 // Card credits over HTTP: the /credits pages, the API-key charge used by the paywall, and the MCP charge.
+import { PACK_PAGES } from "./pack-pages";
 import { markUnpaidCall } from "./unpaid-call";
-import { SUPPORT_EMAIL } from "../endpoints";
+import { ENDPOINTS, SUPPORT_EMAIL } from "../endpoints";
 import { Hono, type Context, type Next } from "hono";
 import { trialsEnabled, type Env } from "./env";
 import { switchedOff } from "./switches";
@@ -10,7 +11,7 @@ import { FREE_CALLS_PER_CALLER, FREE_CALLS_PER_DAY, FREE_HTTP_CALLS_PER_CALLER, 
 
 import {
 CREDIT_PACKS, PLAN_PORTAL_URL, PLAN_SYNC_MS, WEB_PACKS, WEB_PLANS, VOICE_HOURS_PACK_CREDITS, CheckoutError, apiKeyFrom, callsAt, checkoutPurchase, creditsFromMicros, hashCreditKey, newCreditKey, paidPlanInvoices, planLinks, priceMicros, topUpLinks, usdcPackList, usdcPrepayLine, utcMonth, validOperationId, verifyCheckout,
-  type PlanRead, type SpendResult, PLAN_LADDER, speechCharacters, paymentLinkForTool,
+  type PlanRead, type SpendResult, PLAN_LADDER, speechCharacters, paymentLinkForTool, pageReferenceForPage,
   type CheckoutPurchase, type StripeCheckoutSession,
 } from "./credits";
 import { applyUnsavedCredits, buyCreditsWithUsdc } from "./usdc-credits";
@@ -99,6 +100,8 @@ export function creditsInfo(origin: string, agentPurchase = false, cardReady = t
       : "Card payments are being set up and are not available yet, so no pack can be bought here today. Pay per call with x402 (USDC) in the meantime.",
     cardReady,
     usdc: { what: usdcPrepayLine(origin), packs: usdcPackList(origin), topUp: "Send a key you already hold as X-API-Key on the same request to add the credits to it." },
+    // Pack links stay plain here: the measurement middleware tags them with the visitor's campaign reference
+    // (utm_…) when there is one, and with a page_ reference (/credits) when there is not.
     packs: cardReady ? WEB_PACKS.map((p) => ({ price: `$${p.usdCents / 100}`, credits: p.credits, buy: p.url })) : [],
     // The monthly plan is offered only once its Stripe links and the cancel page exist (lib/credits.ts WEB_PLANS: the developer plans).
     ...(cardReady && WEB_PLANS.length ? { monthlyPlans: { what: PLAN_TERMS, plans: planLinks(), manageOrCancel: PLAN_PORTAL_URL } } : {}),
@@ -133,7 +136,7 @@ function page(title: string, body: string, indexable = false, description = `${t
   const seoTags = seo
     ? `<link rel="canonical" href="${esc(seo.origin + seo.path)}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(seo.origin + seo.path)}"><meta property="og:image" content="${esc(seo.origin)}/og-glyphcall.png"><meta name="twitter:card" content="summary_large_image">`
     : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${indexable ? "" : `<meta name="robots" content="noindex">`}${seoTags}<style>.crumbs{margin:0 0 .6rem;font-size:.95rem}.crumbs a{margin-right:.2rem}.paycard{font-size:1.05rem;margin:.2rem 0 1rem}.tiers{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:.4rem 0}.tiers .buy{display:block;min-height:48px}.beginner{border:1px solid #c9d8cf;border-radius:10px;padding:.7rem .9rem;margin:.4rem 0 1rem;background:rgba(31,122,77,.07)}body{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 16px;color:#1b1b1b;background:#fff}a{color:#0645ad}code,pre{background:#f2f2f2;padding:.1rem .3rem;border-radius:4px;overflow-wrap:anywhere}pre{padding:.75rem;white-space:pre-wrap}a.buy{display:inline-block;margin:.25rem .5rem .25rem 0;padding:.5rem .9rem;border:1px solid #1b1b1b;border-radius:6px;text-decoration:none;color:inherit}@media (prefers-color-scheme:dark){body{background:#151515;color:#eee}a{color:#8ecbff}code,pre{background:#262626}a.buy{border-color:#eee}}</style></head><body><header style="display:flex;justify-content:space-between;align-items:center;max-width:44rem;margin:0 auto;padding:12px 16px">${store ? `<a href="/tools" style="color:inherit;font-weight:700">GlyphTools</a><span><a href="/tools">All tools</a> · <a href="/docs">Docs</a></span>` : `<a href="/" style="color:inherit;font-weight:700">Glyphcall</a><a href="/account">Sign in / Register</a>`}</header><main>${body}</main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${indexable ? "" : `<meta name="robots" content="noindex">`}${seoTags}<style>.crumbs{margin:0 0 .6rem;font-size:.95rem}.crumbs a{margin-right:.2rem}.paycard{font-size:1.05rem;margin:.2rem 0 1rem}.tiers{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:.4rem 0}.tiers .buy{display:block;min-height:48px}.beginner{border:1px solid #c9d8cf;border-radius:10px;padding:.7rem .9rem;margin:.4rem 0 1rem;background:rgba(31,122,77,.07)}body{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 16px;color:#1b1b1b;background:#fff}a{color:#0645ad}header a{min-height:44px;display:inline-flex}main a:not(.buy){min-height:44px;display:inline-flex}code,pre{background:#f2f2f2;padding:.1rem .3rem;border-radius:4px;overflow-wrap:anywhere}pre{padding:.75rem;white-space:pre-wrap}a.buy{display:inline-block;margin:.25rem .5rem .25rem 0;padding:.5rem .9rem;border:1px solid #1b1b1b;border-radius:6px;text-decoration:none;color:inherit}@media (prefers-color-scheme:dark){body{background:#151515;color:#eee}a{color:#8ecbff}code,pre{background:#262626}a.buy{border-color:#eee}}</style></head><body><header style="display:flex;justify-content:space-between;align-items:center;max-width:44rem;margin:0 auto;padding:12px 16px">${store ? `<a href="/tools" style="color:inherit;font-weight:700">GlyphTools</a><span><a href="/tools">All tools</a> · <a href="/docs">Docs</a></span>` : `<a href="/" style="color:inherit;font-weight:700">Glyphcall</a><a href="/account">Sign in / Register</a>`}</header><main>${body}</main></body></html>`;
 }
 
 export const credits = new Hono<{ Bindings: Env }>();
@@ -143,6 +146,7 @@ const checkoutRecord = (pack: CheckoutPurchase & { credits: number }): CheckoutP
   ...(pack.topUpKeyHash ? { topUpKeyHash: pack.topUpKeyHash } : {}),
   ...(pack.accountReference ? { accountReference: pack.accountReference } : {}),
   ...(pack.toolReference ? { toolReference: pack.toolReference } : {}),
+  ...(pack.pageReference ? { pageReference: pack.pageReference } : {}),
   ...(pack.plan ? { plan: pack.plan } : {}),
   ...(pack.renewsOn ? { renewsOn: pack.renewsOn } : {}),
 });
@@ -330,7 +334,12 @@ credits.get("/credits", (c) => {
   // A key pays the lower key price on most tools (lib/key-prices.ts), so one credit buys up to one call there, not
   // one call per $0.01. Quote the honest range: ~100 calls on a $0.01 tool, up to ~credits on a $0.001 tool.
   const calls = (credits: number) => `${callsAt(credits, "$0.01")}–${callsAt(credits, "$0.001")}`;
-  const packs = info.packs.map((p) => `<a class="buy" href="${esc(back ? paymentLinkForTool(p.buy, back) : p.buy)}">${p.price}: ${p.credits.toLocaleString("en-US")} credits<br><small>about ${calls(p.credits)} calls depending on the tool</small></a>`).join("");
+  // 10 Dec 2026: the bigger packs carry extra credits ($20: 10%, $100: 25%) that no button named. Computed, never typed.
+  const extra = (p: { price: string; credits: number }) => {
+    const pct = Math.round((p.credits / (Number(p.price.slice(1)) * 1_000) - 1) * 100);
+    return pct > 0 ? ` (${pct}% extra)` : "";
+  };
+  const packs = info.packs.map((p) => `<a class="buy" href="${esc(back ? paymentLinkForTool(p.buy, back) : p.buy)}">${p.price}: ${p.credits.toLocaleString("en-US")} credits${extra(p)}<br><small>about ${calls(p.credits)} calls depending on the tool</small></a>`).join("");
   const previews = [...CARD_JOBS, ...AGENT_JOBS].map(({ path, job }) => `<li><a href="${path}?sample=1">${esc(job)}</a> <code>${path}</code></li>`).join("");
   const dollarBuys = CARD_JOBS.map(({ job, credits: cost, unit }) => `<li><strong>${Math.floor(1000 / cost).toLocaleString("en-US")} ${esc(unit)}</strong>: ${esc(job)}</li>`).join("");
   // The plans this page sells are the ladder itself (the "Plans for voices and transcription" block below, built from
@@ -340,11 +349,11 @@ credits.get("/credits", (c) => {
   const longPrice = voicePrices().long;
 // The /credits block keeps the shipped reorder (30 Nov, #724: "voice, transcription and every data tool", with the
   // per-tier PDF/small-tool equivalents) and adds the payment promise sentence the frontpage branch wrote.
-  const tiers = info.cardReady ? `<h2>Monthly plans: one balance for voice, transcription and every data tool</h2><p class="paycard">Secure checkout with Stripe. No account needed.</p><div class="tiers">${PLAN_LADDER.map((p) => `<a class="buy tier-${p.id}" href="${esc(p.url)}" data-ev="credits_tier_${p.id}"><b>${esc(p.name)}: $${p.usdCents / 100} a month</b><br><small>about ${speechCharacters(p.credits).toLocaleString("en-US")} characters of studio voices, or about ${voiceProHours(longPrice, p.credits).toLocaleString("en-US")} hours of transcription, or about ${callsAt(p.credits, "$0.005")} PDF reads and ${callsAt(p.credits, "$0.001")} small tool calls, or any mix</small></a>`).join("")}</div><p><small>One balance pays for every tool; what you do not use carries over to next month. <a href="${esc(PLAN_PORTAL_URL)}">Manage or cancel</a> any time.</small></p><p class="paycard">Pay by card, Apple Pay, Google Pay or Link through Stripe - we never see your card number. Your key appears on the page right after payment, works on every tool, and needs no account. Nothing renews unless you choose a plan, and you can cancel any time.</p>` : "";
+  const tiers = info.cardReady ? `<h2>Monthly plans: one balance for voice, transcription and every data tool</h2><p class="paycard">Secure checkout with Stripe. No account needed.</p><div class="tiers">${PLAN_LADDER.map((p) => `<a class="buy tier-${p.id}" href="${esc(back ? paymentLinkForTool(p.url, back) : p.url)}" data-ev="credits_tier_${p.id}"><b>${esc(p.name)}: $${p.usdCents / 100} a month</b><br><small>about ${speechCharacters(p.credits).toLocaleString("en-US")} characters of studio voices, or about ${voiceProHours(longPrice, p.credits).toLocaleString("en-US")} hours of transcription, or about ${callsAt(p.credits, "$0.005")} PDF reads and ${callsAt(p.credits, "$0.001")} small tool calls, or any mix</small></a>`).join("")}</div><p><small>One balance pays for every tool; what you do not use carries over to next month. <a href="${esc(PLAN_PORTAL_URL)}">Manage or cancel</a> any time.</small></p><p class="paycard">Pay by card, Apple Pay, Google Pay or Link through Stripe - we never see your card number. Your key appears on the page right after payment, works on every tool, and needs no account. Nothing renews unless you choose a plan, and you can cancel any time.</p>` : "";
   // The plan terms sentence now rides with the ladder block above, where the buyer chooses.
   // 20 Nov 2026: the page has shown monthly plans since 1.298 ($3/mo entry), so the old "no subscription" title lied.
   const planTitle = WEB_PLANS.length ? `, or $${WEB_PLANS[0].usdCents / 100} a month` : "";
-  return c.html(page(`API credits by card: from $1${planTitle}${store ? " | GlyphTools" : ""}`, `${store ? `<p class="crumbs"><a href="/tools">GlyphTools</a> · <a href="/tools">All tools</a> · <a href="/docs">Docs</a> · <a href="/status">Reliability</a></p>` : `<p class="crumbs"><a href="/">Glyphcall</a> · <a href="/transcribe-pro">Transcribe Pro</a> · <a href="https://voice.glyphcall.com/studio">Free voice tools</a></p><div class="beginner"><b>Building voices or transcripts instead?</b> Those run in <a href="/transcribe-pro">Transcribe Pro</a> and on <a href="/pricing">the Studio plans page</a>. This page sells API credits for the data tools below, and the same key works for both.</div>`}<h1>One API key: a monthly plan, or pay once from $1. No account, and credits never expire.</h1><p class="paycard">Secure checkout with Stripe. Your key appears right after payment, with no account.</p><p>What $1 buys:</p><ul>${dollarBuys}</ul><p>Failed calls are never charged. Try the ${FREE_TOOLS_KIND} free first, with no card: ${FREE_HTTP_CALLS_PER_CALLER} calls from a browser or plain HTTP, ${FREE_CALLS_PER_CALLER} through an AI app (MCP); ${FREE_NOT_FOR}. ${FREE_REST_PAID} ${freeKeysOn(c.env) ? `Or <a href="/keys/free">get a free API key</a>: ${FREE_KEY_CALLS} calls a month, by e-mail. ` : ""}${esc(info.what)}</p><h2>Or pay once</h2><p>${packs}</p>
+  return c.html(page(`API credits by card: from $1${planTitle}${store ? " | GlyphTools" : ""}`, `${store ? `<p class="crumbs"><a href="/tools">GlyphTools</a> · <a href="/tools">All tools</a> · <a href="/docs">Docs</a> · <a href="/status">Reliability</a></p>` : `<p class="crumbs"><a href="/">Glyphcall</a> · <a href="/transcribe-pro">Transcribe Pro</a> · <a href="https://voice.glyphcall.com/studio">Free voice tools</a></p><div class="beginner"><b>Building voices or transcripts instead?</b> Those run in <a href="/transcribe-pro">Transcribe Pro</a> and on <a href="/pricing">the Studio plans page</a>. This page sells API credits for the data tools below, and the same key works for both.</div>`}<h1>One API key: a monthly plan, or pay once from $1. No account, and credits never expire.</h1><p class="paycard">Secure checkout with Stripe. Your key appears right after payment, with no account.</p><p>What $1 buys:</p><ul>${dollarBuys}</ul><p>Failed calls are never charged. Try the ${FREE_TOOLS_KIND} free first, with no card: ${FREE_HTTP_CALLS_PER_CALLER} calls from a browser or plain HTTP, ${FREE_CALLS_PER_CALLER} through an AI app (MCP); ${FREE_NOT_FOR}. ${FREE_REST_PAID} ${freeKeysOn(c.env) ? `Or <a href="/keys/free">get a free API key</a>: ${FREE_KEY_CALLS} calls a month, by e-mail. ` : ""}${esc(info.what)}</p>${tiers}<h2>Or pay once</h2><p>${packs}</p><p>What each pack buys: ${PACK_PAGES.map((p) => `<a href="/${p.slug}">$${p.pack.usdCents / 100} ${p.pack.kind === "card" ? "by card" : "in USDC"}</a>`).join(" · ")}</p>
 <h2>Use it in your AI app</h2><ul>
 <li><b>AI chat apps that take a connector URL:</b> add a custom connector with the URL <code>${esc(origin)}/mcp/account</code> and enter your key when the app asks.</li>
 <li><b>Code editors and other MCP clients:</b> connect to <code>${esc(origin)}/mcp</code> with the header <code>Authorization: Bearer adt_…</code>, or use <code>${esc(origin)}/mcp/k/&lt;key&gt;</code> where only a URL fits.</li>
@@ -352,7 +361,7 @@ credits.get("/credits", (c) => {
 <li><b>Fetch-only clients</b> (an agent's URL reader that cannot set headers): <code>${esc(origin)}/eth/balance?address=0x…&amp;api_key=adt_…</code>. A key in a URL can end up in logs; rotate it at <code>POST /credits/rotate</code> if it was shared.</li></ul>
 <h2>See what you get (free previews)</h2><ul>${previews}</ul><p>All tools and prices: <a href="/tools">catalog</a>.</p>
 <h2>Agents with a USDC wallet: prepay once</h2><p style="overflow-wrap:anywhere">${esc(usdcPrepayLine(origin))} Packs: ${usdcPackList(origin).map((p) => `<code>${esc(p.buy.replace(origin, ""))}</code> ${p.price} = ${p.credits.toLocaleString("en-US")} credits`).join(", ")}. To top up a key, send it as <code>X-API-Key</code> on the same request.</p>
-${info.agentPurchase ? `<h2>Agents: buy without a checkout page</h2><p>${esc(info.agentPurchase)}</p>` : ""}${tiers}<h2>After paying</h2><p>${esc(info.afterPayment)}</p><h2>Charging and refunds</h2><p>${esc(info.charging)}</p><p>Unused credits do not expire. <a href="/refunds">Refunds</a></p><p>Prefer USDC? Every tool also takes x402 payments: see <a href="/llms.txt">llms.txt</a>. <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/support">Support</a></p>`, true, undefined, { origin, path: "/credits" }, store));
+${info.agentPurchase ? `<h2>Agents: buy without a checkout page</h2><p>${esc(info.agentPurchase)}</p>` : ""}<h2>After paying</h2><p>${esc(info.afterPayment)}</p><h2>Charging and refunds</h2><p>${esc(info.charging)}</p><p>Unused credits do not expire. <a href="/refunds">Refunds</a></p><p>Prefer USDC? Every tool also takes x402 payments: see <a href="/llms.txt">llms.txt</a>. <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/support">Support</a></p>`, true, undefined, { origin, path: "/credits" }, store));
 });
 
 credits.get("/credits/claim", async (c) => {
@@ -695,6 +704,27 @@ export async function useDailyCall(env: Env, caller: string, perCaller: number, 
   return left === null ? null : { left, refund: () => store.refundDailyCall(hash, day).catch((e: unknown) => console.error("daily call: refund failed; reconcile", e)) };
 }
 
+/**
+ * "Most cost X or less": the lowest price at least 60% of tools charge or undercut, so the sentence is true by
+ * construction (10 Dec 2026: every MCP connection was told "Most cost $0.01" while 607 of 798 tools cost $0.002-0.003).
+ */
+const MOST_COST = (() => {
+  const prices = ENDPOINTS.map((e) => Number(e.price.slice(1))).sort((a, b) => a - b);
+  const at = prices[Math.ceil(prices.length * 0.6) - 1];
+  return ENDPOINTS.find((e) => Number(e.price.slice(1)) === at)!.price;
+})();
+const MOST_COST_LINE = `Most cost ${MOST_COST} or less per successful call.`;
+/** The card offer every MCP connection hears at initialize: direct checkout links tagged page_/mcp (see paymentHint). */
+const MCP_CARD_OFFER = (() => {
+  const ref = pageReferenceForPage("/mcp");
+  const tag = (link: string) => ref ? `${link}?client_reference_id=${ref}` : link;
+  const [pack] = WEB_PACKS;
+  const [plan] = WEB_PLANS;
+  if (!pack) return "from $1 (1,000 credits";
+  return `$${pack.usdCents / 100} for ${pack.credits.toLocaleString("en-US")} credits at ${tag(pack.url)} (about ${callsAt(pack.credits, MOST_COST)} calls at ${MOST_COST}; the key is shown right after payment`
+    + (plan ? `; or $${plan.usdCents / 100} a month for ${plan.credits.toLocaleString("en-US")} credits that carry over at ${tag(plan.url)}` : "");
+})();
+
 /** MCP initialize instructions: how calls are paid, so the model can plan and tell its user what to do. */
 /** Where a newly bought key goes: signed-in connectors sign in again; others add a header or use the key URL. */
 const keyPlacement = (origin: string, signedIn: boolean) => signedIn
@@ -715,16 +745,16 @@ export function mcpInstructions(origin: string, hasKey: boolean, toolCount: numb
     : hasKey
     ?"This connection carries a card-credit API key: each successful call spends the tool's price from it (1 credit = $0.001); failed calls cost nothing. Balance: GET " + origin + "/credits/balance with the same header."
     : `Each caller gets ${FREE_CALLS_PER_CALLER} free successful calls, used automatically, on ${FREE_TOOLS_KIND} (${FREE_NOT_FOR}); failed calls never count. ${FREE_REST_PAID} Where the server issues a session id at initialize, keeping it counts calls per connection; otherwise calls are counted per network address, which cloud apps such as Claude and ChatGPT share between users: there, ${origin}/mcp/account gives each person their own. `
-      + `After that a call returns an x402 payment request. If your client pays x402 (USDC on Base, Polygon, Arbitrum or Solana) it can pay it, or prepay once: GET ${origin}/credits/usdc/5 with x402 returns a key worth 5,000 credits for later calls. Otherwise tell your user they can buy a prepaid key by card at ${origin}/credits (from $1 = 1,000 credits, about 100 calls at $0.01) ${keyPlacement(origin, signedIn)}.${agentPurchase ? ` If your client supports MPP with a Link agent wallet, it can buy a pack itself over HTTP: GET ${origin}/credits/buy/5 (or /20, /100) and pay the 402; the response carries the key (send an existing key as X-API-Key to top it up instead).` : ""}`;
+      + `After that a call returns an x402 payment request. If your client pays x402 (USDC on Base, Polygon, Arbitrum or Solana) it can pay it, or prepay once: GET ${origin}/credits/usdc/5 with x402 returns a key worth 5,000 credits for later calls. Otherwise tell your user they can buy a prepaid key by card: ${MCP_CARD_OFFER}; other packs at ${origin}/credits) ${keyPlacement(origin, signedIn)}.${agentPurchase ? ` If your client supports MPP with a Link agent wallet, it can buy a pack itself over HTTP: GET ${origin}/credits/buy/5 (or /20, /100) and pay the 402; the response carries the key (send an existing key as X-API-Key to top it up instead).` : ""}`;
   // The signed-in server has the directory tool set (mcp.ts): no generative media, no web search or news.
-  if (focus) return `Agent Data Tools, ${toolCount} pay-per-call tools for ${focus.kinds}. ${focus.prices ?? "Most cost $0.01 per successful call."} ${pay} Every tool's result shape is in its output schema. ${focus.pick}`;
+  if (focus) return `GlyphTools, ${toolCount} pay-per-call tools for ${focus.kinds}. ${focus.prices ?? MOST_COST_LINE} ${pay} Every tool's result shape is in its output schema. ${focus.pick}`;
   const kinds = signedIn ? DIRECTORY_KINDS : "LLM chat and embeddings, speech to text and text to speech, image generation and description, web search and news, blockchain reads, token prices, sanctions and company checks, web and PDF text, weather, time, utilities";
-  return `Agent Data Tools: ${toolCount} pay-per-call tools: ${kinds}. Most cost $0.01 per successful call. ${pay} Every tool's result shape is in its output schema. ${signedIn ? DIRECTORY_PICK : PICK_BY_TASK}`;
+  return `GlyphTools: ${toolCount} pay-per-call tools: ${kinds}. ${MOST_COST_LINE} ${pay} Every tool's result shape is in its output schema. ${signedIn ? DIRECTORY_PICK : PICK_BY_TASK}`;
 }
 
 /** Server instructions for the ChatGPT plugin server: no prices, payment methods or links (ChatGPT plugin rules). */
 export function directoryInstructions(toolCount: number, callsPerDay: number) {
-  return `Agent Data Tools: ${toolCount} read-only lookups of public data: sanctions screening and company records (OFAC, LEI, SEC filings), domains, DNS and website checks, text of PDFs and feeds, software packages and repositories, public blockchain balances, transactions and token prices, currency rates, economic statistics, weather, time and public holidays. Every tool only reads or computes: nothing is bought, sent, signed or changed. Each signed-in user can make ${callsPerDay} calls a day; failed calls do not count. Every tool's result shape is in its output schema. Pick by task: is an address or a name on the OFAC list → sanctions_check; a company → company, lei_lookup, sec_filings; a domain → domain, dns_lookup; is a site up, where it redirects, its headers or its SEO → url_uptime, url_redirects, http_security_headers, seo_audit; the text of a PDF → pdf_text; an RSS or Atom feed → feed; a software package → package, package_audit; a repository → github_repo; a wallet's balances → wallet_balances, wallet_portfolio; a token price → price_token; a transaction → eth_tx, base_tx; currency conversion → fx; weather by city → weather; the time in a zone → time.`;
+  return `GlyphTools: ${toolCount} read-only lookups of public data: sanctions screening and company records (OFAC, LEI, SEC filings), domains, DNS and website checks, text of PDFs and feeds, software packages and repositories, public blockchain balances, transactions and token prices, currency rates, economic statistics, weather, time and public holidays. Every tool only reads or computes: nothing is bought, sent, signed or changed. Each signed-in user can make ${callsPerDay} calls a day; failed calls do not count. Every tool's result shape is in its output schema. Pick by task: is an address or a name on the OFAC list → sanctions_check; a company → company, lei_lookup, sec_filings; a domain → domain, dns_lookup; is a site up, where it redirects, its headers or its SEO → url_uptime, url_redirects, http_security_headers, seo_audit; an RSS or Atom feed → feed; a software package → package, package_audit; a repository → github_repo; a wallet's balances → wallet_balances, wallet_portfolio; a token price → price_token; a transaction → eth_tx, base_tx; currency conversion → fx; weather by city → weather; the time in a zone → time.`;
 }// What the signed-in directory servers offer (mcp.ts leaves out generative media and the Brave search tools there).
 const DIRECTORY_KINDS = "LLM chat and embeddings, speech to text, image description, blockchain reads, token prices, sanctions and company checks, web and PDF text, weather, time and utilities";
 // The task guide without the tools the signed-in servers leave out and without other server addresses.
@@ -738,8 +768,14 @@ export function paymentHint(origin: string, price: string, signedIn = false, car
   // A key may pay LESS than the public price (many tools cost 1 credit with a key): quote the pack's value at the
   // price the key actually pays, or an agent understates a $1 pack by up to 10x to the human who must approve it.
   const [starter] = WEB_PACKS;
+  // 10 Dec 2026: MCP is where most callers run out of free calls (about 30 a day). Its checkout links carry
+  // page_/mcp so /credits/claim can attribute the sale, and the reply names the monthly plan too.
+  const mcpRef = pageReferenceForPage("/mcp");
+  const tagged = (link: string) => mcpRef ? `${link}?client_reference_id=${mcpRef}` : link;
+  const [plan] = WEB_PLANS;
+  const planWords = plan ? `, or $${plan.usdCents / 100} a month for ${plan.credits.toLocaleString("en-US")} credits that carry over at ${tagged(plan.url)}` : "";
   const card = cardReady
-    ? `pay $${starter.usdCents / 100} by card in one step at ${starter.url} (Stripe; ${starter.credits.toLocaleString("en-US")} credits, about ${callsAt(starter.credits, keyPerCall)} calls at ${keyPerCall} with a key; the key is shown right after payment; other packs at ${origin}/credits) ${keyPlacement(origin, signedIn)}`
+    ? `pay $${starter.usdCents / 100} by card in one step at ${tagged(starter.url)} (Stripe; ${starter.credits.toLocaleString("en-US")} credits, about ${callsAt(starter.credits, keyPerCall)} calls at ${keyPerCall} with a key; the key is shown right after payment${planWords}; other packs at ${origin}/credits) ${keyPlacement(origin, signedIn)}`
     : `buy a prepaid key by card at ${origin}/credits (from $1 = 1,000 credits, about ${callsAt(1000, keyPerCall)} calls at ${keyPerCall} with a key) ${keyPlacement(origin, signedIn)}`;
   return `PAYMENT NEEDED (${price} per successful call; failed calls are free). If your client cannot pay with x402 (USDC), tell your user: `
     + `${card}, and retry. A client with an x402 wallet can instead settle each MCP call directly, or prepay a key in one paid HTTP request (no checkout page: x402 wallets at ${origin}/credits/usdc/1, MPP wallets at ${origin}/credits/buy/1) and retry with that key. The key works for every tool on this server; a client that can only fetch a URL adds it as &api_key=adt_… to the tool URL.`

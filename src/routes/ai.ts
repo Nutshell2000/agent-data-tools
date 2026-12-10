@@ -1,10 +1,12 @@
 import { Buffer } from "node:buffer";
 import { MODELS, runAi } from "../lib/ai";
 import { HttpError, type Env } from "../lib/env";
-import { fetchFile } from "../lib/fetch";
+import { fetchFile, parseTarget } from "../lib/fetch";
 import { heldFile, isFileRef } from "../lib/file-input";
-import { extract } from "./extract";
+import { extract, browserWorthy } from "./extract";
+import { extractOrBrowser } from "../lib/extract-browser";
 import { parseMeta } from "./feeds";
+import { withBrowserPage } from "../lib/browser";
 
 const MB = 1024 * 1024;
 
@@ -24,7 +26,7 @@ POINTS:
 - three to six short bullet points with the most important concrete facts`;
 
 export async function summarize(env: Env, rawUrl: string | undefined) {
-  const page = await extract(rawUrl, "12000");
+  const page = await extractOrBrowser(env, rawUrl as string, "12000");
   if (page.textLength < 200) throw new HttpError(422, "the page has too little readable text to summarize");
   const out = await runAi<{ response?: string }>(env, MODELS.text, {
     messages: [
@@ -181,7 +183,30 @@ export function pageMainImage(bytes: Uint8Array, pageUrl: string): string | null
 export async function describeImage(env: Env, rawUrl: string | undefined, questionParam?: string) {
   // 14 Nov 2026: paying callers send the page an image sits on (a product, article or post URL), and got a 415. A page is
   // now read through the preview image it names for itself; the answer says which image was described.
-  let file = await fetchFile(rawUrl, /^image\/|octet-stream|^$|^text\/html|^application\/xhtml/i, 3 * MB, "a PNG, JPEG, WebP or GIF image");
+  // 7 Dec: a bot wall on the page URL made a paid /describe call fail with 403. When the plain read fails with a
+  // browser-curable error, read the page in a hosted browser and look for an image there instead of refusing.
+  let file: { url: string; finalUrl: string; contentType: string; bytes: Uint8Array };
+  try {
+    file = await fetchFile(rawUrl, /^image\/|octet-stream|^$|^text\/html|^application\/xhtml/i, 3 * MB, "a PNG, JPEG, WebP or GIF image");
+  } catch (original) {
+    if (!(env && browserWorthy(original))) throw original;
+    let html = "";
+    let finalUrl = String(rawUrl);
+    try {
+      await withBrowserPage(env, parseTarget(rawUrl), { width: 1280, height: 800 }, async (p) => {
+        html = await p.content();
+        finalUrl = p.url();
+      });
+    } catch {
+      // The browser is unavailable, out of its day's budget, or could not render either: the caller's own error
+      // stands, exactly as it would have without this escalation.
+    }
+    if (html) {
+      file = { url: String(rawUrl), finalUrl, contentType: "text/html", bytes: new TextEncoder().encode(html) };
+    } else {
+      throw original;
+    }
+  }
   let type = sniffImage(file.bytes);
   let fromPage: string | null = null;
   let mainImage = false;

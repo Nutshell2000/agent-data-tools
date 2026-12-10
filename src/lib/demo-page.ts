@@ -6,8 +6,8 @@ export function demoPage(origin: string, toolCount: number): string {
   const step = (title: string, body: string) => `<li><strong>${title}</strong> ${body}</li>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demo · Agent Data Tools</title>
-<meta name="description" content="A two-minute walkthrough of Agent Data Tools: ${toolCount} pay-per-call tools for AI agents, paid in USDC on Base via x402, with free calls to start.">
+<title>Demo · GlyphTools</title>
+<meta name="description" content="A two-minute walkthrough of GlyphTools: ${toolCount} pay-per-call tools for AI agents, paid in USDC on Base via x402, with free calls to start.">
 <link rel="canonical" href="${origin}/demo">
 <style>
 :root{--bg:#fff;--fg:#1a1a1a;--muted:#5f6368;--line:#e3e5e8;--accent:#0b57d0}
@@ -17,7 +17,7 @@ main{max-width:980px;margin:0 auto;padding:32px 16px 48px}h1{font-size:1.6rem;ma
 img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px}ol{padding-left:22px}li{margin:10px 0}a{color:var(--accent)}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
 </style></head><body><main>
-<h1>Agent Data Tools: product demo</h1>
+<h1>GlyphTools: product demo</h1>
 <p class="lead">${toolCount} pay-per-call data tools for AI agents. No accounts or API keys: an agent pays each request in USDC on Base via x402 (or MPP), with free calls to start on ${FREE_TOOLS_KIND} (${FREE_CALLS_PER_CALLER} over MCP, ${FREE_HTTP_CALLS_PER_CALLER} over HTTP; ${FREE_NOT_FOR}).</p>
 <img src="/demo.gif" alt="Screen recording: the homepage, the tool list, a free payee screening check, a tool's payment page and a live Base gas reading" width="1568" height="726">
 <h2>What the recording shows</h2>

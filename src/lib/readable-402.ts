@@ -8,7 +8,7 @@ import { v1Body, type RequirementsV1 } from "./x402-v1";
 import { browserToolPage } from "./browser-402";
 import { exampleParams, type Endpoint } from "../endpoints";
 import { relatedList } from "./related";
-import { WEB_PACKS, WEB_PLANS, callsAt, usdcPrepayLine } from "./credits";
+import { PLAN_LADDER, WEB_PACKS, WEB_PLANS, callsAt, paymentLinkForTool, usdcPrepayLine } from "./credits";
 import { keyPrice, keyPriceLine } from "./key-prices";
 
 /**
@@ -45,6 +45,16 @@ function freeTrialOffer(page: { endpoint: Endpoint; url: string }) {
 
 /** The exact call the exhausted caller just made, but with trial/x402/sample removed and a key placeholder set —
  *  so an agent can copy one URL and actually continue instead of re-issuing the same free call. */
+/** The request a checkout link carries back (client_reference_id), without the trial/x402/sample switches. */
+function toolRequestOf(url: string): string {
+  const u = new URL(url);
+  for (const control of ["trial", "x402", "sample"]) u.searchParams.delete(control);
+  return u.pathname + u.search;
+}
+// 10 Dec 2026: the JSON 402 handed out bare Stripe links, so a buyer who paid landed on a key page with no way back to
+// the call; the browser 402 page and tool pages already attach the request (paymentLinkForTool).
+const forRequest = (link: string, request?: string) => request ? paymentLinkForTool(link, request) : link;
+
 function retryUrlWithKey(url: string): string {
   const u = new URL(url);
   for (const control of ["trial", "x402", "sample"]) u.searchParams.delete(control);
@@ -53,11 +63,14 @@ function retryUrlWithKey(url: string): string {
 }
 
 /** The card route, as data: where credits are sold and the smallest pack (named only while card payments can issue keys). */
-function payByCard(origin: string, cardReady: boolean) {
+function payByCard(origin: string, cardReady: boolean, request?: string) {
   const [starter] = WEB_PACKS;
+  const [plan] = PLAN_LADDER;
   return {
     credits: `${origin}/credits`,
-    ...(cardReady && starter ? { smallestPack: { price: `$${starter.usdCents / 100}`, credits: starter.credits, buy: starter.url } } : {}),
+    ...(cardReady && starter ? { smallestPack: { price: `$${starter.usdCents / 100}`, credits: starter.credits, buy: forRequest(starter.url, request) } } : {}),
+    // 10 Dec 2026: the developer reading this 402 is who a monthly plan suits; the body named only the $1 pack.
+    ...(cardReady && plan ? { monthlyPlan: { name: plan.name, price: `$${plan.usdCents / 100} a month`, credits: plan.credits, unusedCreditsCarryOver: true, buy: forRequest(plan.url, request), allPlans: `${origin}/credits` } } : {}),
     use: "Send the key as Authorization: Bearer adt_…, or add api_key=adt_… to the URL, then re-send this exact URL.",
   };
 }
@@ -95,8 +108,13 @@ export async function readable402(res: Response, origin: string, freeCalls = fal
   // can actually fulfil here (card path needs STRIPE_READ_KEY; MPP needs a Link agent wallet).
   const [starter] = WEB_PACKS;
   const retryWithKey = page ? retryUrlWithKey(page.url) : null;
+  // Only the free-exhaustion answer (a trial=1 request, always answered by the core) carries the request: an ordinary
+  // quote must stay the same for every query, because the quote front rebuilds it from one template (src/front).
+  const request = page && freeExhausted === true ? toolRequestOf(page.url) : undefined;
+  const packLink = starter ? forRequest(starter.url, request) : "";
+  const [firstPlan] = WEB_PLANS;
   const cardStep = cardReady && starter
-    ? `open ${starter.url} in a browser ($${starter.usdCents / 100} for ${starter.credits.toLocaleString("en-US")} credits); Stripe returns you to ${origin}/credits/claim?session_id=… where your key is shown (no e-mail needed), then `
+    ? `open ${packLink} in a browser ($${starter.usdCents / 100} for ${starter.credits.toLocaleString("en-US")} credits${firstPlan ? `, or $${firstPlan.usdCents / 100} a month for ${firstPlan.credits.toLocaleString("en-US")} credits that carry over: ${forRequest(firstPlan.url, request)}` : ""}); Stripe returns you to ${origin}/credits/claim?session_id=… where your key is shown (no e-mail needed), then `
     : "get a key at " + origin + "/credits (from $1" + (WEB_PLANS.length ? `, or $${WEB_PLANS[0].usdCents / 100} a month` : "") + ") and then ";
   const mppStep = mppReady
     ? ` An agent with an MPP client and a Link agent wallet can get a key without a browser: GET ${origin}/credits/buy/1, pay the 402, then use the key it returns.`
@@ -133,8 +151,8 @@ export async function readable402(res: Response, origin: string, freeCalls = fal
     hint,
     ...(freeExhausted === true && starter ? { resume: {
       usedFreeCalls: FREE_HTTP_CALLS_PER_CALLER,
-      buy: starter.url,
-      ...(cardReady ? { cardBuy: starter.url, claim: `Stripe returns to ${origin}/credits/claim?session_id=… where the key is shown; no manual claim call` } : {}),
+      buy: packLink,
+      ...(cardReady ? { cardBuy: packLink, claim: `Stripe returns to ${origin}/credits/claim?session_id=… where the key is shown; no manual claim call` } : {}),
       ...(mppReady ? { mppBuy: `${origin}/credits/buy/1`, mppNote: "requires an MPP client and a Link agent wallet" } : {}),
       key: "api_key=adt_…",
       // 20 Nov 2026: the legacy retry field used to carry the trial=1 URL, sending an exhausted caller straight back
@@ -143,7 +161,7 @@ export async function readable402(res: Response, origin: string, freeCalls = fal
       retryWithKey, // actionable: the same call with trial removed and the key placeholder set
     } } : {}),
     freeTrial: freeCalls && !freeExhausted && page ? freeTrialOffer(page) : undefined,
-    payByCard: payByCard(origin, cardReady),
+    payByCard: payByCard(origin, cardReady, request),
     prepay,
   };
   const body = v1Accepts.length ? { ...first, ...v1Body(v1Accepts, challenge.error ?? "Payment required"), resource: challenge.resource, related, withKey } : { ...first, ...challenge, related, withKey };

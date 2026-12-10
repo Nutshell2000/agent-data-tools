@@ -185,7 +185,7 @@ export const TOOL_SEO: Record<string, ToolSeo> = {
   "/extract": {
     title: "Web page to Markdown and text API for LLMs",
     uses: ["Turn a web page into clean Markdown or text for an LLM or RAG pipeline", "Pull the tables and code blocks out of documentation pages", "Read one section of a long page by heading"],
-    faq: [["Does it run JavaScript?", "No, it reads the page as served. For pages that need a browser, use /extract/rendered."], ["How long can the output be?", "Set maxChars to cap it; long pages can be read section by section."]],
+    faq: [["Does it run JavaScript?", "Yes when it has to: a page the plain read cannot pass - a browser challenge, a failing target or an empty JavaScript shell - is read again in a hosted browser for the same call and the same price, and the answer says rendered: true. For pages that need a browser every time, /extract/rendered opens one up front."], ["How long can the output be?", "Set maxChars to cap it; long pages can be read section by section."]],
   },
   "/pdf/text": {
     title: "PDF to text API, page by page",

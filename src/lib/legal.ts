@@ -21,13 +21,13 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};
 
 // Each legal page names its one address on the product host, so search engines index one copy (21 Nov 2026).
 const LEGAL_PATHS: Record<string, string> = { "Privacy policy": "/privacy", "Terms of service": "/terms", Support: "/support", Contact: "/contact", Refunds: "/refunds", "Frequently asked questions": "/faq", About: "/about", Changelog: "/changelog" };
-const LEGAL_DESCRIPTIONS: Record<string, string> = { "Privacy policy": "What Glyphcall stores, for how long and why: hashed addresses, payment receipts and optional accounts.", "Terms of service": "The terms for Glyphcall tools, keys and credits: prepaid, delivered at once, failed calls cost nothing.", Refunds: "Glyphcall purchases are delivered at once and are final; a purchase that was not delivered is put right.", "Frequently asked questions": "Answers about Glyphcall: what is free, plans and pricing, privacy, cancelling and refunds, and the API.", Contact: "Contact Glyphcall support for payment help, failed calls, security reports, bugs and feature requests." };
+const LEGAL_DESCRIPTIONS: Record<string, string> = { "Privacy policy": "What Glyphcall stores, for how long and why: hashed addresses, payment receipts and optional accounts.", "Terms of service": "The terms for Glyphcall tools, keys and credits: prepaid, delivered at once, failed calls cost nothing.", Refunds: "Glyphcall purchases are delivered at once and are final; a purchase that was not delivered is put right.", "Frequently asked questions": "Answers about Glyphcall: what is free, plans and pricing, privacy, cancelling and refunds, and the API.", Contact: "Contact Glyphcall support for payment help, failed calls, security reports, bugs and feature requests.", Support: "Get help with Glyphcall: failed paid calls, card credits, bugs and feature requests, answered within two working days.", About: "What Glyphcall is: free voice and transcription tools in your browser, paid server tools, and the API behind them.", Changelog: "Every Glyphcall release, dated: new tools, price changes, fixes and deploys, newest first." };
 function page(title: string, body: string, glyphcallPage = false, ownDescription?: string) {
   const path = Object.hasOwn(LEGAL_PATHS, title) ? LEGAL_PATHS[title] : "";
   const description = ownDescription ?? (Object.hasOwn(LEGAL_DESCRIPTIONS, title) ? LEGAL_DESCRIPTIONS[title] : `Glyphcall: ${title}.`);
   const contact = title === "Contact";
   const consumer = contact || glyphcallPage;
-  const footerBrand = consumer ? "Glyphcall is a SpellzCode service" : "Agent Data Tools is a SpellzCode service";
+  const footerBrand = consumer ? "Glyphcall is a SpellzCode service" : "GlyphTools is a SpellzCode service";
   const styles = contact ? `
     :root{color-scheme:light;--ink:#16161d;--muted:#55555f;--line:#e7e3dc;--paper:#fbfaf7;--teal:#0f766e;--indigo:#4f46e5;--grad:linear-gradient(100deg,var(--indigo),var(--teal))}
     *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -38,10 +38,19 @@ function page(title: string, body: string, glyphcallPage = false, ownDescription
     h1{max-width:760px;margin:0;font-size:clamp(38px,6vw,64px);line-height:1.04;letter-spacing:-.04em}p.lead{max-width:700px;margin:18px 0 34px;color:var(--muted);font-size:19px;line-height:1.65}
     .contact-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:18px}.contact-card{padding:26px;border:1px solid var(--line);border-radius:22px;background:#fff;box-shadow:0 8px 24px #16161d09}.contact-card h2{margin:0 0 14px;font-size:20px;line-height:1.3}.support-link{display:inline-flex;max-width:100%;padding:14px 18px;border-radius:14px;background:#f1f0ff;color:#4338ca;font-size:18px;font-weight:700;overflow-wrap:anywhere}.response-note{margin:12px 0 0;color:var(--muted);font-size:14px}
     .contact-list{display:grid;gap:14px;margin:0;padding:0;list-style:none}.contact-list li{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#fff}.contact-list strong{display:block;margin-bottom:3px}.contact-list code{font-size:.9em;overflow-wrap:anywhere}.contact-footer{max-width:1060px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:13px}.contact-footer small{line-height:1.9}.contact-footer a{color:var(--teal)}
+    /* The same measured thumb rule the plain legal pages got (1 Dec 2026): this page's own stylesheet meant
+       the brand link measured 38px, the header links 26px, the prose links 19px and the footer 17px. */
+    header.site .brand{min-height:44px}header.site nav a,main.contact a:not(.support-link),.contact-footer a{display:inline-flex;align-items:center;min-height:44px;vertical-align:baseline}
     @media(max-width:700px){header.site{height:auto;min-height:68px;padding:12px 16px;flex-wrap:wrap;gap:8px}.brand{font-size:18px}.brand-mark{width:34px;height:34px}header.site nav{order:2;flex:1 0 100%;gap:18px;overflow-x:auto;padding:5px 0;scrollbar-width:none}header.site nav::-webkit-scrollbar{display:none}.header-cta{margin-left:auto;padding:9px 16px}main.contact{padding:42px 16px 40px}.contact-grid{grid-template-columns:1fr}.contact-card{padding:20px}.contact-footer{padding:0 16px 28px}p.lead{font-size:17px}}
-  ` : `body{font:16px/1.6 system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 16px;color:#1b1b1b;background:#fff}h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:1.6rem}a{color:#1f7a4d}code{background:#f2f2f2;padding:.1rem .3rem;border-radius:4px}@media (prefers-color-scheme:dark){body{background:#151515;color:#eee}a{color:#6fd3a0}code{background:#262626}}`;
+  ` : `body{font:16px/1.6 system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 16px;color:#1b1b1b;background:#fff}h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:1.6rem}a{color:#1f7a4d}code{background:#f2f2f2;padding:.1rem .3rem;border-radius:4px}
+    /* These pages carry their own stylesheet, so the shared site-style.ts thumb rule never reached them:
+       measured 1 Dec 2026, every link here was a 17-21px tap target on every device. The same fix the
+       shared pages got - inline-flex keeps the underline and the line box, min-height only grows the hit
+       area, never the visual size. There is no link catalogue on a legal page, so every link qualifies. */
+    main a,footer a{display:inline-flex;align-items:center;min-height:44px;vertical-align:baseline}
+    @media (prefers-color-scheme:dark){body{background:#151515;color:#eee}a{color:#6fd3a0}code{background:#262626}}`;
   const header = contact ? `<header class="site"><a class="brand" href="/" aria-label="Glyphcall home"><span class="brand-mark" aria-hidden="true">G</span>Glyphcall</a><nav aria-label="Main navigation"><a href="/pricing">Pricing</a><a href="https://voice.glyphcall.com/">Create</a><a href="https://voice.glyphcall.com/how-to/">Guides</a></nav><a class="header-cta" href="https://voice.glyphcall.com/studio">Open Studio</a></header>` : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Glyphcall</title><meta name="description" content="${esc(description)}">${path ? `<link rel="canonical" href="https://glyphcall.com${path}">` : ""}<link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>${styles}</style></head><body>${header}${contact ? body : `<main>${body}</main>`}<footer><p class="${contact ? "contact-footer" : ""}"><small>${consumer ? `Last updated ${GLYPHCALL_UPDATED}. <a href="/">${footerBrand}</a> · <a href="/about">About</a> · <a href="/pricing">Pricing</a> · <a href="${VOICE_SITE}/terms">Terms</a> · <a href="${VOICE_SITE}/privacy">Privacy</a> · <a href="${VOICE_SITE}/refunds">Refunds</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a>` : `Last updated ${UPDATED}. <a href="/">${footerBrand}</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a> · <a href="/support">Support</a> · <a href="/status">Status</a> · <a href="/changelog">Changelog</a>`}</small></p></footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Glyphcall</title><meta name="description" content="${esc(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Glyphcall"><meta property="og:title" content="${esc(title)} | Glyphcall"><meta property="og:description" content="${esc(description)}">${path ? `<meta property="og:url" content="https://glyphcall.com${path}"><link rel="canonical" href="https://glyphcall.com${path}">` : ""}<link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>${styles}</style></head><body>${header}${contact ? body : `<main>${body}</main>`}<footer><p class="${contact ? "contact-footer" : ""}"><small>${consumer ? `Last updated ${GLYPHCALL_UPDATED}. <a href="/">${footerBrand}</a> · <a href="/about">About</a> · <a href="/pricing">Pricing</a> · <a href="${VOICE_SITE}/terms">Terms</a> · <a href="${VOICE_SITE}/privacy">Privacy</a> · <a href="${VOICE_SITE}/refunds">Refunds</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a>` : `Last updated ${UPDATED}. <a href="/">${footerBrand}</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a> · <a href="/support">Support</a> · <a href="/status">Status</a> · <a href="/changelog">Changelog</a>`}</small></p></footer></body></html>`;
 }
 
 /** One line for the footers of the other public pages (tool pages, guides, the browser 402 page). */
@@ -50,7 +59,7 @@ export const COMPANY_FOOTER = `<a href="/about">A SpellzCode service</a> · <a h
 const mail = `<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`;
 
 export const PRIVACY_HTML = page("Privacy policy", `<h1>Privacy policy</h1>
-<p>Agent Data Tools is operated by SpellzCode in Sweden. This page says what the service stores when you or your agent use it. Contact: ${mail}.</p>
+<p>GlyphTools is operated by SpellzCode in Sweden. This page says what the service stores when you or your agent use it. Contact: ${mail}.</p>
 <h2>What we store</h2>
 <ul>
 <li><strong>Request counts.</strong> Per tool and per day: how many calls were quoted, paid, free, failed or paid with credits. No inputs or outputs are stored in these counts.</li>
@@ -90,7 +99,7 @@ export const PRIVACY_HTML = page("Privacy policy", `<h1>Privacy policy</h1>
 <p>To ask what we hold about an API key or wallet, or to have card-credit records deleted (this ends the key's balance), write to ${mail}.</p>`);
 
 export const TERMS_HTML = page("Terms of service", `<h1>Terms of service</h1>
-<p>These terms cover use of Agent Data Tools (the API, the MCP servers and this website), operated by SpellzCode in Sweden.</p>
+<p>These terms cover use of GlyphTools (the API, the MCP servers and this website), operated by SpellzCode in Sweden.</p>
 <h2>The service</h2>
 <ul>
 <li>Each tool returns data from public sources or from computation, as described in its listing. Data can be incomplete, delayed or wrong; check anything important before relying on it.</li>
@@ -172,7 +181,7 @@ export const FAQ_HTML = page("Frequently asked questions", `<h1>Frequently asked
 // Seller details. Registration details (legal form, organisation number, address) are added here only on the
 // owner's word once the registration is complete; until then this page says so and names no person.
 export const ABOUT_HTML = page("About", `<h1>About</h1>
-<p>Agent Data Tools is a service of <strong>SpellzCode</strong>, a small software business in Sweden. It sells pay-per-call data, web, chain and AI tools to AI agents over HTTP and MCP, paid per call in USDC (x402, MPP) or with prepaid card credits.</p>
+<p>GlyphTools is a service of <strong>SpellzCode</strong>, a small software business in Sweden. It sells pay-per-call data, web, chain and AI tools to AI agents over HTTP and MCP, paid per call in USDC (x402, MPP) or with prepaid card credits.</p>
 <h2>The seller</h2>
 <ul>
 <li>Name: SpellzCode, Sweden.</li>
@@ -244,7 +253,7 @@ export const GLYPHCALL_ABOUT_HTML = page("About", `<h1>About Glyphcall</h1>
 
 /** /changelog: the release history, newest first, from the snapshot written by scripts/build-changelog.mjs. */
 export const CHANGELOG_HTML = page("Changelog", `<h1>Changelog</h1>
-<p>Every release of Agent Data Tools, newest first. Prices and tools in each release are as they were on that day; current prices are in each tool's listing.</p>
+<p>Every release of GlyphTools, newest first. Prices and tools in each release are as they were on that day; current prices are in each tool's listing.</p>
 <ul>${CHANGELOG.map((r) => `<li><strong>${esc(r.version)}</strong> (${esc(r.date)}): ${esc(r.text)}</li>`).join("")}</ul>`);
 
 /** RFC 9116 security.txt; Expires is always about six months ahead, as the RFC asks for less than a year. */
@@ -281,7 +290,7 @@ function served(env: Env | undefined, requestUrl: string, html: string): string 
   const url = new URL(requestUrl);
   const brand = publicBrand(env ?? {}, SERVICE_NAME);
   const description = Object.hasOwn(DESCRIPTIONS, url.pathname) ? `<meta name="description" content="${esc(DESCRIPTIONS[url.pathname](brand))}">` : "";
-  return html.replace(/<title>([^<]*) · Agent Data Tools<\/title>/, (_, title: string) => `<title>${esc(seoTitle(title, brand))}</title>${description}<link rel="canonical" href="${esc(url.origin + url.pathname)}">`);
+  return html.replace(/<title>([^<]*) · GlyphTools<\/title>/, (_, title: string) => `<title>${esc(seoTitle(title, brand))}</title>${description}<link rel="canonical" href="${esc(url.origin + url.pathname)}">`);
 }
 
 export const legal = new Hono<{ Bindings: Env }>();

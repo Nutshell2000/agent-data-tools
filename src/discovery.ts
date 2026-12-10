@@ -21,7 +21,7 @@ import { salesOrdered } from "./lib/discovery-index";
 export * from "./endpoints";
 
 /** Version of the MCP tool catalog (server.json and serverInfo); raised when tools are added or changed. */
-export const MCP_SERVER_VERSION = "1.354.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
+export const MCP_SERVER_VERSION = "1.371.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
 export const READER_VERSION = "1.7.7";
 
 // Always carries at least one parameter so "path?query" stays well-formed.
@@ -189,6 +189,15 @@ export function apiCatalog(origin: string) {
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
 
+/** The first sentence of an entry path's OpenAPI description: which tool it is another name for, and whether it matches it. */
+export function aliasSentence(e: Endpoint): string {
+  const canonical = ENTRY_OF[e.path]!;
+  const c = ENDPOINTS.find((x) => x.path === canonical);
+  const keys = (p: Endpoint["params"]) => Object.keys(p).sort().join();
+  const same = !!c && c.price === e.price && keys(c.params) === keys(e.params);
+  return same ? `Another name for ${canonical}: the same tool, inputs and price.` : `Another name for ${canonical}, with its own price and inputs as listed here.`;
+}
+
 function catalogEndpoint(path: string): Endpoint {
   const endpoint = ENDPOINTS.find((item) => item.path === path);
   if (!endpoint) throw new Error(`Missing catalog endpoint ${path}`);
@@ -207,7 +216,17 @@ function endpointSpendCap(path: string) {
  * The per-payment cap in the published client example: the ordinary per-call price, which most tools charge.
  * An example capped at the cheapest tool's price would make an agent that copies it refuse almost every tool.
  */
-export const ORDINARY_PRICE = USUAL_PRICE;
+/**
+ * The copied client's spending cap: the lowest price that covers at least nine tools in ten (9 Dec 2026). It was the
+ * modal price, which became $0.003 when the chain reads moved there on 8 Dec, so a client copied from llms.txt refused
+ * every $0.005-$0.01 tool, the top seller /pack/url-safety among them.
+ */
+export const ORDINARY_PRICE = (() => {
+  const prices = ENDPOINTS.map((e) => Number(e.price.slice(1))).sort((a, b) => a - b);
+  const at = prices[Math.min(prices.length - 1, Math.ceil(prices.length * 0.9) - 1)];
+  return ENDPOINTS.find((e) => Number(e.price.slice(1)) === at)!.price;
+})();
+export { USUAL_PRICE };
 const atomicOf = (price: string) => {
   const match = /^\$(\d+)(?:\.(\d{1,6}))?$/.exec(price);
   if (!match) throw new Error(`Cannot express ${price} as six-decimal USDC`);
@@ -264,7 +283,7 @@ export function paymentClientExample(origin: string, payTo: string, path = "/ext
 
 function clientGuidance() {
   const cap = exampleSpendCap().price;
-  return `Start with /guides/web-reading and the bundled Node CLI at /clients/reader/${READER_VERSION}/reader-client.mjs; quote needs no key and never signs, while buy requires an explicit cap. Cached examples: /examples/extract/manifest.json. The homepage and llms.txt also include a TypeScript x402 client example pinned to Base, this service's PAY_TO recipient and Base USDC. It caps each payment at ${cap}, the ordinary per-call price, so it pays for every tool priced at ${cap} or less. Most tools cost ${cap}; a few cost up to ${TOP_PRICE} (each tool lists its price), so raise the cap to call those.`;
+  return `Start with /guides/web-reading and the bundled Node CLI at /clients/reader/${READER_VERSION}/reader-client.mjs; quote needs no key and never signs, while buy requires an explicit cap. Cached examples: /examples/extract/manifest.json. The homepage and llms.txt also include a TypeScript x402 client example pinned to Base, this service's PAY_TO recipient and Base USDC. It caps each payment at ${cap}, the ordinary per-call price, so it pays for every tool priced at ${cap} or less. Most tools cost ${USUAL_PRICE} and nine in ten ${cap} or less; a few cost up to ${TOP_PRICE} (each tool lists its price), so raise the cap to call those.`;
 }
 
 /** Catalog sections for people browsing: first matching rule wins, everything else is a utility. */
@@ -525,10 +544,10 @@ ${rows}
     <p><strong>No crypto wallet? Pay by card.</strong> <a href="/credits">Buy prepaid credits</a> ($1, $5, $20 or $100) and get an API key; send it as <code>Authorization: Bearer adt_…</code> on any call or on the MCP server, or as <code>api_key=adt_…</code> in the URL when your client can only fetch a URL. Same prices, and failed calls cost nothing.</p>
 
 <h2>Advanced TypeScript client</h2>
-<p>Install with <code>npm install @x402/fetch @x402/evm viem</code> and <code>npm install --save-dev typescript tsx @types/node</code>. Save this as <code>client.ts</code> and run <code>npx tsx client.ts</code>. It reads the private key only from the environment, pins Base, this service's recipient and Base USDC, and caps spend at the <code>/extract</code> price. It does not request a free trial. Most tools cost ${ORDINARY_PRICE}; a few cost up to ${TOP_PRICE}, so raise the cap to call those.</p>
+<p>Install with <code>npm install @x402/fetch @x402/evm viem</code> and <code>npm install --save-dev typescript tsx @types/node</code>. Save this as <code>client.ts</code> and run <code>npx tsx client.ts</code>. It reads the private key only from the environment, pins Base, this service's recipient and Base USDC, and caps spend at the <code>/extract</code> price. It does not request a free trial. Most tools cost ${USUAL_PRICE} and nine in ten ${ORDINARY_PRICE} or less; a few cost up to ${TOP_PRICE}, so raise the cap to call those.</p>
 <pre class="client-example"><code>${esc(clientExample)}</code></pre>
 
-<p class="note">Agent Data Tools is a service of <a href="/about">SpellzCode</a>, Sweden · <a href="/status">Status</a> · <a href="/changelog">Changelog</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a></p>
+<p class="note">GlyphTools is a service of <a href="/about">SpellzCode</a>, Sweden · <a href="/status">Status</a> · <a href="/changelog">Changelog</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/support">Support</a></p>
 
 <h2>For agents and developers</h2>
 <ul>
@@ -591,23 +610,30 @@ export function openApi(origin: string, trialsEnabled = false, mpp: readonly Mpp
           get: {
             operationId: mcpName(e.path),
             summary: e.summary,
-            description: fullDescription(e as Endpoint),
+            // An entry path is a second name for a tool (routes/entry-paths.ts). 4 Dec 2026 (Orthogonal's review: "mark the
+            // alias routes as such"): the operation names its canonical tool, in x-alias-of and in its first sentence.
+            description: Object.hasOwn(ENTRY_OF, e.path)
+              ? `${aliasSentence(e as Endpoint)} ${fullDescription(e as Endpoint)}`
+              : fullDescription(e as Endpoint),
+            ...(Object.hasOwn(ENTRY_OF, e.path) ? { "x-alias-of": ENTRY_OF[e.path] } : {}),
             ...(e.path === "/sitemap" ? { externalDocs: { description: "Discover documentation URLs before choosing pages to read", url: `${origin}/guides/sitemap` } } : {}),
             ...(e.path === "/extract" ? { externalDocs: { description: "Read a public documentation page for $0.002", url: `${origin}/guides/web-reading` } } : {}),
             ...(e.path === "/package-audit" ? { externalDocs: { description: "Dependency audit buying guide and capped client", url: `${origin}/guides/dependency-audit` } } : {}),
+            // Every other operation links its own tool page (examples, inputs, curl/Node/Python), which directories such as Orthogonal read per endpoint.
+            ...(e.path === "/sitemap" || e.path === "/extract" || e.path === "/package-audit" ? {} : { externalDocs: { description: "Tool page with inputs and examples", url: `${origin}/tools/${toolSlug(e.path)}` } }),
             tags: e.tags,
             // Shape required by x402scan's discovery spec. Amount is decimal USD. x402 tooling keeps reading the
             // x402 entry; MPP directories (MPPScan) read the mpp one.
             "x-payment-info": paymentInfo({ amount: e.price }, mpp),
-            parameters: Object.entries(e.params).map(([name, p]) => ({
+            parameters: ((alt) => Object.entries(e.params).map(([name, p]) => ({
               name,
               in: "query",
               required: p.required ?? false,
               description: p.description,
               schema: { type: p.type, ...(p.enum ? { enum: p.enum } : {}) },
               // An empty example means "no example to offer" (see bazaarInputProperties): planners fill parameters from it.
-              ...(p.example !== "" ? { example: p.example } : {}),
-            })),
+              ...(p.example !== "" && !alt.has(name) ? { example: p.example } : {}),
+            })))(alternativeInputs(e.params)),
             responses: {
               "200": {
                 description: "Result",
@@ -639,6 +665,26 @@ type Operation = { responses?: Record<string, { description?: string; content?: 
 // curation requirements ask for "documented error responses"; until now each tool said only "400: Invalid input".
 // A payment is settled only after the tool succeeded, so none of these is charged. The body is what src/index.ts
 // writes: `error` always, `code` on the named conditions, `inputs` and `example` on a 400.
+/**
+ * 4 Dec 2026 (Orthogonal's documentation review): a tool that takes one input OR another ("give orgnr or name", "lat and
+ * lon, instead of city") published an example on every alternative, so a client that filled in every example sent both
+ * and got a 400. The alternative, the parameter whose description says "instead of <another parameter>" or starts
+ * "Or", keeps its description and loses its example; the main input keeps the one example a planner fills in.
+ */
+export const alternativeInputs = (params: Endpoint["params"]): Set<string> => {
+  const names = Object.keys(params);
+  const lower = new Map(names.map((n) => [n.toLowerCase(), n]));
+  const out = new Set<string>();
+  names.forEach((name, i) => {
+    const d = params[name]!.description;
+    const m = /(?<!with or )instead of (?:a |an |the )?([A-Za-z_]+)/i.exec(d);
+    const other = m ? lower.get(m[1]!.toLowerCase()) : undefined;
+    if (other && other !== name && params[other]!.example !== "") out.add(name);
+    else if (/^Or\b/.test(d) && names.slice(0, i).some((n) => !out.has(n) && params[n]!.example !== "")) out.add(name);
+  });
+  return out;
+};
+
 const errorResponse = (description: string) => ({ description, content: { "application/json": { schema: { $ref: "#/components/schemas/ToolError" } } } });
 export const TOOL_ERROR_COMPONENTS = {
   schemas: {
@@ -784,7 +830,7 @@ export function llmsTxt(origin: string, trialsEnabled: boolean, payTo: string) {
     "",
     "## Advanced TypeScript x402 client",
     "",
-    `The example below pins Base, this service's PAY_TO recipient and Base USDC, and caps each payment at ${exampleSpendCap().price}, the ordinary per-call price, so it pays for every tool priced at ${exampleSpendCap().price} or less (/extract costs ${catalogEndpoint("/extract").price}). Most tools cost ${exampleSpendCap().price}; a few cost up to ${TOP_PRICE}, so raise the cap to call those. It never sends trial=1.`,
+    `The example below pins Base, this service's PAY_TO recipient and Base USDC, and caps each payment at ${exampleSpendCap().price}, the ordinary per-call price, so it pays for every tool priced at ${exampleSpendCap().price} or less (/extract costs ${catalogEndpoint("/extract").price}). Most tools cost ${USUAL_PRICE} and nine in ten ${exampleSpendCap().price} or less; a few cost up to ${TOP_PRICE}, so raise the cap to call those. It never sends trial=1.`,
     "",
     "Install with `npm install @x402/fetch @x402/evm viem` and `npm install --save-dev typescript tsx @types/node`. Save as `client.ts` and run `npx tsx client.ts`. Set `X402_PRIVATE_KEY` in a secret manager or process environment; never paste it into source or commit it.",
     "",
@@ -822,7 +868,7 @@ export function llmsTxt(origin: string, trialsEnabled: boolean, payTo: string) {
 }
 
 export const robotsTxt = (origin: string) =>
-  ["User-agent: *", "Allow: /", "Disallow: /*trial=1", "Content-Signal: ai-train=no, search=yes, ai-input=yes", "", `Sitemap: ${origin}/sitemap.xml`].join("\n");
+  ["User-agent: *", "Allow: /", "Disallow: /*trial=1", "Disallow: /credits?back=", "Content-Signal: ai-train=no, search=yes, ai-input=yes", "", `Sitemap: ${origin}/sitemap.xml`].join("\n");
 
 import { lastmodTag } from "./lib/page-lastmod";
 import { appPath } from "./lib/voice-app";
