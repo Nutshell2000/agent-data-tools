@@ -696,7 +696,7 @@ export const UTILS: Entry[] = [
     (_e, q) => ({ uuids: Array.from({ length: num(q, "count", { min: 1, max: 100, fallback: 1, integer: true }) }, () => crypto.randomUUID()) })),
   entry("/slug", "Slugify, make a URL slug", "Turn any text into a URL-friendly slug: accents removed (é→e, ß→ss), lower case, non-alphanumerics replaced by a separator (- by default). Use for file names, URLs and IDs.",
     ["slug", "url", ...U], { text: T("Crème Brûlée & Straße!", "The text"), separator: { type: "string", description: "- (default) or _", example: "-" } }, { slug: "creme-brulee-strasse" },
-    (_e, q) => ({ slug: slugify(need(q, "text", 2000), q("separator") === "_" ? "_" : "-") })),
+    (_e, q) => ({ slug: slugify(need(q, "text", 2000), q("separator") === "_" ? "_" : "-") }), "$0.01"),
   entry("/case", "Case converter: camelCase, snake_case, kebab-case and more", "Convert text or identifiers between camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case, Sentence case, UPPER and lower. Handles mixed input like 'userID_value'. Use when renaming fields or generating code identifiers.",
     ["case", ...U], { text: T("user profile id", "The text"), to: T("camel", "camel, pascal, snake, kebab, constant, title, sentence, upper or lower") }, { result: "userProfileId" },
     (_e, q) => {
@@ -777,7 +777,7 @@ export const UTILS: Entry[] = [
     (_e, q) => { const r = q("roman")?.trim(); if (r) return { number: fromRoman(r), roman: r.toUpperCase() }; const n = num(q, "number", { min: 1, max: 3999, integer: true }); return { number: n, roman: toRoman(n) }; }, "$0.002"),
   entry("/validate/iban", "IBAN validation: validate an IBAN", "Check an IBAN's format, its country-specific length and its mod-97 check digits, and return it formatted in groups of four. Use before saving bank details or paying out.",
     ["iban", "banking", "validation", ...U], { iban: T("SE45 5000 0000 0583 9825 7466", "The IBAN, spaces allowed") }, { iban: "SE4550000000058398257466", country: "SE", valid: true, reasons: [], formatted: "SE45 5000 0000 0583 9825 7466" },
-    (_e, q) => ibanCheck(need(q, "iban", 64))),
+    (_e, q) => ibanCheck(need(q, "iban", 64)), "$0.01"),
   entry("/validate/isbn", "ISBN check, validate an ISBN", "Check an ISBN-10 or ISBN-13 check digit and convert valid ISBN-10s to ISBN-13. Hyphens and spaces are ignored. Use before cataloguing or ordering books.",
     ["isbn", "books", "validation", ...U], { isbn: T("0-306-40615-2", "The ISBN") }, { isbn: "0306406152", type: "ISBN-10", valid: true, isbn13: "9780306406157" },
     (_e, q) => isbnCheck(need(q, "isbn", 40))),

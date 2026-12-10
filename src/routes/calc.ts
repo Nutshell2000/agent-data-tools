@@ -329,7 +329,7 @@ export const CALC: Entry[] = [
       decode: { type: "string", description: "true to shift back", example: "false" },
     },
     { result: "Uryyb, Jbeyq!", shift: 13 },
-    (_e, q) => { const s = num(q, "shift", { min: -25, max: 25, fallback: 13, integer: true }) * (flag(q, "decode") ? -1 : 1); return { result: caesar(need(q, "text", 20_000), s), shift: s }; }),
+    (_e, q) => { const s = num(q, "shift", { min: -25, max: 25, fallback: 13, integer: true }) * (flag(q, "decode") ? -1 : 1); return { result: caesar(need(q, "text", 20_000), s), shift: s }; }, "$0.01"),
   entry("/xml/to-json", "XML to JSON converter",
     "XML to JSON for any XML document: attributes become \"@name\" keys, text becomes \"#text\" (or the value itself when an element only holds text), and repeated child elements become arrays. DOCTYPEs and external entities are refused, so nothing outside the document is ever loaded. Up to 100,000 characters. Use to read XML feeds, SOAP responses and config files in an agent.",
     ["xml-to-json", "xml", "json", "convert", ...U], { xml: T('<order id="7"><item sku="a1">Pen</item><item sku="b2">Ink</item></order>', "The XML document") },

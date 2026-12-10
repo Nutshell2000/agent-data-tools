@@ -104,7 +104,12 @@ const CATALOG: Entry[] = [...ANSWERS, ...CHAIN_READS, ...WALLET_HISTORY, ...SOLA
  * do not come (business/agentic/base-bots/payments-to-us.mjs).
  * Ended 27 Oct 2026 with the chain-read test (READ_TEST_PRICE in routes/chain-reads.ts): back at PRICE.
  */
-export const LOCAL_TEST_PRICE = PRICE;
+export const LOCAL_TEST_PRICE = "$0.002";
+// LOCAL_PATHS tools that have already sold at $0.01 keep that price (zero-loss rule:
+// never cut below what a tool has been paid). /text/caesar and /color/palette each
+// have one $0.01 settlement; every other LOCAL_PATHS default-price tool has zero
+// settlements and moves to $0.002.
+export const SOLD_LOCAL_PATHS: ReadonlySet<string> = new Set(["/text/caesar", "/color/palette", "/slug", "/validate/iban", "/pack/hash-toolbox", "/pack/encoding-toolbox", "/pack/json-toolbox", "/pack/id-toolbox", "/pack/string-toolbox"]);
 // EU company search over the official registers (1.185.0, routes/company-search.ts). Added here, not in the CATALOG line,
 // so releases prepared at the same time that add to that one line do not collide with it.
 CATALOG.push(...COMPANY_SEARCH);
@@ -142,5 +147,5 @@ export const LOCAL_PATHS: ReadonlySet<string> = new Set([
 // E-invoice tools (14 Nov 2026), added here and not in the list above so parallel releases do not edit the same line.
 CATALOG.push(...EINVOICE);
 export const FAMILIES: Entry[] = CATALOG.map((e) =>
-  LOCAL_PATHS.has(e.endpoint.path) && e.endpoint.price === PRICE ? { ...e, endpoint: { ...e.endpoint, price: LOCAL_TEST_PRICE } } : e);
+  LOCAL_PATHS.has(e.endpoint.path) && e.endpoint.price === PRICE && !SOLD_LOCAL_PATHS.has(e.endpoint.path) ? { ...e, endpoint: { ...e.endpoint, price: LOCAL_TEST_PRICE } } : e);
 

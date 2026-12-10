@@ -183,7 +183,7 @@ export const GENERATORS: Entry[] = [
     "Build a colour palette from one hex colour: complementary, analogous, triadic, split-complementary and tetradic harmonies (hue rotations at the same saturation and lightness), plus six shades from light to dark, all as hex codes, with the base colour's HSL. Use for UI themes, charts, brand kits or slide decks; to check text readability on a colour use color_contrast.",
     ["color-palette", "palette", "color", "design", ...U], { color: { type: "string", description: "Base colour as hex, such as #3366ff or 36f", required: true, example: "#3366ff" } },
     { base: "#3366ff", hsl: { h: 225, s: 100, l: 60 }, complementary: ["#3366ff", "#ffcc33"], analogous: ["#33ccff", "#3366ff", "#6633ff"], triadic: ["#3366ff", "#ff3366", "#66ff33"], splitComplementary: ["#3366ff", "#ff6633", "#ccff33"], tetradic: ["#3366ff", "#ff33cc", "#ffcc33", "#33ff66"], shades: ["#ccd9ff", "#809fff", "#3366ff", "#0039e6", "#002699", "#00134d"] },
-    (_e, q) => palette(need(q, "color", 20))),
+    (_e, q) => palette(need(q, "color", 20)), "$0.01"),
 
   entry("/csv/to-markdown", "Markdown table from CSV: convert CSV into a GitHub table",
     "Convert CSV (comma, semicolon, tab or pipe, detected automatically; quoted fields supported) into a GitHub-flavoured Markdown table, with number columns right-aligned, pipes escaped and line breaks kept as <br>. Up to 100 KB. Use to show spreadsheet data in a README, chat reply, issue or report; for JSON use csv_to_json.",
