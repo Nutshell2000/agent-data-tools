@@ -942,7 +942,11 @@ app.use(async (c, next) => {
   if (globalPause) freePaused = true;
   const mppReady = tempoEnabled(c.env) || evmEnabled(c.env);
   answer = await readable402(result, origin(c.req.url), Boolean(endpoint) && trialsEnabled(c.env) && (httpFree(c.req.path) || pdfTryFor(c.env, c.req.path, c.req.header("accept"), c.req.header("user-agent"))) && !usedFreeCalls && !globalPause, endpoint && wantsV1Body(c.req.query("x402"), c.env) ? v1Requirements(c.env, endpoint, c.req.url) : [], endpoint ? { endpoint, url: c.req.url } : undefined, Boolean(c.env.STRIPE_READ_KEY), usedFreeCalls ? (globalPause ? "global" : true) : false, mppReady);
-  if (quoteKey && answer.status === 402 && !freePaused) {
+  // A plain quote that says "you've used your free calls" is true for this caller only. Neither the colo cache below nor
+  // the front (which skips any answer with this header) may keep it and hand it to the next caller.
+  const spentQuote = trialState === "exhausted";
+  if (spentQuote) { answer = new Response(answer.body, answer); answer.headers.set("X-Free-Trial-Unavailable", "this caller has used its free calls"); }
+  if (quoteKey && answer.status === 402 && !freePaused && !spentQuote) {
     const copy = answer.clone();
     c.executionCtx.waitUntil(writeQuote(quoteKey, copy));
   }
