@@ -9,6 +9,9 @@ import { baseOffer, walletPayer } from "./wallet-pay.mjs";
 
 const recipes = { "weather-alerts": 2000, "screen-urls": 12000 };
 const jobId = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+// The job's result is what an agent relays to the person who can pay, so each stop says what to do next.
+const fund = checkout => `Not enough free calls or credits for the next step. $1 buys 1,000 credits: pay by card at ${checkout}, save the key as ADT_API_KEY (restart a running MCP server) and run this job ID again. Finished items are kept and not paid for twice.`;
+const unconfirmed = "The $1 purchase is not confirmed. Run this job ID again to check it; no second purchase is sent for this ID. If the wallet shows no 1 USDC transfer after 10 minutes, nothing was paid: use a new job ID.";
 function validate(spec) {
   if (!Object.hasOwn(recipes, spec?.recipe) || !Array.isArray(spec.items) || !spec.items.length || spec.items.length > 100)
     throw Error("Choose weather-alerts or screen-urls and supply 1–100 items.");
@@ -68,7 +71,7 @@ export async function runJob({ id, spec, apiKey, useCreditsFrom, signPack, origi
     const balance = async key => request(origin + "/credits/balance", { redirect: "error", headers: { authorization: "Bearer " + key } });
     if (state.pendingPack) {
       const res = await balance(state.packKey);
-      if (!res.ok || !((await res.json()).purchasedCredits >= 1000)) return report("purchase_pending", { message: "Check settlement; resume this ID. No second purchase will be sent." });
+      if (!res.ok || !((await res.json()).purchasedCredits >= 1000)) return report("purchase_pending", { message: unconfirmed });
       state.pendingPack = false;
       await save(path, state);
     }
@@ -117,7 +120,9 @@ export async function runJob({ id, spec, apiKey, useCreditsFrom, signPack, origi
         delete state.keyFingerprint;
         await save(path, state);
         if (state.packKey && key === state.packKey) { state.exhausted = true; await save(path, state); }
-        if (!signPack || state.packKey) return report("funding_required", { checkout: body.payByCard?.smallestPack?.buy ?? origin + "/credits", usdcPackUsd: 1 });
+        const checkout = body.payByCard?.smallestPack?.buy ?? origin + "/credits";
+        const needFunds = () => report("funding_required", { checkout, usdcPackUsd: 1, message: fund(checkout) });
+        if (!signPack || state.packKey) return needFunds();
         const pack = origin + "/credits/usdc/1";
         const quote = await request(pack, { redirect: "error" });
         if (quote.status !== 402 || !(await quote.json()).supportsReservedKey) throw Error("Server does not support recoverable packs.");
@@ -125,7 +130,7 @@ export async function runJob({ id, spec, apiKey, useCreditsFrom, signPack, origi
         const offer = baseOffer(terms);
         if (offer?.amount !== "1000000" || terms.resource?.url !== pack) throw Error("Unexpected pack offer.");
         const signature = await signPack(terms, offer);
-        if (!signature) return report("funding_required", { usdcPackUsd: 1 });
+        if (!signature) return needFunds();
         state.packKey = "adt_" + randomBytes(32).toString("base64url");
         state.pendingPack = true;
         await save(path, state);
@@ -133,12 +138,15 @@ export async function runJob({ id, spec, apiKey, useCreditsFrom, signPack, origi
         try {
           const bought = await request(pack, { redirect: "error", headers: { "X-New-Credit-Key": state.packKey,
             "PAYMENT-SIGNATURE": Buffer.from(JSON.stringify(signature)).toString("base64") } });
-          if (!bought.ok) return report("purchase_pending");
+          if (!bought.ok) {
+            const reason = await bought.json().then(b => b.error, () => undefined);
+            return report("purchase_pending", { message: unconfirmed, ...(typeof reason === "string" ? { reason: reason.slice(0, 200) } : {}) });
+          }
           grant = await bought.json();
         } catch {
-          return report("purchase_pending", { message: "Resume this job ID to look up the settled pack." });
+          return report("purchase_pending", { message: unconfirmed });
         }
-        if (grant.apiKey !== state.packKey || grant.creditsAdded !== 1000) return report("purchase_pending");
+        if (grant.apiKey !== state.packKey || grant.creditsAdded !== 1000) return report("purchase_pending", { message: unconfirmed });
         state.remainingCredits = grant.balanceCredits;
         key = state.packKey;
         state.pendingPack = false;
