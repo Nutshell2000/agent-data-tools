@@ -108,7 +108,9 @@ export async function readable402(res: Response, origin: string, freeCalls = fal
   // can actually fulfil here (card path needs STRIPE_READ_KEY; MPP needs a Link agent wallet).
   const [starter] = WEB_PACKS;
   const retryWithKey = page ? retryUrlWithKey(page.url) : null;
-  const request = page ? toolRequestOf(page.url) : undefined;
+  // Only the free-exhaustion answer (a trial=1 request, always answered by the core) carries the request: an ordinary
+  // quote must stay the same for every query, because the quote front rebuilds it from one template (src/front).
+  const request = page && freeExhausted === true ? toolRequestOf(page.url) : undefined;
   const packLink = starter ? forRequest(starter.url, request) : "";
   const [firstPlan] = WEB_PLANS;
   const cardStep = cardReady && starter
