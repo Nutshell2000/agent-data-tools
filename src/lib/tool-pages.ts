@@ -10,7 +10,7 @@ import { FREE_CALLS_PER_CALLER, FREE_HTTP_CALLS_PER_CALLER } from "./free-calls"
 import { CAPACITY_LIMITED } from "./capacity";
 import { TOOL_SEO } from "./tool-seo";
 import { keyOfferNumbers } from "./key-prices";
-import { WEB_PACKS, WEB_PLANS, paymentLinkForTool } from "./credits";
+import { WEB_PACKS, WEB_PLANS, pageReferenceForPage, paymentLinkForTool } from "./credits";
 // 10 Dec 2026: nearly every checkout click became a sale while few reached checkout, so the main button goes straight
 // to the $1 pack with this request attached (as the browser 402 page does); /credits stays one click away for the rest.
 const FIRST_PACK = WEB_PACKS[0];
@@ -206,7 +206,14 @@ const CATEGORY_ICONS: Record<string, string> = {
 };
 
 /** /tools: the catalogue a buyer searches. Every tool page stays one plain link, so crawlers and no-JS buyers see all of it. */
-export function toolIndexPage(origin: string, groups: { name: string; tools: readonly Endpoint[] }[], brand: string = SERVICE_NAME): string {
+export function toolIndexPage(origin: string, groups: { name: string; tools: readonly Endpoint[] }[], brand: string = SERVICE_NAME, cardReady = false): string {
+  // 10 Dec 2026: the store's front door said "Get a key from $1" and sent buyers to /credits, one page before Stripe.
+  // With card payments ready it opens the $1 pack's checkout and offers the first monthly plan, tagged page_/tools.
+  const ref = pageReferenceForPage("/tools");
+  const tagged = (link: string) => ref ? `${link}?client_reference_id=${ref}` : link;
+  const keyButton = cardReady && FIRST_PACK
+    ? `<a class="btn primary" href="${esc(tagged(FIRST_PACK.url))}" data-ev="pack_click">Get a key: $${FIRST_PACK.usdCents / 100} by card</a>${FIRST_PLAN ? `<a class="btn" href="${esc(tagged(FIRST_PLAN.url))}" data-ev="plan_click">$${FIRST_PLAN.usdCents / 100} a month plan</a>` : ""}`
+    : `<a class="btn primary" href="/credits">Get a key from $1</a>`;
   // Entry paths are second names for tools: the index and the sitemap list each tool once, under its own name.
   groups = groups.map((g) => ({ name: g.name, tools: g.tools.filter((e) => !Object.hasOwn(ENTRY_OF, e.path)) })).filter((g) => g.tools.length > 0);
   const total = groups.reduce((n, g) => n + g.tools.length, 0);
@@ -281,7 +288,7 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:v
 <a class="brand" href="/">${esc(brand)}</a>
 <nav>${brand === "GlyphTools" ? '<a href="/lex">LexGlyph</a>' : ""}<a href="/docs">Docs</a><a href="/credits">Pricing</a><a href="/guides">Guides</a><a href="/llms.txt">For agents</a><a href="/account">Sign in</a></nav></div>
 <h1>${esc(heading)}</h1>
-${store ? `<p class="lead">One GET request, JSON back, a fixed price per call. Failed calls are never charged. Pay by card from $1 with no account, or per call in USDC over x402 or MPP. Try ${FREE_HTTP_CALLS_PER_CALLER} free calls over HTTP or ${FREE_CALLS_PER_CALLER} through MCP on ${FREE_TOOLS_KIND}.</p><p class="cta"><a class="btn primary" href="/credits">Get a key from $1</a><a class="btn" href="/docs">Read the docs</a><a class="btn" href="/llms-install.md">Add the MCP server</a></p>` : `<p class="lead">Each tool is one GET request that returns JSON, or an MCP tool at <code>${esc(origin)}/mcp</code>. ${FREE_CALLS_PER_CALLER} free calls through MCP (${FREE_HTTP_CALLS_PER_CALLER} over HTTP) on ${FREE_TOOLS_KIND}: ${FREE_NOT_FOR}. ${FREE_REST_PAID} After the free calls, pay per call by card credits, x402 or MPP.</p>`}
+${store ? `<p class="lead">One GET request, JSON back, a fixed price per call. Failed calls are never charged. Pay by card from $1 with no account, or per call in USDC over x402 or MPP. Try ${FREE_HTTP_CALLS_PER_CALLER} free calls over HTTP or ${FREE_CALLS_PER_CALLER} through MCP on ${FREE_TOOLS_KIND}.</p><p class="cta">${keyButton}<a class="btn" href="/docs">Read the docs</a><a class="btn" href="/llms-install.md">Add the MCP server</a></p>` : `<p class="lead">Each tool is one GET request that returns JSON, or an MCP tool at <code>${esc(origin)}/mcp</code>. ${FREE_CALLS_PER_CALLER} free calls through MCP (${FREE_HTTP_CALLS_PER_CALLER} over HTTP) on ${FREE_TOOLS_KIND}: ${FREE_NOT_FOR}. ${FREE_REST_PAID} After the free calls, pay per call by card credits, x402 or MPP.</p>`}
 ${startHere.length ? `<div class="band"><h2><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 5.6L20 10l-5.8 2.4L12 18l-2.2-5.6L4 10l5.8-2.4z"/></svg>Start here</h2><p class="why">The tools buyers pay for most. Every one answers <code>402</code> without a key, so an agent can pay per call in USDC, or you can read a page and buy credits by card.</p><ul>${startHere.map((t) => `<a class="card" href="/tools/${esc(toolSlug(t.path))}"><b>${esc(t.summary)}</b><span>${esc(t.line)}</span><span class="k">${t.free ? '<span class="tag free">free calls first</span>' : ""}<span class="tag price">${esc(t.price)} per call</span></span></a>`).join("")}</ul></div>` : ""}
 <div class="find"><label class="count" for="q" hidden>Search tools</label><input id="q" type="search" placeholder="Search ${total} tools: pdf, markdown, wallet, weather, sanctions…" autocomplete="off" spellcheck="false"><span class="count" id="count" role="status" aria-live="polite">${total} tools</span></div>
 <div class="chips" id="chips">${["All", ...chips].map((c, i) => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${i === 0 ? "true" : "false"}">${esc(c === "All" ? "Everything" : c)}</button>`).join("")}</div>
