@@ -106,10 +106,16 @@ const CATALOG: Entry[] = [...ANSWERS, ...CHAIN_READS, ...WALLET_HISTORY, ...SOLA
  */
 export const LOCAL_TEST_PRICE = "$0.002";
 // LOCAL_PATHS tools that have already sold at $0.01 keep that price (zero-loss rule:
-// never cut below what a tool has been paid). /text/caesar and /color/palette each
-// have one $0.01 settlement; every other LOCAL_PATHS default-price tool has zero
-// settlements and moves to $0.002.
-export const SOLD_LOCAL_PATHS: ReadonlySet<string> = new Set(["/text/caesar", "/color/palette", "/slug", "/validate/iban", "/pack/hash-toolbox", "/pack/encoding-toolbox", "/pack/json-toolbox", "/pack/id-toolbox", "/pack/string-toolbox"]);
+// never cut below what a tool has been paid). Measured 10 Dec 2026 against live /revenue
+// (29-day window, sinceUtc 2026-11-11): six LOCAL_PATHS tools carry settlements -
+// /text/caesar 1, /color/palette 1, /url/parse 1, /econ/gdp 1, /validate/iban 1,
+// /http/status 2. Every other LOCAL_PATHS default-price tool has zero settlements and
+// moves to $0.002.
+export const SOLD_LOCAL_PATHS: ReadonlySet<string> = new Set(["/text/caesar", "/color/palette", "/url/parse", "/econ/gdp", "/validate/iban", "/http/status"]);
+// LOCAL_PATHS tools that already sit at $0.002 via explicit price (ACQUISITION_PATHS in
+// endpoints.ts). Listed here rather than imported to avoid a circular import; excluded
+// from the LOCAL_PATHS cascade so the catalogue keeps one declaration of that price.
+export const ACQUISITION_COVERED: ReadonlySet<string> = new Set(["/hash", "/hmac", "/uuid", "/mime", "/regex/test", "/pack/hash-toolbox", "/pack/id-toolbox"]);
 // EU company search over the official registers (1.185.0, routes/company-search.ts). Added here, not in the CATALOG line,
 // so releases prepared at the same time that add to that one line do not collide with it.
 CATALOG.push(...COMPANY_SEARCH);
@@ -147,5 +153,5 @@ export const LOCAL_PATHS: ReadonlySet<string> = new Set([
 // E-invoice tools (14 Nov 2026), added here and not in the list above so parallel releases do not edit the same line.
 CATALOG.push(...EINVOICE);
 export const FAMILIES: Entry[] = CATALOG.map((e) =>
-  LOCAL_PATHS.has(e.endpoint.path) && e.endpoint.price === PRICE && !SOLD_LOCAL_PATHS.has(e.endpoint.path) ? { ...e, endpoint: { ...e.endpoint, price: LOCAL_TEST_PRICE } } : e);
+  LOCAL_PATHS.has(e.endpoint.path) && e.endpoint.price === PRICE && !SOLD_LOCAL_PATHS.has(e.endpoint.path) && !ACQUISITION_COVERED.has(e.endpoint.path) && !e.endpoint.path.startsWith("/pack/") ? { ...e, endpoint: { ...e.endpoint, price: LOCAL_TEST_PRICE } } : e);
 

@@ -18,7 +18,7 @@ before(async () => {
   utils = await loadTypeScript(require.resolve("../src/routes/utils.ts"));
   fun = await loadTypeScript(require.resolve("../src/routes/fun.ts"));
   data = await loadTypeScript(require.resolve("../src/routes/public-data.ts"));
-  ({ FAMILIES: families, LOCAL_PATHS, SOLD_LOCAL_PATHS } = await loadTypeScript(require.resolve("../src/families.ts")));
+  ({ FAMILIES: families, LOCAL_PATHS, SOLD_LOCAL_PATHS, ACQUISITION_COVERED } = await loadTypeScript(require.resolve("../src/families.ts")));
 });
 
 const inputFrom = (params) => (name) => (params[name] ? String(params[name].example) : undefined);
