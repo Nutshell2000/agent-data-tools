@@ -125,4 +125,10 @@ export const ROUTER_PRICE_MATCH_PATHS: ReadonlySet<string> = new Set([
   "/email",
   "/email/verify",
   "/email/validate",
+  // 10 Dec 2026: two packs cost more than the tools they run bought one by one, since those tools moved to $0.002 on
+  // 9 Dec: /pack/ip-intelligence runs /ip/info and /ip/lookup ($0.004 apart, plus a free PTR lookup) and
+  // /pack/location-brief runs /geocode, /weather, /sun and /country ($0.008 apart). An agent that compares buys the parts.
+  // Neither pack calls a model or a keyed upstream. Most a cut can lose: one $0.01 location-brief sale in 29 days.
+  "/pack/ip-intelligence",
+  "/pack/location-brief",
 ]);
