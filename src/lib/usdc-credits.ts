@@ -72,6 +72,10 @@ export function usdcCreditOpenApiPaths() {
       tags: ["credits"],
       "x-payment-info": paymentInfo({ amount: usd(p).toFixed(2) }, []),
       parameters: [{ name: "X-API-Key", in: "header", required: false, description: "Optional existing adt_ key to top up instead of creating a new one", schema: { type: "string", pattern: "^adt_[A-Za-z0-9_-]{20,}$" } }],
+      extensions: {
+        ...declareDiscoveryExtension({ input: {}, inputSchema: { properties: {} }, output: { example: example("https://example.com", p) } }),
+        ...builderCodeExtension(),
+      },
       responses: {
         "200": {
           description: "Credits issued; a new key is shown only in this response",
