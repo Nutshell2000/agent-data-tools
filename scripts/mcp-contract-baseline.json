@@ -20660,6 +20660,30 @@
       "price": "$0.002"
     },
     {
+      "name": "email_validate",
+      "description": "Validate an email address without sending mail: syntax, domain and MX records, disposable and free providers, role addresses, SPF and DMARC presence, with a verdict (likely-deliverable, risky, undeliverable, invalid) and reasons. DNS and syntax signals only: no mailbox is contacted. Use to clean a sign-up form, a lead list or a CRM before sending. Example: address=support@cloudflare.com. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The email address to verify"
+          }
+        },
+        "required": [
+          "address"
+        ]
+      },
+      "price": "$0.002"
+    },
+    {
       "name": "llm_inference",
       "description": "LLM inference with a large open model: send a prompt (optional system prompt, up to 1,024 output tokens) and get an answer from Llama 3.3 70B Instruct or OpenAI gpt-oss-120b in one call, with no provider account; OpenAI-compatible at /v1/chat/completions by model name. Use when a small model is not enough: reasoning, drafting, analysis and Q&A inside an agent workflow. Example: prompt=Explain HTTP status code 402 in one sentence.. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
@@ -20856,6 +20880,42 @@
           "summaryQuery": {
             "type": "string",
             "description": "What the summaries should focus on (default: the query)"
+          }
+        },
+        "required": [
+          "q"
+        ]
+      },
+      "price": "$0.01"
+    },
+    {
+      "name": "web_research",
+      "description": "Web research in one call: a web search, then the clean text of the top 1-5 result pages, read in parallel and clipped to your length, with titles, URLs and the other results, so an agent can answer with citations without a search plus several page reads. A page that cannot be read is listed with its reason. Results are for the caller's immediate use only (Brave API terms). Use when an agent needs current, sourced information on a question. Example: q=x402 payment protocol. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "What to research, at most 400 characters"
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "How many top results to read in full (1-5, default 3)"
+          },
+          "maxChars": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 10000,
+            "description": "Characters of text per page (500-10000, default 3000)"
           }
         },
         "required": [

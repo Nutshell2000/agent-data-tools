@@ -453,6 +453,11 @@ export const ENTRY_PATHS: Entry[] = [
   door("/email/verify", "Email address verification: deliverability signals without sending mail",
     "Verify an email address without sending mail: syntax, domain and MX records, disposable and free providers, role addresses, SPF and DMARC presence, with a verdict (likely-deliverable, risky, undeliverable, invalid) and reasons. DNS and syntax signals only: the mailbox itself is not contacted, so this is not proof that a mailbox exists. Use before sending mail, saving a signup or scoring a lead.",
     ["email-verification", "verify-email", "email-validation", "deliverability", "mx-check", "leads"], CORE_EMAIL),
+  // 10 Dec 2026: "email validation" and "check if email is valid" on Mercator: sellers at /validate, /email-check and
+  // /validateemail were shown; ours were not in the top 20. A second door for the same check, named for that search.
+  door("/email/validate", "Email validation: is this email address valid",
+    "Validate an email address without sending mail: syntax, domain and MX records, disposable and free providers, role addresses, SPF and DMARC presence, with a verdict (likely-deliverable, risky, undeliverable, invalid) and reasons. DNS and syntax signals only: no mailbox is contacted. Use to clean a sign-up form, a lead list or a CRM before sending.",
+    ["email-validation", "validate-email", "email-checker", "email-check", "valid-email", "leads"], CORE_EMAIL),
 
   door("/llm/inference", "LLM inference API, large model: Llama 3.3 70B or gpt-oss-120b",
     "LLM inference with a large open model: send a prompt (optional system prompt, up to 1,024 output tokens) and get an answer from Llama 3.3 70B Instruct or OpenAI gpt-oss-120b in one call, with no provider account; OpenAI-compatible at /v1/chat/completions by model name. Use when a small model is not enough: reasoning, drafting, analysis and Q&A inside an agent workflow.",
@@ -473,6 +478,12 @@ export const ENTRY_PATHS: Entry[] = [
   door("/web/search", "Web search: top results for any query",
     "Web search: send a query and get the top web results as JSON (title, URL, snippet, published date), optionally with page text and highlights, filtered by domain, date or category. Results are for immediate use only (Brave API terms); failures are uncharged. Use when an agent needs current facts, sources or links.",
     ["web-search", "search", "search-engine", "internet-search", "research", "rag"], from(SEARCH, "/search")),
+
+  // 10 Dec 2026: "web research" on Mercator shows sellers whose URL names the job (AgentSearch /x402/v1/web-research,
+  // Tavily /research) and not /pack/web-research, which was not in the top 20. Same tool, same price, the job's name.
+  door("/web-research", "Web research API: search and read the top pages in one call",
+    "Web research in one call: a web search, then the clean text of the top 1-5 result pages, read in parallel and clipped to your length, with titles, URLs and the other results, so an agent can answer with citations without a search plus several page reads. A page that cannot be read is listed with its reason. Results are for the caller's immediate use only (Brave API terms). Use when an agent needs current, sourced information on a question.",
+    ["web-research", "research", "search-and-read", "deep-research", "rag", "citations"], from(PACKS_RESEARCH, "/pack/web-research")),
 
   door("/balance/wallet", "Wallet balance: ETH and USDC of an address",
     "Wallet balance of any EVM address: the native coin (ETH, POL) and USDC on Base, Ethereum, Arbitrum, Optimism and Polygon in one call, read live, with the USDC total. Use to check what a wallet holds before a payment or to confirm funds arrived.",

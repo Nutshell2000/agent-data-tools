@@ -124,4 +124,5 @@ export const ROUTER_PRICE_MATCH_PATHS: ReadonlySet<string> = new Set([
   // cached disposable-domain list: no per-call cost. Most a cut can lose: 2 + 3 sales in 29 days, $0.04 at the old price.
   "/email",
   "/email/verify",
+  "/email/validate",
 ]);
