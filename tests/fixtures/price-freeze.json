@@ -24,7 +24,7 @@
     "/liquidity-pool-audit": "$0.01",
     "/mev-simulator": "$0.01",
     "/package": "$0.002",
-    "/email": "$0.002",
+    "/email": "$0.01",
     "/papers": "$0.01",
     "/fx": "$0.002",
     "/btc-price": "$0.002",

@@ -273,7 +273,7 @@ export const WEB_CHECKS: Entry[] = [
       if (!/html/i.test(res.headers.get("content-type") ?? "")) { await res.body?.cancel(); throw new HttpError(422, "the URL is not an HTML page"); }
       const body = await readCapped(res, 1_000_000);
       return { url, finalUrl: w.final, status: res.status, ...seoAudit(body.text, w.final), truncated: body.truncated };
-    }),
+    }, "$0.002"),
 
   entry("/text/keyword-density", "Keyword density: top keywords and phrases of a text or page",
     "Keyword density of a text or a web page: the most frequent words and two-word phrases (English stop words removed), each with its count and share of all words, plus total and unique word counts. Give text, or a URL whose readable text is used (HTML, up to 1 MB). Use for SEO copy checks, comparing a page against a target keyword, or summarising what a page is about; for readability use text_stats.",

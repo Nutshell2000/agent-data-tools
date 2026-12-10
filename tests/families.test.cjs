@@ -83,6 +83,10 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
     // 9 Dec 2026 (prices delegated): jobs our repeat buyers pay other sellers for, at the entry price, under the
     // $0.005 those sellers charge for DefiLlama and earnings data.
     else if (["/kalshi/markets", "/defi/dex-volumes", "/stock/earnings-calendar"].includes(e.path)) assert.equal(e.price, "$0.002", e.path);
+    // 10 Dec 2026 (owner: "we must fix the prices"): /seo/audit has zero settlements on live /revenue (29-day window)
+    // and a plain server-side HTML read as its only upstream, so it moves to the $0.002 conversion band. /papers stays
+    // at $0.01 (paid search upstream) and /email, /company were measured WITH settlements and keep $0.01.
+    else if (e.path === "/seo/audit") assert.equal(e.price, "$0.002", e.path);
     // Entry paths (src/routes/entry-paths.ts, 7 Nov 2026) carry their canonical tool's price: /sanctions/screen, /wallet/balance.
     else if (Object.hasOwn(FUN_8DEC, e.path)) assert.equal(e.price, FUN_8DEC[e.path], e.path);
     else if (ZERO_COST_TIER.has(e.path)) assert.equal(e.price, "$0.002", e.path);

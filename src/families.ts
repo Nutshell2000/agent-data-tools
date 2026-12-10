@@ -112,10 +112,13 @@ export const LOCAL_TEST_PRICE = "$0.002";
 // /http/status 2. Every other LOCAL_PATHS default-price tool has zero settlements and
 // moves to $0.002.
 export const SOLD_LOCAL_PATHS: ReadonlySet<string> = new Set(["/text/caesar", "/color/palette", "/url/parse", "/econ/gdp", "/validate/iban", "/http/status"]);
-// LOCAL_PATHS tools that already sit at $0.002 via explicit price (ACQUISITION_PATHS in
-// endpoints.ts). Listed here rather than imported to avoid a circular import; excluded
+// LOCAL_PATHS tools that already carry an explicit $0.002 in their route file (the 6 Dec
+// acquisition tier). Listed here rather than imported to avoid a circular import; excluded
 // from the LOCAL_PATHS cascade so the catalogue keeps one declaration of that price.
-export const ACQUISITION_COVERED: ReadonlySet<string> = new Set(["/hash", "/hmac", "/uuid", "/mime", "/regex/test", "/pack/hash-toolbox", "/pack/id-toolbox"]);
+// /regex/test is NOT excluded: its route entry declares no price, so this cascade gives it
+// $0.002 (endpoints.ts lifts it via ACQUISITION_PATHS); /pack/ paths are excluded by the
+// startsWith("/pack/") guard in the cascade below.
+export const ACQUISITION_COVERED: ReadonlySet<string> = new Set(["/hash", "/hmac", "/uuid", "/mime"]);
 // EU company search over the official registers (1.185.0, routes/company-search.ts). Added here, not in the CATALOG line,
 // so releases prepared at the same time that add to that one line do not collide with it.
 CATALOG.push(...COMPANY_SEARCH);
