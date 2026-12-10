@@ -74,9 +74,9 @@ export function statusPage(origin: string, report: StatusReport, note: string, b
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
 main{max-width:860px;margin:0 auto;padding:0 16px 48px}a{color:var(--accent)}h1{font-size:1.8rem;line-height:1.15;margin:0 0 8px}
 .bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:22px}
-.mark{width:28px;height:28px;border-radius:8px;background:var(--grad);display:grid;place-items:center;flex:none}
-.mark svg{width:17px;height:17px}.brand{font-weight:700;color:var(--fg);text-decoration:none}
-.bar nav{margin-left:auto;display:flex;gap:6px 14px;flex-wrap:wrap;font-size:.92rem}
+.mark{width:44px;height:44px;border-radius:10px;background:var(--grad);display:grid;place-items:center;flex:none}
+.mark svg{width:17px;height:17px}.brand{font-weight:700;color:var(--fg);text-decoration:none;min-height:44px;display:inline-flex}
+.bar nav{margin-left:auto;display:flex;gap:6px 14px;flex-wrap:wrap;font-size:.92rem}.bar nav a{min-height:44px;display:inline-flex}
 .cards{display:grid;gap:12px;grid-template-columns:1fr;margin:18px 0 22px}
 @media (min-width:680px){.cards{grid-template-columns:repeat(4,1fr)}}
 .kpi{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px}
@@ -89,7 +89,11 @@ td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertic
 th{white-space:nowrap;color:var(--muted);font-weight:600}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
 .wrap{overflow-x:auto}.ok{color:var(--free)}
-footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;display:flex;gap:6px 14px;flex-wrap:wrap}
+footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;display:flex;gap:6px 14px;flex-wrap:wrap}footer a{min-height:44px;display:inline-flex}p a{min-height:44px;display:inline-flex}
+/* The per-tool failure table and the paid-failure table carry links too, and they sit in <main> outside
+   any <p>: measured 9 Dec at 20px, the last three small targets on the page. main a covers every one of
+   them (there is no link catalogue on this page). */
+main a{min-height:44px;display:inline-flex}
 </style></head><body><main>
 <div class="bar"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><rect x="4" y="9" width="3" height="6" rx="1.5"/><rect x="10" y="5" width="3" height="14" rx="1.5"/><rect x="16" y="8" width="3" height="8" rx="1.5"/></svg></span>
 <a class="brand" href="/">${esc(brand)}</a>
