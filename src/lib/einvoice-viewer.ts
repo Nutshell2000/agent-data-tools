@@ -256,8 +256,8 @@ const VIEWER_CSS = `.gv-drop{border:2px dashed var(--line);border-radius:10px;pa
 .gv-drop input{max-width:100%}.gv-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:10px}
 #gv-msg{padding:10px 12px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
 #gv-invoice{border:1px solid var(--line);border-radius:10px;padding:20px 16px;margin:16px 0}
-.gv-head h2{margin:0 0 8px}.gv-meta,.gv-totals,#gv-invoice dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 14px;margin:8px 0}
-#gv-invoice dt{color:var(--muted)}#gv-invoice dd{margin:0}.gv-parties{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.gv-head h2{margin:0 0 8px}.gv-meta,.gv-totals,#gv-invoice dl{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:2px 14px;margin:8px 0}
+#gv-invoice dt{color:var(--muted)}#gv-invoice dd{margin:0}#gv-invoice dt,#gv-invoice dd,.gv-party p{min-width:0;overflow-wrap:anywhere}.gv-parties{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:16px 0}
 .gv-party h3{margin:0 0 4px;font-size:.9rem;color:var(--muted)}.gv-party p{margin:0}.gv-name{font-weight:600}
 .gv-table td.n,.gv-table th.n{text-align:right;white-space:nowrap}.gv-totals{margin-left:auto;max-width:420px}.gv-totals dd{text-align:right}
 .gv-strong{font-weight:700}.gv-warn{color:var(--muted);font-size:.9rem}.gv-spec{color:var(--muted);font-size:.8rem;word-break:break-all}
