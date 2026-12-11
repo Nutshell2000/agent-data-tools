@@ -224,7 +224,7 @@ export const WEB_CHECKS: Entry[] = [
     },
     { name: "example.com", type: "MX", status: "NOERROR", dnssec: true, answers: [{ data: "0 .", ttl: 86400 }], resolver: "Cloudflare" },
     async (_e, q) => {
-      const name = hostInput(need(q, "name", 300));
+      const name = hostInput(q("name") ?? "example.com");
       const type = pick(q, "type", TYPES.map((t) => t.toLowerCase()) as unknown as readonly string[], "a").toUpperCase();
       let r: Doh;
       try { r = await dohQuery(RESOLVERS[0].url, name, type); } catch { throw new HttpError(502, "the DNS resolver did not answer; try again"); }
@@ -239,7 +239,7 @@ export const WEB_CHECKS: Entry[] = [
     },
     { name: "example.com", type: "A", propagated: true, majority: ["93.184.215.14"], resolvers: [{ resolver: "Cloudflare", status: "NOERROR", answers: ["93.184.215.14"], ttl: 300, error: null }] },
     async (_e, q) => {
-      const name = hostInput(need(q, "name", 300));
+      const name = hostInput(q("name") ?? "example.com");
       const type = pick(q, "type", ["a", "aaaa", "cname", "mx", "ns", "txt", "caa"] as const, "a").toUpperCase();
       const rows = await Promise.all(RESOLVERS.map(async (r) => {
         try {

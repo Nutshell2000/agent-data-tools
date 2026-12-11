@@ -95,6 +95,10 @@ export function sourcesFor(page, site) {
   if (page === "/start") return ["src/lib/start-page.ts", "src/lib/home-art.ts"];
   if (page === "/pricing") return ["src/lib/pricing-page.ts", "src/lib/credits.ts"];
   if (page === "/alternatives/elevenlabs") return ["src/lib/alternatives-page.ts", "src/lib/credits.ts"];
+  if (page === "/alternatives/speechify") return ["src/lib/alternatives-page.ts", "src/lib/credits.ts"];
+  if (page === "/alternatives/naturalreader") return ["src/lib/alternatives-page.ts", "src/lib/credits.ts"];
+  if (page === "/alternatives/ttsmaker") return ["src/lib/alternatives-page.ts", "src/lib/credits.ts"];
+  if (page === "/alternatives/otter") return ["src/lib/alternatives-page.ts", "src/lib/credits.ts"];
   if (site.productPaths.has(page)) return ["src/lib/product-pages.ts"];
   if (page === "/lexglyph") return ["src/lib/lexglyph-page.ts", "src/lib/lexglyph-i18n.ts"];
   // 21 Nov 2026: the trust pages linked from every footer joined the sitemap (lib/legal.ts renders them).
