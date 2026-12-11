@@ -1,3 +1,4 @@
+import { JOURNEY_LAYOUT } from "./home-layout";
 // The start page (www /start): the middle step of the flow front page -> choices and a short tutorial -> Studio
 // (owner, 27 Nov 2026: "we want everybody to click into our studio ... like elevenlabs flow"). Plain words, one
 // picture and three steps per choice, and one button into the matching part of Studio.
@@ -56,7 +57,7 @@ export function biggerJobLine(origin: string): string {
 export function startPage(origin: string, brand = "Glyphcall"): string {
   const title = `What do you want to make? | ${brand}`;
   const description = "Pick what you want to make: a voiceover, an audiobook, a podcast, a transcript or cleaner audio. Compare free and paid tools, then open Studio.";
-  const cards = START_CHOICES.map((c, i) => `<article class="choice" id="${c.id}">${art(c.id, i + 10)}<h2>${esc(c.title)}</h2><p>${esc(c.line)}</p><p class="cost">${esc(c.cost)}</p><ol>${c.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol><a class="btn primary" href="${esc(c.to)}" data-ev="start_choice_${c.id}">${esc(c.cta)}</a></article>`).join("\n");
+  const cards = [START_CHOICES[0]!, START_CHOICES[3]!, START_CHOICES[1]!, START_CHOICES[2]!, START_CHOICES[4]!].map((c, i) => `<article class="choice" id="${c.id}">${art(c.id, i + 10)}<h2>${esc(c.title)}</h2><p>${esc(c.line)}</p><p class="cost">${esc(c.cost)}</p><ol>${c.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol><a class="btn primary" href="${esc(c.to)}" data-ev="start_choice_${c.id}">${esc(c.cta)}</a></article>`).join("\n");
   const starter = PLAN_LADDER[0]!;
   const packLink = new URL(VOICE_HOURS_PACK_URL);
   packLink.searchParams.set("utm_source", "glyphcall");
@@ -77,7 +78,7 @@ export function startPage(origin: string, brand = "Glyphcall"): string {
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(origin)}${START_PATH}"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(brand)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(origin)}${START_PATH}"><meta property="og:image" content="${esc(origin)}/og-glyphcall.png">
-<style>${STYLE}${CSS}</style></head>
+<style>${STYLE}${CSS}${JOURNEY_LAYOUT}</style></head>
 <body class="start-page">
 <header class="nav"><div class="wrap"><a class="home brand" href="/">${LOGO}${esc(brand)}</a>
 <nav aria-label="Main"><a href="/pricing">Pricing</a><a href="${VOICE_SITE}/how-to/">Guides</a></nav>

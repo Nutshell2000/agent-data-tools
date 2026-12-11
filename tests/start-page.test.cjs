@@ -30,8 +30,10 @@ test("the start page offers five choices, each with three steps and a button int
 test("the homepage opens the editor directly and sends each illustrated choice to its tool", () => {
   const html = load("src/lib/home-page.ts").landingPage("Glyphcall", "https://glyphcall.com", true, { lang: "en" });
   assert.match(html, /<a class="btn primary" href="https:\/\/voice\.glyphcall\.com\/studio#tts" data-ev="nav_studio">Open Studio free<\/a>/);
-  const picks = [...html.matchAll(/<a class="tile" href="https:\/\/voice\.glyphcall\.com\/studio#([a-z]+)" data-ev="nav_studio"><svg class="art"/g)].map((m) => m[1]);
-  assert.deepEqual(picks, ["tts", "audiobook", "podcast", "stt", "clean"]);
+  const picks = [...html.matchAll(/<a class="tile" href="https:\/\/voice\.glyphcall\.com\/studio#([a-z]+)" data-ev="nav_studio"[^>]*><svg class="art"/g)].map((m) => m[1]);
+  // Lead with the two free entry points, while preserving all five deep links.
+  assert.deepEqual(picks, ["tts", "stt", "audiobook", "podcast", "clean"]);
+  assert.match(html, /Short transcripts free · Subtitle exports from \$1/);
   assert.ok(!/Studio Director|A creative workspace/.test(html), "the long sections are gone");
 });
 
@@ -48,7 +50,7 @@ test("the front page's three offer cards each carry an action: free Studio, the 
   const cards = /<div class="cards3">([\s\S]*?)<\/div>\s*<p class="offer-link">/.exec(html)[1];
   const buttons = [...cards.matchAll(/<a class="btn[^"]*" href="([^"]+)" data-ev="([^"]+)">([^<]*)<\/a>/g)];
   assert.equal(buttons.length, 3, "one action per card");
-  const [free, starter, pack] = buttons;
+  const [free, pack, starter] = buttons;
   // The hrefs are HTML-escaped, as the page requires.
   const href = (m) => m[1].split("&" + "amp;").join("&");
   assert.equal(href(free), "https://voice.glyphcall.com/studio#tts");
