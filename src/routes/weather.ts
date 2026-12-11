@@ -77,7 +77,7 @@ const CITY_COUNTRIES: Record<string, string> = Object.fromEntries(Object.entries
 }).flatMap(([code, names]) => names.split("|").map((name) => [name.toLowerCase(), code])));
 
 /** Resolve a place without dropping the caller's country or region when an upstream lookup fails. */
-async function cityCoordinates(city: string) {
+export async function cityCoordinates(city: string) {
   const tidy = city.toLowerCase().replace(/\s+/g, " ").trim();
   const bare = tidy.replace(/,.*$/, "").trim();
   const known = Object.hasOwn(CITIES, bare) ? CITIES[bare] : undefined;
