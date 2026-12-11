@@ -11,63 +11,20 @@ import { SERVICE_NAME } from "../endpoints";
 import { COMPANY_FOOTER } from "./legal";
 import { PAGE_STYLE } from "./vat-pages";
 import { TRY_FORM_CSS } from "./try-form";
-import { EINVOICE_BASE, EINVOICE_BASE_DE, EINVOICE_RULES, EINVOICE_RULES_DE, languageLinks } from "./einvoice-pages";
 import { createEinvoice, EXAMPLE_INVOICE_JSON } from "../routes/einvoice";
 import { metaDescription, seoTitle } from "./seo-text";
+import type { Lang } from "./i18n/locales";
+import { LANGS_CSS, apiPath, dictOf, hreflangLinks, languageNav, ogLocale, rulesPath } from "./einvoice-i18n/index";
+import { invoicePagePath } from "./einvoice-i18n/paths";
 
-export const EINVOICE_VIEWER = `${EINVOICE_BASE}/viewer`;
-export const EINVOICE_VIEWER_DE = `${EINVOICE_BASE_DE}/viewer`;
+export const EINVOICE_VIEWER = invoicePagePath("viewer", "en");
+export const EINVOICE_VIEWER_DE = invoicePagePath("viewer", "de");
+
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 /** JSON safe inside a <script> element. */
 const inScript = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
-type Lang = "de" | "en";
-
-const LABELS: Record<Lang, Record<string, string>> = {
-  de: {
-    invoice: "Rechnung", creditNote: "Gutschrift", corrected: "Rechnungskorrektur", partial: "Abschlagsrechnung", selfBilled: "Gutschrift (Selbstfakturierung)",
-    number: "Rechnungsnummer", issueDate: "Rechnungsdatum", dueDate: "Fällig am", deliveryDate: "Leistungsdatum", buyerReference: "Käuferreferenz / Leitweg-ID",
-    orderReference: "Bestellnummer", seller: "Verkäufer", buyer: "Käufer", vatId: "USt-IdNr.", taxNumber: "Steuernummer", legalId: "Registernummer",
-    contact: "Kontakt", pos: "Pos.", item: "Bezeichnung", qty: "Menge", unit: "Einheit", unitPrice: "Einzelpreis", net: "Netto", vatRate: "USt.",
-    vatBreakdown: "Umsatzsteuer", category: "Kategorie", basis: "Bemessungsgrundlage", tax: "Steuer", exemption: "Befreiungsgrund",
-    lineNet: "Summe Positionen (netto)", allowances: "Nachlässe", charges: "Zuschläge", taxBasis: "Summe netto", taxTotal: "Umsatzsteuer",
-    grand: "Gesamtbetrag (brutto)", prepaid: "Bereits gezahlt", payable: "Zu zahlen", payment: "Zahlung", iban: "IBAN", bic: "BIC",
-    accountName: "Kontoinhaber", reference: "Verwendungszweck", terms: "Zahlungsbedingungen", means: "Zahlungsart", notes: "Hinweise",
-    format: "Format", print: "Drucken oder als PDF speichern", another: "Andere Datei öffnen",
-    noInvoice: "In dieser Datei wurde keine E-Rechnung gefunden. Erwartet wird eine XRechnung (XML, CII oder UBL) oder ein ZUGFeRD- / Factur-X-PDF mit eingebetteter XML.",
-    badXml: "Die Datei ist kein lesbares XML.", tooBig: "Die Datei ist größer als 10 MB.", encrypted: "Das PDF ist verschlüsselt oder enthält keine eingebettete Rechnungs-XML.",
-    unsupported: "Diese Ansicht listet nicht einzeln auf:", reading: "Datei wird gelesen …",
-    allowancesDoc: "Nachlässe und Zuschläge auf Rechnungsebene", allowancesLine: "Nachlässe und Zuschläge auf Positionen", attachments: "angehängte Dokumente",
-    payee: "abweichender Zahlungsempfänger", taxRep: "Steuervertreter", preceding: "Bezug auf eine frühere Rechnung",
-  },
-  en: {
-    invoice: "Invoice", creditNote: "Credit note", corrected: "Corrected invoice", partial: "Partial invoice", selfBilled: "Self-billed invoice",
-    number: "Invoice number", issueDate: "Invoice date", dueDate: "Due date", deliveryDate: "Delivery date", buyerReference: "Buyer reference / Leitweg-ID",
-    orderReference: "Order number", seller: "Seller", buyer: "Buyer", vatId: "VAT ID", taxNumber: "Tax number", legalId: "Registration number",
-    contact: "Contact", pos: "#", item: "Item", qty: "Qty", unit: "Unit", unitPrice: "Unit price", net: "Net", vatRate: "VAT",
-    vatBreakdown: "VAT breakdown", category: "Category", basis: "Taxable amount", tax: "Tax", exemption: "Exemption reason",
-    lineNet: "Sum of lines (net)", allowances: "Allowances", charges: "Charges", taxBasis: "Total net", taxTotal: "VAT",
-    grand: "Total (gross)", prepaid: "Already paid", payable: "Amount due", payment: "Payment", iban: "IBAN", bic: "BIC",
-    accountName: "Account holder", reference: "Payment reference", terms: "Payment terms", means: "Payment method", notes: "Notes",
-    format: "Format", print: "Print or save as PDF", another: "Open another file",
-    noInvoice: "No e-invoice was found in this file. Expected an XRechnung (XML, CII or UBL) or a ZUGFeRD / Factur-X PDF with the XML embedded.",
-    badXml: "The file is not readable XML.", tooBig: "The file is larger than 10 MB.", encrypted: "The PDF is encrypted or carries no embedded invoice XML.",
-    unsupported: "This view does not itemise:", reading: "Reading the file …",
-    allowancesDoc: "document-level allowances and charges", allowancesLine: "line allowances and charges", attachments: "attached documents",
-    payee: "a separate payee", taxRep: "a tax representative", preceding: "a reference to an earlier invoice",
-  },
-};
-
-const UNITS: Record<Lang, Record<string, string>> = {
-  de: { C62: "Stk.", H87: "Stk.", XPP: "Stk.", EA: "Stk.", HUR: "Std.", MIN: "Min.", DAY: "Tag", WEE: "Woche", MON: "Monat", ANN: "Jahr", KGM: "kg", GRM: "g", TNE: "t", MTR: "m", KMT: "km", MTK: "m²", MTQ: "m³", LTR: "l", KWH: "kWh", LS: "pauschal", SET: "Satz" },
-  en: { C62: "pc", H87: "pc", XPP: "pc", EA: "each", HUR: "h", MIN: "min", DAY: "day", WEE: "week", MON: "month", ANN: "year", KGM: "kg", GRM: "g", TNE: "t", MTR: "m", KMT: "km", MTK: "m²", MTQ: "m³", LTR: "l", KWH: "kWh", LS: "lump sum", SET: "set" },
-};
-
-const MEANS: Record<Lang, Record<string, string>> = {
-  de: { "10": "Bar", "30": "Überweisung", "31": "Überweisung", "42": "Zahlung auf Bankkonto", "48": "Kartenzahlung", "49": "Lastschrift", "54": "Kreditkarte", "55": "Debitkarte", "57": "Dauerauftrag", "58": "SEPA-Überweisung", "59": "SEPA-Lastschrift", "97": "Verrechnung", ZZZ: "Sonstige" },
-  en: { "10": "Cash", "30": "Credit transfer", "31": "Debit transfer", "42": "Payment to bank account", "48": "Card payment", "49": "Direct debit", "54": "Credit card", "55": "Debit card", "57": "Standing order", "58": "SEPA credit transfer", "59": "SEPA direct debit", "97": "Clearing between partners", ZZZ: "Other" },
-};
 
 // The browser script. Plain ES2020, no dependencies, no network: it reads the chosen file and writes the invoice.
 const SCRIPT = String.raw`(() => {
@@ -308,94 +265,54 @@ const VIEWER_CSS = `.gv-drop{border:2px dashed var(--line);border-radius:10px;pa
 @media (max-width:560px){.gv-parties{grid-template-columns:1fr}}
 @media print{nav,header,footer,.gv-drop,#gv-bar,#gv-msg,.gv-hide-print,h1,.tag{display:none!important}main{padding:0}#gv-invoice{border:0;padding:0;margin:0}body{background:#fff;color:#000}}`;
 
-const COPY: Record<Lang, { title: [string, string]; description: string; h1: string; tag: string; drop: string; choose: string; sample: string; privacy: string;
-  faq: [string, string][]; next: string; nextCreate: string; nextValidate: string; api: string; rules: string; other: string }> = {
-  de: {
-    title: ["E-Rechnung Viewer: XRechnung und ZUGFeRD kostenlos lesen und drucken", "E-Rechnung Viewer"],
-    description: "XRechnung (XML) und ZUGFeRD-/Factur-X-PDF im Browser öffnen und als lesbare Rechnung anzeigen, drucken oder als PDF speichern. Kostenlos, ohne Anmeldung, die Datei verlässt Ihren Rechner nicht.",
-    h1: "E-Rechnung Viewer", tag: "XRechnung oder ZUGFeRD öffnen und als normale Rechnung lesen, drucken oder als PDF speichern. Kostenlos und ohne Anmeldung.",
-    drop: "XRechnung (.xml) oder ZUGFeRD-/Factur-X-PDF hierher ziehen", choose: "Datei auswählen", sample: "Beispielrechnung ansehen",
-    privacy: "Die Datei wird nur in Ihrem Browser gelesen. Sie wird nicht hochgeladen, nicht gespeichert und nirgendwohin gesendet.",
-    faq: [
-      ["Wie öffne ich eine XRechnung?", "Ziehen Sie die XML-Datei auf diese Seite oder wählen Sie sie aus. Die Rechnung erscheint mit Verkäufer, Käufer, Positionen, Umsatzsteuer, Summen und Bankverbindung, so wie eine Papierrechnung."],
-      ["Kann ich die E-Rechnung als PDF speichern?", "Ja. „Drucken oder als PDF speichern“ öffnet den Druckdialog Ihres Browsers; dort wählen Sie „Als PDF speichern“. Für die Buchhaltung bleibt die XML-Datei das Original."],
-      ["Werden meine Rechnungen hochgeladen?", "Nein. Das Lesen geschieht vollständig in Ihrem Browser. Die Seite sendet die Datei an keinen Server."],
-      ["Welche Formate werden angezeigt?", "XRechnung 3.0 in beiden Syntaxen (CII und UBL), ZUGFeRD 2.x und Factur-X (die XML im PDF wird gelesen) sowie Peppol BIS Billing 3.0 und andere Rechnungen nach EN 16931."],
-      ["Muss ich E-Rechnungen empfangen können?", "Ja: Seit dem 1. Januar 2025 müssen alle Unternehmen in Deutschland E-Rechnungen von anderen Unternehmen annehmen. Ausstellen müssen Unternehmen mit mehr als 800.000 Euro Vorjahresumsatz ab 2027, alle ab 2028 (Rechtsstand Dezember 2026)."],
-      ["Prüft der Viewer, ob die Rechnung korrekt ist?", "Nein, er zeigt sie nur an. Die Prüfung gegen die Geschäftsregeln von EN 16931 und XRechnung (BR-DE-15, BR-CO-15 …) finden Sie auf der Seite der E-Rechnungs-API."],
-    ],
-    next: "Selbst E-Rechnungen ausstellen?", nextCreate: "XRechnung und ZUGFeRD aus Ihren Rechnungsdaten erstellen", nextValidate: "E-Rechnung gegen die Geschäftsregeln prüfen",
-    api: "E-Rechnungs-API", rules: "Alle Prüfregeln", other: "English",
-  },
-  en: {
-    title: ["E-invoice viewer: read and print XRechnung and ZUGFeRD free", "E-invoice viewer"],
-    description: "Open an XRechnung (XML) or a ZUGFeRD / Factur-X PDF in your browser and see it as a readable invoice you can print or save as PDF. Free, no sign-up, and the file never leaves your computer.",
-    h1: "E-invoice viewer", tag: "Open an XRechnung or ZUGFeRD file and read it as an ordinary invoice, then print it or save it as PDF. Free, no sign-up.",
-    drop: "Drop an XRechnung (.xml) or a ZUGFeRD / Factur-X PDF here", choose: "Choose a file", sample: "See an example invoice",
-    privacy: "The file is read in your browser only. It is not uploaded, not stored and not sent anywhere.",
-    faq: [
-      ["How do I open an XRechnung?", "Drop the XML file on this page or choose it. The invoice appears with seller, buyer, lines, VAT, totals and bank details, like a paper invoice."],
-      ["Can I save the e-invoice as a PDF?", "Yes. \"Print or save as PDF\" opens your browser's print dialog, where you choose \"Save as PDF\". For bookkeeping, the XML file stays the original."],
-      ["Are my invoices uploaded?", "No. Reading happens entirely in your browser; the page sends the file to no server."],
-      ["Which formats does it show?", "XRechnung 3.0 in both syntaxes (CII and UBL), ZUGFeRD 2.x and Factur-X (the XML inside the PDF is read), Peppol BIS Billing 3.0 and other EN 16931 invoices."],
-      ["Does the viewer check that the invoice is correct?", "No, it only shows it. Checking against the EN 16931 and XRechnung business rules (BR-DE-15, BR-CO-15 …) is on the e-invoice API page."],
-    ],
-    next: "Need to send e-invoices yourself?", nextCreate: "Create XRechnung and ZUGFeRD from your invoice data", nextValidate: "Check an e-invoice against the business rules",
-    api: "E-invoice API", rules: "All validation rules", other: "Deutsch",
-  },
-};
 
 let exampleXml: string | undefined;
 /** A real XRechnung written by our own create tool, for the "see an example" button. */
 const example = () => (exampleXml ??= createEinvoice(JSON.parse(EXAMPLE_INVOICE_JSON), "xrechnung").xml);
 
-/** /e-invoice/viewer (lang "en") or /de/e-rechnung/viewer (lang "de"). */
+/** The viewer in any site language that has an InvoiceDict (lib/einvoice-i18n). */
 export function einvoiceViewerPage(lang: Lang, origin: string, brand: string = SERVICE_NAME): string {
-  const c = COPY[lang];
-  const path = lang === "de" ? EINVOICE_VIEWER_DE : EINVOICE_VIEWER;
-  const base = lang === "de" ? EINVOICE_BASE_DE : EINVOICE_BASE;
-  const rules = lang === "de" ? EINVOICE_RULES_DE : EINVOICE_RULES;
-  const otherPath = lang === "de" ? EINVOICE_VIEWER : EINVOICE_VIEWER_DE;
-  const title = seoTitle(c.title, brand);
-  const description = metaDescription(c.description);
+  const d = dictOf(lang), v = d.viewer;
+  const path = invoicePagePath("viewer", lang), creator = invoicePagePath("creator", lang), base = apiPath(lang), rules = rulesPath(lang);
+  const title = seoTitle([...v.title], brand);
+  const description = metaDescription(v.description);
   const ld = { "@context": "https://schema.org", "@graph": [
-    { "@type": "WebApplication", name: c.h1, url: origin + path, applicationCategory: "BusinessApplication", operatingSystem: "Any (web browser)", inLanguage: lang, isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" } },
-    { "@type": "FAQPage", inLanguage: lang, mainEntity: c.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+    { "@type": "WebApplication", name: v.h1, url: origin + path, applicationCategory: "BusinessApplication", operatingSystem: "Any (web browser)", inLanguage: lang, isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" } },
+    { "@type": "FAQPage", inLanguage: lang, mainEntity: v.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ] };
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(origin + path)}">
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(origin + path)}"><meta property="og:image" content="${esc(origin)}/og.png"><meta property="og:type" content="website">
-<link rel="icon" href="/favicon.ico">${languageLinks(origin, EINVOICE_VIEWER)}
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(origin + path)}"><meta property="og:image" content="${esc(origin)}/og.png"><meta property="og:type" content="website"><meta property="og:locale" content="${ogLocale(lang)}">
+<link rel="icon" href="/favicon.ico">${hreflangLinks(origin, "viewer")}
 <script type="application/ld+json">${inScript(ld)}</script>
-<style>${PAGE_STYLE}${TRY_FORM_CSS}${VIEWER_CSS}</style></head><body><main>
-<nav class="crumbs"><a href="/">${esc(brand)}</a> › <a href="${base}">${esc(c.api)}</a> · <a href="${otherPath}" hreflang="${lang === "de" ? "en" : "de"}" lang="${lang === "de" ? "en" : "de"}">${esc(c.other)}</a></nav>
-<h1>${esc(c.h1)}</h1>
-<p class="tag">${esc(c.tag)}</p>
+<style>${PAGE_STYLE}${TRY_FORM_CSS}${VIEWER_CSS}${LANGS_CSS}</style></head><body><main>
+<nav class="crumbs"><a href="/">${esc(brand)}</a> › <a href="${base}">${esc(d.common.api)}</a></nav>
+<h1>${esc(v.h1)}</h1>
+<p class="tag">${esc(v.tag)}</p>
 <div class="gv-drop" id="gv-drop">
-<label for="gv-file"><strong>${esc(c.drop)}</strong></label>
-<div class="gv-row"><input id="gv-file" type="file" accept=".xml,.pdf,application/xml,text/xml,application/pdf" aria-label="${esc(c.choose)}"><button type="button" class="btn" id="gv-sample">${esc(c.sample)}</button></div>
-<p class="gv-hide-print" style="margin:10px 0 0;color:var(--muted);font-size:.9rem">${esc(c.privacy)}</p>
+<label for="gv-file"><strong>${esc(v.drop)}</strong></label>
+<div class="gv-row"><input id="gv-file" type="file" accept=".xml,.pdf,application/xml,text/xml,application/pdf" aria-label="${esc(v.choose)}"><button type="button" class="btn" id="gv-sample">${esc(v.sample)}</button></div>
+<p class="gv-hide-print" style="margin:10px 0 0;color:var(--muted);font-size:.9rem">${esc(v.privacy)}</p>
 </div>
 <p id="gv-msg" role="status" hidden></p>
-<div id="gv-bar" hidden><button type="button" class="btn primary" id="gv-print">${esc(COPY_LABEL(lang, "print"))}</button><button type="button" class="btn" id="gv-again">${esc(COPY_LABEL(lang, "another"))}</button></div>
+<div id="gv-bar" hidden><button type="button" class="btn primary" id="gv-print">${esc(v.labels.print)}</button><button type="button" class="btn" id="gv-again">${esc(v.labels.another)}</button></div>
 <section id="gv-invoice" aria-live="polite" hidden></section>
 <div class="gv-hide-print">
-<h2>${esc(c.next)}</h2>
-<ul><li><a href="${lang === "de" ? `${EINVOICE_BASE_DE}/erstellen` : `${EINVOICE_BASE}/creator`}">${esc(c.nextCreate)}</a></li><li><a href="${base}">${esc(c.nextValidate)}</a> · <a href="${rules}">${esc(c.rules)}</a></li></ul>
-<h2>${lang === "de" ? "Fragen und Antworten" : "Questions"}</h2>
-${c.faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join("\n")}
+<h2>${esc(v.next)}</h2>
+<ul><li><a href="${creator}">${esc(v.nextCreate)}</a></li><li><a href="${base}">${esc(v.nextValidate)}</a> · <a href="${rules}">${esc(d.common.rules)}</a></li></ul>
+<h2>${esc(d.common.questions)}</h2>
+${v.faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join("\n")}
+${languageNav("viewer", lang)}
 </div>
-<footer><a href="${base}">${esc(c.api)}</a> · <a href="${rules}">${esc(c.rules)}</a> · ${COMPANY_FOOTER}</footer>
+<footer><a href="${base}">${esc(d.common.api)}</a> · <a href="${rules}">${esc(d.common.rules)}</a> · ${COMPANY_FOOTER}</footer>
 </main>
-<script type="application/json" id="gv-labels">${inScript(LABELS[lang])}</script>
-<script type="application/json" id="gv-units">${inScript(UNITS[lang])}</script>
-<script type="application/json" id="gv-means">${inScript(MEANS[lang])}</script>
+<script type="application/json" id="gv-labels">${inScript(v.labels)}</script>
+<script type="application/json" id="gv-units">${inScript(v.units)}</script>
+<script type="application/json" id="gv-means">${inScript(v.means)}</script>
 <script type="application/json" id="gv-example">${inScript(example())}</script>
 <script>${SCRIPT}</script>
 </body></html>`;
 }
-
-const COPY_LABEL = (lang: Lang, key: "print" | "another") => LABELS[lang][key];

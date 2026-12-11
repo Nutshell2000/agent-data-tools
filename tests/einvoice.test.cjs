@@ -194,7 +194,7 @@ test('every rule and every business term has German wording, and both page langu
   }
   assert.deepEqual(Object.keys(EN.TERMS).filter((t) => !DE.TERMS_DE[t]), []);
   const paths = EN.einvoicePagePaths();
-  assert.equal(paths.length, 2 * (5 + V.RULES.length));
+  assert.equal(paths.length, 2 * (5 + V.RULES.length) + 12 * 3); // + the invoice pages in the 12 other site languages
   assert.equal(new Set(paths).size, paths.length);
   assert.ok(paths.includes('/de/e-rechnung/regeln/br-de-15') && paths.includes('/e-invoice/rules/br-de-15'));
   const origin = 'https://example.test';
