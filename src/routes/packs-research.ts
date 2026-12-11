@@ -81,6 +81,38 @@ export function urlSignals(input: URL, final: URL | null, redirectHosts: string[
 }
 
 type UrlSignal = ReturnType<typeof urlSignals>["signals"][number];
+
+export type RedirectWalk = { finalUrl: string; finalStatus: number | null; error: string | null; redirects: number; hops: { url: string; status: number }[] };
+const reachedPage = (r: RedirectWalk | null) => !!r && !r.error && r.finalStatus != null && r.finalStatus >= 200 && r.finalStatus < 300;
+
+/**
+ * Follows a link's redirects. A plain-HTTP link is also tried over HTTPS at the same time (ApyHub review, 7 Dec 2026:
+ * plain-HTTP links timed out after 9 seconds, because many sites no longer listen on port 80 at all, and every bare
+ * domain is sent as http://). The plain walk is preferred when it lands; the HTTPS walk is used when it lands and the
+ * plain one has not within `graceMs` after it, or when the plain one fails. `viaHttps` says which walk was used.
+ */
+export async function followLink(walkOf: (url: string) => Promise<RedirectWalk | null>, input: URL, graceMs = 1_500): Promise<{ walk: RedirectWalk | null; viaHttps: boolean }> {
+  const plain = walkOf(input.href).catch(() => null);
+  if (input.protocol !== "http:") return { walk: await plain, viaHttps: false };
+  const secureUrl = new URL(input.href);
+  secureUrl.protocol = "https:";
+  const secure = walkOf(secureUrl.href).catch(() => null);
+  return new Promise((resolve) => {
+    let plainDone = false, secureResult: RedirectWalk | null | undefined, settled = false;
+    const finish = (walk: RedirectWalk | null, viaHttps: boolean) => { if (!settled) { settled = true; resolve({ walk, viaHttps }); } };
+    plain.then((r) => {
+      plainDone = true;
+      if (reachedPage(r)) return finish(r, false);
+      if (secureResult !== undefined) return reachedPage(secureResult) ? finish(secureResult, true) : finish(r ?? secureResult, false);
+      secure.then((s) => (reachedPage(s) ? finish(s, true) : finish(r ?? s, r ? false : !!s)));
+    });
+    secure.then((s) => {
+      secureResult = s;
+      if (!reachedPage(s) || plainDone) return;
+      setTimeout(() => finish(s, true), graceMs);
+    });
+  });
+}
 const USERINFO_SIGNAL: UrlSignal = { level: "high", code: "userinfo", message: "The link hides its real host behind a user@host prefix: it opens the host after the @, not the name before it." };
 /** Schemes that run code or carry their own content instead of opening a website. */
 const SCRIPT_SCHEMES = new Set(["javascript:", "data:", "vbscript:", "file:", "blob:"]);
@@ -285,7 +317,7 @@ export const PACKS_RESEARCH: Entry[] = [
       // in parallel with the redirect walk, instead of after it; it is reused when the final host is the same.
       const earlyDomain = domainReport(env, startHost);
       earlyDomain.catch(() => {});
-      const redirects = await call(env, "/url/redirects", { url: input.href }).catch(() => null) as { finalUrl: string; finalStatus: number | null; error: string | null; redirects: number; hops: { url: string; status: number }[] } | null;
+      const { walk: redirects, viaHttps } = await followLink((url) => call(env, "/url/redirects", { url }) as Promise<RedirectWalk>, input);
       const status = redirects?.finalStatus;
       const reached = status != null && status >= 200 && status < 300 && !redirects?.error;
       const final = reached && redirects ? new URL(redirects.finalUrl) : null;
@@ -295,6 +327,7 @@ export const PACKS_RESEARCH: Entry[] = [
       // charged-worthy answer with the address-level verdict and a list of what failed, never a 502.
       const local = urlSignals(input, final, hosts, null);
       if (tricked) { local.signals.unshift(USERINFO_SIGNAL); local.risk = "high"; }
+      if (viaHttps) local.signals.push({ level: "info", code: "checked_over_https", message: "The plain HTTP address did not answer in time, so the same address was checked over HTTPS." });
       const { data, failed } = await runSections({
         local: Promise.resolve(local),
         domain: host === startHost ? earlyDomain : domainReport(env, host),
