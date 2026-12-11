@@ -25,7 +25,7 @@
     {
       "registryType": "npm",
       "identifier": "agent-data-tools",
-      "version": "1.5.2",
+      "version": "1.5.3",
       "transport": {
         "type": "stdio"
       },
