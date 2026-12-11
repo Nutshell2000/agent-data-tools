@@ -19,6 +19,8 @@ import { FREE_HTTP_CALLS_PER_CALLER } from "./free-calls";
 import { EINVOICE_BASE, EINVOICE_BASE_DE } from "./einvoice-pages";
 import { EINVOICE_VIEWER, EINVOICE_VIEWER_DE } from "./einvoice-viewer";
 import { metaDescription, seoTitle } from "./seo-text";
+import { RULES } from "./einvoice/validate";
+import { ruleDe } from "./einvoice/rules-de";
 
 export const EINVOICE_CREATOR = `${EINVOICE_BASE}/creator`;
 export const EINVOICE_CREATOR_DE = `${EINVOICE_BASE_DE}/erstellen`;
@@ -27,6 +29,13 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const inScript = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
 type Lang = "de" | "en";
+
+/** German wording of every rule, with its fix, so a German visitor reads a refusal in German (lib/einvoice/rules-de.ts). */
+export function germanRules(): Record<string, [string, string]> {
+  const out: Record<string, [string, string]> = {};
+  for (const r of RULES) { const de = ruleDe(r); if (de) out[r.id] = [de[0], de[1]]; }
+  return out;
+}
 
 /** What one invoice costs and how many the smallest card pack buys, from the tool's price and the pack itself. */
 export function creatorOffer() {
@@ -80,6 +89,7 @@ const SCRIPT = String.raw`(() => {
 "use strict";
 const T = JSON.parse(document.getElementById("gc-text").textContent), O = JSON.parse(document.getElementById("gc-offer").textContent);
 const UNITS = JSON.parse(document.getElementById("gc-units").textContent);
+const RULES_DE = JSON.parse(document.getElementById("gc-rules").textContent), RULE_BASE = document.getElementById("gc-rules").dataset.base;
 const LANG = document.documentElement.lang || "en";
 const $ = (id) => document.getElementById(id), form = $("gc-form"), msg = $("gc-msg"), linesBox = $("gc-lines");
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -165,7 +175,17 @@ form.addEventListener("submit", async (e) => {
       show([buyBox()], "warn");
     } else {
       const text = String(body.error || body.message || res.statusText || res.status);
-      const list = el("ul"); for (const part of text.split(" | ")) list.append(el("li", {}, part));
+      const list = el("ul");
+      // A refusal lists rules as "BR-DE-15: message"; each becomes the rule in the page's language with how to fix it and a link.
+      const parts = text.replace(/^.*?\(nothing was charged\)\.\s*/, "").split(" | ");
+      for (const part of parts) {
+        const m = /^(BR-[A-Z0-9-]+):\s*(.*)$/.exec(part.trim()), li = el("li");
+        if (m) {
+          const de = RULES_DE[m[1]];
+          li.append(el("a", { href: RULE_BASE + "/" + m[1].toLowerCase(), target: "_blank", rel: "noopener" }, m[1]), document.createTextNode(": " + (de ? de[0] + " " + de[1] : m[2])));
+        } else li.textContent = part;
+        list.append(li);
+      }
       show([el("p", {}, res.status === 422 ? T.invalid : T.failed), list], "warn");
     }
   } catch (err) { show([el("p", {}, T.failed + " " + (err && err.message ? err.message : ""))], "warn"); }
@@ -284,6 +304,7 @@ ${c.faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join("\n")}
 <script type="application/json" id="gc-text">${inScript(t)}</script>
 <script type="application/json" id="gc-offer">${inScript(offer)}</script>
 <script type="application/json" id="gc-units">${inScript(UNIT_OPTIONS[lang])}</script>
+<script type="application/json" id="gc-rules" data-base="${lang === "de" ? `${EINVOICE_BASE_DE}/regeln` : `${EINVOICE_BASE}/rules`}">${inScript(lang === "de" ? germanRules() : {})}</script>
 <script>${SCRIPT}</script>
 </body></html>`;
 }

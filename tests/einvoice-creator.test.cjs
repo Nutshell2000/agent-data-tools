@@ -51,3 +51,12 @@ test("the invoice the form sends, small-business case included, is accepted by /
   assert.equal(made.invoice.totals.tax, 0);
   assert.ok(made.xml.includes("<ram:CategoryCode>E</ram:CategoryCode>") && made.xml.includes("§ 19 UStG"));
 });
+
+test("a German visitor reads every refused rule in German, with its fix", async () => {
+  const C = await load("src/lib/einvoice-creator.ts"), V = await load("src/lib/einvoice/validate.ts");
+  const de = C.germanRules();
+  assert.deepEqual(V.RULES.map((r) => r.id).filter((id) => !de[id]), []);
+  const page = C.einvoiceCreatorPage("de", "https://example.test");
+  const block = /<script type="application\/json" id="gc-rules" data-base="\/de\/e-rechnung\/regeln">([\s\S]*?)<\/script>/.exec(page);
+  assert.ok(block && JSON.parse(block[1])["BR-DE-15"][0].includes("Käuferreferenz"));
+});
