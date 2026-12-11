@@ -86,5 +86,5 @@ test('MCP registry advertises the npm client version this repo builds', () => {
   const npmPackage = registry.packages.find((p) => p.registryType === 'npm' && p.identifier === 'agent-data-tools');
   assert.ok(npmPackage, 'server.json declares the npm package');
   assert.equal(npmPackage.version, npmVersion, 'the registry pointer must match the built client version');
-  assert.equal(npmVersion, '1.5.2', 'the npm client release version');
+  assert.equal(npmVersion, '1.5.4', 'the npm client release version');
 });

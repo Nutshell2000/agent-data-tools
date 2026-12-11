@@ -21,7 +21,7 @@ import { salesOrdered } from "./lib/discovery-index";
 export * from "./endpoints";
 
 /** Version of the MCP tool catalog (server.json and serverInfo); raised when tools are added or changed. */
-export const MCP_SERVER_VERSION = "1.377.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
+export const MCP_SERVER_VERSION = "1.379.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
 export const READER_VERSION = "1.7.7";
 
 // Always carries at least one parameter so "path?query" stays well-formed.
@@ -351,7 +351,7 @@ const CATEGORY_OF_PATH: Readonly<Record<string, string>> = Object.freeze({
   "/pack/token-flows": "Prices and DeFi", "/token/flow": "Prices and DeFi", "/token/who-bought-sold": "Prices and DeFi", // 18 Nov 2026: token flows
   "/phishing/check": "Company, compliance and checks", "/url/safety-check": "Company, compliance and checks", "/merchant/trust": "Company, compliance and checks", // 18 Nov 2026: phishing blocklists
   "/stablecoin/charts": "Prices and DeFi",
-  "/document/text": "Web, documents and search", "/document/extract": "Web, documents and search",
+  "/document/text": "Web, documents and search", "/document/extract": "Web, documents and search", "/page/find": "Web, documents and search", "/site/crawl": "Web, documents and search",
   "/gpt/pricing": "Utilities", "/claude/pricing": "Utilities", "/grok/pricing": "Utilities", "/minimax/pricing": "Utilities",
   "/solana/price": "Utilities", "/ethereum/price": "Utilities", // with /crypto/price, the tool they run
   "/time/now": "Everyday data", "/timezone/convert": "Everyday data",
