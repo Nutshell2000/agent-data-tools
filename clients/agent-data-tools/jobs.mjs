@@ -132,9 +132,15 @@ export async function runJob({ id, spec, apiKey, useCreditsFrom, signPack, origi
         delete state.keyFingerprint;
         await save(path, state);
         if (state.packKey && key === state.packKey) { state.exhausted = true; await save(path, state); }
-        const checkout = body.payByCard?.smallestPack?.buy ?? origin + "/credits";
-        const needFunds = () => report("funding_required", { checkout, usdcPackUsd: 1, message: fund(checkout) });
-        if (!signPack || state.packKey) return needFunds();
+        // The server binds top-up checkout links to the existing account.
+        const checkout = (key && body.code === "insufficient_credits" ? body.topUp?.[0]?.buy : undefined)
+          ?? body.payByCard?.smallestPack?.buy ?? origin + "/credits";
+        const topUp = Boolean(key && body.code === "insufficient_credits" && body.topUp?.[0]?.buy);
+        const message = topUp
+          ? `This account needs more credits. Add credits at ${checkout}, then resume the same job with the same key. Completed items are saved.`
+          : fund(checkout);
+        const needFunds = () => report("funding_required", { checkout, usdcPackUsd: 1, message });
+        if (key || !signPack || state.packKey) return needFunds();
         const pack = origin + "/credits/usdc/1";
         const quote = await request(pack, { redirect: "error" });
         if (quote.status !== 402 || !(await quote.json()).supportsReservedKey) throw Error("Server does not support recoverable packs.");
@@ -171,6 +177,7 @@ export async function runJob({ id, spec, apiKey, useCreditsFrom, signPack, origi
       delete state.step;
       delete state.keyFingerprint;
       if (res.headers.has("X-Credits-Remaining")) state.remainingCredits = Number(res.headers.get("X-Credits-Remaining"));
+      if (res.ok && state.packKey && key === state.packKey) state.exhausted = false;
       if (res.ok) state.micros += Math.round(Number(res.headers.get("X-Credits-Charged") ?? 0) * 1000);
       if (res.ok && route === "/pack/url-safety" && body.verdict === "clear" && body.finalUrl) {
         state.screen = body;
