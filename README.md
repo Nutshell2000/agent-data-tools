@@ -68,8 +68,8 @@ A Cloudflare Worker that sells 692 tools to AI agents. Each call is paid in USDC
 | `GET /transcribe?url=` | Text of an audio file (max 5 MB) | $0.01 |
 | `GET /describe?url=` | Description of an image, or an answer about it | $0.01 |
 | `GET /btc-fees` | Bitcoin fee rates and mempool status | $0.002 |
-| `GET /btc-address?address=` | Bitcoin address balance and activity | $0.01 |
-| `GET /ln-invoice?invoice=` | Decoded Lightning invoice | $0.01 |
+| `GET /btc-address?address=` | Bitcoin address balance and activity | $0.002 |
+| `GET /ln-invoice?invoice=` | Decoded Lightning invoice | $0.002 |
 | `GET /package-audit?packages=` | Audit up to 10 dependencies; supports exact-version advisories and fixes | $0.01 |
 | `GET /wallet-audit?address=` | Base token holdings and nonce-based heuristic risk indicators | $0.002 |
 | `GET /contract-risk?address=` | Limited bytecode, EIP-1967 slot and zero-supply heuristics | $0.002 |

@@ -441,5 +441,5 @@ export const LAW_CHANGES: Entry[] = [
       const all = await lawChanges(env.LAW_DB, since, act?.short, 1000);
       const changes = all.filter((c) => !area || c.area === area).slice(0, count).map((c) => ({ ...c, upcoming: c.appliesFrom > today }));
       return { since, ...(act ? { act: act.short } : {}), ...(area ? { area } : {}), count: changes.length, changes, actsIndexed: LAW_ACTS.length, attribution: ATTRIBUTION };
-    }, "$0.01"),
+    }, "$0.002"), // 11 Dec 2026: reads only the local EU-law D1 index, zero settlements in the 29-day /revenue window
 ];

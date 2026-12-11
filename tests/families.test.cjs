@@ -49,6 +49,9 @@ const PRICE_TEST = { "/pack/kyb-eu": "$0.02", "/dns/propagation": "$0.03", "/tex
 // plus two zero-cost random tools join the $0.002 acquisition tier - the floor for every LOCAL_PATHS tool
 // (key-prices.test.cjs: a key call costs $0.001, and $0.001 nets nothing after CDP's $0.001/settlement fee).
 const FUN_8DEC = { "/fortune": "$0.002", "/fortune-cookie": "$0.002", "/excuse": "$0.002", "/compliment": "$0.002", "/fact": "$0.002", "/joke": "$0.002", "/riddle": "$0.002", "/trivia": "$0.002", "/roast": "$0.002", "/countdown": "$0.002", "/random/teams": "$0.002", "/random/color": "$0.002", "/horoscope": "$0.003" };
+// 11 Dec 2026 (prices delegated): seven never-sold zero-cost tools (0 settlements in the live 29-day /revenue
+// window, verified 11 Dec) move from $0.01 to $0.002 - free keyless upstreams or pure local computation.
+const REPRICE_11DEC = new Set(["/btc-address", "/ln-invoice", "/law/changes"]); // /arxiv/search + /einvoice/* are covered by PR #819
 test("family catalog: unique paths, floor price, bounded metadata and examples for every parameter", () => {
   const paths = families.map((f) => f.endpoint.path);
   assert.equal(new Set(paths).size, paths.length);
@@ -87,6 +90,7 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
     else if (e.path === "/page/find") assert.equal(e.price, "$0.002", e.path);
     // Entry paths (src/routes/entry-paths.ts, 7 Nov 2026) carry their canonical tool's price: /sanctions/screen, /wallet/balance.
     else if (Object.hasOwn(FUN_8DEC, e.path)) assert.equal(e.price, FUN_8DEC[e.path], e.path);
+    else if (REPRICE_11DEC.has(e.path)) assert.equal(e.price, "$0.002", e.path);
     else if (ZERO_COST_TIER.has(e.path)) assert.equal(e.price, "$0.002", e.path);
     else assert.equal(e.price, e.path === "/ai/chat" || e.path === "/llm/chat" || e.path === "/chat/completions" ? "$0.003" : e.path.startsWith("/answers/") ? "$0.05" : e.path === "/x402/find" || e.path === "/scrape" || e.path === "/web/fetch" || e.path === "/web/read" || e.path === "/bitcoin/fees" || e.path === "/block/number" || e.path === "/keyword/research" || e.path === "/market/data" || e.path === "/orderbook-live" ? "$0.002" : e.path === "/image/generate" || e.path === "/document/extract" || e.path === "/image/generation" ? "$0.03" : e.path === "/search" || e.path === "/extract/rendered" || e.path === "/ai/chat-large" || e.path === "/llm/inference" ? "$0.01" : e.path === "/check/counterparty" ? "$0.01" : e.path === "/check/x402-seller" ? "$0.01" : e.path === "/check/payee" ? "$0.005" : ["/sanctions/check", "/sanctions/screen", "/ofac/check"].includes(e.path) ? "$0.009" : ["/pdf/text", "/pdf/extract", "/pdf/to-text", "/document/text", "/price/tokens", "/wallet/portfolio", "/wallet/balances", "/wallet/balance", "/balance/wallet"].includes(e.path) ? "$0.005" : e.path === "/company" || e.path === "/ai/speech" ? "$0.01" : e.path === "/x402/check" || e.path === "/feed" ? "$0.01" : e.path.startsWith("/ai/") || e.path === "/price/token" ? "$0.01" : "$0.01", e.path);
     assert.ok(e.description.length >= 40 && e.description.length <= 450, e.path);

@@ -368,7 +368,8 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/btc-address",
-    price: "$0.01",
+    // 11 Dec 2026: free mempool.space API, zero settlements in the 29-day /revenue window
+    price: "$0.002",
     summary: "Bitcoin address balance and activity",
     description:
       "Bitcoin address balance and activity for any mainnet address (legacy, P2SH or bech32): confirmed balance in sats and BTC, unconfirmed pending amount, total received and sent, and transaction counts. Use for payment verification, checking whether a deposit arrived, and wallet monitoring.",
@@ -390,7 +391,8 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/ln-invoice",
-    price: "$0.01",
+    // 11 Dec 2026: pure local BOLT11 decode, zero settlements in the 29-day /revenue window
+    price: "$0.002",
     summary: "Decode a Lightning invoice",
     description:
       "Decode a BOLT11 Lightning Network invoice without paying it: network, amount in sats and BTC, description, payment hash, creation time, expiry time and whether it has already expired. Use to check what an invoice asks for before an agent pays it.",
