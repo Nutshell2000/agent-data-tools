@@ -83,6 +83,8 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
     // 9 Dec 2026 (prices delegated): jobs our repeat buyers pay other sellers for, at the entry price, under the
     // $0.005 those sellers charge for DefiLlama and earnings data.
     else if (["/kalshi/markets", "/defi/dex-volumes", "/stock/earnings-calendar"].includes(e.path)) assert.equal(e.price, "$0.002", e.path);
+    // 11 Dec 2026: ranking a page we just read costs nothing upstream, so it is priced as the page readers.
+    else if (e.path === "/page/find") assert.equal(e.price, "$0.002", e.path);
     // Entry paths (src/routes/entry-paths.ts, 7 Nov 2026) carry their canonical tool's price: /sanctions/screen, /wallet/balance.
     else if (Object.hasOwn(FUN_8DEC, e.path)) assert.equal(e.price, FUN_8DEC[e.path], e.path);
     else if (ZERO_COST_TIER.has(e.path)) assert.equal(e.price, "$0.002", e.path);
@@ -111,7 +113,8 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
   // 1.359.0 (5 Dec 2026): /memory/note and /memory/recall add semantic recall to the shipped memory family.
   // 1.365.0 (8 Dec 2026): eleven "agent treats" doors add eleven more.
   // 1.368.0 (9 Dec 2026): /kalshi/markets, /defi/dex-volumes, /stock/earnings-calendar.
-  assert.equal(families.length, 778);});
+  // 1.379.0 (11 Dec 2026): /page/find and /site/crawl.
+  assert.equal(families.length, 780);});
 
 test("every utility and fun endpoint runs on its own example input without network access", async () => {
   for (const f of [...utils.UTILS, ...fun.FUN]) {
@@ -140,7 +143,7 @@ test("paused family tools remain implemented but cannot be advertised or directl
   const {TOOLS}=await loadTypeScript(require.resolve('../src/tools.ts'));
   // 1.259.0: /econ/snapshot plus its /macro/data door take the catalog from 737 to 739 tools.
   // 19-20 Nov 2026: /market/is-open and the /rss/parse door.
-  assert.equal(ENDPOINTS.length,800);
+  assert.equal(ENDPOINTS.length,802);
   for(const path of Object.keys(PAUSED_FAMILY_TOOLS)){
     assert.ok(families.some(f=>f.endpoint.path===path));
     assert.ok(!ENDPOINTS.some(e=>e.path===path));

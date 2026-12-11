@@ -60,6 +60,6 @@ the refusal lists the tool's inputs.
   (1,000 credits) at `https://agent-data-tools.revmesh2074.workers.dev/credits` pays per successful call, with no
   account, and the plugin's README shows the four lines that put the key in their Hermes config.
 - With a key, each successful call takes the tool's price from the key's credits (1 credit = $0.001): most tools cost
-  10 credits, reading a page or a PDF 2, a converter or hash 1, and none more than 100. `find_tool` shows each price.
+  3 credits or less, and none more than 100. `find_tool` shows each price.
   Hermes counts every `call_tool` call as 100 and stops to ask when one chat has reached 1000.
 - Never retry a call that answered with a payment request, and never ask for or handle the user's card or key yourself.
