@@ -112,6 +112,10 @@ export function sourcesFor(page, site) {
   if (page === "/guides" || page.startsWith("/guides/")) return ["src/guides/task-guides.ts"];
   if (page === "/skills/spellzcode-x402-reader/SKILL.md") return ["src/guides/reader-skill.ts"];
   if (page === "/examples/extract/") return ["scripts/build-reader-assets.mjs", "examples/reader-samples.mjs"];
+  { const m = /^\/(?:([a-z]{2})\/)?e-invoice\/(viewer|creator|check-invoice)$/.exec(page) || /^\/(de)\/e-rechnung\/(viewer|erstellen|rechnung-pruefen)$/.exec(page);
+    if (m) { const lang = m[1] ?? "en", file = { viewer: "einvoice-viewer", creator: "einvoice-creator", erstellen: "einvoice-creator", "check-invoice": "invoice-check-page", "rechnung-pruefen": "invoice-check-page" }[m[2]];
+      return [`src/lib/${file}.ts`, `src/lib/einvoice-i18n/${lang}.ts`]; } }
+  if (page === "/e-invoice/check-invoice" || page === "/de/e-rechnung/rechnung-pruefen") return ["src/lib/invoice-check-page.ts", "src/routes/invoice-check.ts"];
   if (page === "/e-invoice/creator" || page === "/de/e-rechnung/erstellen") return ["src/lib/einvoice-creator.ts", "src/lib/einvoice/model.ts"];
   if (page === "/e-invoice/viewer" || page === "/de/e-rechnung/viewer") return ["src/lib/einvoice-viewer.ts", "src/lib/einvoice/parse.ts"];
   if (page === "/e-invoice" || page.startsWith("/e-invoice/")) return ["src/lib/einvoice-pages.ts", "src/lib/einvoice/validate.ts"];

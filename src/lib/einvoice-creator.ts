@@ -16,19 +16,19 @@ import { PAGE_STYLE } from "./vat-pages";
 import { TRY_FORM_CSS } from "./try-form";
 import { CREDIT_PACKS } from "./credits";
 import { FREE_HTTP_CALLS_PER_CALLER } from "./free-calls";
-import { EINVOICE_BASE, EINVOICE_BASE_DE } from "./einvoice-pages";
-import { EINVOICE_VIEWER, EINVOICE_VIEWER_DE } from "./einvoice-viewer";
 import { metaDescription, seoTitle } from "./seo-text";
 import { RULES } from "./einvoice/validate";
 import { ruleDe } from "./einvoice/rules-de";
+import type { Lang } from "./i18n/locales";
+import { LANGS_CSS, apiPath, dictOf, hreflangLinks, languageNav, ogLocale, rulesPath } from "./einvoice-i18n/index";
+import { invoicePagePath } from "./einvoice-i18n/paths";
+import { CREATOR_UNITS, fill } from "./einvoice-i18n/types";
 
-export const EINVOICE_CREATOR = `${EINVOICE_BASE}/creator`;
-export const EINVOICE_CREATOR_DE = `${EINVOICE_BASE_DE}/erstellen`;
+export const EINVOICE_CREATOR = invoicePagePath("creator", "en");
+export const EINVOICE_CREATOR_DE = invoicePagePath("creator", "de");
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const inScript = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
-
-type Lang = "de" | "en";
 
 /** German wording of every rule, with its fix, so a German visitor reads a refusal in German (lib/einvoice/rules-de.ts). */
 export function germanRules(): Record<string, [string, string]> {
@@ -45,45 +45,6 @@ export function creatorOffer() {
   return { price, packUsd: pack.usdCents / 100, packUrl: pack.url, perPack: Math.floor(pack.credits / creditsPerCall), free: FREE_HTTP_CALLS_PER_CALLER };
 }
 
-const T: Record<Lang, Record<string, string>> = {
-  de: {
-    seller: "Ihre Firma (Rechnungssteller)", buyer: "Kunde (Rechnungsempfänger)", invoice: "Rechnung", lines: "Positionen", name: "Firma oder Name",
-    street: "Straße und Hausnummer", postCode: "PLZ", city: "Ort", country: "Land (ISO, z. B. DE)", vatId: "USt-IdNr.", taxNumber: "Steuernummer",
-    email: "E-Mail", phone: "Telefon (für XRechnung Pflicht)", contactName: "Ansprechpartner (für XRechnung Pflicht)", iban: "IBAN", bic: "BIC (optional)",
-    buyerReference: "Käuferreferenz / Leitweg-ID (bei Behörden Pflicht)", number: "Rechnungsnummer", issueDate: "Rechnungsdatum", dueDate: "Fällig am",
-    deliveryDate: "Leistungsdatum (optional)", terms: "Zahlungsbedingungen", note: "Hinweis auf der Rechnung (optional)",
-    item: "Bezeichnung", qty: "Menge", unit: "Einheit", unitPrice: "Einzelpreis netto (€)", vatRate: "USt.", add: "+ Position", remove: "Entfernen",
-    smallBusiness: "Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer)", format: "Format", formatPdf: "ZUGFeRD-PDF: lesbare Rechnung mit eingebetteter XML (empfohlen)",
-    formatXml: "XRechnung (XML): für Behörden und Kunden, die XRechnung verlangen", key: "Guthaben-Schlüssel (nur wenn Ihre kostenlosen Rechnungen aufgebraucht sind)",
-    create: "E-Rechnung erstellen", net: "Netto", tax: "USt.", gross: "Gesamt",
-    busy: "E-Rechnung wird erstellt …", done: "Fertig: {file} wurde heruntergeladen. Prüfen Sie die Datei vor dem Versand.", freeLeft: "Noch {n} kostenlose E-Rechnung(en).",
-    downloadXml: "Auch die XML herunterladen", invalid: "Die Rechnung ist so noch nicht gültig (nichts wurde berechnet):",
-    used: "Ihre kostenlosen E-Rechnungen sind aufgebraucht.", buy: "{n} E-Rechnungen für {usd} $ kaufen", buyAfter: "Nach der Zahlung zeigt die Bestätigungsseite Ihren Guthaben-Schlüssel. Tragen Sie ihn oben ein; er wird in diesem Browser gespeichert.",
-    failed: "Das hat nicht geklappt:", defaultTerms: "Zahlbar innerhalb von 14 Tagen ohne Abzug.",
-    exemption: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
-  },
-  en: {
-    seller: "Your company (seller)", buyer: "Customer (buyer)", invoice: "Invoice", lines: "Lines", name: "Company or name",
-    street: "Street and number", postCode: "Postcode", city: "City", country: "Country (ISO, e.g. DE)", vatId: "VAT ID", taxNumber: "Tax number",
-    email: "Email", phone: "Phone (required for XRechnung)", contactName: "Contact person (required for XRechnung)", iban: "IBAN", bic: "BIC (optional)",
-    buyerReference: "Buyer reference / Leitweg-ID (required by public bodies)", number: "Invoice number", issueDate: "Invoice date", dueDate: "Due date",
-    deliveryDate: "Delivery date (optional)", terms: "Payment terms", note: "Note on the invoice (optional)",
-    item: "Description", qty: "Qty", unit: "Unit", unitPrice: "Unit price, net (€)", vatRate: "VAT", add: "+ Line", remove: "Remove",
-    smallBusiness: "Small business under § 19 UStG (no VAT charged)", format: "Format", formatPdf: "ZUGFeRD PDF: a readable invoice with the XML inside (recommended)",
-    formatXml: "XRechnung (XML): for public bodies and customers who ask for XRechnung", key: "Credit key (only once your free invoices are used up)",
-    create: "Create e-invoice", net: "Net", tax: "VAT", gross: "Total",
-    busy: "Creating the e-invoice …", done: "Done: {file} was downloaded. Check the file before you send it.", freeLeft: "{n} free e-invoice(s) left.",
-    downloadXml: "Download the XML too", invalid: "The invoice is not valid yet (nothing was charged):",
-    used: "Your free e-invoices are used up.", buy: "Buy {n} e-invoices for ${usd}", buyAfter: "After paying, the confirmation page shows your credit key. Enter it above; it is kept in this browser.",
-    failed: "That did not work:", defaultTerms: "Payable within 14 days without deduction.",
-    exemption: "No VAT is charged under § 19 UStG (small business).",
-  },
-};
-
-const UNIT_OPTIONS: Record<Lang, [string, string][]> = {
-  de: [["HUR", "Std."], ["C62", "Stk."], ["DAY", "Tag"], ["MON", "Monat"], ["LS", "pauschal"], ["KMT", "km"]],
-  en: [["HUR", "hour"], ["C62", "piece"], ["DAY", "day"], ["MON", "month"], ["LS", "lump sum"], ["KMT", "km"]],
-};
 
 const SCRIPT = String.raw`(() => {
 "use strict";
@@ -213,65 +174,32 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margi
 
 const field = (id: string, label: string, attrs = "", wide = false) => `<div class="field${wide ? " wide" : ""}"><label for="${id}">${esc(label)}</label><input id="${id}" ${attrs}></div>`;
 
-const COPY: Record<Lang, { title: [string, string]; description: string; h1: string; tag: string; offer: (o: ReturnType<typeof creatorOffer>) => string;
-  faq: [string, string][]; viewer: string; api: string; other: string; questions: string }> = {
-  de: {
-    title: ["E-Rechnung erstellen: XRechnung und ZUGFeRD online, ohne Abo", "E-Rechnung erstellen"],
-    description: "E-Rechnung online erstellen: ZUGFeRD-PDF oder XRechnung aus einem einfachen Formular, gegen die Geschäftsregeln geprüft. Die ersten kostenlos, danach 100 E-Rechnungen für 1 $. Kein Abo, keine Anmeldung.",
-    h1: "E-Rechnung erstellen", tag: "Formular ausfüllen, ZUGFeRD-PDF oder XRechnung herunterladen. Ohne Abo, ohne Anmeldung, ohne Software.",
-    offer: (o) => `Die ersten ${o.free} E-Rechnungen sind kostenlos. Danach kosten ${o.perPack} E-Rechnungen einmalig ${o.packUsd} $ (Guthaben, kein Abo, verfällt nicht monatlich). Fehlerhafte Rechnungen werden nie berechnet.`,
-    faq: [
-      ["Ist das eine gültige E-Rechnung?", "Ja: ZUGFeRD 2.x im Profil EN 16931 bzw. XRechnung 3.0, die beiden Formate, die das Wachstumschancengesetz anerkennt. Vor dem Schreiben wird die Rechnung gegen die Geschäftsregeln von EN 16931 und XRechnung geprüft; ist etwas falsch, sehen Sie die Regel und es wird nichts berechnet. Es ist nicht der offizielle KoSIT-Validator und keine Steuerberatung."],
-      ["ZUGFeRD oder XRechnung?", "ZUGFeRD ist ein lesbares PDF mit der XML darin: Ihr Kunde kann es öffnen wie jede Rechnung, sein System liest die Daten. XRechnung ist reine XML und wird von Behörden (mit Leitweg-ID) und manchen Firmen verlangt."],
-      ["Ab wann muss ich E-Rechnungen schreiben?", "Für Rechnungen zwischen Unternehmen in Deutschland: ab 1. Januar 2027 bei mehr als 800.000 Euro Vorjahresumsatz, ab 1. Januar 2028 für alle (Rechtsstand Dezember 2026). Empfangen können muss jedes Unternehmen schon seit 2025."],
-      ["Und als Kleinunternehmer?", "Kleinunternehmer nach § 19 UStG sind vom Ausstellen ausgenommen, dürfen aber E-Rechnungen schreiben. Haken Sie die Kleinunternehmer-Option an: Die Rechnung weist dann keine Umsatzsteuer aus und nennt § 19 UStG."],
-      ["Werden meine Daten gespeichert?", "Die Rechnung wird nur für die eine Anfrage verarbeitet und nicht gespeichert. Ihre eigenen Firmendaten merkt sich nur Ihr Browser, damit Sie sie beim nächsten Mal nicht neu eingeben."],
-      ["Was kostet es?", "Die ersten Rechnungen sind kostenlos. Danach kaufen Sie Guthaben: 1 $ für 100 E-Rechnungen, per Karte, Apple Pay oder Google Pay. Kein Abo, keine Kündigung nötig."],
-    ],
-    viewer: "Eine erhaltene E-Rechnung lesen? Zum kostenlosen Viewer", api: "E-Rechnungs-API", other: "English", questions: "Fragen und Antworten",
-  },
-  en: {
-    title: ["Create an e-invoice: XRechnung and ZUGFeRD online, no subscription", "Create an e-invoice"],
-    description: "Create an e-invoice online: a ZUGFeRD PDF or XRechnung from a simple form, checked against the business rules. The first ones free, then 100 e-invoices for $1. No subscription, no sign-up.",
-    h1: "Create an e-invoice", tag: "Fill in the form, download a ZUGFeRD PDF or XRechnung. No subscription, no sign-up, no software.",
-    offer: (o) => `Your first ${o.free} e-invoices are free. After that, ${o.perPack} e-invoices cost $${o.packUsd} once (credit, no subscription). An invoice that fails the rules is never charged.`,
-    faq: [
-      ["Is this a valid e-invoice?", "Yes: ZUGFeRD 2.x in the EN 16931 profile or XRechnung 3.0. Before writing, the invoice is checked against the EN 16931 and XRechnung business rules; if something is wrong you see the rule and nothing is charged. It is not the official KoSIT validator and not tax advice."],
-      ["ZUGFeRD or XRechnung?", "ZUGFeRD is a readable PDF with the XML inside: your customer opens it like any invoice and their system reads the data. XRechnung is XML only, required by German public bodies (with a Leitweg-ID) and some companies."],
-      ["When must German businesses issue e-invoices?", "For invoices between businesses in Germany: from 1 January 2027 above EUR 800,000 turnover, from 1 January 2028 for everyone (law as of December 2026). Every business must be able to receive them since 2025."],
-      ["Is my data stored?", "The invoice is processed for the one request and not stored. Your own company details are remembered by your browser only, so you need not type them again."],
-      ["What does it cost?", "The first invoices are free. After that you buy credit: $1 for 100 e-invoices, by card, Apple Pay or Google Pay. No subscription."],
-    ],
-    viewer: "Need to read an e-invoice you received? Open the free viewer", api: "E-invoice API", other: "Deutsch", questions: "Questions",
-  },
-};
 
-/** /e-invoice/creator (lang "en") or /de/e-rechnung/erstellen (lang "de"). */
+/** The creator in any site language that has an InvoiceDict (lib/einvoice-i18n). */
 export function einvoiceCreatorPage(lang: Lang, origin: string, brand: string = SERVICE_NAME): string {
-  const c = COPY[lang], t = T[lang], offer = creatorOffer();
-  const path = lang === "de" ? EINVOICE_CREATOR_DE : EINVOICE_CREATOR, other = lang === "de" ? EINVOICE_CREATOR : EINVOICE_CREATOR_DE;
-  const base = lang === "de" ? EINVOICE_BASE_DE : EINVOICE_BASE, viewer = lang === "de" ? EINVOICE_VIEWER_DE : EINVOICE_VIEWER;
-  const title = seoTitle(c.title, brand), description = metaDescription(c.description);
+  const d = dictOf(lang), c = d.creator, t = c.t, offer = creatorOffer();
+  const path = invoicePagePath("creator", lang), viewer = invoicePagePath("viewer", lang), check = invoicePagePath("check", lang), base = apiPath(lang);
+  const title = seoTitle([...c.title], brand), description = metaDescription(c.description);
   const ld = { "@context": "https://schema.org", "@graph": [
     { "@type": "WebApplication", name: c.h1, url: origin + path, applicationCategory: "BusinessApplication", operatingSystem: "Any (web browser)", inLanguage: lang,
       offers: [{ "@type": "Offer", price: "0", priceCurrency: "USD", description: `${offer.free} free` }, { "@type": "Offer", price: offer.packUsd.toFixed(2), priceCurrency: "USD", description: `${offer.perPack} e-invoices` }] },
     { "@type": "FAQPage", inLanguage: lang, mainEntity: c.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ] };
   const req = 'required maxlength="200"';
+  const units = CREATOR_UNITS.map((code) => [code, c.units[code]]);
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(origin + path)}">
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(origin + path)}"><meta property="og:image" content="${esc(origin)}/og.png"><meta property="og:type" content="website">
-<link rel="icon" href="/favicon.ico">
-<link rel="alternate" hreflang="en" href="${esc(origin + EINVOICE_CREATOR)}"><link rel="alternate" hreflang="de" href="${esc(origin + EINVOICE_CREATOR_DE)}"><link rel="alternate" hreflang="x-default" href="${esc(origin + EINVOICE_CREATOR)}">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(origin + path)}"><meta property="og:image" content="${esc(origin)}/og.png"><meta property="og:type" content="website"><meta property="og:locale" content="${ogLocale(lang)}">
+<link rel="icon" href="/favicon.ico">${hreflangLinks(origin, "creator")}
 <script type="application/ld+json">${inScript(ld)}</script>
-<style>${PAGE_STYLE}${TRY_FORM_CSS}${CREATOR_CSS}</style></head><body><main>
-<nav class="crumbs"><a href="/">${esc(brand)}</a> › <a href="${base}">${esc(c.api)}</a> · <a href="${other}" hreflang="${lang === "de" ? "en" : "de"}" lang="${lang === "de" ? "en" : "de"}">${esc(c.other)}</a></nav>
+<style>${PAGE_STYLE}${TRY_FORM_CSS}${CREATOR_CSS}${LANGS_CSS}</style></head><body><main>
+<nav class="crumbs"><a href="/">${esc(brand)}</a> › <a href="${base}">${esc(d.common.api)}</a></nav>
 <h1>${esc(c.h1)}</h1>
 <p class="tag">${esc(c.tag)}</p>
-<p class="gc-offer">${esc(c.offer(offer))}</p>
+<p class="gc-offer">${esc(fill(c.offer, { free: offer.free, perPack: offer.perPack, usd: offer.packUsd }))}</p>
 <form class="try" id="gc-form">
 <fieldset><legend>${esc(t.seller)}</legend><div class="gc-grid">
 ${field("s-name", t.name, req, true)}${field("s-street", t.street, req, true)}${field("s-postCode", t.postCode, 'required maxlength="20"')}${field("s-city", t.city, req)}
@@ -296,15 +224,16 @@ ${field("gc-key", t.key, 'autocomplete="off" spellcheck="false" maxlength="200"'
 <button type="submit" class="btn primary" id="gc-submit">${esc(t.create)}</button>
 </form>
 <div id="gc-msg" role="status" aria-live="polite" hidden></div>
-<p><a href="${viewer}">${esc(c.viewer)}</a></p>
-<h2>${esc(c.questions)}</h2>
+<p><a href="${viewer}">${esc(c.viewer)}</a> · <a href="${check}">${esc(c.check)}</a></p>
+<h2>${esc(d.common.questions)}</h2>
 ${c.faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join("\n")}
-<footer><a href="${base}">${esc(c.api)}</a> · <a href="${viewer}">Viewer</a> · ${COMPANY_FOOTER}</footer>
+${languageNav("creator", lang)}
+<footer><a href="${base}">${esc(d.common.api)}</a> · <a href="${viewer}">${esc(d.viewer.h1)}</a> · ${COMPANY_FOOTER}</footer>
 </main>
 <script type="application/json" id="gc-text">${inScript(t)}</script>
 <script type="application/json" id="gc-offer">${inScript(offer)}</script>
-<script type="application/json" id="gc-units">${inScript(UNIT_OPTIONS[lang])}</script>
-<script type="application/json" id="gc-rules" data-base="${lang === "de" ? `${EINVOICE_BASE_DE}/regeln` : `${EINVOICE_BASE}/rules`}">${inScript(lang === "de" ? germanRules() : {})}</script>
+<script type="application/json" id="gc-units">${inScript(units)}</script>
+<script type="application/json" id="gc-rules" data-base="${rulesPath(lang)}">${inScript(lang === "de" ? germanRules() : {})}</script>
 <script>${SCRIPT}</script>
 </body></html>`;
 }
