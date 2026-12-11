@@ -1,5 +1,5 @@
 {
-  "version": "1.371.0",
+  "version": "1.379.0",
   "tools": [
     {
       "name": "extract",
@@ -685,7 +685,7 @@
     },
     {
       "name": "token",
-      "description": "Base only (other chains: <chain>_token_info). Live on-chain facts for an ERC-20 token on Base: name, symbol, decimals, total supply, owner and whether ownership is renounced, paused state, proxy detection (EIP-1967, minimal proxy) with implementation and admin, and bytecode heuristics for mint, pause, blacklist and fee-setter functions. Use for token due diligence and rug-pull or honeypot screening before a swap. Example: address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Base only (other chains: <chain>_token_info). Live on-chain facts for an ERC-20 token on Base: name, symbol, decimals, total supply, owner and whether ownership is renounced, paused state, proxy detection (EIP-1967, minimal proxy) with implementation and admin, and bytecode heuristics for mint, pause, blacklist and fee-setter functions. Use for token due diligence and rug-pull or honeypot screening before a swap. Example: address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -705,7 +705,7 @@
           "address"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "token_report",
@@ -1124,7 +1124,7 @@
     },
     {
       "name": "wallet_audit",
-      "description": "Screen a Base address for fresh or throwaway-wallet signals: a high/medium/low heuristic risk tier with named flags (no or one outgoing transaction, a near-empty balance with few transactions), plus ETH, USDC, WETH, cbBTC and DAI balances and the account nonce. Address type is reported separately and does not affect the tier; token contracts are not audited. Use to screen a Base address; OFAC and other chains: check_counterparty. Example: address=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Screen a Base address for fresh or throwaway-wallet signals: a high/medium/low heuristic risk tier with named flags (no or one outgoing transaction, a near-empty balance with few transactions), plus ETH, USDC, WETH, cbBTC and DAI balances and the account nonce. Address type is reported separately and does not affect the tier; token contracts are not audited. Use to screen a Base address; OFAC and other chains: check_counterparty. Example: address=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1144,11 +1144,11 @@
           "address"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "contract_risk",
-      "description": "Check a Base contract before you approve or call it: a low to critical risk tier with named flags (proxy, proxy with no implementation, tiny bytecode, zero token supply), plus bytecode size, the EIP-1967 implementation slot and ERC-20 owner, renounced and paused reads. Unreadable reads are null; EOAs return not-applicable. Limited heuristics, not a full security audit. Use before approving a spender or calling an unfamiliar Base contract. Example: address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Check a Base contract before you approve or call it: a low to critical risk tier with named flags (proxy, proxy with no implementation, tiny bytecode, zero token supply), plus bytecode size, the EIP-1967 implementation slot and ERC-20 owner, renounced and paused reads. Unreadable reads are null; EOAs return not-applicable. Limited heuristics, not a full security audit. Use before approving a spender or calling an unfamiliar Base contract. Example: address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1168,11 +1168,11 @@
           "address"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "trade_insight",
-      "description": "Combines the Base token-report risk tier and flags, available DEX market data, and wallet-audit risk tier, flags, account nonce, and native balance. Returns the underlying indicators separately; it does not generate buy/sell recommendations or calibrated confidence, and does not evaluate holder concentration. The account nonce is not full transaction, token-transfer, or trading history. Use as one input before a Base trade. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Combines the Base token-report risk tier and flags, available DEX market data, and wallet-audit risk tier, flags, account nonce, and native balance. Returns the underlying indicators separately; it does not generate buy/sell recommendations or calibrated confidence, and does not evaluate holder concentration. The account nonce is not full transaction, token-transfer, or trading history. Use as one input before a Base trade. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1197,11 +1197,11 @@
           "wallet"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "liquidity_pool_audit",
-      "description": "Check a Base DEX pool before you trade: give a pair address and get the verified DEX, both tokens, reported liquidity, 24h volume and trades, and pair age from DexScreener, or read on Base when it is unavailable, with source and retrieval time. Missing fields are null; an unknown pair returns 422. Market data only, no risk assessment. Use to confirm a pair is real and deep enough before trading; token red flags: token_report. Example: address=0x98c7A2338336d2d354663246F64676009c7bDa97. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Check a Base DEX pool before you trade: give a pair address and get the verified DEX, both tokens, reported liquidity, 24h volume and trades, and pair age from DexScreener, or read on Base when it is unavailable, with source and retrieval time. Missing fields are null; an unknown pair returns 422. Market data only, no risk assessment. Use to confirm a pair is real and deep enough before trading; token red flags: token_report. Example: address=0x98c7A2338336d2d354663246F64676009c7bDa97. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1221,11 +1221,11 @@
           "address"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "mev_simulator",
-      "description": "Estimates Base gas costs from current fees and priority-fee presets. Fixed gas units (100k simple, 250k complex, 180k liquidity) are typical assumptions, not transaction-specific estimates or quotes. Valid values: standard, high-mev (3x priority fee), low-gas (half); invalid values return HTTP 400 without charge. No transaction simulation, mempool observation, or MEV/sandwich-risk measurement. Use to budget gas for a Base transaction. Example: scenario=standard. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Estimates Base gas costs from current fees and priority-fee presets. Fixed gas units (100k simple, 250k complex, 180k liquidity) are typical assumptions, not transaction-specific estimates or quotes. Valid values: standard, high-mev (3x priority fee), low-gas (half); invalid values return HTTP 400 without charge. No transaction simulation, mempool observation, or MEV/sandwich-risk measurement. Use to budget gas for a Base transaction. Example: scenario=standard. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1247,7 +1247,7 @@
           }
         }
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "package",
@@ -1284,7 +1284,7 @@
     },
     {
       "name": "email",
-      "description": "Check email syntax, DNS and MX records, disposable providers, role addresses, free providers and SPF/DMARC presence. Returns likely-deliverable, risky, undeliverable or invalid with reasons. No message is sent and the mail server is not contacted. These are DNS and syntax signals, not proof that a mailbox exists or accepts delivery. Use before sending mail or saving a signup. Example: address=support@cloudflare.com. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Check email syntax, DNS and MX records, disposable providers, role addresses, free providers and SPF/DMARC presence. Returns likely-deliverable, risky, undeliverable or invalid with reasons. No message is sent and the mail server is not contacted. These are DNS and syntax signals, not proof that a mailbox exists or accepts delivery. Use before sending mail or saving a signup. Example: address=support@cloudflare.com. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -1304,7 +1304,7 @@
           "address"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "papers",
@@ -15443,7 +15443,7 @@
     },
     {
       "name": "pack_ip_intelligence",
-      "description": "One call for everything about an IP address: its type (public, private, loopback, carrier-grade NAT), the registry record (holding organisation, network name and range, registration country, abuse contact) and the reverse DNS name. IPv4 and IPv6. Registration country, not city geolocation. Cheaper than the tools bought one by one. Use to investigate an address in logs, a login or an abuse report. Example: ip=8.8.8.8. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "One call for everything about an IP address: its type (public, private, loopback, carrier-grade NAT), the registry record (holding organisation, network name and range, registration country, abuse contact) and the reverse DNS name. IPv4 and IPv6. Registration country, not city geolocation. Cheaper than the tools bought one by one. Use to investigate an address in logs, a login or an abuse report. Example: ip=8.8.8.8. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -15463,7 +15463,7 @@
           "ip"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "pack_wallet_profile",
@@ -15644,7 +15644,7 @@
     },
     {
       "name": "pack_location_brief",
-      "description": "One call for a place by name: its coordinates, country, region, population and elevation (Wikidata), the current weather and a short hourly forecast (MET Norway, CC BY 4.0), today's sunrise, sunset and day length, and facts about its country (capital, region, income level, population). Cheaper than the tools bought one by one. Use for travel planning, event and delivery context, or enriching a city name in a record. Example: place=Stockholm. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "One call for a place by name: its coordinates, country, region, population and elevation (Wikidata), the current weather and a short hourly forecast (MET Norway, CC BY 4.0), today's sunrise, sunset and day length, and facts about its country (capital, region, income level, population). Cheaper than the tools bought one by one. Use for travel planning, event and delivery context, or enriching a city name in a record. Example: place=Stockholm. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -15664,7 +15664,7 @@
           "place"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "pack_text_analysis",
@@ -16096,7 +16096,7 @@
     },
     {
       "name": "pack_daily_brief",
-      "description": "A morning brief in one call for a scheduled agent or a dashboard: USD prices for up to 5 crypto tokens, quotes for up to 4 stock tickers or indexes, the Crypto Fear & Greed index, the best USDC yields, Ethereum and Arbitrum gas, the top Polymarket markets by 24-hour volume and the UTC time. Cheaper than the six tools bought one by one. Use for a daily market brief, a trading or treasury agent's context, or a morning report. Example: tokens=BTC,ETH,SOL. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "A morning brief in one call for a scheduled agent or a dashboard: USD prices for up to 5 crypto tokens, quotes for up to 4 stock tickers or indexes, the Crypto Fear & Greed index, the best USDC yields, Ethereum and Arbitrum gas, the top Polymarket markets by 24-hour volume and the UTC time. Cheaper than the six tools bought one by one. Use for a daily market brief, a trading or treasury agent's context, or a morning report. Example: tokens=BTC,ETH,SOL. Price $0.005/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -16123,7 +16123,7 @@
           }
         }
       },
-      "price": "$0.01"
+      "price": "$0.005"
     },
     {
       "name": "token_flow",
@@ -16580,6 +16580,81 @@
         ]
       },
       "price": "$0.002"
+    },
+    {
+      "name": "page_find",
+      "description": "Get just the parts of a long page or PDF that match a question: send url and query, receive the best passages with their section headings and a score, instead of the whole text. Ranked by word relevance (BM25), no model, nothing rewritten. A bot wall or empty JavaScript page is re-read in a hosted browser at the same price. No match is not charged. Use to answer from docs, long articles or reports without filling your context. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Absolute public http(s) URL of a page or PDF"
+          },
+          "query": {
+            "type": "string",
+            "description": "What you are looking for, in a few words"
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Passages to return, 1 to 10 (default 3)"
+          }
+        },
+        "required": [
+          "url",
+          "query"
+        ]
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "site_crawl",
+      "description": "Crawl a site from one URL: follows its same-site links breadth first and returns each page as clean Markdown with title and depth, up to 10 pages in one call. Keep to a folder with include (such as /docs/). robots.txt rules are followed for the links, files and other sites are skipped, and failed pages are listed. Plain reader, no JavaScript. Use to load documentation or a small site into an agent without listing URLs. Example: url=https://www.iana.org/help/example-domains. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Page to start from"
+          },
+          "maxPages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Most pages to read, 1 to 10 (default 5)"
+          },
+          "maxChars": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 20000,
+            "description": "Characters of Markdown per page, 500 to 20000 (default 4000)"
+          },
+          "include": {
+            "type": "string",
+            "description": "Follow only links whose path contains this, such as /docs/"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "price": "$0.01"
     },
     {
       "name": "page_publish",
@@ -18309,7 +18384,7 @@
     },
     {
       "name": "llm_prices",
-      "description": "Compare the API prices of about 450 LLMs from OpenAI, Anthropic, Google, Meta, Mistral, DeepSeek, Qwen and others: USD per million input and output tokens, context length, max output, modalities, and the cost of your call when you give token counts. Filter by name, provider, price cap, context or image input; sort by input, output or blended price. Source: OpenRouter's public model list. Use to pick the cheapest model that fits a job. Example: q=llama. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Compare the API prices of about 450 LLMs from OpenAI, Anthropic, Google, Meta, Mistral, DeepSeek, Qwen and others: USD per million input and output tokens, context length, max output, modalities, and the cost of your call when you give token counts. Filter by name, provider, price cap, context or image input; sort by input, output or blended price. Source: OpenRouter's public model list. Use to pick the cheapest model that fits a job. Example: q=llama. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -18370,7 +18445,7 @@
           }
         }
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "defi_yields",
@@ -20637,7 +20712,7 @@
     },
     {
       "name": "email_verify",
-      "description": "Verify an email address without sending mail: syntax, domain and MX records, disposable and free providers, role addresses, SPF and DMARC presence, with a verdict (likely-deliverable, risky, undeliverable, invalid) and reasons. DNS and syntax signals only: the mailbox itself is not contacted, so this is not proof that a mailbox exists. Use before sending mail, saving a signup or scoring a lead. Example: address=support@cloudflare.com. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Verify an email address without sending mail: syntax, domain and MX records, disposable and free providers, role addresses, SPF and DMARC presence, with a verdict (likely-deliverable, risky, undeliverable, invalid) and reasons. DNS and syntax signals only: the mailbox itself is not contacted, so this is not proof that a mailbox exists. Use before sending mail, saving a signup or scoring a lead. Example: address=support@cloudflare.com. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -20657,7 +20732,31 @@
           "address"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
+    },
+    {
+      "name": "email_validate",
+      "description": "Validate an email address without sending mail: syntax, domain and MX records, disposable and free providers, role addresses, SPF and DMARC presence, with a verdict (likely-deliverable, risky, undeliverable, invalid) and reasons. DNS and syntax signals only: no mailbox is contacted. Use to clean a sign-up form, a lead list or a CRM before sending. Example: address=support@cloudflare.com. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The email address to verify"
+          }
+        },
+        "required": [
+          "address"
+        ]
+      },
+      "price": "$0.002"
     },
     {
       "name": "llm_inference",
@@ -20856,6 +20955,42 @@
           "summaryQuery": {
             "type": "string",
             "description": "What the summaries should focus on (default: the query)"
+          }
+        },
+        "required": [
+          "q"
+        ]
+      },
+      "price": "$0.01"
+    },
+    {
+      "name": "web_research",
+      "description": "Web research in one call: a web search, then the clean text of the top 1-5 result pages, read in parallel and clipped to your length, with titles, URLs and the other results, so an agent can answer with citations without a search plus several page reads. A page that cannot be read is listed with its reason. Results are for the caller's immediate use only (Brave API terms). Use when an agent needs current, sourced information on a question. Example: q=x402 payment protocol. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "What to research, at most 400 characters"
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "How many top results to read in full (1-5, default 3)"
+          },
+          "maxChars": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 10000,
+            "description": "Characters of text per page (500-10000, default 3000)"
           }
         },
         "required": [
@@ -22063,7 +22198,7 @@
     },
     {
       "name": "gpt_pricing",
-      "description": "GPT pricing for every OpenAI model: USD per million input and output tokens, context length, max output and modalities for GPT, o-series and open-weight models, cheapest first, plus the cost of your call when you give token counts. Filter by name (q=gpt-5), price cap, context or image input. Source: OpenRouter's public model list. Use to pick an OpenAI model for a job or to estimate what a prompt will cost before sending it. Example: q=gpt. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "GPT pricing for every OpenAI model: USD per million input and output tokens, context length, max output and modalities for GPT, o-series and open-weight models, cheapest first, plus the cost of your call when you give token counts. Filter by name (q=gpt-5), price cap, context or image input. Source: OpenRouter's public model list. Use to pick an OpenAI model for a job or to estimate what a prompt will cost before sending it. Example: q=gpt. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -22124,11 +22259,11 @@
           }
         }
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "claude_pricing",
-      "description": "Claude pricing for every Anthropic model: USD per million input and output tokens, context length, max output and modalities for Claude Haiku, Sonnet, Opus and the newer families, cheapest first, plus the cost of your call when you give token counts. Filter by name (q=sonnet), price cap, context or image input. Source: OpenRouter's public model list. Use to pick a Claude model for a job or to estimate what a prompt will cost before sending it. Example: q=sonnet. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Claude pricing for every Anthropic model: USD per million input and output tokens, context length, max output and modalities for Claude Haiku, Sonnet, Opus and the newer families, cheapest first, plus the cost of your call when you give token counts. Filter by name (q=sonnet), price cap, context or image input. Source: OpenRouter's public model list. Use to pick a Claude model for a job or to estimate what a prompt will cost before sending it. Example: q=sonnet. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -22189,11 +22324,11 @@
           }
         }
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "grok_pricing",
-      "description": "Grok pricing for every xAI model: USD per million input and output tokens, context length, max output and modalities for Grok 4.x and the other xAI models, cheapest first, plus the cost of your call when you give token counts. Filter by name (q=grok-4), price cap, context or image input. Source: OpenRouter's public model list. Use to pick a Grok model for a job or to estimate what a prompt will cost before sending it. Example: q=grok. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Grok pricing for every xAI model: USD per million input and output tokens, context length, max output and modalities for Grok 4.x and the other xAI models, cheapest first, plus the cost of your call when you give token counts. Filter by name (q=grok-4), price cap, context or image input. Source: OpenRouter's public model list. Use to pick a Grok model for a job or to estimate what a prompt will cost before sending it. Example: q=grok. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -22254,11 +22389,11 @@
           }
         }
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "minimax_pricing",
-      "description": "MiniMax pricing for every MiniMax model: USD per million input and output tokens, context length, max output and modalities for MiniMax M3 and the other MiniMax models, cheapest first, plus the cost of your call when you give token counts. Filter by name (q=m3), price cap, context or image input. Source: OpenRouter's public model list. Use to pick a MiniMax model for a job or to estimate what a prompt will cost before sending it. Example: q=minimax. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "MiniMax pricing for every MiniMax model: USD per million input and output tokens, context length, max output and modalities for MiniMax M3 and the other MiniMax models, cheapest first, plus the cost of your call when you give token counts. Filter by name (q=m3), price cap, context or image input. Source: OpenRouter's public model list. Use to pick a MiniMax model for a job or to estimate what a prompt will cost before sending it. Example: q=minimax. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -22319,7 +22454,7 @@
           }
         }
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "audio_transcribe",

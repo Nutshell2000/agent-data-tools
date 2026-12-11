@@ -119,4 +119,25 @@ export const ROUTER_PRICE_MATCH_PATHS: ReadonlySet<string> = new Set([
   "/holidays",
   "/holidays/public",
   "/swap/quote",
+  // 10 Dec 2026: "verify email address" / "email verification" on Mercator show $0.001-$0.005 first (NetIntel $0.001,
+  // Resolve402 $0.003, Bytecheck $0.002) while ours ranked #4-#7 at $0.01. The handler reads public DNS (DoH) and a
+  // cached disposable-domain list: no per-call cost. Most a cut can lose: 2 + 3 sales in 29 days, $0.04 at the old price.
+  "/email",
+  "/email/verify",
+  "/email/validate",
+  // 10 Dec 2026: two packs cost more than the tools they run bought one by one, since those tools moved to $0.002 on
+  // 9 Dec: /pack/ip-intelligence runs /ip/info and /ip/lookup ($0.004 apart, plus a free PTR lookup) and
+  // /pack/location-brief runs /geocode, /weather, /sun and /country ($0.008 apart). An agent that compares buys the parts.
+  // Neither pack calls a model or a keyed upstream. Most a cut can lose: one $0.01 location-brief sale in 29 days.
+  "/pack/ip-intelligence",
+  "/pack/location-brief",
+  // 10 Dec 2026: "llm pricing" on Mercator shows $0.002 (MonimakerCryptoPrice) and $0.004 (1gateway) above our
+  // /llm/prices at $0.01 (#3). The tool reads OpenRouter's public model list, kept 10 minutes in memory: no per-call
+  // cost. A price table is a job an agent re-runs on a schedule. Most a cut can lose: 2 sales in 29 days ($0.016).
+  // The four provider doors share the canonical's price.
+  "/llm/prices",
+  "/gpt/pricing",
+  "/claude/pricing",
+  "/grok/pricing",
+  "/minimax/pricing",
 ]);

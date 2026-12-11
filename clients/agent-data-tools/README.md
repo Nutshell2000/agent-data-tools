@@ -57,7 +57,7 @@ Each line is `{url, ok, status, title, markdown, chars}` or `{url, ok: false, st
 
 ## Finish a saved job (Node SDK or local MCP)
 
-Install `agent-data-tools` 1.5.0 or later. Each job has a caller-chosen ID. Reuse that ID after a restart or after adding credits. These executable examples are included in the npm package:
+Install `agent-data-tools` 1.5.4 or later. Each job has a caller-chosen ID. Reuse that ID after a restart or after adding credits. These executable examples are included in the npm package:
 
 ```sh
 node node_modules/agent-data-tools/examples/weather-alerts.mjs stockholm-forecast
@@ -77,9 +77,9 @@ const job = await runJob({
 console.log(job.status, job.maxJobUsd, job.chargedUsd, job.results);
 ```
 
-Without a key the runner tries the free allowance. On `funding_required`, open the returned checkout, save the claimed key as `ADT_API_KEY`, and rerun the same ID. For wallet funding, set `AGENT_DATA_TOOLS_WALLET_KEY` and explicitly set `AGENT_DATA_TOOLS_PACK_JOB` to that exact ID. This authorizes **one $1 USDC pack** for that saved job independently of ordinary per-call wallet limits. A denied signer leaves the job waiting. A new job can reuse the remaining credits with `useCreditsFrom: "daily-cities"`. Keep the job directory private and backed up. It stores results and the prepaid spending key for any purchased pack. Removing it also removes purchase and replay protection for that job ID.
+Without a key the runner tries the free allowance. On `funding_required`, open the returned checkout, save the claimed key as `ADT_API_KEY`, and rerun the same ID. For wallet funding, set `AGENT_DATA_TOOLS_WALLET_KEY` and explicitly set `AGENT_DATA_TOOLS_PACK_JOB` to that exact ID. This authorizes **one $1 USDC pack** for that saved job independently of ordinary per-call wallet limits. A denied signer leaves the job waiting. A completed job with a funded pack and credits left returns `nextJobFunding`. Spread those fields into the next job, or reuse the remaining credits with `useCreditsFrom: "daily-cities"`. Keep the job directory private and backed up. It stores results and the prepaid spending key for any purchased pack. Removing it also removes purchase and replay protection for that job ID.
 
-For MCP configure the local command `npx -y agent-data-tools@1.5.0 mcp`, with the same operator-supplied environment. Call `run_pack_job` with `{"id":"daily-cities","spec":{"recipe":"weather-alerts","items":["Tokyo"],"thresholdC":25}}`; resume with `{"id":"daily-cities"}`. Hosted HTTP connections can continue to use individual tools. The local process owns the job files and wallet signer.
+For MCP configure the local command `npx -y agent-data-tools@1.5.4 mcp`, with the same operator-supplied environment. Call `run_pack_job` with `{"id":"daily-cities","spec":{"recipe":"weather-alerts","items":["Tokyo"],"thresholdC":25}}`; resume with `{"id":"daily-cities"}`. To run a new batch with the same pack, copy the returned `nextJobFunding.useCreditsFrom` into `{"id":"tomorrow","useCreditsFrom":"daily-cities","spec":{"recipe":"weather-alerts","items":["Tokyo"],"thresholdC":25}}`. Hosted HTTP connections can continue to use individual tools. The local process owns the job files and wallet signer.
 
 A lost purchase response is reconciled through the pre-saved key's balance. Ambiguous signed purchases remain pending until confirmed. A lost credit-paid result can be recovered with the same job, key and step within 24 hours (up to 64 KB per cached result). An expired, oversized or unresolved operation returns an unknown outcome for reconciliation. Completed items are checkpoints. A new ID starts a new job.
 

@@ -2,6 +2,7 @@ import { HttpError } from "../lib/env";
 import { sourceJson, sourceShape } from "../lib/source-json";
 import { placeCoordinates } from "../lib/wikidata";
 import { countryCode } from "../lib/country-code";
+import { airportCityPoint } from "../lib/place-names";
 import { API_UA } from "../lib/outbound-ua";
 
 // MET Norway asks callers to identify themselves and to reuse answers instead of asking again.
@@ -77,7 +78,17 @@ async function cityCoordinates(city: string) {
     const qualified = await placeCoordinates(city).catch(() => null);
     if (qualified) return qualified;
   }
-  return known ? { name: known[0], lat: known[1], lon: known[2] } : placeCoordinates(bare === tidy ? city : bare);
+  if (known) return { name: known[0], lat: known[1], lon: known[2] };
+  // 10 Dec 2026: when Wikidata is slow or finds nothing, the city's main airport stands in (a paid call answered with
+  // the airport's coordinates, said in `placeNote`, instead of a 502 or a 404). A live answer still wins.
+  let lookupError: unknown = null;
+  const live = await placeCoordinates(bare === tidy ? city : bare).catch((e) => { lookupError = e; return null; });
+  if (live) return live;
+  const code = qualifier ? countryCode(qualifier) ?? undefined : undefined;
+  const near = airportCityPoint(bare, code);
+  if (near) return { name: near.name, lat: near.lat, lon: near.lon, placeNote: `Coordinates of ${near.airport}, the city's main airport.` };
+  if (lookupError) throw lookupError;
+  return null;
 }
 
 export async function weather(latInput?: string, lonInput?: string, hoursInput?: string, cityInput?: string) {
@@ -119,7 +130,7 @@ export async function weather(latInput?: string, lonInput?: string, hoursInput?:
   if (!steps?.length) throw new HttpError(502, "the weather data source returned no forecast");
 
   return {
-    ...(place ? { place: place.name } : fallback ? { place: fallback[0], note: `No place was sent, so this is the weather for ${fallback[0]}, the default. Send city (for example city=Tokyo) or lat and lon for another place.` } : {}),
+    ...(place ? { place: place.name, ...("placeNote" in place && place.placeNote ? { note: place.placeNote } : {}) } : fallback ? { place: fallback[0], note: `No place was sent, so this is the weather for ${fallback[0]}, the default. Send city (for example city=Tokyo) or lat and lon for another place.` } : {}),
     latitude: lat,
     longitude: lon,
     elevationM: body.geometry.coordinates[2] ?? null,

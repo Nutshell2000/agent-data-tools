@@ -99,6 +99,7 @@ test('repeat wallet and payer-tool counts require settlements on different days 
   assert.equal(summary.payerActivity.distinctExternalWallets, 1);
   assert.equal(summary.payerActivity.returningOnAnotherUtcDay, 1);
   assert.equal(summary.payerActivity.repeatPayerToolPairs, 1);
+  assert.deepEqual(summary.payerActivity.repeatByTool, { '/btc-fees': { payers: 1, returning: 1 } });
 });
 
 test('actual resource-server settle hook records receipts and never requests another payment after a write failure', async () => {

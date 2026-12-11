@@ -81,3 +81,51 @@ test('a spent caller gets the buy path on a plain 402, in HTML and JSON', async 
   assert.equal(body.freeTrial, undefined, 'no stale free-trial offer after exhaustion');
   assert.ok(body.resume && /api_key=adt_/.test(body.resume.retryWithKey));
 });
+
+test('a spent caller\'s quote is not kept for the next caller', async () => {
+  const url = 'https://api.test/time?zone=Europe%2FOslo';
+  const spent = { 'cf-connecting-ip': '198.51.100.212', accept: 'application/json' };
+  for (let i = 0; i < 3; i++) assert.equal((await mf.dispatchFetch(url + '&trial=1', { headers: spent })).status, 200);
+  const first = await mf.dispatchFetch(url, { headers: spent });
+  assert.match((await first.json()).hint, /You've used your 3 free calls here/);
+  assert.ok(first.headers.get('x-free-trial-unavailable'), 'the front is told not to store it');
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  const other = await mf.dispatchFetch(url, { headers: { 'cf-connecting-ip': '198.51.100.213', accept: 'application/json' } });
+  const body = await other.json();
+  assert.ok(body.freeTrial, 'a new caller is still offered the free try');
+  assert.doesNotMatch(body.hint, /You've used/);
+  assert.equal(other.headers.get('x-free-trial-unavailable'), null);
+});
+
+test('browser-style callers cannot take the free calls kept for programs', async () => {
+  const day = '2026-12-10';
+  const storage = memoryStorage();
+  for (let i = 0; i < free.FREE_BROWSER_CALLS_PER_DAY; i++) assert.notEqual(await free.takeFreeCall(storage, `browser-${i}`, day, 3, null, true), null);
+  assert.equal(await free.takeFreeCall(storage, 'one-more-browser', day, 3, null, true), null);
+  assert.equal(await free.readFreeTrialState(storage, 'one-more-browser', day, 3, true), 'global');
+  assert.equal(await free.readFreeTrialState(storage, 'a-program', day, 3), 'available');
+  for (let i = free.FREE_BROWSER_CALLS_PER_DAY; i < free.FREE_CALLS_PER_DAY; i++) assert.notEqual(await free.takeFreeCall(storage, `program-${i}`, day, 3, null), null);
+  assert.equal(await free.takeFreeCall(storage, 'late-program', day, 3, null), null, 'the day total is unchanged');
+  // A failed browser call gives its place back.
+  const other = memoryStorage();
+  await free.takeFreeCall(other, 'b', day, 3, null, true);
+  await free.refundFreeCall(other, 'b', day, null, true);
+  for (let i = 0; i < free.FREE_BROWSER_CALLS_PER_DAY; i++) assert.notEqual(await free.takeFreeCall(other, `again-${i}`, day, 3, null, true), null);
+  for (const ua of ['Mozilla/5.0 (Windows NT 10.0) Chrome/130.0', 'meta-externalagent/1.1']) assert.equal(free.isBrowserStyle(ua), true, ua);
+  for (const ua of ['node', 'python-requests/2.32', 'axios/1.7', undefined]) assert.equal(free.isBrowserStyle(ua), false, String(ua));
+});
+
+test('over HTTP, programs still get a free call after browsers have used their share', async () => {
+  const browserUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36';
+  const call = (n, ua) => mf.dispatchFetch('https://api.test/time?zone=UTC&trial=1', { headers: { 'cf-connecting-ip': `10.9.${Math.floor(n / 200)}.${n % 200}`, 'user-agent': ua, accept: 'application/json' } });
+  let served = 0, last;
+  for (let i = 0; i <= free.FREE_BROWSER_CALLS_PER_DAY; i++) {
+    last = await call(i, browserUa);
+    if (last.status !== 200) break;
+    await last.arrayBuffer();
+    served++;
+  }
+  assert.ok(served > 650 && served <= free.FREE_BROWSER_CALLS_PER_DAY, `browsers were stopped at their share, served ${served}`);
+  assert.equal(last.status, 402);
+  assert.equal((await call(900, 'node')).status, 200);
+});

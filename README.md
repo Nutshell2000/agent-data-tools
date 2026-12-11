@@ -4,7 +4,7 @@
 [![Install in VS Code](https://img.shields.io/badge/Install_in-VS_Code-0098FF?style=flat-square)](https://insiders.vscode.dev/redirect/mcp/install?name=agent-data-tools&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fagent-data-tools.revmesh2074.workers.dev%2Fmcp%2Fcompact%22%7D)
 [![Install in VS Code Insiders](https://img.shields.io/badge/Install_in-VS_Code_Insiders-24bfa5?style=flat-square)](https://insiders.vscode.dev/redirect/mcp/install?name=agent-data-tools&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fagent-data-tools.revmesh2074.workers.dev%2Fmcp%2Fcompact%22%7D&quality=insiders)
 
-690 pay-per-call tools for AI agents over MCP and plain HTTP: web search and news, payee screening and OFAC sanctions checks, crypto token prices, wallet balances and token transfers, web page to Markdown, PDF to text, email verification, company and domain lookups, weather, SEC filings, World Bank GDP, inflation, population and unemployment, LLM chat and embeddings. In full: blockchain reads on 5 EVM chains plus Bitcoin, token prices and risk, OFAC sanctions and counterparty checks, company and domain data, web pages and PDFs as text, weather, time, countries, and everyday utilities (JSON, CSV, hashes, dates, validators). Most tools cost **$0.01** per successful call.
+692 pay-per-call tools for AI agents over MCP and plain HTTP: web search and news, payee screening and OFAC sanctions checks, crypto token prices, wallet balances and token transfers, web page to Markdown, PDF to text, email verification, company and domain lookups, weather, SEC filings, World Bank GDP, inflation, population and unemployment, LLM chat and embeddings. In full: blockchain reads on 5 EVM chains plus Bitcoin, token prices and risk, OFAC sanctions and counterparty checks, company and domain data, web pages and PDFs as text, weather, time, countries, and everyday utilities (JSON, CSV, hashes, dates, validators). Most tools cost **$0.01** per successful call.
 
 ## APIs for developers, by monthly plan
 
@@ -30,7 +30,7 @@ Operated by **SpellzCode**. [Check a Base transaction or wallet through a capped
 
 For [static documentation reading](docs/web-reading.md), get clean text, Markdown, code and tables for **$0.002 USDC on Base**. No account or subscription. Static HTML, Markdown and plain text only; no JavaScript rendering, authenticated pages or paywall access.
 
-- [Browse all 690 tools and prices](https://agent-data-tools.revmesh2074.workers.dev/tools)
+- [Browse all 692 tools and prices](https://agent-data-tools.revmesh2074.workers.dev/tools)
 - [Chain client: download, verify, quote and buy one result](docs/chain-checks.md)
 - [View a real result → Inspect a free quote → Buy one page](https://agent-data-tools.revmesh2074.workers.dev/guides/web-reading)
 - [Use the local MCP adapter without writing a client](docs/local-mcp.md)
@@ -51,7 +51,7 @@ The reader also supports an exact HTML section ID and retains labelled source im
 
 Cached examples are actual build-time results on owned HTML and are labelled separately from illustrative snippets. Local tests do not establish funded production delivery or customer demand.
 
-A Cloudflare Worker that sells 690 tools to AI agents. Each call is paid in USDC through the x402 protocol (Base, Polygon, Arbitrum or Solana), through MPP (Tempo), or with prepaid card credits, and the money goes straight to the address in `PAY_TO`.
+A Cloudflare Worker that sells 692 tools to AI agents. Each call is paid in USDC through the x402 protocol (Base, Polygon, Arbitrum or Solana), through MPP (Tempo), or with prepaid card credits, and the money goes straight to the address in `PAY_TO`.
 
 | Endpoint | Returns | Price |
 |---|---|---|
@@ -59,7 +59,7 @@ A Cloudflare Worker that sells 690 tools to AI agents. Each call is paid in USDC
 | `GET /extract?url=` | Web page as clean text, headings and links | $0.002 |
 | `GET /domain?name=` | DNS, registration age, SPF/DMARC | $0.01 |
 | `GET /domain-report?name=` | Domain trust verdict and email-auth flags | $0.02 |
-| `GET /token?address=` | Base ERC-20 facts and risk flags | $0.01 |
+| `GET /token?address=` | Base ERC-20 facts and risk flags | $0.002 |
 | `GET /token-report?address=` | Base token risks and live DEX market data | $0.01 |
 | `GET /wallet?address=` | Base wallet balances and account nonce | $0.01 |
 | `GET /summarize?url=` | Short summary and key points of a page | $0.01 |
@@ -71,13 +71,13 @@ A Cloudflare Worker that sells 690 tools to AI agents. Each call is paid in USDC
 | `GET /btc-address?address=` | Bitcoin address balance and activity | $0.01 |
 | `GET /ln-invoice?invoice=` | Decoded Lightning invoice | $0.01 |
 | `GET /package-audit?packages=` | Audit up to 10 dependencies; supports exact-version advisories and fixes | $0.01 |
-| `GET /wallet-audit?address=` | Base token holdings and nonce-based heuristic risk indicators | $0.01 |
-| `GET /contract-risk?address=` | Limited bytecode, EIP-1967 slot and zero-supply heuristics | $0.01 |
-| `GET /trade-insight?token=&wallet=` | Separate token and wallet risk indicators; no trade recommendation | $0.01 |
-| `GET /liquidity-pool-audit?address=` | Verified Base DEX pair details and reported market data | $0.01 |
-| `GET /mev-simulator` | Base gas-cost estimates using fixed typical gas units; not a quote | $0.01 |
+| `GET /wallet-audit?address=` | Base token holdings and nonce-based heuristic risk indicators | $0.002 |
+| `GET /contract-risk?address=` | Limited bytecode, EIP-1967 slot and zero-supply heuristics | $0.002 |
+| `GET /trade-insight?token=&wallet=` | Separate token and wallet risk indicators; no trade recommendation | $0.002 |
+| `GET /liquidity-pool-audit?address=` | Verified Base DEX pair details and reported market data | $0.002 |
+| `GET /mev-simulator` | Base gas-cost estimates using fixed typical gas units; not a quote | $0.002 |
 | `GET /package?ecosystem=&name=&version=` | Latest or pinned package metadata and bounded dependency-risk signals (not a safety guarantee) | $0.002 |
-| `GET /email?address=` | Email validation without sending mail | $0.01 |
+| `GET /email?address=` | Email validation without sending mail | $0.002 |
 | `GET /papers?query=` | Academic paper search | $0.01 |
 | `GET /fx?from=&to=` | Currency exchange rates and conversion | $0.002 |
 | `GET /btc-price` | Bitcoin price in major currencies | $0.002 |
@@ -88,7 +88,7 @@ A Cloudflare Worker that sells 690 tools to AI agents. Each call is paid in USDC
 | `GET /weather?lat=&lon=` | Current weather and hourly forecast | $0.002 |
 | `GET /time?zone=` | Current time and time zone conversion | $0.01 |
 
-Free calls are on: 10 successful calls per caller over MCP, 3 over HTTP (not `/pdf/text`), and 500 a day in total (`src/lib/free-calls.ts`), automatic over MCP and with `trial=1` over HTTP, and only on tools that only compute or look up public data (`FREE_EXCLUDED_METERED` in `src/lib/capacity.ts` lists what no free path runs: AI, speech, transcription, images, rendering, search or resold data). Without `trial=1`, an unpaid HTTP request gets the normal 402 challenge. The table above lists a few core tools; the full, current catalog is at [/#tools](https://agent-data-tools.revmesh2074.workers.dev/#tools) and in `/openapi.json`.
+Free calls are on: 10 successful calls per caller over MCP, 3 over HTTP (not `/pdf/text`), and 1,000 a day in total (browser-style callers at most 700 of them) (`src/lib/free-calls.ts`), automatic over MCP and with `trial=1` over HTTP, and only on tools that only compute or look up public data (`FREE_EXCLUDED_METERED` in `src/lib/capacity.ts` lists what no free path runs: AI, speech, transcription, images, rendering, search or resold data). Without `trial=1`, an unpaid HTTP request gets the normal 402 challenge. The table above lists a few core tools; the full, current catalog is at [/#tools](https://agent-data-tools.revmesh2074.workers.dev/#tools) and in `/openapi.json`.
 
 The homepage and `llms.txt` include a copy-pastable Node.js/TypeScript x402 client using `@x402/fetch`, `@x402/evm` and viem. It reads the private key from `X402_PRIVATE_KEY` (never hard-code or commit it), pins Base, the service's published `PAY_TO` recipient and Base USDC, and caps each payment at $0.01, the ordinary per-call price, so it can pay for every tool priced at $0.01 or less. It does not add `trial=1`. `/package-audit` remains $0.20 per call and is intentionally refused by this lower-spend example. The OpenAPI `x-guidance` carries the same client, price and trial notes. Tool-specific guides (`/guides/web-reading`, `/guides/bitcoin-fees`, `/guides/dependency-audit`) pin that one tool's exact price instead.
 
@@ -120,7 +120,7 @@ New digital-product sales are paused at `/store` and `/buy/*` (HTTP 503, no paym
 
 ## MCP
 
-All 690 catalog tools are reachable from the MCP server at `/mcp` (streamable HTTP, stateless). It lists a small surface, `find_tool`, `describe_tool`, `call_tool` and a dozen of the most used tools, and `tools/call` runs every tool by name, so a client that learned the names earlier keeps working. Every tool as its own definition is at `/mcp/all`, smaller section servers are at `/mcp/<section>`, and `/mcp/compact` lists only three tools (`find_tool`, `tool_details`, `call_tool`: the whole catalog without hundreds of tool definitions in the assistant's context; same prices, same free calls). Listing tools is free. Every MCP caller gets 10 free successful calls on tools that only compute or look up public data (not AI, speech, transcription, images, rendering, search or resold data); every other call uses card credits (an API key from `/credits` in the connection headers) or returns an x402 payment requirement that an MCP client with x402 support pays and retries. Signed-in connectors at `/mcp/account` never see crypto payment requests. A tool call that fails is not charged.
+All 692 catalog tools are reachable from the MCP server at `/mcp` (streamable HTTP, stateless). It lists a small surface, `find_tool`, `describe_tool`, `call_tool` and a dozen of the most used tools, and `tools/call` runs every tool by name, so a client that learned the names earlier keeps working. Every tool as its own definition is at `/mcp/all`, smaller section servers are at `/mcp/<section>`, and `/mcp/compact` lists only three tools (`find_tool`, `tool_details`, `call_tool`: the whole catalog without hundreds of tool definitions in the assistant's context; same prices, same free calls). Listing tools is free. Every MCP caller gets 10 free successful calls on tools that only compute or look up public data (not AI, speech, transcription, images, rendering, search or resold data); every other call uses card credits (an API key from `/credits` in the connection headers) or returns an x402 payment requirement that an MCP client with x402 support pays and retries. Signed-in connectors at `/mcp/account` never see crypto payment requests. A tool call that fails is not charged.
 
 Each tool is defined once in `src/endpoints.ts` (name, price, parameters) and implemented once in `src/tools.ts`; the HTTP route, MCP tool, OpenAPI document and web page are generated from that catalog.
 

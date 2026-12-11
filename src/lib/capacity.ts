@@ -12,7 +12,7 @@ import { HTTP_FREE_EXCLUDED } from "./free-calls";
 // /page/publish stores content and runs a moderation model per call: paid only, never on marketplaces (1.84.0).
 // /audit/contract (1.131.0) runs three large-model reviews a call and costs $1: paid only.
 // The entry paths of capacity-limited tools (src/routes/entry-paths.ts, 7 Nov 2026) follow their canonical tool.
-export const CAPACITY_LIMITED = new Set(["/summarize", "/page/publish", "/page/host", "/screenshot", "/screenshot/website", "/extract/rendered", "/image", "/image/generate", "/transcribe", "/text-to-speech", "/describe", "/search", "/search/web", "/web/search", "/search/similar", "/exa/search", "/news", "/news/search", "/crypto/news", "/pack/web-research", "/pack/news-sentiment", "/ai/answer", "/ai/fact-check", "/ai/chat-large", "/llm/inference", "/ai/speech", "/ai/tts", "/audit/website", "/audit/contract", "/contract/audit", ...MODEL_PATHS]);
+export const CAPACITY_LIMITED = new Set(["/summarize", "/page/publish", "/page/host", "/screenshot", "/screenshot/website", "/extract/rendered", "/image", "/image/generate", "/transcribe", "/text-to-speech", "/describe", "/search", "/search/web", "/web/search", "/search/similar", "/exa/search", "/news", "/news/search", "/crypto/news", "/pack/web-research", "/web-research", "/pack/news-sentiment", "/ai/answer", "/ai/fact-check", "/ai/chat-large", "/llm/inference", "/ai/speech", "/ai/tts", "/audit/website", "/audit/contract", "/contract/audit", ...MODEL_PATHS]);
 // /invoice/check (1.180.0): a model call plus up to two VIES checks, $0.05: paid only.
 CAPACITY_LIMITED.add("/invoice/check");
 // Agent state (4 Dec 2026, src/routes/agent-state.ts): /agent/memory/* embeds text with Workers AI, so they are metered
@@ -53,7 +53,7 @@ for (const p of ["/answers/page-evidence", "/answers/company-diligence", "/evide
  */
 export const NEVER_VIA_ORTHOGONAL: ReadonlySet<string> = new Set([
   "/search", "/search/web", "/web/search", "/search/similar", "/exa/search", "/news", "/news/search", "/news/sentiment",
-  "/crypto/news", "/pack/web-research", "/pack/news-sentiment", "/ai/answer", "/ai/fact-check",
+  "/crypto/news", "/pack/web-research", "/web-research", "/pack/news-sentiment", "/ai/answer", "/ai/fact-check",
   "/linkedin/profile", "/linkedin/company-posts", "/x/search", "/page/publish", "/page/host",
 ]);
 /** True when a marketplace's credential may run this path: capacity-limited tools go only through Orthogonal. */
@@ -92,6 +92,9 @@ export const METERED_NOT_CAPACITY_LIMITED: readonly string[] = [
 // spend hosted-browser time. Its two doors follow it (the entry paths of a listed tool carry its canonical's
 // rule, 7 Nov 2026).
 "/contents", "/web/extraction", "/web/scraping",
+// 11 Dec 2026 (routes/reading.ts): /page/find reads like the page readers (browser escalation), and /site/crawl fetches
+// up to twenty pages in one call. Neither runs free.
+"/page/find", "/site/crawl",
 ];
 
 /**

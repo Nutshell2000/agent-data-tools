@@ -441,11 +441,11 @@ test('/credits/claim waits for the Stripe key instead of issuing anything', asyn
   assert.equal(s.records.size, 0);
 });
 
-test('free calls: 10 per caller, a daily total cap of 500, refunds restore the allowance', async () => {
+test('free calls: 10 per caller, a daily total cap of 1,000, refunds restore the allowance', async () => {
   const free = await load(require.resolve('../src/lib/free-calls.ts'));
   // The owner's numbers of 21 Nov 2026 ("very minimal free calls").
   assert.equal(free.FREE_CALLS_PER_CALLER, 10);
-  assert.equal(free.FREE_CALLS_PER_DAY, 500);
+  assert.equal(free.FREE_CALLS_PER_DAY, 1000);
   const s = storage();
   const left = [];
   for (let i = 0; i < 11; i++) left.push(await free.takeFreeCall(s, 'a', '2026-10-19'));

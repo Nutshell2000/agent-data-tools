@@ -29,6 +29,7 @@ test("a human funds a paused weather job and concurrent resume only executes one
   const partial = await runJob({ ...opts, fetch, spec: { recipe: "weather-alerts", items: ["Oslo", "Tokyo"], thresholdC: 24 } });
   assert.equal(partial.status, "funding_required");
   assert.equal(partial.checkout, "https://checkout.test/");
+  assert.ok(partial.message.includes("https://checkout.test/") && partial.message.includes("ADT_API_KEY"));
   assert.deepEqual(partial.results[0].matches, [{ temperatureC: 25 }]);
   const resume = () => runJob({ ...opts, fetch, apiKey: "fixture" });
   const first = resume();
@@ -60,4 +61,46 @@ test("screen and extract only the cleared final link", async t => {
   assert.deepEqual(paths, ["/pack/url-safety", "/web/read", "/pack/url-safety"]);
   assert.equal(result.results[0].page.text, "readable");
   assert.equal(result.results[1].screening.verdict, "unverified");
+});
+
+test("a refused pack purchase says why and is never signed twice", async t => {
+  const { runJob } = await import("../clients/agent-data-tools/jobs.mjs");
+  const opts = await options(t);
+  const pack = "https://api.test/credits/usdc/1";
+  const terms = { x402Version: 2, resource: { url: pack }, accepts: [{ scheme: "exact", network: "eip155:8453",
+    asset: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", amount: "1000000" }] };
+  let signed = 0;
+  const fetch = async (url, { headers = {} } = {}) => {
+    if (new URL(url).pathname === "/credits/balance") return Response.json({ error: "unknown key" }, { status: 401 });
+    if (String(url) !== pack) return Response.json({}, { status: 402 });
+    if (headers["PAYMENT-SIGNATURE"]) return Response.json({ error: "insufficient_funds" }, { status: 402 });
+    return Response.json({ supportsReservedKey: true },
+      { status: 402, headers: { "payment-required": Buffer.from(JSON.stringify(terms)).toString("base64") } });
+  };
+  const run = () => runJob({ ...opts, fetch, signPack: async () => ({ signed: ++signed }),
+    spec: { recipe: "weather-alerts", items: ["Oslo"], thresholdC: 24 } });
+  const first = await run();
+  assert.equal(first.status, "purchase_pending");
+  assert.equal(first.reason, "insufficient_funds");
+  assert.match(first.message, /new job ID/);
+  assert.equal((await run()).status, "purchase_pending");
+  assert.equal(signed, 1);
+});
+
+test("an exhausted key offers its account-specific top-up and resumes with that key", async t => {
+  const { runJob } = await import("../clients/agent-data-tools/jobs.mjs");
+  const opts = await options(t);
+  let funded = false;
+  const fetch = async (url, { headers }) => {
+    assert.equal(headers.authorization, "Bearer existing-key");
+    if (!funded) return Response.json({ code: "insufficient_credits", topUp: [{ buy: "https://checkout.test/topup" }] }, { status: 402 });
+    return Response.json({ forecast: [{ temperatureC: 25 }] }, { headers: { "X-Credits-Charged": "2" } });
+  };
+  const args = { ...opts, fetch, apiKey: "existing-key", signPack: () => { throw Error("must not buy a second key"); }, spec: { recipe: "weather-alerts", items: ["Tokyo"], thresholdC: 20 } };
+  const stopped = await runJob(args);
+  assert.equal(stopped.checkout, "https://checkout.test/topup");
+  assert.match(stopped.message, /same key/);
+  assert.doesNotMatch(stopped.message, /save the key/);
+  funded = true;
+  assert.equal((await runJob(args)).status, "complete");
 });

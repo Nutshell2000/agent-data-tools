@@ -86,3 +86,35 @@ export function seedNamesPlace(seed: string, lang = "en"): boolean {
   for (let i = 0; i < w.length; i++) for (let j = i + 1; j <= Math.min(w.length, i + 3); j++) if (placeCountries(w.slice(i, j).join(" "), lang)) return true;
   return false;
 }
+
+/** "São Paulo" and "Sao Paulo" read the same. */
+const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+let cityPoints: Map<string, { name: string; country: string; lat: number; lon: number; large: boolean }[]> | null = null;
+/**
+ * A city's approximate coordinates from its main scheduled-service airport (OurAirports, public domain), for when a
+ * live place lookup is down or finds nothing (10 Dec 2026: /weather's two paid failures in a week were a place lookup
+ * that timed out and one that found no place, and Mercator listed /weather as degraded). A large airport wins over a
+ * medium one; a country code narrows "Paris" to the right one. The point is the airport, usually within ~30 km of the
+ * city centre, which is the forecast grid's scale.
+ */
+export function airportCityPoint(city: string, country?: string): { name: string; lat: number; lon: number; airport: string } | null {
+  if (!cityPoints) {
+    const t = new Map<string, { name: string; country: string; lat: number; lon: number; large: boolean }[]>();
+    for (const a of AIRPORTS) {
+      if (a[10] !== 1 || (a[9] !== "L" && a[9] !== "M")) continue;
+      const display = String(a[3] ?? "").split(/[/,(]/)[0].trim();
+      const key = fold(display);
+      if (key.length < 3) continue;
+      const list = t.get(key) ?? [];
+      list.push({ name: `${display} (${a[2]})`, country: a[4].toUpperCase(), lat: a[6], lon: a[7], large: a[9] === "L" });
+      t.set(key, list);
+    }
+    cityPoints = t;
+  }
+  const found = cityPoints.get(fold(city));
+  if (!found?.length) return null;
+  const pool = country ? found.filter((p) => p.country === country.toUpperCase()) : found;
+  if (!pool.length) return null;
+  const best = pool.find((p) => p.large) ?? pool[0];
+  return { name: best.name.replace(/ \(.*$/, ""), lat: best.lat, lon: best.lon, airport: best.name.replace(/^.*? \(|\)$/g, "") };
+}
