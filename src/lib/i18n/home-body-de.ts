@@ -23,7 +23,7 @@ export const DE: HomeBody = {
     { h3: "Text zu Sprache", p: "Stöbere in der Stimmen-Bibliothek, probiere Favoriten, forme deine Erzählung und exportiere Audio." },
     { h3: "Hörbücher", p: "Gestalte die Erzählung Kapitel für Kapitel, passe Aussprachen an und exportiere dein Hörbuch." },
     { h3: "Podcast-Dialog", p: "Schreib die Zeilen jeder Person, gib jeder eine Stimme und gestalte die Folge." },
-    { h3: "Transkripte und Untertitel", p: "Transkribiere Aufnahmen, bearbeite Untertitel und exportiere Text oder Untertitel. Pro bringt Zusammenfassungen für lange Aufnahmen und To-do-Listen." },
+    { h3: "Transkripte und Untertitel", p: "Transkribiere Aufnahmen, bearbeite Untertitel und exportiere Text oder Untertitel. Ein Bezahlplan bringt Zusammenfassungen für lange Aufnahmen und To-do-Listen." },
     { h3: "Audio reinigen", p: "Reduziere Hintergrundgeräusche, vergleiche das Ergebnis und exportiere eine reinere Aufnahme." },
     { h3: "Projekte und Dateien", p: "Öffne ein Hörbuch- oder Podcast-Projekt erneut und behalte gespeicherte Arbeit auf deinem Gerät." },
   ],

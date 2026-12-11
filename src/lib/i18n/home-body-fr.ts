@@ -23,7 +23,7 @@ export const FR: HomeBody = {
     { h3: "Synthèse vocale", p: "Parcourez la bibliothèque de voix, essayez vos favorites, façonnez votre narration et exportez l'audio." },
     { h3: "Livres audio", p: "Façonnez la narration chapitre par chapitre, ajustez les prononciations et exportez votre livre audio." },
     { h3: "Dialogue de podcast", p: "Écrivez les répliques de chaque intervenant, donnez-lui une voix et façonnez l'épisode." },
-    { h3: "Transcriptions et sous-titres", p: "Transcrivez des enregistrements, retouchez les sous-titres et exportez du texte ou des sous-titres. Pro ajoute les résumés des longs enregistrements et les listes de tâches." },
+    { h3: "Transcriptions et sous-titres", p: "Transcrivez des enregistrements, retouchez les sous-titres et exportez du texte ou des sous-titres. Un plan payant ajoute les résumés des longs enregistrements et les listes de tâches." },
     { h3: "Nettoyer l'audio", p: "Réduisez le bruit de fond, comparez le résultat et exportez un enregistrement plus propre." },
     { h3: "Projets et fichiers", p: "Rouvrez un projet de livre audio ou de podcast, et gardez le travail enregistré sur votre appareil." },
   ],

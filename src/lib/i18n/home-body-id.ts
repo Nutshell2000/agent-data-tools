@@ -23,7 +23,7 @@ export const ID: HomeBody = {
     { h3: "Teks jadi suara", p: "Telusuri pustaka suara, coba favorit, bentuk narasi Anda dan ekspor audio." },
     { h3: "Buku audio", p: "Bentuk narasi bab per bab, sesuaikan pelafalan dan ekspor buku audio Anda." },
     { h3: "Dialog podcast", p: "Tulis dialog setiap pembicara, beri masing-masing suara, dan susun episodenya." },
-    { h3: "Transkrip dan subtitle", p: "Transkrip rekaman, edit keterangan dan ekspor teks atau subtitle. Pro menambah ringkasan rekaman panjang dan daftar tugas." },
+    { h3: "Transkrip dan subtitle", p: "Transkrip rekaman, edit keterangan dan ekspor teks atau subtitle. Paket berbayar menambah ringkasan rekaman panjang dan daftar tugas." },
     { h3: "Bersihkan audio", p: "Kurangi bising latar, bandingkan hasilnya dan ekspor rekaman yang lebih bersih." },
     { h3: "Proyek dan berkas", p: "Buka kembali proyek buku audio atau podcast, dan simpan pekerjaan di perangkat Anda." },
   ],

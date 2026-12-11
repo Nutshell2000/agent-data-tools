@@ -410,6 +410,14 @@ credits.get("/credits/claim", async (c) => {
     const fresh = newCreditKey();
     const issued = await store.issueCredits({ sessionId, credits: pack.credits, key: fresh, keyHash: await hashCreditKey(fresh), purchase, ...plan });
     if (!issued.repeated) markStage("credits_bought");
+    // 11 Dec 2026: the recovery e-mail normally goes out from the Stripe webhook; sending it from the first claim
+    // too covers a missing or delayed webhook (a buyer who closes the tab keeps a link to this page in their inbox).
+    // reserveRecoveryEmail keeps it to one message per purchase, and a provisioned session carries no e-mail on its
+    // stored record, so this only ever fires on the Stripe-read path. Never fail the claim page over mail.
+    if (!issued.repeated && c.env.EMAIL && c.env.FREE_KEY_FROM) {
+      const address = (pack as { email?: unknown }).email;
+      if (typeof address === "string") await sendRecoveryLink(c, store, sessionId, address).catch((e) => console.error("credits: recovery e-mail from claim failed", e instanceof Error ? e.name : "unknown"));
+    }
     // A repeat claim returns the key stored for this session. Only a top-up session stores none,
     // and those are answered above, so this cannot show a key that was never issued.
     const key = issued.key;

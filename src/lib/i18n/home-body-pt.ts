@@ -23,7 +23,7 @@ export const PT: HomeBody = {
     { h3: "Texto para fala", p: "Navegue pela biblioteca de vozes, experimente as favoritas, modele sua narração e exporte o áudio." },
     { h3: "Audiolivros", p: "Modele a narração capítulo por capítulo, ajuste as pronúncias e exporte seu audiolivro." },
     { h3: "Diálogo de podcast", p: "Escreva as falas de cada participante, dê uma voz a cada um e modele o episódio." },
-    { h3: "Transcrições e legendas", p: "Transcreva gravações, edite as legendas e exporte texto ou legendas. O Pro adiciona resumos de gravações longas e listas de tarefas." },
+    { h3: "Transcrições e legendas", p: "Transcreva gravações, edite as legendas e exporte texto ou legendas. Um plano pago adiciona resumos de gravações longas e listas de tarefas." },
     { h3: "Limpar áudio", p: "Reduza o ruído de fundo, compare o resultado e exporte uma gravação mais limpa." },
     { h3: "Projetos e arquivos", p: "Reabra um projeto de audiolivro ou podcast e mantenha o trabalho salvo no seu dispositivo." },
   ],
