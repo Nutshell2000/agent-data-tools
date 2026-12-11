@@ -81,3 +81,20 @@ test('/phishing/check: verdicts, a link is never requested, uncharged errors', a
     await assert.rejects(tool.run({ TRIALS: kv }, q('localhost')), (e) => e.status === 400);
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('phishing list: a listed shared host never blocks every site on it', async () => {
+  const lib = await load('src/lib/phishing-list.ts');
+  assert.deepEqual(lib.candidates('evil.github.io'), ['evil.github.io']);
+  assert.deepEqual(lib.candidates('a.b.pages.dev'), ['a.b.pages.dev', 'b.pages.dev']);
+  assert.deepEqual(lib.candidates('bit.ly'), []);
+  assert.deepEqual(lib.candidates('sites.google.com'), []);
+  assert.deepEqual(lib.candidates('mail.example.com'), ['mail.example.com', 'example.com']);
+  const kv = fakeKv(lib, [['github.io', 1], ['bit.ly', 1], ['sites.google.com', 3], ['evil.github.io', 1], ['google.com', 1]]);
+  const good = await lib.phishingLookup(kv, 'someone.github.io');
+  assert.equal(good.listed, false, 'a site on a listed platform is judged by its own host');
+  const bad = await lib.phishingLookup(kv, 'evil.github.io');
+  assert.equal(bad.listed, true);
+  assert.equal(bad.matchedOn, 'evil.github.io');
+  assert.equal((await lib.phishingLookup(kv, 'bit.ly')).listed, false);
+  assert.equal((await lib.phishingLookup(kv, 'sites.google.com')).listed, false);
+});
