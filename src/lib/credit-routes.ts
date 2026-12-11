@@ -51,7 +51,7 @@ const packPlanOffer = (): string => {
   if (!step) return "";
   return `<p><strong>Using it every month?</strong> ${esc(step.name)} is $${step.usdCents / 100} a month: ${step.credits.toLocaleString("en-US")} credits added to this key every month, and what you don't use carries over. <a href="/pricing">See the plans</a> · cancel any time.</p>`;
 };
-export const PLAN_TERMS = "A plan is a fixed monthly card charge that adds its stated prepaid credits to one API key after each successful payment. Each tool request spends the applicable published API-key credit price. There is no metered overage or automatic usage top-up: paid calls stop when the key's prepaid balance is empty. You can deliberately buy a separate one-time pack or pay individual calls through x402/MPP. Unused credits carry over, so the available balance can include credits from earlier months. Cancel the recurring charge any time.";
+export const PLAN_TERMS = "A plan is a fixed monthly card charge that adds its stated prepaid credits to one API key after each successful payment. Each tool request spends the applicable published API-key credit price. There is no metered overage or automatic usage top-up: paid calls stop when the key's prepaid balance is empty. You can deliberately buy a separate one-time pack or pay individual calls through x402/MPP. Unused credits carry over, so the available balance can include credits from earlier months. The plan renews until you cancel.";
 
 /**
  * As a recovery path for the webhook, a key's paid renewals are read from Stripe here and their credits added once each
