@@ -1,5 +1,5 @@
 {
-  "version": "1.381.0",
+  "version": "1.382.0",
   "tools": [
     {
       "name": "extract",
@@ -1561,6 +1561,105 @@
         }
       },
       "price": "$0.01"
+    },
+    {
+      "name": "weather_alerts",
+      "description": "Active watches, warnings and advisories from the US National Weather Service for a city or point: event, severity, urgency, headline, area, onset, expiry and safety instructions. United States and territories only; a point outside is not charged. No place sent answers for New York. Use before travel, events, deliveries or outdoor work. Example: city=Boston. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string",
+            "description": "City name; or send lat and lon"
+          },
+          "lat": {
+            "type": "number",
+            "description": "Latitude (-90 to 90)"
+          },
+          "lon": {
+            "type": "number",
+            "description": "Longitude (-180 to 180)"
+          }
+        }
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "weather_history",
+      "description": "Daily weather for past dates at a city or point: high, low and mean temperature, precipitation, snowfall and strongest wind, from 1940 to about five days ago (Open-Meteo ERA5 reanalysis, CC BY 4.0), up to 31 days a call. Defaults to the week ending seven days ago in London. Use for claims, reports, energy and sales analysis. Example: city=Boston. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string",
+            "description": "City name; or send lat and lon"
+          },
+          "lat": {
+            "type": "number",
+            "description": "Latitude (-90 to 90)"
+          },
+          "lon": {
+            "type": "number",
+            "description": "Longitude (-180 to 180)"
+          },
+          "start": {
+            "type": "string",
+            "description": "First day, YYYY-MM-DD"
+          },
+          "end": {
+            "type": "string",
+            "description": "Last day, YYYY-MM-DD"
+          }
+        }
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "fx_history",
+      "description": "Daily exchange rates between two currencies over a period, with first, last, low, high and percentage change (European Central Bank reference rates, about 30 currencies, since 1999), up to 90 days a call. Defaults to USD to EUR for the last 30 days. Use for charts, invoices, accounting and trend checks. Example: from=USD. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Base currency code (default USD)"
+          },
+          "to": {
+            "type": "string",
+            "description": "Quote currency code (default EUR)"
+          },
+          "start": {
+            "type": "string",
+            "description": "First day, YYYY-MM-DD"
+          },
+          "end": {
+            "type": "string",
+            "description": "Last day, YYYY-MM-DD"
+          }
+        }
+      },
+      "price": "$0.002"
     },
     {
       "name": "answers_page_evidence",

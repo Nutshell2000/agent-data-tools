@@ -66,7 +66,7 @@ export const CITIES: Record<string, [string, number, number]> = Object.fromEntri
 export const DEFAULT_CITY = "london";
 
 /** A city's coordinates: the built-in table first, then Wikidata's best match. */
-async function cityCoordinates(city: string) {
+export async function cityCoordinates(city: string) {
   const tidy = city.toLowerCase().replace(/\s+/g, " ").trim();
   const bare = tidy.replace(/,.*$/, "").trim();
   const known = Object.hasOwn(CITIES, bare) ? CITIES[bare] : undefined;
