@@ -97,3 +97,13 @@ test('transcription 402s step buyers up to the heavier paid jobs, never back to 
   }
   assert.match(relatedLinkHeader('https://api.test', '/transcribe'), /<https:\/\/api\.test\/transcribe\/long>; rel="related"/);
 });
+
+test('token tools with quote traffic name the token verdict as their next job', async () => {
+  const { relatedTools } = await load();
+  for (const path of ['/token-report', '/token', '/price/token', '/pack/token-analysis', '/contract-risk']) {
+    const next = relatedTools(path).map((e) => e.path);
+    assert.equal(next[0], '/token/verdict', `${path}: ${next.join(',')}`);
+    assert.equal(next.length, 3, path);
+  }
+  assert.ok(!relatedTools('/token/verdict').some((e) => e.path === '/token/verdict'));
+});

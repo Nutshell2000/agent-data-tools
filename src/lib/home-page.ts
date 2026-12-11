@@ -9,6 +9,7 @@ import { voiceProHours, voicePrices, type VoicePrices } from "./voice-pro";
 import { art } from "./home-art";
 import { HOME_EXTRA, type HomeExtra } from "./i18n/home-extra";
 import { PAYMENT_LOGOS } from "./payment-methods";
+import { HOME_LAYOUT, TRANSCRIPT_COST } from "./home-layout";
 
 export { VOICE_SITE, STUDIO_SITE };
 
@@ -54,10 +55,13 @@ const plainText = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g,
 const faqJsonLd = (faq: readonly (readonly [string, string])[]) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: plainText(a) } })) }).replace(/</g, "\\u003c")}</script>`;
 const PICK_IDS = ["tts", "audiobook", "podcast", "stt", "clean"] as const;
 const hearSection = (body: HomeBody) => `<section class="hear" id="hear" aria-labelledby="hear-title">
+<div class="sample-stage"><span>Glyphcall Studio</span>
 <h2 id="hear-title">${escapeHtml(body.hearTitle)}</h2>
+<div class="sample-wave" aria-hidden="true">${Array.from({ length: 48 }, (_, i) => `<i style="height:${12 + Math.round(Math.abs(Math.sin(i * .61) * Math.cos(i * .17)) * 56)}px"></i>`).join("")}</div></div>
+<div class="sample-content">
 <p>${escapeHtml(body.hearSub(CONSOLE_VOICES.length, CONSOLE_VOICE_LANGS.length))}</p>
 <p class="sample-error" role="status" aria-live="polite" hidden></p><ul class="voices">${SAMPLE_VOICES.map(({ lang, voice }) => `<li><button type="button" aria-pressed="false" data-voice="${escapeHtml(voice!.id)}" data-ev="sample_play" aria-label="Play ${escapeHtml(voice!.name)}, ${escapeHtml(lang.label)}" title="${escapeHtml(voice!.hello)}"><span class="ic" aria-hidden="true"></span>${escapeHtml(voice!.name)} <small>${escapeHtml(lang.label)}</small></button></li>`).join("")}</ul>
-<a class="sample-studio" href="${studio}#tts" data-ev="nav_studio">${escapeHtml(body.heroCta)} <span aria-hidden="true">→</span></a>
+<a class="sample-studio" href="${studio}#tts" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a></div>
 </section>`;
 // One player for the whole row: a press stops whatever is playing; the file name comes from the voice host's sample
 // index on the first press, so nothing is downloaded until someone asks to listen.
@@ -150,9 +154,9 @@ const checkoutLink = (url: string, placement: string) => {
 };
 const offerSection = (x: HomeExtra, prices: VoicePrices) => `<section class="offer wrap" id="offer" aria-labelledby="offer-title"><h2 id="offer-title">${escapeHtml(x.offerTitle)}</h2>
 <div class="cards3"><div class="card3"><h3>${escapeHtml(x.freeH)}</h3><p class="price">$0</p><p>${escapeHtml(x.freeP)}</p><a class="btn card-btn" href="${studio}#tts" data-ev="free_start">${escapeHtml(x.start)}</a></div>
-<div class="card3 hot"><h3>${escapeHtml(PLAN_LADDER[0]!.name)}</h3><p class="price">$${PLAN_LADDER[0]!.usdCents / 100}<small>${escapeHtml(x.perMonth)}</small></p><p>${escapeHtml(x.starterP(PLAN_LADDER[PLAN_LADDER.length - 1]!.name))}</p><p class="allowance">${escapeHtml(x.allowance(speechCharacters(PLAN_LADDER[0]!.credits).toLocaleString("en-US"), voiceProHours(prices.long, PLAN_LADDER[0]!.credits).toLocaleString("en-US")))}</p><a class="btn primary card-btn" href="${checkoutLink(PLAN_LADDER[0]!.url, "home-starter")}" data-ev="plan_click">${escapeHtml(x.starterCta(PLAN_LADDER[0]!.name))}</a></div>
-<div class="card3"><h3>${escapeHtml(x.payOnceH)}</h3><p class="price">$1</p><p>${escapeHtml(x.payOnceP)}</p><p class="allowance">${escapeHtml(x.allowance(speechCharacters(VOICE_HOURS_PACK_CREDITS).toLocaleString("en-US"), voiceProHours(prices.long, VOICE_HOURS_PACK_CREDITS).toLocaleString("en-US")))}</p><a class="btn primary card-btn" href="${checkoutLink(VOICE_HOURS_PACK_URL, "home-pack")}" data-ev="pack_click">${escapeHtml(x.packCta)}</a></div></div>
-<p class="offer-link"><a href="/pricing">${escapeHtml(x.compare)}</a></p><p class="pay-promise">${escapeHtml(x.payPromise)}</p></section>`;
+<div class="card3 hot"><h3>${escapeHtml(x.payOnceH)}</h3><p class="price">$1</p><p>${escapeHtml(x.payOnceP)}</p><p class="allowance">${escapeHtml(x.allowance(speechCharacters(VOICE_HOURS_PACK_CREDITS).toLocaleString("en-US"), voiceProHours(prices.long, VOICE_HOURS_PACK_CREDITS).toLocaleString("en-US")))}</p><a class="btn primary card-btn" href="${checkoutLink(VOICE_HOURS_PACK_URL, "home-pack")}" data-ev="pack_click">${escapeHtml(x.packCta)}</a></div>
+<div class="card3"><h3>${escapeHtml(PLAN_LADDER[0]!.name)}</h3><p class="price">$${PLAN_LADDER[0]!.usdCents / 100}<small>${escapeHtml(x.perMonth)}</small></p><p>${escapeHtml(x.starterP(PLAN_LADDER[PLAN_LADDER.length - 1]!.name))}</p><p class="allowance">${escapeHtml(x.allowance(speechCharacters(PLAN_LADDER[0]!.credits).toLocaleString("en-US"), voiceProHours(prices.long, PLAN_LADDER[0]!.credits).toLocaleString("en-US")))}</p><a class="btn card-btn" href="${checkoutLink(PLAN_LADDER[0]!.url, "home-starter")}" data-ev="plan_click">${escapeHtml(x.starterCta(PLAN_LADDER[0]!.name))}</a></div></div>
+<p class="offer-link"><a href="/pricing">${escapeHtml(x.compare)}</a></p></section>`;
 const styles = `
 .studio-home .dd{position:relative}.studio-home .dd summary{list-style:none;cursor:pointer;color:var(--muted);padding:8px 12px;border-radius:999px;font-size:.95rem}.studio-home .dd summary::-webkit-details-marker{display:none}.studio-home .dd summary:hover,.studio-home .dd[open] summary{color:var(--fg);background:var(--card2)}.studio-home .dd>div{position:absolute;top:100%;left:0;z-index:50;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.12);display:flex;flex-direction:column}.studio-home .dd>div a{padding:9px 12px;border-radius:8px;color:var(--fg);white-space:nowrap}.studio-home .dd>div a:hover{background:var(--card2)}
 
@@ -272,7 +276,7 @@ export function landingPage(brand: string, origin: string, cardReady: boolean, o
 <meta property="og:image" content="${escapeHtml(origin)}/og-glyphcall.png">
 ${webApplicationScript({ name: brand, url: origin + homePath(lang), description, brand, offers: [], category: "MultimediaApplication", free: true })}
 ${faqJsonLd(faq)}
-<style>${STYLE}${styles}</style>
+<style>${STYLE}${styles}${HOME_LAYOUT}</style>
 </head>
 <body class="studio-home">
 <a class="skip" href="#studio-intro">${escapeHtml(body.skip)}</a>
@@ -283,6 +287,7 @@ ${faqJsonLd(faq)}
 </div></header>
 <main lang="${body === HOME_BODY.en ? "en" : lang}">
 <section class="hero" id="studio-intro"><div class="glow"></div><div class="grid-bg"></div><div class="wrap hero-grid"><div class="hero-copy">
+<p class="hero-kicker">Glyphcall Studio · ${escapeHtml(body.factNoAccount)}</p>
 <h1>${escapeHtml(x.heroH1)}<br><span class="gt">${escapeHtml(x.heroAccent)}</span></h1>
 <p class="sub">${escapeHtml(body.heroSub)}</p>
 <div class="ctas"><a class="btn primary" href="${studio}#tts" data-ev="nav_studio">${escapeHtml(body.heroCta)}</a><a class="btn" href="/start" data-ev="home_start_click">${escapeHtml(x.startQ)}</a></div>
@@ -292,9 +297,9 @@ ${faqJsonLd(faq)}
 ${hearSection(body)}
 </div></section>
 <section class="studio-work wrap" id="studio-work" aria-labelledby="studio-work-title">
-<h2 id="studio-work-title">${escapeHtml(body.workTitle)}</h2>
+<div class="section-heading"><h2 id="studio-work-title">${escapeHtml(body.workTitle)}</h2><a href="/start" data-ev="home_start_click">${escapeHtml(x.startQ)}</a></div>
 <div class="tiles picks">
-${body.tiles.slice(0, 5).map((tile, i) => `<a class="tile" href="${studio}#${PICK_IDS[i]}" data-ev="nav_studio">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p>${PICK_IDS[i] === "tts" ? `<p class="tile-badge">${escapeHtml(x.freeBadge)}</p>` : ""}<span class="go">${escapeHtml(x.start)} <span aria-hidden="true">→</span></span></a>`).join("\n")}
+${[0, 3, 1, 2, 4].map((i) => { const tile = body.tiles[i]!; const paid = i !== 0 && i !== 3; return `<a class="tile" href="${studio}#${PICK_IDS[i]}" data-ev="nav_studio" data-paid="${paid}">${art(PICK_IDS[i]!, i)}<h3>${escapeHtml(tile.h3)}</h3><p>${escapeHtml(tile.p)}</p><p class="tile-badge">${escapeHtml(paid ? x.payOnceH + " · $1" : i === 3 ? TRANSCRIPT_COST[lang] : x.freeH)}</p><span class="go">${escapeHtml(x.start)}</span></a>`; }).join("\n")}
 </div>
 </section>
 ${offerSection(x, voicePrices())}

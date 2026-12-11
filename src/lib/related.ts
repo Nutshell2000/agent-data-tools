@@ -52,6 +52,15 @@ const RELATED_OVERRIDE: Readonly<Record<string, readonly string[]>> = Object.fre
   "/transcribe/summary": ["/transcribe/long", "/transcribe/speakers", "/subtitles/translate"],
   "/transcribe/speakers": ["/transcribe/long", "/transcribe/summary", "/subtitles/translate"],
   "/subtitles/translate": ["/transcribe/long", "/transcribe/summary", "/transcribe/speakers"],
+  // 11 Dec 2026, token family: /token-report, /token and /pack/token-analysis each draw about 500 quotes a day, while
+  // /token/verdict (the job the market buys most: a plain verdict on a token, "is it safe to buy") draws none, because
+  // no 402 body ever names it. Its job is the step these buyers are on, so it leads their next-tool links.
+  "/token-report": ["/token/verdict", "/token/flow", "/token/buyers"],
+  "/token": ["/token/verdict", "/token-report", "/price/token"],
+  "/price/token": ["/token/verdict", "/token-report", "/price/tokens"],
+  "/pack/token-analysis": ["/token/verdict", "/token-report", "/token/flow"],
+  "/contract-risk": ["/token/verdict", "/audit/contract", "/token-report"],
+  "/token/verdict": ["/token-report", "/token/flow", "/pack/token-analysis"],
 });
 
 /**

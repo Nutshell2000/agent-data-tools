@@ -37,11 +37,43 @@ export function normalizeDomain(raw: string): string | null {
   return d;
 }
 
-/** The host and each parent with at least two labels: a.b.example.com -> a.b.example.com, b.example.com, example.com. */
+/**
+ * Shared hosts: link shorteners and hosting platforms where one name serves many unrelated owners. The lists carry some
+ * of them whole because one page or one site on them was phishing; matching that entry would block every site on the
+ * platform (ApyHub review, 7 Dec 2026). A platform's own name and its parents are never matched as a listing: a site on
+ * it is judged by its own host only, and the platform itself by the redirect walk (a short link is followed to its end).
+ */
+export const SHARED_HOSTS: ReadonlySet<string> = new Set([
+  // link shorteners
+  "bit.ly", "bitly.com", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "buff.ly", "is.gd", "v.gd", "rebrand.ly", "cutt.ly",
+  "shorturl.at", "rb.gy", "t.ly", "lnkd.in", "s.id", "tiny.cc", "bl.ink", "short.io", "linktr.ee",
+  // hosting platforms where each subdomain or path is a different owner
+  "sites.google.com", "docs.google.com", "drive.google.com", "forms.gle", "storage.googleapis.com", "firebaseapp.com",
+  "web.app", "appspot.com", "github.io", "githubusercontent.com", "gitlab.io", "pages.dev", "workers.dev", "netlify.app",
+  "vercel.app", "herokuapp.com", "onrender.com", "glitch.me", "repl.co", "replit.app", "blogspot.com", "wordpress.com",
+  "wixsite.com", "weebly.com", "webflow.io", "square.site", "carrd.co", "notion.site", "000webhostapp.com",
+  "azurewebsites.net", "web.core.windows.net", "blob.core.windows.net", "cloudfront.net", "amazonaws.com",
+  "s3.amazonaws.com", "dropbox.com", "1drv.ms", "sharepoint.com", "ipfs.io", "dweb.link", "telegra.ph",
+]);
+
+/** Whether `name` is a shared host or a parent of one (so "google.com" is never matched for a sites.google.com link). */
+function isSharedOrParent(name: string): boolean {
+  if (SHARED_HOSTS.has(name)) return true;
+  for (const s of SHARED_HOSTS) if (s.endsWith(`.${name}`)) return true;
+  return false;
+}
+
+/**
+ * The host and each parent with at least two labels: a.b.example.com -> a.b.example.com, b.example.com, example.com.
+ * The walk stops below a shared host: evil.github.io -> evil.github.io only (never github.io or io).
+ */
 export function candidates(host: string): string[] {
   const labels = host.split(".");
   const out: string[] = [];
   for (let i = 0; i <= labels.length - 2; i++) out.push(labels.slice(i).join("."));
+  const shared = out.findIndex((n) => SHARED_HOSTS.has(n));
+  if (shared === 0) return [];
+  if (shared > 0) return out.slice(0, shared).filter((n) => !isSharedOrParent(n)).slice(0, 8);
   return out.slice(0, 8);
 }
 
@@ -85,6 +117,10 @@ export async function phishingLookup(kv: Kv | null, host: string): Promise<Phish
   if (!metaText) throw new Error("unavailable");
   const meta = JSON.parse(metaText) as PhishingMeta;
   const names = candidates(domain);
+  // A shared host itself (bit.ly, sites.google.com): no listing applies to it as a whole; the redirect walk judges it.
+  if (!names.length) {
+    return { domain, listed: false, matchedOn: null, sources: [], whitelisted: false, lookalikeOf: null, listDate: meta.builtAt.slice(0, 10), listedDomains: meta.counts };
+  }
   const whitelisted = names.some((n) => meta.whitelist.includes(n));
   let matchedOn: string | null = null, bits = 0;
   if (!whitelisted) {

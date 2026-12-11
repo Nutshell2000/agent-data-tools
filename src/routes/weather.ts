@@ -65,27 +65,31 @@ export const CITIES: Record<string, [string, number, number]> = Object.fromEntri
 /** The place a call without any place answers for (stated in the inputs' descriptions and in the answer's note). */
 export const DEFAULT_CITY = "london";
 
-/** A city's coordinates: the built-in table first, then Wikidata's best match. */
-async function cityCoordinates(city: string) {
+/** Country of each built-in city: a qualified name must never silently select another country. */
+const CITY_COUNTRIES: Record<string, string> = Object.fromEntries(Object.entries({
+  GB: "London", US: "New York|San Francisco|Los Angeles|Chicago|Miami|Seattle|Boston|Washington|Austin|Denver",
+  JP: "Tokyo", FR: "Paris", DE: "Berlin", SE: "Stockholm", SG: "Singapore", HK: "Hong Kong",
+  AU: "Sydney|Melbourne", AE: "Dubai", CA: "Toronto|Vancouver", ES: "Madrid|Barcelona", IT: "Rome",
+  NL: "Amsterdam", KR: "Seoul", IN: "Mumbai|Delhi|Bangalore", BR: "São Paulo", MX: "Mexico City",
+  TR: "Istanbul", CN: "Beijing|Shanghai", TH: "Bangkok", EG: "Cairo", NG: "Lagos", ZA: "Johannesburg",
+  AR: "Buenos Aires", NO: "Oslo", DK: "Copenhagen", FI: "Helsinki", CH: "Zurich", AT: "Vienna",
+  IE: "Dublin", PT: "Lisbon", PL: "Warsaw", ID: "Jakarta",
+}).flatMap(([code, names]) => names.split("|").map((name) => [name.toLowerCase(), code])));
+
+/** Resolve a place without dropping the caller's country or region when an upstream lookup fails. */
+export async function cityCoordinates(city: string) {
   const tidy = city.toLowerCase().replace(/\s+/g, " ").trim();
   const bare = tidy.replace(/,.*$/, "").trim();
   const known = Object.hasOwn(CITIES, bare) ? CITIES[bare] : undefined;
-  // "Paris, TX" must not become Paris, France: a qualifier that is not a country (a state or region) sends the whole
-  // phrase to Wikidata first (it finds "Paris, Texas"). A country qualifier ("London, UK", "Stockholm, Sweden") keeps
-  // the table's answer without a network call; Wikidata finds nothing for "Stockholm, Sweden" anyway.
   const qualifier = bare !== tidy ? tidy.slice(bare.length + 1).trim() : "";
-  if (qualifier && (!known || !countryCode(qualifier))) {
-    const qualified = await placeCoordinates(city).catch(() => null);
-    if (qualified) return qualified;
-  }
-  if (known) return { name: known[0], lat: known[1], lon: known[2] };
-  // 10 Dec 2026: when Wikidata is slow or finds nothing, the city's main airport stands in (a paid call answered with
-  // the airport's coordinates, said in `placeNote`, instead of a 502 or a 404). A live answer still wins.
-  let lookupError: unknown = null;
-  const live = await placeCoordinates(bare === tidy ? city : bare).catch((e) => { lookupError = e; return null; });
-  if (live) return live;
   const code = qualifier ? countryCode(qualifier) ?? undefined : undefined;
-  const near = airportCityPoint(bare, code);
+  if (known && (!qualifier || code === CITY_COUNTRIES[bare]))
+    return { name: known[0], lat: known[1], lon: known[2] };
+  let lookupError: unknown = null;
+  const live = await placeCoordinates(city).catch((e) => { lookupError = e; return null; });
+  if (live) return live;
+  // The airport fallback can honor a country, but has no region filter: Paris, TX must not become Paris, France.
+  const near = !qualifier || code ? airportCityPoint(bare, code) : null;
   if (near) return { name: near.name, lat: near.lat, lon: near.lon, placeNote: `Coordinates of ${near.airport}, the city's main airport.` };
   if (lookupError) throw lookupError;
   return null;
