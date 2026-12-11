@@ -8,6 +8,7 @@ import { screeningDescription } from './resources/screening';
 import { speechDescription } from './resources/speech';
 import { toolDescription } from './resources/tool';
 import { webDescription } from './resources/web';
+import { withPaymentHelp } from './shared/payment';
 
 export class AgentDataTools implements INodeType {
 	description: INodeTypeDescription = {
@@ -70,7 +71,7 @@ export class AgentDataTools implements INodeType {
 				'User-Agent': 'n8n-nodes-agent-data-tools',
 			},
 		},
-		properties: [
+		properties: withPaymentHelp([
 			{
 				displayName: 'Resource',
 				name: 'resource',
@@ -140,6 +141,6 @@ export class AgentDataTools implements INodeType {
 			...toolDescription,
 			...vulnerabilityDescription,
 			...webDescription,
-		],
+		]),
 	};
 }

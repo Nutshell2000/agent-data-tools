@@ -57,7 +57,7 @@ A Cloudflare Worker that sells 692 tools to AI agents. Each call is paid in USDC
 |---|---|---|
 | `GET /sitemap?url=&contains=&maxUrls=&offset=` | XML sitemap URLs, source-reported dates and pagination (bounded, no crawling) | $0.002 |
 | `GET /extract?url=` | Web page as clean text, headings and links | $0.002 |
-| `GET /domain?name=` | DNS, registration age, SPF/DMARC | $0.01 |
+| `GET /domain?name=` | DNS, registration age, SPF/DMARC | $0.002 |
 | `GET /domain-report?name=` | Domain trust verdict and email-auth flags | $0.02 |
 | `GET /token?address=` | Base ERC-20 facts and risk flags | $0.002 |
 | `GET /token-report?address=` | Base token risks and live DEX market data | $0.01 |
