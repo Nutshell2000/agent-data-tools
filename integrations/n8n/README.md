@@ -101,7 +101,7 @@ The node can be attached to an n8n AI Agent as a tool. An agent that should pick
 
 ## Good to know
 
-- Without a credential a paid operation is answered with HTTP 402 and a message that says where to buy a key. Nothing is charged.
+- Without a credential the node asks for one of the service's free calls: 3 successful calls a day per network address, only on tools that compute or look up public data, while the day's free calls last. Otherwise the operation is answered with HTTP 402 and a message that says where to buy a key. Nothing is charged.
 - A 400 answer names the inputs the tool takes and shows an example call. A 404 from a tool means there is no data for that input. Neither is charged.
 - Web and news search results come from the Brave Search API and are for immediate use: its terms do not allow storing them, reselling them or training models on them.
 - Text returned from web pages, PDFs and search results is outside content. If you pass it to an AI model, treat it as data, not as instructions.
