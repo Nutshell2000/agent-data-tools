@@ -968,11 +968,6 @@ export const PAUSED_FAMILY_TOOLS: Readonly<Record<string, string>> = Object.free
   // offers no replacement on this account. /v1/chat/completions serves requests naming them on a working model instead.
   "/ai/model/qwen3-30b": "Qwen3 30B was retired by Workers AI on 20 Nov 2026. Use /ai/chat-large (Llama 3.3 70B or gpt-oss-120b) or /v1/chat/completions, which serves requests naming Qwen3 on Llama 3.3 70B.",
   "/ai/model/deepseek-r1": "DeepSeek R1 distill was retired by Workers AI on 20 Nov 2026. Use /ai/chat-large with model=gpt-oss-120b (a reasoning model) or /v1/chat/completions, which serves requests naming DeepSeek R1 on gpt-oss-120b.",
-  // Resold LinkedIn and X data (1.180.0, src/routes/resale.ts): paused until the resale hot wallet is funded and
-  // RESALE_WALLET_KEY is set; then remove these three lines in one release.
-  "/linkedin/profile": "LinkedIn profile lookups open once the provider account is funded.",
-  "/linkedin/company-posts": "LinkedIn company posts open once the provider account is funded.",
-  "/x/search": "X search opens once the provider account is funded.",
   // Batch doors (shipped in 1.261.0 via PR #559): ON HOLD by the owner's decision of 19 Nov 2026 ("Hold PR #557").
   // /batch/url-safety sells up to 10 /pack/url-safety checks for $0.01 while our biggest buyer (the Mercator URL-safety
   // fan-out, ~700 links a day) pays $0.01 per link, and both doors sat inside the free trial (25 free calls = up to 250
