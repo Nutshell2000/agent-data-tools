@@ -92,6 +92,9 @@ export const METERED_NOT_CAPACITY_LIMITED: readonly string[] = [
 // spend hosted-browser time. Its two doors follow it (the entry paths of a listed tool carry its canonical's
 // rule, 7 Nov 2026).
 "/contents", "/web/extraction", "/web/scraping",
+// 11 Dec 2026 (routes/reading.ts): /page/find reads like the page readers (browser escalation), and /site/crawl fetches
+// up to twenty pages in one call. Neither runs free.
+"/page/find", "/site/crawl",
 ];
 
 /**

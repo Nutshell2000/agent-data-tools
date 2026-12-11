@@ -1,5 +1,5 @@
 {
-  "version": "1.378.0",
+  "version": "1.379.0",
   "tools": [
     {
       "name": "extract",
@@ -16580,6 +16580,81 @@
         ]
       },
       "price": "$0.002"
+    },
+    {
+      "name": "page_find",
+      "description": "Get just the parts of a long page or PDF that match a question: send url and query, receive the best passages with their section headings and a score, instead of the whole text. Ranked by word relevance (BM25), no model, nothing rewritten. A bot wall or empty JavaScript page is re-read in a hosted browser at the same price. No match is not charged. Use to answer from docs, long articles or reports without filling your context. Price $0.002/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Absolute public http(s) URL of a page or PDF"
+          },
+          "query": {
+            "type": "string",
+            "description": "What you are looking for, in a few words"
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Passages to return, 1 to 10 (default 3)"
+          }
+        },
+        "required": [
+          "url",
+          "query"
+        ]
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "site_crawl",
+      "description": "Crawl a site from one URL: follows its same-site links breadth first and returns each page as clean Markdown with title and depth, up to 10 pages in one call. Keep to a folder with include (such as /docs/). robots.txt rules are followed for the links, files and other sites are skipped, and failed pages are listed. Plain reader, no JavaScript. Use to load documentation or a small site into an agent without listing URLs. Example: url=https://www.iana.org/help/example-domains. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Page to start from"
+          },
+          "maxPages": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Most pages to read, 1 to 10 (default 5)"
+          },
+          "maxChars": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 20000,
+            "description": "Characters of Markdown per page, 500 to 20000 (default 4000)"
+          },
+          "include": {
+            "type": "string",
+            "description": "Follow only links whose path contains this, such as /docs/"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "price": "$0.01"
     },
     {
       "name": "page_publish",
