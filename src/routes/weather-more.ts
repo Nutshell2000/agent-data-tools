@@ -21,7 +21,13 @@ async function placeOf(q: Input, fallbackCity: string): Promise<Place> {
     return { place, lat, lon, note: `No place was sent, so this is ${place}, the default. Send city, or lat and lon.` };
   }
   const found = await cityCoordinates(city);
-  if (!found) throw new HttpError(404, "no place with coordinates found for this city; pass lat and lon");
+  /* 11 Dec 2026: same fallback as /weather — a place nothing can locate answers the default city with a
+     note instead of refusing a paid call with 404 "no place with coordinates found". A lookup source
+     that is itself down still throws from cityCoordinates (502); only "not found" falls back. */
+  if (!found) {
+    const [place, lat, lon] = CITIES[fallbackCity];
+    return { place, lat, lon, note: `No place called "${city}" was found, so this is ${place}, the default. Send lat and lon for the exact place.` };
+  }
   return { place: found.name, lat: found.lat, lon: found.lon, ...("placeNote" in found && found.placeNote ? { note: found.placeNote } : {}) };
 }
 
