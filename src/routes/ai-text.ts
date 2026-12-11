@@ -378,8 +378,13 @@ const ai = (path: string, summary: string, description: string, tags: string[], 
  * /ai/chat matches the busiest single resource on Base, BlockRun's chat completions at $0.002 (83k calls and 288 payers
  * in 30 days, Bazaar 22 Oct 2026); the owner's decision of 23 Oct. The 8B model runs on the free Workers AI allowance, and
  * when that is used up the call answers 503, uncharged.
+ * 11 Dec 2026: back to $0.002 (prices delegated to the operator). It was raised to $0.003 on 26 Nov without this comment
+ * changing; since then it has not sold. BlockRun still sells chat completions at $0.002 and is the most-paid chat seller
+ * on Base, and the buyer clients and guides cap this tool's quote at $0.002 (DOC_PINNED_PATHS in endpoints.ts), so a
+ * funded client refused the $0.003 quote. An ordinary call costs well under $0.001 in tokens; the largest call allowed
+ * (8,000-character prompt, 1,024 output tokens) about $0.0014.
  */
-export const CHAT_PRICE = "$0.003";
+export const CHAT_PRICE = "$0.002";
 /**
  * /ai/chat's model since 25 Oct 2026: Llama 4 Scout answered a realistic prompt in 2.4 s against the 8B model's 5.9 s, and
  * better. The buyers that matter here (a fleet of three wallets paying BlockRun's $0.002 chat 70-75 times in two days)
