@@ -132,7 +132,9 @@ export async function runJob({ id, spec, apiKey, useCreditsFrom, signPack, origi
         delete state.keyFingerprint;
         await save(path, state);
         if (state.packKey && key === state.packKey) { state.exhausted = true; await save(path, state); }
-        const checkout = body.payByCard?.smallestPack?.buy ?? origin + "/credits";
+        // The server binds top-up checkout links to the existing account.
+        const checkout = (key && body.code === "insufficient_credits" ? body.topUp?.[0]?.buy : undefined)
+          ?? body.payByCard?.smallestPack?.buy ?? origin + "/credits";
         const needFunds = () => report("funding_required", { checkout, usdcPackUsd: 1, message: fund(checkout) });
         if (!signPack || state.packKey) return needFunds();
         const pack = origin + "/credits/usdc/1";

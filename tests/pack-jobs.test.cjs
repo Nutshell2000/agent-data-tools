@@ -86,3 +86,19 @@ test("a refused pack purchase says why and is never signed twice", async t => {
   assert.equal((await run()).status, "purchase_pending");
   assert.equal(signed, 1);
 });
+
+test("an exhausted key offers its account-specific top-up and resumes with that key", async t => {
+  const { runJob } = await import("../clients/agent-data-tools/jobs.mjs");
+  const opts = await options(t);
+  let funded = false;
+  const fetch = async (url, { headers }) => {
+    assert.equal(headers.authorization, "Bearer existing-key");
+    if (!funded) return Response.json({ code: "insufficient_credits", topUp: [{ buy: "https://checkout.test/topup" }] }, { status: 402 });
+    return Response.json({ forecast: [{ temperatureC: 25 }] }, { headers: { "X-Credits-Charged": "2" } });
+  };
+  const args = { ...opts, fetch, apiKey: "existing-key", spec: { recipe: "weather-alerts", items: ["Tokyo"], thresholdC: 20 } };
+  const stopped = await runJob(args);
+  assert.equal(stopped.checkout, "https://checkout.test/topup");
+  funded = true;
+  assert.equal((await runJob(args)).status, "complete");
+});
