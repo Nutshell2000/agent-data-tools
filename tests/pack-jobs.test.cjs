@@ -99,6 +99,8 @@ test("an exhausted key offers its account-specific top-up and resumes with that 
   const args = { ...opts, fetch, apiKey: "existing-key", signPack: () => { throw Error("must not buy a second key"); }, spec: { recipe: "weather-alerts", items: ["Tokyo"], thresholdC: 20 } };
   const stopped = await runJob(args);
   assert.equal(stopped.checkout, "https://checkout.test/topup");
+  assert.match(stopped.message, /same key/);
+  assert.doesNotMatch(stopped.message, /save the key/);
   funded = true;
   assert.equal((await runJob(args)).status, "complete");
 });
