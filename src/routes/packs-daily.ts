@@ -68,5 +68,8 @@ export const PACKS_DAILY: Entry[] = [
         predictionMarkets: od?.markets ? od.markets.slice(0, markets).map((m) => ({ ...some(m, ["question", "volume24h", "endDate"]), outcomes: ((m.outcomes as { name: string; price: number }[] | undefined) ?? []).map((o) => ({ name: o.name, price: o.price })) })) : null,
         failed,
       };
-    }, "$0.01"),
+    // 10 Dec 2026: $0.01 -> $0.005. Built for a scheduled agent, quoted 3,827 times in 7 days and never sold. Its ten
+    // sections cost about $0.02 bought one by one, read free sources (Yahoo, DefiLlama, Polymarket, alternative.me, public
+    // RPC) and call no model; the market brief doors that hold payers sell for $0.001-$0.008.
+    }, "$0.005"),
 ];

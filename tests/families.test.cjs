@@ -43,7 +43,7 @@ const ZERO_COST_TIER = new Set(["/keccak", "/echo", "/ping", "/coin", "/dice", "
   "/barcode", "/date/business-days", "/date/zodiac", "/moon", "/sun", "/iss", "/merkle/tree", "/merkle/verify",
 // The door to /json/validate carries its canonical's price (entry-paths.ts).
 "/json/validator", "/qr"]);
-const PRICE_TEST = { "/pack/kyb-eu": "$0.02", "/dns/propagation": "$0.03", "/text/keyword-density": "$0.04", "/text-to-speech": "$0.08", "/transcribe/long": "$0.05", "/text-to-speech/lite": "$0.04", "/transcribe/summary": "$0.05", "/transcribe/speakers": "$0.10", "/subtitles/translate": "$0.02", "/dub": "$0.10", "/voice/agent": "$0.05", "/dialogue": "$0.10", "/text-to-speech/captions": "$0.08", "/pack/fun-toolbox": "$0.005" };
+const PRICE_TEST = { "/pack/kyb-eu": "$0.02", "/dns/propagation": "$0.03", "/text/keyword-density": "$0.04", "/text-to-speech": "$0.08", "/transcribe/long": "$0.05", "/text-to-speech/lite": "$0.04", "/transcribe/summary": "$0.05", "/transcribe/speakers": "$0.10", "/subtitles/translate": "$0.02", "/dub": "$0.10", "/voice/agent": "$0.05", "/dialogue": "$0.10", "/text-to-speech/captions": "$0.08", "/pack/fun-toolbox": "$0.005", "/pack/daily-brief": "$0.005" };
 // 8 Dec 2026 (owner: "do it get all the gains", "we can reprice stuff no problem"): the "agent treats" doors from the
 // 7 Dec Bazaar walk (523 fun listings / 270,830 calls l30d) land at the bands the live market sells at, and /fortune
 // plus two zero-cost random tools join the $0.002 acquisition tier - the floor for every LOCAL_PATHS tool
