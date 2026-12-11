@@ -42,3 +42,16 @@ test('spans styled as separate lines do not run words together', () => {
   assert.match(v.markdown, /SEK 1\.80 for UK cards/);
   assert.match(v.text, /Hello, 1st, 4K and 21st\./);
 });
+
+test('adjacent links are kept apart', () => {
+  const v = read('<p><a href="/a">cli</a><a href="/b">wasm</a></p>');
+  assert.match(v.text, /cli wasm/);
+  assert.match(v.markdown, /\) \[wasm\]/);
+});
+
+test('a bot check answered as a page is refused, a real article with such a title is not', () => {
+  const html = (title, body) => pageContent(`<html><head><title>${title}</title></head><body>${body}</body></html>`, 'https://public.example/a', 100000);
+  assert.throws(() => html('Client Challenge', '<p>A required part of this site could not load.</p>'), { code: 'EXTRACTION_BLOCKED' });
+  assert.throws(() => html('Access Denied', '<h1>Access Denied</h1><p>You do not have permission.</p>'), { code: 'EXTRACTION_BLOCKED' });
+  assert.match(html('Access denied', `<main><h1>Access denied</h1><p>${'How this HTTP error works. '.repeat(60)}</p></main>`).text, /HTTP error/);
+});

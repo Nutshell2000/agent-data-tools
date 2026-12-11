@@ -44,7 +44,7 @@ const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 // with about 200 links to other-language editions, which filled the link list before any link of the article. Matched
 // by ARIA role and by MediaWiki's own class names only, so an author's content class is never guessed at.
 const CHROME_ROLES = new Set(["navigation", "search", "menu", "menubar"]);
-const CHROME_CLASS = /(?:^|\s)(?:mw-editsection|mw-jump-link|mw-portlet-lang|mw-interlanguage-selector|interlanguage-link|vector-menu|vector-dropdown|navbox)(?:$|\s)/;
+const CHROME_CLASS = /(?:^|\s)(?:mw-editsection|mw-jump-link|mw-portlet-lang|mw-interlanguage-selector|interlanguage-link|vector-menu|vector-dropdown|navbox|mw-indicators)(?:$|\s)/;
 const isChrome = (n: Node) => CHROME_ROLES.has(n.attrs.role) || CHROME_CLASS.test(n.attrs.class ?? "");
 const concealed = (n: Node) =>
   "hidden" in n.attrs ||
@@ -208,13 +208,18 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
   scan(root);
   const titleNode = all.find((n) => n.tag === "title");
   const title = titleNode ? squash(raw(titleNode)).slice(0, 1000) : null;
+  // Bot checks answered with 200 were sold as the page (nature.com, 11 Dec 2026: title "Client Challenge", one line
+  // saying a part of the site could not load). A title that only a check page uses, on a page with almost no text, is
+  // refused even without Cloudflare's markers.
   if (
-    /just a moment|attention required|access denied/i.test(title ?? "") &&
-    all.some((n) =>
-      /challenge-running|cf-chl|challenge-platform/i.test(
-        [n.attrs.id, n.attrs.src, n.attrs.class].join(" "),
-      ),
-    )
+    (/just a moment|attention required|access denied/i.test(title ?? "") &&
+      all.some((n) =>
+        /challenge-running|cf-chl|challenge-platform/i.test(
+          [n.attrs.id, n.attrs.src, n.attrs.class].join(" "),
+        ),
+      )) ||
+    (/^(?:client challenge|just a moment\W*|attention required!.*|are you a robot\??|pardon our interruption\W*|verify(?:ing)? (?:that )?you are (?:a )?human\W*|security check\W*|access denied\W*)$/i.test(title ?? "") &&
+      squash(raw(root)).length < 800)
   )
     throw new HttpError(
       422,
@@ -642,11 +647,17 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
     );
     // Pages often style adjacent spans as separate lines, with no space in the source: "your business.Pay as you go",
     // "SEK 1.80for UK cards" (11 Dec 2026). Only between two spans, so split letters and ordinals stay joined.
+    // Adjacent links are separate things too (tag lists came out as "[cli](..)[cloudflare](..)").
     if (!inLiteralCode)
       for (let i = 1; i < children.length; i++) {
         const left = n.children[i - 1], right = n.children[i];
-        if (typeof left === "string" || typeof right === "string" || left.tag !== "span" || right.tag !== "span") continue;
+        if (typeof left === "string" || typeof right === "string") continue;
         const before = children[i - 1].text, after = children[i].text;
+        if (left.tag === "a" && right.tag === "a") {
+          if (/\S$/.test(before) && /^\S/.test(after)) children[i] = { text: " " + after, md: " " + children[i].md };
+          continue;
+        }
+        if (left.tag !== "span" || right.tag !== "span") continue;
         if (
           (/[.!?]$/.test(before) && /^\p{Lu}\p{Ll}/u.test(after)) ||
           (/[\d%]$/.test(before) && /^(?!(?:st|nd|rd|th)(?!\p{L}))\p{Ll}{2}/u.test(after))

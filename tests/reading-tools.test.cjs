@@ -13,13 +13,16 @@ const site = {
   '/docs/c': page('Page C', '<p>Gamma text.</p>'),
 };
 const fetched = [];
+// A hosted browser that renders any page to a front page linking into the docs.
+const BROWSER = `export default { launch: async () => { let at = ''; return { newPage: async () => ({ setRequestInterception: async () => {}, on: () => {}, setViewport: async () => {}, goto: async (u) => { at = u; return { status: () => 200 }; }, content: async () => '<html><head><title>Rendered</title></head><body><main><h1>Rendered</h1><p>' + 'Rendered body text. '.repeat(20) + '</p><a href="/docs/a">A</a></main></body></html>', url: () => at }), close: async () => {} }; } };`;
 let mf;
 before(async () => {
-  const b = await build({ stdin: { contents: `import {findInPage,crawl} from './src/routes/reading';export default{async fetch(r){const q=new URL(r.url).searchParams;try{return Response.json(q.get('op')==='find'?await findInPage(undefined,q.get('url'),q.get('query'),3):await crawl(q.get('url'),Number(q.get('maxPages')??5),4000,q.get('include')??undefined))}catch(e){return Response.json({error:e.message,code:e.code},{status:e.status||500})}}}`, resolveDir: process.cwd(), sourcefile: 'reading-worker.ts' }, bundle: true, write: false, format: 'esm', platform: 'browser', external: ['cloudflare:*', 'node:*'], plugins: [{ name: 'no-browser', setup(x) { x.onResolve({ filter: /^@cloudflare\/puppeteer$/ }, () => ({ path: 'puppeteer', namespace: 'stub' })); x.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: 'export default {}' })); } }] });
+  const b = await build({ stdin: { contents: `import {findInPage,crawl} from './src/routes/reading';const kv=new Map();const TRIALS={get:async(k)=>kv.get(k)??null,put:async(k,v)=>{kv.set(k,v)}};export default{async fetch(r){const env=r.url.includes('browser=1')?{BROWSER:{},TRIALS}:undefined;const q=new URL(r.url).searchParams;try{return Response.json(q.get('op')==='find'?await findInPage(undefined,q.get('url'),q.get('query'),3):await crawl(env,q.get('url'),Number(q.get('maxPages')??5),4000,q.get('include')??undefined))}catch(e){return Response.json({error:e.message,code:e.code},{status:e.status||500})}}}`, resolveDir: process.cwd(), sourcefile: 'reading-worker.ts' }, bundle: true, write: false, format: 'esm', platform: 'browser', external: ['cloudflare:*', 'node:*'], plugins: [{ name: 'no-browser', setup(x) { x.onResolve({ filter: /^@cloudflare\/puppeteer$/ }, () => ({ path: 'puppeteer', namespace: 'stub' })); x.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: BROWSER })); } }] });
   mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: b.outputFiles[0].text, compatibilityDate: '2026-09-01', compatibilityFlags: ['nodejs_compat'], outboundService: async (r) => {
     const u = new URL(r.url);
     fetched.push(u.host + u.pathname);
     if (u.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /docs/secret\n', { headers: { 'content-type': 'text/plain' } });
+    if (u.pathname === '/walled') return new Response('no', { status: 403 });
     return site[u.pathname] ? new Response(site[u.pathname], { headers: { 'content-type': 'text/html' } }) : new Response('missing', { status: 404 });
   } }));
 });
@@ -59,4 +62,20 @@ test('crawl stops at the page limit and refuses a start page that cannot be read
   const gone = await call({ url: 'https://public.example/nothing' });
   assert.equal(gone.status, 422);
   assert.match(gone.body.error, /not found/);
+});
+
+test('a walled start page is read in the browser and its links are followed', async () => {
+  const refused = await call({ url: 'https://public.example/walled' });
+  assert.notEqual(refused.status, 200);
+  const { status, body } = await call({ url: 'https://public.example/walled', browser: '1' });
+  assert.equal(status, 200);
+  assert.deepEqual(body.pages.map((p) => new URL(p.url).pathname).sort(), ['/docs/', '/docs/a', '/docs/b', '/docs/c', '/walled']);
+});
+
+test('a match at the end of a very long table is returned, in pieces of passage size', async () => {
+  site['/table'] = page('Fees', '<table><tr><th>Name</th><th>Fee</th></tr>' + Array.from({ length: 300 }, (_, i) => `<tr><td>Row number ${i}</td><td>ordinary</td></tr>`).join('') + '<tr><td>Zeppelin</td><td>mooring</td></tr></table>');
+  const { status, body } = await call({ op: 'find', url: 'https://public.example/table', query: 'zeppelin mooring' });
+  assert.equal(status, 200);
+  assert.match(body.passages[0].text, /Zeppelin/);
+  assert.ok(body.passages[0].text.length <= 3000);
 });
