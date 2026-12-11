@@ -35,3 +35,10 @@ test('card links keep valid Markdown and empty links are dropped from it', () =>
   assert.doesNotMatch(v.markdown, /\[\]\(/);
   assert.ok(v.links.some((l) => l.href === 'https://public.example/vote'));
 });
+
+test('spans styled as separate lines do not run words together', () => {
+  const v = read('<h1><span>Pricing that fits your business.</span><span>Pay as you go.</span></h1><p><span>2.5% + SEK 1.80</span><span><span>for UK cards</span></span></p><p><span>Hel</span><span>lo</span>, 1<span>st</span>, <span>4</span><span>K</span> and <span>21</span><span>st</span>.</p>');
+  assert.match(v.text, /your business\. Pay as you go/);
+  assert.match(v.markdown, /SEK 1\.80 for UK cards/);
+  assert.match(v.text, /Hello, 1st, 4K and 21st\./);
+});

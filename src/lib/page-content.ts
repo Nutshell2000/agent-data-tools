@@ -640,6 +640,19 @@ export function pageContent(html: string, base: string, maxChars: number, sectio
         ? { text: c.replace(/\s+/g, " "), md: escape(c.replace(/\s+/g, " ")) }
         : render(c, languageHint,inLiteralCode || n.tag === "code"),
     );
+    // Pages often style adjacent spans as separate lines, with no space in the source: "your business.Pay as you go",
+    // "SEK 1.80for UK cards" (11 Dec 2026). Only between two spans, so split letters and ordinals stay joined.
+    if (!inLiteralCode)
+      for (let i = 1; i < children.length; i++) {
+        const left = n.children[i - 1], right = n.children[i];
+        if (typeof left === "string" || typeof right === "string" || left.tag !== "span" || right.tag !== "span") continue;
+        const before = children[i - 1].text, after = children[i].text;
+        if (
+          (/[.!?]$/.test(before) && /^\p{Lu}\p{Ll}/u.test(after)) ||
+          (/[\d%]$/.test(before) && /^(?!(?:st|nd|rd|th)(?!\p{L}))\p{Ll}{2}/u.test(after))
+        )
+          children[i] = { text: " " + after, md: " " + children[i].md };
+      }
     let text = children.map((c) => c.text).join(""),
       md = children.map((c) => c.md).join("");
     if (/^h[1-6]$/.test(n.tag)) {
