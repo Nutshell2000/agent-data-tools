@@ -12,6 +12,10 @@ const REASONS = {
   // As seen on /status in production: the facilitator's reason carries the Go error after the code.
   smart: { isValid: false, invalidReason: 'invalid_exact_evm_payload_signature: failed to unpack result: abi: attempting to unmarshal an empty string while arguments are expected', payer: '0x1111111111111111111111111111111111111111' },
   funds: { isValid: false, invalidReason: 'insufficient_funds', invalidMessage: 'contract call failed', payer: '0x1111111111111111111111111111111111111111' },
+  // A refusal we have no advice for yet: the hint stays off rather than guessing.
+  opaque: { isValid: false, invalidReason: 'settlement failed on the facilitator', payer: '0x1111111111111111111111111111111111111111' },
+  // The money HAS moved here, so any hint claiming "nothing was charged" would be false.
+  settledBad: { isValid: false, invalidReason: 'settlement failed: USDC: transfer amount exceeds balance: execution reverted', payer: '0x1111111111111111111111111111111111111111' },
 };
 
 before(async () => {
@@ -60,13 +64,68 @@ test('a smart-wallet signature refusal names the fix and the ways to pay without
   assert.match(H.decodePaymentRequiredHeader(res.headers.get('payment-required')).error ?? '', /unmarshal an empty/, 'the facilitator reason still reaches the buyer');
 });
 
+// 11 Dec 2026: the classes the seven days to 11 Dec actually produced, measured on the public /status
+// paymentRefusals. Each one drove a payment through the real paywalled Worker and read the answer the payer gets.
+const MEASURED = {
+  'an unverifiable signature': { reason: 'invalid_exact_evm_payload_signature: invalid signature s', want: ['TransferWithAuthorization', 'do not alter the payload', `${O}/credits`] },
+  'an accepted the retry cannot rebuild': { reason: 'No matching payment requirements (differs: accepted missing)', want: ['four', 'verbatim', `${O}/credits`] },
+  'an expired validity window': { reason: 'invalid_exact_evm_payload_authorization_valid_before: valid before expired: 1', want: ['maxTimeoutSeconds', `${O}/credits`] },
+  'a signed value that is not the quote': { reason: 'invalid_exact_evm_payload_authorization_value: authorization value mismatch: 20000 != 2000', want: ['smallest unit', `${O}/credits`] },
+  'a wallet that cannot cover the call': { reason: 'insufficient_funds: contract call failed: unable to call contract: execution reverted', want: ['Fund the wallet', `${O}/credits/buy/1`] },
+  'a payment that already settled': { reason: 'this payment is already in use or was already settled; sign a new payment', want: ['nothing was charged', `${O}/credits`] },
+};
+
+for (const [name, spec] of Object.entries(MEASURED)) {
+  test(`a measured refusal reaches the payer with what to change: ${name}`, async () => {
+    refusal = 'opaque';
+    // The fixture answers this reason for /verify, exactly as the facilitator does in production.
+    REASONS.opaque = { isValid: false, invalidReason: spec.reason, payer: '0x1111111111111111111111111111111111111111' };
+    const res = await pay('/weather');
+    const text = await res.text();
+    assert.equal(res.status, 402);
+    const hint = res.headers.get('x-payment-hint');
+    assert.ok(hint, 'X-Payment-Hint is set');
+    for (const words of spec.want) assert.ok(hint.includes(words), words);
+    assert.ok(!/pay again|pay a second time|retry the same payment/i.test(hint), 'never a double charge');
+    assert.ok(Buffer.byteLength(hint) < 1024, 'the hint stays small');
+    if ((res.headers.get('content-type') ?? '').includes('json')) {
+      const b = JSON.parse(text);
+      assert.equal(b.paymentHint, hint, 'and in the JSON body');
+      assert.ok(b.hint && b.hint !== hint, 'the general hint is kept');
+    }
+  });
+}
+
 test('other refusals and plain quotes get no hint', async () => {
+  // The loop above rewrites the shared fixture; put back a reason we have no advice for.
+  REASONS.opaque = { isValid: false, invalidReason: 'settlement failed on the facilitator', payer: '0x1111111111111111111111111111111111111111' };
   refusal = 'funds';
   const res = await pay('/weather');
   await res.text();
   assert.equal(res.status, 402);
-  assert.equal(res.headers.get('x-payment-hint'), null);
+  // 11 Dec 2026: this assertion was inverted. It was written on 21 Nov with no refusal data behind it, and the
+  // seven days to 11 Dec show two insufficient_funds refusals whose payer gets raw facilitator text and no way
+  // out. A hint now names the fix, so the hint is asserted instead of its absence.
+  const hint = res.headers.get('x-payment-hint');
+  assert.ok(hint && hint.includes('Fund the wallet') && hint.includes(`${O}/credits/buy/1`), 'insufficient funds says what to change');
+  // A refusal we still cannot teach a client to avoid, and a plain quote, stay silent.
+  refusal = 'opaque';
+  const other = await pay('/weather');
+  await other.text();
+  assert.equal(res.status, 402);
+  assert.equal(other.headers.get('x-payment-hint'), null);
   const quote = await mf.dispatchFetch(`${O}/weather`, { headers: { accept: 'application/json', 'user-agent': 'node' } });
   await quote.text();
   assert.equal(quote.headers.get('x-payment-hint'), null);
+});
+
+// 11 Dec 2026: "execution reverted" names a SETTLEMENT failure too, where the money has already moved. The
+// insufficient-funds hint must not reach it, because it would tell the payer nothing was charged.
+test('a settlement failure gets no hint, because its money already moved', async () => {
+  refusal = 'settledBad';
+  const res = await pay('/weather');
+  const text = await res.text();
+  assert.equal(res.status, 402);
+  assert.equal(res.headers.get('x-payment-hint'), null, 'no "nothing was charged" hint where money moved');
+  assert.ok(/execution reverted/.test(text), 'the facilitator reason still reaches the buyer');
 });
