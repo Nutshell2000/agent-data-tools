@@ -1,5 +1,7 @@
 // /weather's place lookup (src/routes/weather.ts): when Wikidata times out or finds nothing, the city's main scheduled
 // airport (OurAirports, bundled) stands in and the answer says so in `note`, instead of a 502 or a 404 on a paid call.
+// 11 Dec 2026: a place nothing can locate at all now answers the documented default city with a `note` saying so,
+// instead of refusing a paid call with 404 "no place with coordinates found".
 const assert = require("node:assert/strict");
 const { before, test, afterEach } = require("node:test");
 const esbuild = require("esbuild");
@@ -51,13 +53,16 @@ test("a Wikidata timeout no longer fails a paid call: the airport stands in and 
   assert.ok(out.current && out.current.temperatureC === 4);
 });
 
-test("a place Wikidata does not find, but that has an airport, is answered; an unknown place is still a 404", async () => {
+test("a place Wikidata does not find, but that has an airport, is answered; a place nothing locates answers the default city with a note (11 Dec 2026)", async () => {
   stub("empty");
   const out = await W.weather(undefined, undefined, "2", "Goteborg");
   assert.match(out.note, /airport/i);
   stub("empty");
-  await assert.rejects(W.weather(undefined, undefined, "2", "no such city zzq"), (e) => e.status === 404);
-  stub("timeout");
+  const unknown = await W.weather(undefined, undefined, "2", "no such city zzq");
+  assert.equal(unknown.place, "London"); // the documented default city
+  assert.match(unknown.note, /No place called "no such city zzq" was found/);
+  assert.ok(unknown.current, "the paid call still gets a real forecast");
+  stub("timeout"); // a lookup source that is itself down still throws (502), only "not found" falls back
   await assert.rejects(W.weather(undefined, undefined, "2", "no such city zzq"), (e) => e.status === 502);
 });
 
@@ -69,10 +74,18 @@ test("a city in the built-in table never asks Wikidata or the airport table", as
 });
 
 
-test("qualified cities never fall back to a different region or country", async () => {
+test("qualified cities never resolve to a different region or country", async () => {
   stub("empty");
-  await assert.rejects(W.weather(undefined, undefined, "2", "Paris, TX"), (e) => e.status === 404);
-  await assert.rejects(W.weather(undefined, undefined, "2", "London, Japan"), (e) => e.status === 404);
+  /* 11 Dec 2026: an unlocatable qualified city no longer 404s a paid call — it answers the documented
+     default city with a note saying the place was not found, and never the wrong city itself
+     (Paris, TX must not become Paris, France). */
+  const tx = await W.weather(undefined, undefined, "2", "Paris, TX");
+  assert.equal(tx.place, "London");
+  assert.match(tx.note, /No place called "Paris, TX" was found/);
+  assert.ok(Math.abs(tx.latitude - 48.8566) > 1, "must not be Paris, France: " + tx.latitude);
+  const jp = await W.weather(undefined, undefined, "2", "London, Japan");
+  assert.equal(jp.place, "London");
+  assert.match(jp.note, /No place called "London, Japan" was found/);
   stub("timeout");
   await assert.rejects(W.weather(undefined, undefined, "2", "Paris, TX"), (e) => e.status === 502);
   const london = await W.weather(undefined, undefined, "2", "London, UK");

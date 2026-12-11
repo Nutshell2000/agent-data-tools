@@ -84,6 +84,11 @@ test("a comma-separated symbol answers every ticker in one call; one ticker answ
   assert.equal(partial.count, 1);
   assert.deepEqual(partial.failed, [{ symbol: "NOPE", error: "could not be read" }]);
   await assert.rejects(S.stockQuoteList("NOPE,NOPE2", async () => { throw Object.assign(new Error("x"), {}); }), (e) => e.status === 502);
+  // 11 Dec 2026: more than QUOTE_LIST_MAX tickers answers the first QUOTE_LIST_MAX instead of refusing a paid call.
   const eleven = Array.from({ length: S.QUOTE_LIST_MAX + 1 }, (_, i) => `T${i}`).join(",");
-  await assert.rejects(S.stockQuoteList(eleven, fake), (e) => e.status === 400);
+  const over = await S.stockQuoteList(eleven, fake);
+  assert.equal(over.count, S.QUOTE_LIST_MAX);
+  assert.equal(over.truncated, true);
+  assert.equal(over.dropped, 1);
+  assert.deepEqual(over.quotes.map((q) => q.symbol), Array.from({ length: S.QUOTE_LIST_MAX }, (_, i) => `T${i}`));
 });

@@ -29,7 +29,7 @@ import { pickUiLang } from "./lib/lexglyph-i18n";
 import { VOICE_PRO_PATH, setVoicePrices, voicePrices, voiceProPage } from "./lib/voice-pro";
 import { PRICING_PATH, pricingPage } from "./lib/pricing-page";
 import { START_PATH, startPage } from "./lib/start-page";
-import { ALTERNATIVES_ELEVENLABS_PATH, alternativesElevenLabsPage } from "./lib/alternatives-page";
+import { ALTERNATIVE_PAGES } from "./lib/alternatives-page";
 import { VAT_BASE, vatCountry, vatCountryPage, vatIndexPage } from "./lib/vat-pages";
 import { EINVOICE_BASE, EINVOICE_BASE_DE, EINVOICE_RULES, EINVOICE_RULES_DE, einvoiceIndexPage, einvoiceRule, einvoiceRulePage, einvoiceRulesIndexPage, withEinvoicePages } from "./lib/einvoice-pages";
 import { einvoiceIndexPageDe, einvoiceRulePageDe, einvoiceRulesIndexPageDe } from "./lib/einvoice-pages-de";
@@ -168,7 +168,7 @@ const DEFERRED_PATHS = [
 // only ever an offer: one tap switches, and the tap is remembered in the gc_lang cookie. Crawlers see none of it.
 // Registered first, so it wraps whatever the page handlers answer.
 const LANGUAGE_PAGES: ReadonlySet<string> = new Set([
-  VOICE_PRO_PATH, PRICING_PATH, ALTERNATIVES_ELEVENLABS_PATH, "/docs", "/contact", "/support", "/faq", "/about", "/changelog", "/terms", "/privacy", "/refunds",
+  VOICE_PRO_PATH, PRICING_PATH, ...ALTERNATIVE_PAGES.map((p) => p.path), "/docs", "/contact", "/support", "/faq", "/about", "/changelog", "/terms", "/privacy", "/refunds",
   // The choices page between the front page and Studio: a visitor who chose a language and then took this step
   // kept no way to switch back (29 Nov 2026). The sign-in page is the other one: the top bar of every language
   // links to it, and the way out now returns to the visitor's own language, so the switcher belongs there too.
@@ -1150,8 +1150,8 @@ app.get("/docs", (c) => c.html(docsPage(toolBrand(c.env, c.req.url), origin(c.re
 // the real pricing door, Studio's plans, and keep the query. Without a public brand "/" is the agent catalogue, so
 // the developer card page stays the answer there.
 // The pricing page (lib/pricing-page.ts) on the Glyphcall host; elsewhere /pricing keeps sending people to /credits.
-// The ElevenLabs comparison (lib/alternatives-page.ts): Glyphcall host only, a 404 for the developer catalog host.
-app.get(ALTERNATIVES_ELEVENLABS_PATH, (c) => c.env.PUBLIC_BRAND?.trim() ? c.html(alternativesElevenLabsPage(origin(c.req.url), voicePrices())) : c.notFound());
+// The competitor comparisons (lib/alternatives-page.ts): Glyphcall host only, a 404 for the developer catalog host.
+for (const alt of ALTERNATIVE_PAGES) app.get(alt.path, (c) => c.env.PUBLIC_BRAND?.trim() ? c.html(alt.page(origin(c.req.url), voicePrices())) : c.notFound());
 // The start page: the choices and a short tutorial between the front page and Studio. Glyphcall host only.
 app.get(START_PATH, (c) => c.env.PUBLIC_BRAND?.trim() ? c.html(startPage(origin(c.req.url)), 200, { "Cache-Control": "public, max-age=300" }) : c.notFound());
 app.get(PRICING_PATH, (c) => c.env.PUBLIC_BRAND?.trim()

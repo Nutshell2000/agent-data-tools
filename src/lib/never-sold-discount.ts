@@ -67,7 +67,6 @@ export const NEVER_SOLD_DISCOUNT_PATHS: ReadonlySet<string> = new Set([
   "/pack/tx-explain",
   "/phone/validate",
   "/polymarket/orderbook",
-  "/polymarket/price-history",
   "/se/company",
   "/sec/8k",
   "/sec/insider",

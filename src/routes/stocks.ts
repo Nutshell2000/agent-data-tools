@@ -112,12 +112,15 @@ export const QUOTE_LIST_MAX = 10;
  * order sent, each with exactly the fields of a single quote. Why (21 Nov 2026): a trading agent that searches a
  * catalogue for each job paid another seller $0.02 a call for a multi-ticker snapshot. One ticker answers as before, so
  * existing callers and the listing are unchanged. A ticker that cannot be read is listed in `failed` and the rest answer;
- * only when none can be read is the call refused (uncharged), with the first ticker's own status.
+ * only when none can be read is the call refused (uncharged), with the first ticker's own status. 11 Dec 2026: more than
+ * QUOTE_LIST_MAX tickers answers the first QUOTE_LIST_MAX with `truncated: true` instead of refusing a paid call
+ * (paid failure "at most N tickers per call" on the 11 Dec /status).
  */
 export async function stockQuoteList(raw: string, quote: typeof stockQuote = stockQuote) {
-  const symbols = [...new Set(raw.split(",").map((s) => s.trim()).filter(Boolean))];
-  if (symbols.length <= 1) return quote(symbols[0] ?? raw);
-  if (symbols.length > QUOTE_LIST_MAX) throw new HttpError(400, `at most ${QUOTE_LIST_MAX} tickers per call, separated by commas`);
+  const all = [...new Set(raw.split(",").map((s) => s.trim()).filter(Boolean))];
+  if (all.length <= 1) return quote(all[0] ?? raw);
+  const truncated = all.length > QUOTE_LIST_MAX;
+  const symbols = truncated ? all.slice(0, QUOTE_LIST_MAX) : all;
   const settled = await Promise.allSettled(symbols.map((s) => quote(s)));
   const quotes: Awaited<ReturnType<typeof stockQuote>>[] = [];
   const failed: { symbol: string; error: string }[] = [];
@@ -129,7 +132,7 @@ export async function stockQuoteList(raw: string, quote: typeof stockQuote = sto
     const first = settled[0] as PromiseRejectedResult;
     throw first.reason instanceof HttpError ? first.reason : new HttpError(502, "the quote source did not answer; nothing was charged");
   }
-  return { count: quotes.length, quotes, failed, note: NOTE };
+  return { count: quotes.length, quotes, failed, ...(truncated ? { truncated: true, dropped: all.length - QUOTE_LIST_MAX } : {}), note: NOTE };
 }
 
 export async function stockHistory(raw: string, rangeIn?: string, intervalIn?: string) {
@@ -355,9 +358,9 @@ export async function commodityPrice(raw: string, quote: typeof stockQuote = sto
 
 export const STOCKS: Entry[] = [
   entry("/stock/quote", "Stock price, stock quote",
-    "Stock price and quote for any ticker or company name: last price, change and percent, previous close, day high and low, volume, 52-week high and low, currency, exchange and market time. Works for US and world stocks, ETFs, indices (^GSPC), currencies (EURUSD=X) and crypto pairs (BTC-USD). Up to 10 comma-separated tickers in one call return a quotes list. Use to price a stock in an agent, check a move, or value a portfolio line.",
+    "Stock price and quote for any ticker or company name: last price, change and percent, previous close, day range, volume, 52-week range, currency, exchange and market time. Works for US and world stocks, ETFs, indices (^GSPC), currencies (EURUSD=X) and crypto (BTC-USD). Comma-separated tickers in one call return a quotes list; over 10 answers the first 10 (truncated: true). Use to price a stock, check a move, or value a portfolio line.",
     ["stock-price", "stock-quote", "stocks", "equities", "market-data"],
-    { symbol: { type: "string", description: "Ticker (AAPL, VOLV-B.ST, ^GSPC, BTC-USD) or a company name; up to 10 tickers separated by commas (AAPL,MSFT,^GSPC) return { count, quotes, failed }", required: true, example: "AAPL" } },
+    { symbol: { type: "string", description: "Ticker (AAPL, VOLV-B.ST, ^GSPC, BTC-USD) or a company name; comma-separated tickers (AAPL,MSFT,^GSPC) return { count, quotes, failed }, the first 10 when more are sent (truncated: true)", required: true, example: "AAPL" } },
     { symbol: "AAPL", name: "Apple Inc.", exchange: "NasdaqGS", type: "EQUITY", currency: "USD", price: 270.37, previousClose: 268.5, change: 1.87, changePercent: 0.6965, dayHigh: 271.2, dayLow: 267.9, volume: 41234567, fiftyTwoWeekHigh: 280.1, fiftyTwoWeekLow: 169.21, marketTime: "2026-11-05T21:00:00.000Z", timezone: "America/New_York", note: NOTE },
     (_env, q) => stockQuoteList(need(q, "symbol", 400))),
   entry("/stock/history", "Historical stock prices, OHLCV",

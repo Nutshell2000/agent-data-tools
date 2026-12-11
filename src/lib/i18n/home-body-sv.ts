@@ -23,7 +23,7 @@ export const SV: HomeBody = {
     { h3: "Text till tal", p: "Bläddra i röstbiblioteket, prova favoriter, forma din uppläsning och exportera ljud." },
     { h3: "Ljudböcker", p: "Forma uppläsningen kapitel för kapitel, justera uttal och exportera din ljudbok." },
     { h3: "Poddialoger", p: "Skriv raderna för varje talare, ge var och en en egen röst och forma avsnittet." },
-    { h3: "Transkript och undertexter", p: "Transkribera inspelningar, redigera undertexter och exportera text eller undertexter. Pro lägger till sammanfattningar av långa inspelningar och att-göra-listor." },
+    { h3: "Transkript och undertexter", p: "Transkribera inspelningar, redigera undertexter och exportera text eller undertexter. En betald plan lägger till sammanfattningar av långa inspelningar och att-göra-listor." },
     { h3: "Rena ljud", p: "Minska bakgrundsljud, jämför resultatet och exportera en renare inspelning." },
     { h3: "Projekt och filer", p: "Öppna ett ljudboks- eller poddprojekt igen, och behåll sparat arbete på din enhet." },
   ],
