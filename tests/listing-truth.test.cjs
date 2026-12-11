@@ -296,7 +296,7 @@ test("an input's text names every value its enum takes, and a numeric example li
       if (p.enum) {
         enums++;
         // /stock/history took interval=1h while its text listed "60m"; /dex/trending took majors=exclude unnamed.
-        const words = new Set(p.description.toLowerCase().split(/[^a-z0-9.+-]+/).flatMap((w) => [w, w.replace(/[.,]+$/, "")]));
+        const words = new Set(p.description.toLowerCase().split(/[^a-z0-9_.+-]+/).flatMap((w) => [w, w.replace(/[.,]+$/, "")]));
         for (const v of p.enum) assert.ok(words.has(String(v).toLowerCase()), `${e.path}: ${name} takes "${v}", which its description does not name`);
       }
       if ((p.type === "integer" || p.type === "number") && typeof p.example === "number") {
