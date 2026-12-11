@@ -5,6 +5,7 @@ import { HttpError, type Env } from "./lib/env";
 import { FILE_REF_INPUT } from "./lib/file-input";
 import { resolvedPromptInput } from "./lib/long-input";
 import { ENDPOINTS, PAUSED_FAMILY_TOOLS } from "./endpoints";
+import { ENTRY_OF } from "./routes/entry-paths";
 import { describeImage, generateImage, summarize, transcribe } from "./routes/ai";
 import { bitcoinAddress, bitcoinFees, lightningInvoice } from "./routes/bitcoin";
 import { baseAllowance, baseTransaction, ensLookup } from "./routes/chain";
@@ -324,7 +325,14 @@ export const TOOLS = Object.fromEntries(Object.entries(handlers).map(([path, han
     if (Object.hasOwn(PAUSED_FAMILY_TOOLS, path)) throw new HttpError(503, PAUSED_FAMILY_TOOLS[path], "TOOL_PAUSED");
     // /evm/checksum judges the case of the address it is given, so its input keeps its case (aliases still apply).
     // A call that carried no input at all answers for the tool's documented default (see EMPTY_CALL_DEFAULTS).
-    const fallback = Object.hasOwn(EMPTY_CALL_DEFAULTS, path) && input(NO_INPUT) === "1" ? EMPTY_CALL_DEFAULTS[path] : null;
+    // 10 Dec 2026: a door (entry path) answers with its canonical's default too. The requested path is checked
+    // first (some paths are both a default key and a door, e.g. /page/markdown over /extract, and keep their own
+    // default); otherwise the canonical (ENTRY_OF) is. Keyed by the requested path alone, /dns/records lost 7 paid
+    // empty calls with "name is required [sent nothing]" while its canonical /dns/lookup answered example.com;
+    // live /status put /dns/records first among paid failures.
+    const canonical = ENTRY_OF[path] ?? path;
+    const defaultKey = Object.hasOwn(EMPTY_CALL_DEFAULTS, path) ? path : canonical;
+    const fallback = Object.hasOwn(EMPTY_CALL_DEFAULTS, defaultKey) && input(NO_INPUT) === "1" ? EMPTY_CALL_DEFAULTS[defaultKey] : null;
     if (fallback) { const sent = input; input = (n) => (Object.hasOwn(fallback.input, n) ? fallback.input[n] : sent(n)); }
     if (RAW_INPUT_PATHS.has(path)) input = keepCase(input);
     if (path !== "/ens") input = await withEnsResolved(input);
