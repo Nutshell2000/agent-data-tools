@@ -67,3 +67,18 @@ test("a city in the built-in table never asks Wikidata or the airport table", as
   assert.equal(out.place, "London");
   assert.equal(out.note, undefined);
 });
+
+
+test("qualified cities never fall back to a different region or country", async () => {
+  stub("empty");
+  await assert.rejects(W.weather(undefined, undefined, "2", "Paris, TX"), (e) => e.status === 404);
+  await assert.rejects(W.weather(undefined, undefined, "2", "London, Japan"), (e) => e.status === 404);
+  stub("timeout");
+  await assert.rejects(W.weather(undefined, undefined, "2", "Paris, TX"), (e) => e.status === 502);
+  const london = await W.weather(undefined, undefined, "2", "London, UK");
+  assert.equal(london.place, "London");
+  assert.equal(london.note, undefined);
+  const canada = await W.weather(undefined, undefined, "2", "London, Canada");
+  assert.ok(canada.longitude < -70 && canada.latitude < 50, JSON.stringify(canada));
+  assert.match(canada.note, /airport/i);
+});

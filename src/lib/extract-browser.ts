@@ -95,7 +95,7 @@ async function readInBrowser(env: Env, options: ReturnType<typeof extractOptions
   await takeDailyBudget(env, "browser-extract", env.EXTRACT_BROWSER_DAILY_CAP, EXTRACT_BROWSER_FALLBACK_DAILY_CAP, "browser read of a page the plain reader could not");
   const page = await withBrowserPage(env, target, { width: 1280, height: 800 }, async (p, status) => ({
     source: await p.content(), finalUrl: p.url(), status,
-  }));
+  }), { readAfterNavigationTimeout: true });
   const result = await buildExtraction({
     target, finalUrl: page.finalUrl, status: page.status ?? 200, contentType: "text/html; rendered",
     source: page.source.slice(0, MAX_RENDERED_CHARS), html: true, markdownSource: false, markdownPath: false,

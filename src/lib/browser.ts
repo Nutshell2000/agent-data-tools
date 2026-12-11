@@ -56,6 +56,7 @@ export async function withBrowserPage<T>(
   target: URL,
   viewport: { width: number; height: number },
   use: (page: BrowserPage, status: number | null) => Promise<T>,
+  options: { readAfterNavigationTimeout?: boolean } = {},
 ): Promise<T> {
   if (!env.BROWSER) throw new HttpError(503, "the hosted browser is not available in this environment");
   // Browser Rendering is billed per browser-hour on Workers Paid (10 hours a month included): 60 launches a day of a few
@@ -92,10 +93,25 @@ export async function withBrowserPage<T>(
     try { await page.evaluateOnNewDocument(CLOSE_SIDE_CHANNELS); }
     catch (e) { console.warn(`browser side channels not closed: ${e}`); }
     await page.setViewport(viewport);
-    const response = await page.goto(target.href, { waitUntil: "networkidle2", timeout: 15_000 });
+    let documentStatus: number | null = null;
+    if (options.readAfterNavigationTimeout) page.on("response", (response) => {
+      const request = response.request();
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documentStatus = response.status();
+    });
+    let status: number | null;
+    try {
+      const response = await page.goto(target.href, { waitUntil: "networkidle2", timeout: 15_000 });
+      status = response?.status() ?? null;
+    } catch (e) {
+      // Analytics and streaming requests can prevent networkidle2 after the article loaded. Only readers opt in;
+      // they still validate the content. No second navigation, launch or payment, and no recovery of error pages.
+      if (!options.readAfterNavigationTimeout || !(e instanceof Error) || !/navigation timeout/i.test(e.message)
+        || documentStatus === null || documentStatus < 200 || documentStatus >= 300) throw e;
+      status = documentStatus;
+    }
     if (blockedNavigation) throw new HttpError(400, "the page redirected to a blocked URL");
     parseTarget(page.url());
-    return await use(page, response?.status() ?? null);
+    return await use(page, status);
   } catch (e) {
     if (blockedNavigation) throw new HttpError(400, "the page redirected to a blocked URL");
     if (e instanceof HttpError) throw e;

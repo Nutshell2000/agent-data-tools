@@ -16,6 +16,8 @@ const { Miniflare, convertV4MiniflareOptions } = require('miniflare');
 // A hosted browser that renders every page to the same real article, or fails the way the platform does.
 const PUPPETEER_FIXTURE = `
 let lastUrl = "about:blank";
+let responseHandler;
+const mainFrame = {};
 export default {
   launch: async () => {
     globalThis.__launches = (globalThis.__launches ?? 0) + 1;
@@ -24,15 +26,22 @@ export default {
     return {
       newPage: async () => ({
         setRequestInterception: async () => {},
-        on: () => {},
+        on: (event, handler) => { if (event === "response") responseHandler = handler; },
+        mainFrame: () => mainFrame,
         setViewport: async () => {},
         goto: async (url) => {
           lastUrl = url;
+          if (mode.startsWith("loaded-timeout")) {
+            responseHandler?.({ status: () => mode === "loaded-timeout-404" ? 404 : 200,
+              request: () => ({ isNavigationRequest: () => true, frame: () => mainFrame }) });
+            if (mode === "loaded-timeout-private") lastUrl = "http://127.0.0.1/private";
+            throw new Error("Navigation timeout of 15000 ms exceeded");
+          }
           if (mode === "timeout") throw new Error("Navigation timeout of 15000 ms exceeded");
           if (mode === "render-failed") throw new Error("the page could not be rendered");
           return { status: () => 200 };
         },
-        content: async () => mode === "empty" ? "" :
+        content: async () => (mode === "empty" || mode === "loaded-timeout-empty") ? "" :
           '<html lang="en"><head><title>Rendered fixture</title></head><body><main><h1>Rendered article</h1><p>' + "Rendered body text. ".repeat(20) + "</p></main></body></html>",
         url: () => lastUrl,
       }),
@@ -208,4 +217,24 @@ test('every escalated read takes exactly one launch of its own budget, beside th
   const plain = await (await call('/article')).json();
   assert.equal(plain.used, 2);
   assert.equal(plain.launches, 2);
+});
+
+test('readers recover a loaded article when ongoing requests prevent network idle, without a second launch', async () => {
+  await reset(); await setMode('loaded-timeout');
+  const response = await call('/shell'); const out = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(out));
+  assert.match(out.value.text, /Rendered body text/);
+  assert.equal(out.value.rendered, true);
+  assert.equal(out.launches, 1);
+  assert.equal(out.used, 1);
+});
+
+test('timeout recovery still refuses empty, missing and private documents or a timeout before a response', async () => {
+  for (const mode of ['timeout', 'loaded-timeout-empty', 'loaded-timeout-404', 'loaded-timeout-private']) {
+    await reset(); await setMode(mode);
+    const response = await call('/shell'); const out = await response.json();
+    assert.equal(response.status, 422, mode + JSON.stringify(out));
+    assert.equal(out.ok, false);
+    assert.equal(out.launches, 1);
+  }
 });
