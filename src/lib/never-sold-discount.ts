@@ -126,7 +126,7 @@ export const ROUTER_PRICE_MATCH_PATHS: ReadonlySet<string> = new Set([
   "/email/verify",
   "/email/validate",
   // 11 Dec 2026: "whois" on Mercator shows a $0.002 seller first while /domain/whois ranks #7 at $0.01. /domain reads
-  // public RDAP and DNS over HTTPS: no per-call cost. Most a cut can lose: 3 sales in 29 days, $0.024 at the old price.
+  // public RDAP and DNS over HTTPS: no per-call cost.
   // Its two WHOIS doors share its price.
   "/domain",
   "/domain/whois",
