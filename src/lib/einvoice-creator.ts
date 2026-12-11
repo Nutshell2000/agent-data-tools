@@ -296,7 +296,7 @@ ${field("gc-key", t.key, 'autocomplete="off" spellcheck="false" maxlength="200"'
 <button type="submit" class="btn primary" id="gc-submit">${esc(t.create)}</button>
 </form>
 <div id="gc-msg" role="status" aria-live="polite" hidden></div>
-<p><a href="${viewer}">${esc(c.viewer)}</a></p>
+<p><a href="${viewer}">${esc(c.viewer)}</a> · <a href="${lang === "de" ? `${EINVOICE_BASE_DE}/rechnung-pruefen` : `${EINVOICE_BASE}/check-invoice`}">${lang === "de" ? "Eingangsrechnung vor dem Bezahlen prüfen" : "Check a supplier invoice before paying"}</a></p>
 <h2>${esc(c.questions)}</h2>
 ${c.faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join("\n")}
 <footer><a href="${base}">${esc(c.api)}</a> · <a href="${viewer}">Viewer</a> · ${COMPANY_FOOTER}</footer>

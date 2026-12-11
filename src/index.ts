@@ -35,6 +35,7 @@ import { EINVOICE_BASE, EINVOICE_BASE_DE, EINVOICE_RULES, EINVOICE_RULES_DE, ein
 import { einvoiceIndexPageDe, einvoiceRulePageDe, einvoiceRulesIndexPageDe } from "./lib/einvoice-pages-de";
 import { EINVOICE_VIEWER, EINVOICE_VIEWER_DE, einvoiceViewerPage } from "./lib/einvoice-viewer";
 import { EINVOICE_CREATOR, EINVOICE_CREATOR_DE, einvoiceCreatorPage } from "./lib/einvoice-creator";
+import { INVOICE_CHECK_PAGE, INVOICE_CHECK_PAGE_DE, invoiceCheckPage } from "./lib/invoice-check-page";
 import { REGISTER_BASE, registerCountry, registerCountryPage, registerIndexPage } from "./lib/register-pages";
 import { liveAnswer } from "./lib/live-pages";
 import { isToolPagePath, movedToolPageUrl, movedVoicePageUrl } from "./lib/tool-page-split";
@@ -1246,6 +1247,9 @@ app.get(EINVOICE_VIEWER_DE, (c) => c.html(einvoiceViewerPage("de", origin(c.req.
 // The e-invoice creator (lib/einvoice-creator.ts): a form over /einvoice/create, free calls first, then the $1 credit pack.
 app.get(EINVOICE_CREATOR, (c) => c.html(einvoiceCreatorPage("en", origin(c.req.url), toolBrand(c.env, c.req.url)), 200, { "Cache-Control": "public, max-age=300" }));
 app.get(EINVOICE_CREATOR_DE, (c) => c.html(einvoiceCreatorPage("de", origin(c.req.url), toolBrand(c.env, c.req.url)), 200, { "Cache-Control": "public, max-age=300" }));
+// The invoice check for people (lib/invoice-check-page.ts): an upload form over the paid /invoice/check.
+app.get(INVOICE_CHECK_PAGE, (c) => c.html(invoiceCheckPage("en", origin(c.req.url), toolBrand(c.env, c.req.url)), 200, { "Cache-Control": "public, max-age=300" }));
+app.get(INVOICE_CHECK_PAGE_DE, (c) => c.html(invoiceCheckPage("de", origin(c.req.url), toolBrand(c.env, c.req.url)), 200, { "Cache-Control": "public, max-age=300" }));
 app.get(`${EINVOICE_RULES}/:rule{[a-z0-9-]+}`, (c) => {
   const rule = einvoiceRule(c.req.param("rule"));
   return rule ? c.html(einvoiceRulePage(rule, origin(c.req.url), trialsEnabled(c.env) && httpFree("/einvoice/validate"), toolBrand(c.env, c.req.url))) : c.notFound();
