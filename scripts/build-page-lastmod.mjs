@@ -112,6 +112,7 @@ export function sourcesFor(page, site) {
   if (page === "/guides" || page.startsWith("/guides/")) return ["src/guides/task-guides.ts"];
   if (page === "/skills/spellzcode-x402-reader/SKILL.md") return ["src/guides/reader-skill.ts"];
   if (page === "/examples/extract/") return ["scripts/build-reader-assets.mjs", "examples/reader-samples.mjs"];
+  if (page === "/e-invoice/creator" || page === "/de/e-rechnung/erstellen") return ["src/lib/einvoice-creator.ts", "src/lib/einvoice/model.ts"];
   if (page === "/e-invoice/viewer" || page === "/de/e-rechnung/viewer") return ["src/lib/einvoice-viewer.ts", "src/lib/einvoice/parse.ts"];
   if (page === "/e-invoice" || page.startsWith("/e-invoice/")) return ["src/lib/einvoice-pages.ts", "src/lib/einvoice/validate.ts"];
   if (page === "/de/e-rechnung" || page.startsWith("/de/e-rechnung/")) return ["src/lib/einvoice-pages-de.ts", "src/lib/einvoice/rules-de.ts", "src/lib/einvoice/validate.ts"];
