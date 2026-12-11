@@ -15,6 +15,27 @@ import { robotsVerdict } from "./lookups";
 export type Passage = { heading: string; text: string };
 const PASSAGE_CHARS = 600, PASSAGE_MAX = 1500;
 
+/** A long table or one huge line, cut at line breaks (or sentence ends, or spaces) into pieces of passage size. */
+function pieces(text: string): string[] {
+  if (text.length <= PASSAGE_MAX * 2) return [text];
+  const out: string[] = [];
+  let piece = "";
+  for (let line of text.split("\n")) {
+    while (line.length > PASSAGE_MAX) {
+      const head = line.slice(0, PASSAGE_MAX);
+      const sentence = Math.max(head.lastIndexOf(". "), head.lastIndexOf("。"));
+      const at = sentence >= PASSAGE_CHARS ? sentence + 1 : head.lastIndexOf(" ") >= PASSAGE_CHARS ? head.lastIndexOf(" ") : PASSAGE_MAX;
+      if (piece) { out.push(piece); piece = ""; }
+      out.push(line.slice(0, at).trim());
+      line = line.slice(at).trim();
+    }
+    if (piece && piece.length + line.length + 1 > PASSAGE_MAX) { out.push(piece); piece = ""; }
+    piece = piece ? `${piece}\n${line}` : line;
+  }
+  if (piece) out.push(piece);
+  return out.filter(Boolean);
+}
+
 /** Markdown cut into passages of a few paragraphs, each carrying the headings it sits under. Code fences stay whole. */
 export function passages(markdown: string): Passage[] {
   const out: Passage[] = [];
@@ -23,7 +44,8 @@ export function passages(markdown: string): Passage[] {
   const flush = () => {
     const text = buffer.join("\n").trim();
     buffer = []; size = 0;
-    if (text) out.push({ heading: path.map((h) => h.text).join(" > "), text });
+    const heading = path.map((h) => h.text).join(" > ");
+    if (text) for (const piece of pieces(text)) out.push({ heading, text: piece });
   };
   for (const line of markdown.split("\n")) {
     const mark = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
@@ -83,7 +105,7 @@ export function rankPassages(all: Passage[], query: string, top: number) {
     .filter((p) => p.matched > 0)
     .sort((a, b) => b.score - a.score || a.order - b.order)
     .slice(0, top)
-    .map((p) => ({ score: Math.round(p.score * 1000) / 1000, wordsMatched: p.matched, wordsAsked: wanted.length, position: p.order + 1, heading: p.heading, text: p.text.slice(0, PASSAGE_MAX * 2) }));
+    .map((p) => ({ score: Math.round(p.score * 1000) / 1000, wordsMatched: p.matched, wordsAsked: wanted.length, position: p.order + 1, heading: p.heading, text: p.text }));
 }
 
 type Read = { url: string; finalUrl: string; title: string | null; markdown?: string; textLength: number; truncated: boolean; warnings: string[]; links: { href: string; text: string }[] };
@@ -115,7 +137,7 @@ async function robotsFor(start: URL): Promise<string> {
   }
 }
 
-export async function crawl(url: string, maxPages: number, maxChars: number, include: string | undefined) {
+export async function crawl(env: Env | undefined, url: string, maxPages: number, maxChars: number, include: string | undefined) {
   const start = parseTarget(url);
   refuseOwnHost(start);
   const deadline = Date.now() + CRAWL_MS;
@@ -129,7 +151,12 @@ export async function crawl(url: string, maxPages: number, maxChars: number, inc
 
   const visit = async (item: { url: URL; depth: number }) => {
     try {
-      const r = await extract(item.url.href, "100000", "markdown", undefined, { budgetMs: PAGE_MS, archiveFallback: false }) as unknown as Read;
+      // Only the start page may use the hosted browser (one render a call): a bot wall or a JavaScript-built front
+      // page would otherwise end the whole crawl. Pages found from it use the plain reader.
+      const plain = { budgetMs: PAGE_MS, archiveFallback: false };
+      const r = (item.depth === 0
+        ? await extractOrBrowser(env, item.url.href, "100000", "markdown", plain)
+        : await extract(item.url.href, "100000", "markdown", undefined, plain)) as unknown as Read;
       const final = new URL(r.finalUrl);
       // The start page may redirect to the site's real host (example.com to docs.example.com); links then stay there.
       if (item.depth === 0) site = siteOf(final);
@@ -181,7 +208,7 @@ export const READING: Entry[] = [
     "$0.002"),
 
   entry("/site/crawl", "Website crawler: read up to 10 pages of a site as Markdown",
-    "Crawl a site from one URL: follows its same-site links breadth first and returns each page as clean Markdown with title and depth, up to 10 pages in one call. Keep to a folder with include (such as /docs/). robots.txt rules are followed for the links, files and other sites are skipped, and failed pages are listed. Plain reader, no JavaScript. Use to load documentation or a small site into an agent without listing URLs.",
+    "Crawl a site from one URL: follows same-site links and returns up to 10 pages as clean Markdown with title and depth. Keep to a folder with include (such as /docs/). Follows robots.txt, skips files and other sites, lists failed pages. A blocked or JavaScript-built start page is read in a hosted browser, other pages by the plain reader. Use to load documentation or a small site into an agent without listing URLs.",
     ["crawler", "web-crawl", "site-to-markdown", "documentation", "rag"], {
       url: { type: "string", description: "Page to start from", required: true, example: "https://www.iana.org/help/example-domains" },
       maxPages: { type: "integer", description: "Most pages to read, 1 to 10 (default 5)", example: 3 },
@@ -189,6 +216,6 @@ export const READING: Entry[] = [
       include: { type: "string", description: "Follow only links whose path contains this, such as /docs/", example: "/help/" },
     },
     { start: "https://www.iana.org/help/example-domains", pagesRead: 1, pages: [{ url: "https://www.iana.org/help/example-domains", title: "Example Domains", depth: 0, markdown: "# Example Domains\n\nAs described in RFC 2606 and RFC 6761, a number of domains are maintained for documentation purposes.", textLength: 104, truncated: false }], failed: [], skippedByRobots: 0, moreLinksFound: 0, stopped: "no_more_links" },
-    (_env, q) => crawl(need(q, "url", 4096), num(q, "maxPages", { min: 1, max: 10, fallback: 5, integer: true }), num(q, "maxChars", { min: 500, max: 20_000, fallback: 4000, integer: true }), opt(q, "include", 200)),
+    (env, q) => crawl(env, need(q, "url", 4096), num(q, "maxPages", { min: 1, max: 10, fallback: 5, integer: true }), num(q, "maxChars", { min: 500, max: 20_000, fallback: 4000, integer: true }), opt(q, "include", 200)),
     "$0.01"),
 ];

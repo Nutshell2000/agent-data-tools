@@ -50,6 +50,8 @@ export function browserWorthy(e: unknown): boolean {
   if (e.code === TARGET_UNAVAILABLE) return true;
   // A bot wall (401/403/451, lib/fetch.ts): the site refuses an automated client, not the page's existence.
   if (e.code === "TARGET_REFUSED") return true;
+  // A bot check served with 200 is the same wall; if the browser meets it too, the plain refusal stands.
+  if (e.code === "EXTRACTION_BLOCKED") return true;
   // A page whose content is built by JavaScript. The "raise maxChars" refusal is excluded, as its own message says.
   return e.code === "EXTRACTION_EMPTY" && !e.message.includes("maxChars");
 }

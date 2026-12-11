@@ -1,5 +1,5 @@
 {
-  "version": "1.380.0",
+  "version": "1.381.0",
   "tools": [
     {
       "name": "extract",
@@ -16618,7 +16618,7 @@
     },
     {
       "name": "site_crawl",
-      "description": "Crawl a site from one URL: follows its same-site links breadth first and returns each page as clean Markdown with title and depth, up to 10 pages in one call. Keep to a folder with include (such as /docs/). robots.txt rules are followed for the links, files and other sites are skipped, and failed pages are listed. Plain reader, no JavaScript. Use to load documentation or a small site into an agent without listing URLs. Example: url=https://www.iana.org/help/example-domains. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Crawl a site from one URL: follows same-site links and returns up to 10 pages as clean Markdown with title and depth. Keep to a folder with include (such as /docs/). Follows robots.txt, skips files and other sites, lists failed pages. A blocked or JavaScript-built start page is read in a hosted browser, other pages by the plain reader. Use to load documentation or a small site into an agent without listing URLs. Example: url=https://www.iana.org/help/example-domains. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
