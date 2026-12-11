@@ -141,3 +141,49 @@ export const ROUTER_PRICE_MATCH_PATHS: ReadonlySet<string> = new Set([
   "/grok/pricing",
   "/minimax/pricing",
 ]);
+
+// 11 Dec 2026 (prices delegated to the operator; zero-loss): the next never-sold batch, verified against live
+// /revenue on 11 Dec (29-day window): zero external settlements each, and a static scan of the handler files
+// shows no AI model, hosted browser, paid search (Brave) or keyed upstream — all read free public sources
+// (DNS/DoH, RDAP, SEC EDGAR, arXiv, VIES, public RPC, our own KV). Quote volume is high while attempts are
+// ~0 at $0.01 (measured 10 Dec: quote->attempt conversion 0.43% at $0.002 vs 0.018% at $0.01), so the cut
+// cannot take a cent and is the only lever these tools have. Doors are listed with their canonical so both
+// keep one price. Excluded on purpose: /company and /sec/financials (each has external settlements in the
+// window, incl. via doors), /papers (PR #809), the /search family (Brave costs $0.005/call, price stays
+// $0.01) and /token-report (its /honeypot/check door earns).
+export const NEVER_SOLD_DISCOUNT_11DEC: ReadonlySet<string> = new Set([
+  "/agent-readiness",
+  "/arxiv/search",
+  "/check/counterparty",
+  "/check-x402-endpoint-before-paying",
+  "/einvoice/create",
+  "/einvoice/to-json",
+  "/einvoice/validate",
+  "/evidence/bundle",
+  "/pack/api-health",
+  "/pack/contact-verify",
+  "/pack/counterparty-full",
+  "/pack/einvoice-check",
+  "/pack/nft-analysis",
+  "/pack/seo-toolkit",
+  "/pack/text-analysis",
+  "/pack/vendor-check",
+  "/pack/wallet-profile",
+  "/payee/check",
+  "/payee/plan",
+  "/verify-x402-payment",
+  "/x402/check",
+  "/x402/payout-check",
+  "/x402/receipt",
+  "/x402/seller-record",
+]);
+
+// 11 Dec 2026: the same rule for the never-sold tools priced above $0.01 ($0.02-$0.05, zero external
+// settlements in the 29-day window, no per-call cost). Cut to $0.005, not $0.002: they keep a premium over
+// the everyday tools and $0.005 is the band /pdf/text already sells in. Zero-loss: nothing here has sold.
+export const PREMIUM_NEVER_SOLD_11DEC: ReadonlySet<string> = new Set([
+  "/dns/propagation",
+  "/document/extract",
+  "/invoice/check",
+  "/pack/kyb-eu",
+]);
