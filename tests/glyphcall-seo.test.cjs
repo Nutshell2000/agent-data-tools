@@ -106,7 +106,8 @@ test("the main sitemap: people's pages first, trust pages in, no lex page, no SK
   for (const p of ["/about", "/faq", "/contact", "/tools/eth-balance", "/tools/eth-call", "/vat-number-check"]) assert.ok(paths.includes(p), p);
   for (const p of ["/tools/base-balance", "/tools/gnosis-gas-history", "/lexglyph", "/skills/spellzcode-x402-reader/SKILL.md"]) assert.ok(!paths.includes(p), p);
   assert.equal(new Set(paths).size, paths.length, "no URL twice");
-  assert.ok(paths.length < 740, `sitemap has ${paths.length} URLs`);
+  // The invoice viewer, creator and check in 14 languages add 42 pages; the cap still catches a per-chain or per-tool flood.
+  assert.ok(paths.length < 800, `sitemap has ${paths.length} URLs`);
 });
 
 test("a per-chain copy keeps its page with noindex, follow; the representative stays indexable", async () => {
