@@ -51,7 +51,7 @@ const packPlanOffer = (): string => {
   if (!step) return "";
   return `<p><strong>Using it every month?</strong> ${esc(step.name)} is $${step.usdCents / 100} a month: ${step.credits.toLocaleString("en-US")} credits added to this key every month, and what you don't use carries over. <a href="/pricing">See the plans</a> · cancel any time.</p>`;
 };
-export const PLAN_TERMS = "A plan is a monthly top-up of one key: the credits are added when each month's payment succeeds, unused credits stay, and it renews until you cancel.";
+export const PLAN_TERMS = "A plan is a fixed monthly card charge that adds its stated prepaid credits to one API key after each successful payment. Each tool request spends the applicable published API-key credit price. There is no metered overage or automatic usage top-up: paid calls stop when the key's prepaid balance is empty. You can deliberately buy a separate one-time pack or pay individual calls through x402/MPP. Unused credits carry over, so the available balance can include credits from earlier months. Cancel the recurring charge any time.";
 
 /**
  * As a recovery path for the webhook, a key's paid renewals are read from Stripe here and their credits added once each
@@ -349,7 +349,7 @@ credits.get("/credits", (c) => {
   const longPrice = voicePrices().long;
 // The /credits block keeps the shipped reorder (30 Nov, #724: "voice, transcription and every data tool", with the
   // per-tier PDF/small-tool equivalents) and adds the payment promise sentence the frontpage branch wrote.
-  const tiers = info.cardReady ? `<h2>Monthly plans: one balance for voice, transcription and every data tool</h2><p class="paycard">Secure checkout with Stripe. No account needed.</p><div class="tiers">${PLAN_LADDER.map((p) => `<a class="buy tier-${p.id}" href="${esc(back ? paymentLinkForTool(p.url, back) : p.url)}" data-ev="credits_tier_${p.id}"><b>${esc(p.name)}: $${p.usdCents / 100} a month</b><br><small>about ${speechCharacters(p.credits).toLocaleString("en-US")} characters of studio voices, or about ${voiceProHours(longPrice, p.credits).toLocaleString("en-US")} hours of transcription, or about ${callsAt(p.credits, "$0.005")} PDF reads and ${callsAt(p.credits, "$0.001")} small tool calls, or any mix</small></a>`).join("")}</div><p><small>One balance pays for every tool; what you do not use carries over to next month. <a href="${esc(PLAN_PORTAL_URL)}">Manage or cancel</a> any time.</small></p><p class="paycard">Pay by card, Apple Pay, Google Pay or Link through Stripe - we never see your card number. Your key appears on the page right after payment, works on every tool, and needs no account. Nothing renews unless you choose a plan, and you can cancel any time.</p>` : "";
+  const tiers = info.cardReady ? `<h2>Monthly plans: one balance for voice, transcription and every data tool</h2><p class="paycard">Secure checkout with Stripe. No account needed.</p><div class="tiers">${PLAN_LADDER.map((p) => `<a class="buy tier-${p.id}" href="${esc(back ? paymentLinkForTool(p.url, back) : p.url)}" data-ev="credits_tier_${p.id}"><b>${esc(p.name)}: $${p.usdCents / 100} a month</b><br><small>about ${speechCharacters(p.credits).toLocaleString("en-US")} characters of studio voices, or about ${voiceProHours(longPrice, p.credits).toLocaleString("en-US")} hours of transcription, or about ${callsAt(p.credits, "$0.005")} PDF reads and ${callsAt(p.credits, "$0.001")} small tool calls, or any mix</small></a>`).join("")}</div><p><small>One balance pays for every tool; unused credits carry over. Calls spend prepaid credits at each tool’s published rate; failed calls cost nothing. There is no metered overage or automatic usage top-up: calls stop when the balance is empty. Carryover can make available spend exceed this month’s grant, so this caps recurring card charges, not usage in a calendar month. <a href="/api-budget">B2B API budget details</a>. <a href="${esc(PLAN_PORTAL_URL)}">Manage or cancel</a> any time.</small></p><p class="paycard">Pay by card, Apple Pay, Google Pay or Link through Stripe - we never see your card number. Your key appears on the page right after payment, works on every tool, and needs no account. Nothing renews unless you choose a plan, and you can cancel any time.</p>` : "";
   // The plan terms sentence now rides with the ladder block above, where the buyer chooses.
   // 20 Nov 2026: the page has shown monthly plans since 1.298 ($3/mo entry), so the old "no subscription" title lied.
   const planTitle = WEB_PLANS.length ? `, or $${WEB_PLANS[0].usdCents / 100} a month` : "";
@@ -362,6 +362,30 @@ credits.get("/credits", (c) => {
 <h2>See what you get (free previews)</h2><ul>${previews}</ul><p>All tools and prices: <a href="/tools">catalog</a>.</p>
 <h2>Agents with a USDC wallet: prepay once</h2><p style="overflow-wrap:anywhere">${esc(usdcPrepayLine(origin))} Packs: ${usdcPackList(origin).map((p) => `<code>${esc(p.buy.replace(origin, ""))}</code> ${p.price} = ${p.credits.toLocaleString("en-US")} credits`).join(", ")}. To top up a key, send it as <code>X-API-Key</code> on the same request.</p>
 ${info.agentPurchase ? `<h2>Agents: buy without a checkout page</h2><p>${esc(info.agentPurchase)}</p>` : ""}<h2>After paying</h2><p>${esc(info.afterPayment)}</p><h2>Charging and refunds</h2><p>${esc(info.charging)}</p><p>Unused credits do not expire. <a href="/refunds">Refunds</a></p><p>Prefer USDC? Every tool also takes x402 payments: see <a href="/llms.txt">llms.txt</a>. <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/support">Support</a></p>`, true, undefined, { origin, path: "/credits" }, store));
+});
+
+/** A B2B-focused explanation of the existing prepaid monthly API budget. It reuses the established plan products and
+ *  credit ledger; it does not promise team pooling, seats, or per-calendar-month reset semantics. */
+credits.get("/api-budget", (c) => {
+  const origin = new URL(c.req.url).origin;
+  const cardReady = Boolean(c.env.STRIPE_READ_KEY);
+  const description = "A predictable monthly API budget: fixed card charge, published per-call credit prices, no automatic usage overage, and calls stop when prepaid credits run out.";
+  if (!prefersHtmlApi(c.req.header("accept"), c.req.header("user-agent"))) {
+    return c.json({
+      product: "Glyphcall monthly API budget",
+      billing: PLAN_TERMS,
+      plans: cardReady ? planLinks() : [],
+      manageOrCancel: cardReady ? PLAN_PORTAL_URL : undefined,
+      limits: {
+      scope: "credits attach to one API key; no separate seats or pooled organization balance",
+        usage: "calls consume their published credit price; no automatic usage overage",
+        rollover: "unused prepaid credits carry over, so usage in a month can exceed that month's new credit grant",
+        exhaustion: "paid API calls stop when the prepaid balance is empty; a separately purchased pack or x402/MPP payment is optional",
+      },
+    });
+  }
+  const plans = cardReady ? WEB_PLANS.map((p) => `<a class="buy" href="${esc(p.url)}" data-ev="api_budget_${p.id}"><b>${esc(p.name)} · $${p.usdCents / 100}/month</b><br><small>${p.credits.toLocaleString("en-US")} prepaid credits each successful billing period · about ${callsAt(p.credits, "$0.003")} calls at $0.003 or ${callsAt(p.credits, "$0.01")} calls at $0.01</small></a>`).join("") : "";
+  return c.html(page("Monthly API budgets for businesses", `<p class="crumbs"><a href="/">Glyphcall</a> · <a href="/credits">Credits and pricing</a> · <a href="/tools">API catalog</a></p><h1>A predictable monthly budget for API calls</h1><p>${esc(description)}</p><ul><li>Pick a fixed monthly plan; its credit amount is the prepaid API budget added to one key after successful billing.</li><li>Each API call spends the applicable published API-key credit price. Failed calls are refunded.</li><li>No metered overage and no silent top-up. When the total prepaid balance reaches zero, paid calls stop.</li><li>You may separately buy a one-time pack or use a funded x402/MPP wallet. Those are deliberate, separate payments.</li><li>Unused credits carry over. This is a cap on recurring card charges, not a monthly reset of accumulated credits.</li><li>Credits attach to one key. The self-serve plan does not include separate seats, pooled balances across keys, or organization administration.</li></ul>${cardReady ? `<h2>Choose a monthly credit budget</h2><p>Stripe hosts checkout. The price shown is the recurring amount; the credit balance is usable across the published APIs.</p><div class="tiers">${plans}</div><p><a href="${esc(PLAN_PORTAL_URL)}">Manage or cancel a plan</a> · cancel any time.</p>` : `<p>Card subscription checkout is temporarily unavailable. <a href="/credits">See available payment options</a>.</p>`}<h2>Need more control for an organization?</h2><p>These plans are per key. Contact <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> with your project, monthly call estimate, required endpoints, and procurement needs. Organization pooling or a service level is not included in the self-serve plan.</p><p><a href="/credits">Compare all API credit options</a> · <a href="/tools">Browse tools and prices</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>`, true, description, { origin, path: "/api-budget" }));
 });
 
 credits.get("/credits/claim", async (c) => {
