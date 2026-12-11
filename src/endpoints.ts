@@ -175,7 +175,8 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/token-report",
-    price: "$0.01",
+    // 12 Dec 2026: DexScreener is free, zero settlements in the 29-day /revenue window
+    price: "$0.002",
     summary: "Is this token safe, honeypot token check: red flags, token risk and live DEX liquidity for a Base token before a swap",
     description:
       "Check a Base token before you swap into it: a high/medium/low risk verdict with named red flags (paused transfers, blacklist, owner-set fees or tax, a mint selector with a live owner, upgradeable proxy, no or thin liquidity, a pair under 7 days old, buys but no sells as a honeypot sign) plus live DexScreener price, liquidity, volume and FDV. Heuristic screening, not a safety guarantee. Use before swapping into an unfamiliar Base token.",
@@ -368,7 +369,8 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/btc-address",
-    price: "$0.01",
+    // 12 Dec 2026: mempool.space is free, zero settlements in the 29-day /revenue window
+    price: "$0.002",
     summary: "Bitcoin address balance and activity",
     description:
       "Bitcoin address balance and activity for any mainnet address (legacy, P2SH or bech32): confirmed balance in sats and BTC, unconfirmed pending amount, total received and sent, and transaction counts. Use for payment verification, checking whether a deposit arrived, and wallet monitoring.",
@@ -390,7 +392,8 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/ln-invoice",
-    price: "$0.01",
+    // 12 Dec 2026: pure local BOLT11 decode, zero settlements in the 29-day /revenue window
+    price: "$0.002",
     summary: "Decode a Lightning invoice",
     description:
       "Decode a BOLT11 Lightning Network invoice without paying it: network, amount in sats and BTC, description, payment hash, creation time, expiry time and whether it has already expired. Use to check what an invoice asks for before an agent pays it.",
@@ -730,7 +733,8 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/papers",
-    price: "$0.01",
+    // 12 Dec 2026: Crossref is keyless/free, zero settlements in the 29-day /revenue window
+    price: "$0.002",
     summary: "Research papers, Crossref: academic papers search",
     description:
       "Research papers search across journals, conferences, preprints and books (Crossref): title, authors, year, venue, citation count, DOI link and abstract where available. Optional fromYear filter and up to 20 results per call. Use for research agents, literature reviews, fact-checking a claim against published work, and finding the DOI for a citation.",
@@ -751,7 +755,8 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/fx",
-    price: "$0.01",
+    // 12 Dec 2026: ECB reference rates are free, zero settlements in the 29-day /revenue window
+    price: "$0.002",
     summary: "Forex, currency exchange rates FX: converter and conversion",
     description:
       "Foreign exchange rates from the European Central Bank for about 30 major currencies (USD, EUR, GBP, JPY, CHF, SEK, CAD, AUD, CNY, INR, BRL and more). Give a base currency, optionally the target currencies and an amount, and get the rates, the converted amounts and the date the rates apply to. Use for currency conversion, invoice and price calculations, and reporting in another currency.",
@@ -871,7 +876,8 @@ export const CORE_ENDPOINTS = [
   },
   {
     path: "/ens",
-    price: "$0.01",
+    // 12 Dec 2026: public RPC is free, zero settlements in the 29-day /revenue window
+    price: "$0.002",
     summary: "ENS resolve, ENS lookup: ENS name to address and address to ENS name",
     description:
       "ENS resolve and ENS lookup: resolve an Ethereum Name Service name such as vitalik.eth to its wallet address and avatar, or look up the primary ENS name of an address (reverse resolution). Read live from Ethereum mainnet. Use to turn a human-readable name into a payable address, or to show a readable name for a counterparty address.",
