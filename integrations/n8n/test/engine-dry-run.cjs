@@ -43,6 +43,7 @@ const KEY = 'adt_DRYRUNDRYRUNDRYRUNDRYRUNDRYRUNDRYRUN0000';
 
 const captured = [];
 let canned = { ok: true };
+let cannedStatus = 200;
 // With --live-find exactly one request, the first to the free finder, goes to the live service.
 let liveCallsLeft = live ? 1 : 0;
 axios.defaults.adapter = async (config) => {
@@ -55,7 +56,10 @@ axios.defaults.adapter = async (config) => {
 		record.live = true;
 		return await realAdapter(config);
 	}
-	return { data: canned, status: 200, statusText: 'OK', headers: { 'content-type': 'application/json' }, config, request: {} };
+	const response = { data: canned, status: cannedStatus, statusText: String(cannedStatus), headers: { 'content-type': 'application/json' }, config, request: {} };
+	// A custom adapter settles the response itself, as axios's own adapters do.
+	if (config.validateStatus && !config.validateStatus(cannedStatus)) throw new axios.AxiosError(`Request failed with status code ${cannedStatus}`, 'ERR_BAD_REQUEST', config, {}, response);
+	return response;
 };
 
 const additionalData = () => ({
@@ -88,7 +92,7 @@ const additionalData = () => ({
 	},
 });
 
-async function run({ parameters, key = true, answer = { ok: true } }) {
+async function run({ parameters, key = true, answer = { ok: true }, status = 200 }) {
 	const node = {
 		id: 'n1', name: 'Agent Data Tools', type: 'n8n-nodes-agent-data-tools.agentDataTools', typeVersion: 1, position: [0, 0],
 		parameters,
@@ -101,6 +105,7 @@ async function run({ parameters, key = true, answer = { ok: true } }) {
 	const context = new core.ExecuteContext(workflow, wfNode, additionalData(), 'manual', createRunExecutionData({}), 0, [{ json: {} }], inputData, executeData, [], undefined);
 	captured.length = 0;
 	canned = answer;
+	cannedStatus = status;
 	try {
 		const output = await new core.RoutingNode(context, nodeType).runNode();
 		return { requests: captured.map((r) => ({ ...r })), output: output?.[0] };
@@ -173,6 +178,19 @@ const cases = [
 		assert.equal(requests.length, 1);
 		assert.equal(requests[0].path, '/cve');
 		assert.equal(requests[0].headers.Authorization, undefined);
+		assert.deepEqual(requests[0].query, { cve: 'CVE-2021-44228', trial: '1' }, 'asks for a free call');
+	});
+
+	await check('call any tool without a credential asks for a free call', async () => {
+		const { requests, error } = await run({ key: false, parameters: { resource: 'tool', operation: 'call', path: '/weather', parameters: '{"city":"London"}' } });
+		assert.equal(error, undefined, error?.message);
+		assert.deepEqual(requests[0].query, { city: 'London', trial: '1' });
+	});
+
+	await check('the free sample without a credential does not use a free call', async () => {
+		const { requests, error } = await run({ key: false, parameters: { resource: 'vulnerability', operation: 'get', cve: 'CVE-2021-44228', options: { sample: true } } });
+		assert.equal(error, undefined, error?.message);
+		assert.deepEqual(requests[0].query, { cve: 'CVE-2021-44228', sample: '1' });
 	});
 
 	for (const bad of ['https://evil.example/steal', '//evil.example/steal', 'weather', '/a/../b', '/weather?x=1']) {
@@ -187,6 +205,26 @@ const cases = [
 		const { requests, error } = await run({ parameters: { resource: 'tool', operation: 'call', path: '/weather', parameters: '[1,2]' } });
 		assert.equal(requests.length, 0);
 		assert.match(String(error?.message), /Parameters must be a JSON object/);
+	});
+
+	const checkout = 'https://buy.stripe.com/test_pack?client_reference_id=tool_x';
+	const refusal = { error: 'Payment required', payByCard: { smallestPack: { buy: checkout } } };
+	for (const [name, parameters] of [
+		['a lookup', { resource: 'vulnerability', operation: 'get', cve: 'CVE-2021-44228' }],
+		['call any tool', { resource: 'tool', operation: 'call', path: '/weather', parameters: '{}' }],
+		['speech', { resource: 'speech', operation: 'generate', text: 'Hello', binaryPropertyName: '' }],
+	]) {
+		await check(`${name} refused for payment shows the checkout link`, async () => {
+			const { error } = await run({ key: false, status: 402, answer: refusal, parameters });
+			assert.equal(String(error?.message), 'This call needs credits');
+			assert.ok(String(error?.description).includes(checkout), String(error?.description));
+		});
+	}
+
+	await check('another error status still fails as before', async () => {
+		const { error, output } = await run({ status: 404, answer: { error: 'no such CVE' }, parameters: { resource: 'vulnerability', operation: 'get', cve: 'CVE-2021-44228' } });
+		assert.equal(output, undefined);
+		assert.equal(String(error?.httpCode), '404');
 	});
 
 	await check('speech.generate keeps the audio as base64 when no binary field is named', async () => {
