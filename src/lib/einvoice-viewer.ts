@@ -384,7 +384,7 @@ export function einvoiceViewerPage(lang: Lang, origin: string, brand: string = S
 <section id="gv-invoice" aria-live="polite" hidden></section>
 <div class="gv-hide-print">
 <h2>${esc(c.next)}</h2>
-<ul><li><a href="${base}">${esc(c.nextCreate)}</a></li><li><a href="${base}">${esc(c.nextValidate)}</a> · <a href="${rules}">${esc(c.rules)}</a></li></ul>
+<ul><li><a href="${lang === "de" ? `${EINVOICE_BASE_DE}/erstellen` : `${EINVOICE_BASE}/creator`}">${esc(c.nextCreate)}</a></li><li><a href="${base}">${esc(c.nextValidate)}</a> · <a href="${rules}">${esc(c.rules)}</a></li></ul>
 <h2>${lang === "de" ? "Fragen und Antworten" : "Questions"}</h2>
 ${c.faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join("\n")}
 </div>
