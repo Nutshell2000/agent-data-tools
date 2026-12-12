@@ -1,5 +1,5 @@
 {
-  "version": "1.387.0",
+  "version": "1.388.0",
   "tools": [
     {
       "name": "extract",
@@ -19513,7 +19513,7 @@
         "properties": {
           "text": {
             "type": "string",
-            "description": "English text, up to 4,000 characters"
+            "description": "English text, up to 4,000 characters. With no input at all this analyzes the example sentence shown here and the answer says so."
           }
         },
         "required": [
@@ -20503,7 +20503,7 @@
         "properties": {
           "text": {
             "type": "string",
-            "description": "English text, up to 4,000 characters"
+            "description": "English text, up to 4,000 characters. With no input at all this analyzes the example sentence shown here and the answer says so."
           }
         },
         "required": [
@@ -23883,7 +23883,7 @@
         "properties": {
           "text": {
             "type": "string",
-            "description": "English text, up to 4,000 characters"
+            "description": "English text, up to 4,000 characters. With no input at all this analyzes the example sentence shown here and the answer says so."
           }
         },
         "required": [

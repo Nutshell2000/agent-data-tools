@@ -314,6 +314,11 @@ export const EMPTY_CALL_DEFAULTS: Readonly<Record<string, { input: Readonly<Reco
   // 19 Nov 2026: /pdf/text is the most-searched document job; an empty paid call (vAPI "Pay and call", Mercator `{}`)
   // used to 400 on a required url. Answer the published sample PDF with a note instead, like its sibling readers.
   "/pdf/text": { input: { url: "https://bitcoin.org/bitcoin.pdf" }, note: "No input was sent, so this reads the public sample PDF shown in the input example (the Bitcoin white paper). Send url=... for your own PDF." },
+  // 12 Dec 2026: live /status showed 2 paid calls answering "400 text is required [sent nothing]" — a marketplace
+  // console's empty "Pay and call". The model is metered (FREE_EXCLUDED_METERED), so the default only ever fires
+  // on a paid call. Answer the published example sentence; the doors /ai/sentiment-analysis and
+  // /sentiment/analysis follow the canonical through ENTRY_OF (10 Dec 2026 rule).
+  "/ai/sentiment": { input: { text: "The checkout was fast and support answered within minutes." }, note: "No input was sent, so this analyzes the public example sentence shown in the input example. Send text=... for your own text." },
 };
 
 const RAW_INPUT_PATHS = new Set(["/evm/checksum"]);
