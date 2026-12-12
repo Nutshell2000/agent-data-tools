@@ -88,7 +88,7 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
     // 11 Dec 2026: one read of a free public source each.
     else if (["/weather/alerts", "/weather/history", "/fx/history"].includes(e.path)) assert.equal(e.price, "$0.002", e.path);
     // 12 Dec 2026: zero-loss reprice — never sold in 29 days, zero upstream cost ($0.01 -> $0.002).
-    else if (["/token-report", "/btc-address", "/ln-invoice", "/papers", "/fx", "/ens", "/honeypot/check"].includes(e.path)) assert.equal(e.price, "$0.002", e.path);
+    else if (["/token-report", "/btc-address", "/ln-invoice", "/papers", "/fx", "/ens", "/honeypot/check", "/token/security-check"].includes(e.path)) assert.equal(e.price, "$0.002", e.path);
     // Entry paths (src/routes/entry-paths.ts, 7 Nov 2026) carry their canonical tool's price: /sanctions/screen, /wallet/balance.
     else if (Object.hasOwn(FUN_8DEC, e.path)) assert.equal(e.price, FUN_8DEC[e.path], e.path);
     else if (ZERO_COST_TIER.has(e.path)) assert.equal(e.price, "$0.002", e.path);
@@ -119,7 +119,8 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
   // 1.368.0 (9 Dec 2026): /kalshi/markets, /defi/dex-volumes, /stock/earnings-calendar.
   // 1.379.0 (11 Dec 2026): /page/find and /site/crawl.
   // 1.382.0 (11 Dec 2026): /weather/alerts, /weather/history and /fx/history.
-  assert.equal(families.length, 783);});
+  // 12 Dec 2026: /token/security-check door over /token-report, 783 -> 784.
+  assert.equal(families.length, 784);});
 
 test("every utility and fun endpoint runs on its own example input without network access", async () => {
   for (const f of [...utils.UTILS, ...fun.FUN]) {
@@ -148,7 +149,7 @@ test("paused family tools remain implemented but cannot be advertised or directl
   const {TOOLS}=await loadTypeScript(require.resolve('../src/tools.ts'));
   // 1.259.0: /econ/snapshot plus its /macro/data door take the catalog from 737 to 739 tools.
   // 19-20 Nov 2026: /market/is-open and the /rss/parse door.
-  assert.equal(ENDPOINTS.length,804); // 11 Dec 2026: /polymarket/price-history paused (endpoint 410), 805 -> 804
+  assert.equal(ENDPOINTS.length,805); // 12 Dec 2026: /token/security-check door over /token-report, 804 -> 805 (TOOL_COUNT unchanged)
   for(const path of Object.keys(PAUSED_FAMILY_TOOLS)){
     assert.ok(families.some(f=>f.endpoint.path===path));
     assert.ok(!ENDPOINTS.some(e=>e.path===path));

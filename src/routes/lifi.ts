@@ -281,7 +281,7 @@ const QUOTE_PARAMS = {
 
 export const LIFI: Entry[] = [
   entry("/swap/quote", "Swap quote, best DEX route",
-    "Best price to swap one token for another on 30+ chains (Base, Ethereum, Arbitrum, Solana, BSC…) across DEX aggregators, via LI.FI: amount out, minimum after slippage, USD values, gas and fees, total cost in percent, route and approval address; with fromAddress, the unsigned transaction for your wallet to sign. Tokens by symbol or address, amounts in token units. A quote only: nothing is signed or sent. Use before a trading agent swaps.",
+    "Swap quote and price impact before trading: the best price to swap one token for another on 30+ chains via LI.FI across DEX aggregators — amount out, minimum after slippage, USD values, gas and fees, total cost in percent (price impact, gas and fees), route and approval address; with fromAddress, the unsigned transaction to sign. A quote only: nothing is signed or sent. Use when an agent needs a swap quote and price impact before trading.",
     ["swap-quote", "dex-aggregator", "best-route", "token-swap", "trading", "lifi"], {
       fromChain: { type: "string", description: "Chain name or id: base, ethereum, arbitrum, solana…", required: true, example: "base" },
       ...QUOTE_PARAMS, toToken: { type: "string", description: "Token to buy: symbol or address", required: true, example: "ETH" },

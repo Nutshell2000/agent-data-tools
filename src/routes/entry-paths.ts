@@ -395,8 +395,8 @@ export const ENTRY_PATHS: Entry[] = [
     ["company-lookup", "company-data", "company-enrichment", "business-data", "kyb", "wikidata"], from(COMPANY, "/company")),
 
   door("/geocode/address", "Geocode a place, coordinates: city, town or landmark name to latitude and longitude",
-    "Geocode a place name to latitude and longitude: a city, town, landmark or other place recorded in Wikidata becomes coordinates, with country, region, population and elevation where known, best match first (Wikidata, CC0). Street addresses and postcodes are not resolved. Use to turn a place name into coordinates for maps, distance, weather or routing.",
-    ["geocoding", "geocode", "coordinates", "latitude-longitude", "place-lookup", "places"], from(PUBLIC_DATA, "/geocode")),
+    "Geocode a place name to latitude and longitude (forward geocoding): a city, town, landmark or other place recorded in Wikidata becomes coordinates, with country, region, population and elevation where known, best match first (Wikidata, CC0). Street addresses and postcodes are not resolved. Use to turn a place name into coordinates for maps, distance, weather or routing.",
+    ["geocoding", "geocode", "coordinates", "latitude-longitude", "place-lookup", "places", "forward-geocoding", "geocode-address", "place-or-address"], from(PUBLIC_DATA, "/geocode")),
 
   door("/fx/rates", "Currency exchange rates API: daily ECB rates and conversion for 30 major currencies",
     "Currency exchange rates and conversion: rates from a base currency to one or many currencies (USD, EUR, GBP, JPY, CHF, SEK, CAD, AUD, CNY, INR and about 20 more), with an optional amount to convert, from European Central Bank reference rates. Use to convert prices, settle an invoice in another currency or show a rate in an agent's answer.",
@@ -424,7 +424,7 @@ export const ENTRY_PATHS: Entry[] = [
 
   door("/ai/embeddings", "Text embeddings API: 1,024-dimension vectors for semantic search and RAG",
     "Text embeddings API: a 1,024-dimension vector for up to 4,000 characters of text in 100+ languages (BAAI BGE-M3), also OpenAI-compatible at /v1/embeddings. Use for semantic search, RAG retrieval, clustering, deduplication and similarity scoring.",
-    ["text-embeddings", "embeddings", "embeddings-api", "vector", "semantic-search", "rag"], from(AI_TEXT, "/ai/embed")),
+    ["text-embeddings", "embeddings", "embeddings-api", "vector", "vector-embeddings", "semantic-search", "rag", "rag-retrieval", "bge-m3"], from(AI_TEXT, "/ai/embed")),
 
   door("/screenshot/website", "Website screenshot API: capture any web page as an image",
     "Website screenshot API: render any public web page in a real headless Chrome browser with JavaScript executed and get a JPEG screenshot (1280 px wide, base64) plus the final URL, HTTP status and title; fullPage=true captures up to 4000 px of height. Use for visual checks, previews, monitoring and archiving a page as an agent sees it.",
@@ -708,8 +708,8 @@ export const ENTRY_PATHS: Entry[] = [
   // 1.222.0 (18 Nov 2026): Mercator's "url safety check" and "is this link safe" lists hold the providers an agent paid
   // ~460 times each on 16-17 Nov; /pack/url-safety appeared under neither phrase. Its first door.
   door("/url/safety-check", "URL safety check: is this link safe",
-    "URL safety check: is this link safe to open or pay? Two phishing blocklists (Phishing.Database, MetaMask) on every host the link passes through, each redirect hop and the final URL, the destination domain's age and trust flags, HTTPS and security headers, and named risk signals (new domain, bare IP, punycode look-alike, user@host trick), with an overall risk of low, medium or high. Use to vet links in emails, chats or scraped pages.",
-    ["url-safety-check", "is-this-link-safe", "link-checker", "phishing-check", "scam-url", "security"], from(PACKS_RESEARCH, "/pack/url-safety")),
+    "URL safety check: is this link safe to open, click or pay? Two phishing blocklists (Phishing.Database, MetaMask) on every redirect hop and the final URL, the destination domain's age and trust flags, and named risk signals (new domain, bare IP, punycode, user@host), with an overall low, medium or high risk and a caution or block verdict on a blocklist hit. Use as the preflight URL safety check before your agent opens, pays or trusts a link.",
+    ["url-safety-check", "url-safety-preflight", "is-this-link-safe", "link-checker", "phishing-check", "scam-url", "caution-block", "security"], from(PACKS_RESEARCH, "/pack/url-safety")),
 
   door("/exif", "EXIF data: camera, date and GPS",
     "EXIF data of a photo from its URL: camera make and model, lens, date taken, exposure, aperture, ISO, focal length, orientation, software and the GPS position (latitude, longitude, altitude) when it was recorded, with the image format, width and height. JPEG EXIF; PNG, GIF and WebP give size only. Up to 15 MB. Use to check where and when a photo was taken or to verify an upload.",
@@ -817,4 +817,11 @@ export const ENTRY_PATHS: Entry[] = [
   door("/honeypot/check", "Honeypot check for a Base token",
     "Check whether a Base token is a honeypot before you swap: a risk tier and named red flags (paused transfers, blacklist, owner-set buy/sell/transfer tax, live mint selector, renounced ownership, thin liquidity, buys but no sells) plus live DEX price and liquidity. Heuristic screening, not a safety guarantee. Use before swapping into an unfamiliar token.",
     ["honeypot-check", "token-safety", "rug-check", "token-risk", "base-token", "swap-check"], CORE_TOKEN_REPORT),
+
+  // 12 Dec 2026: Mercator "token security check" — we ranked #17 via /contract-risk while the top sellers open with
+  // "Token security check before an agent buys or approves a token" / "is this token safe to buy?". Second door over
+  // /token-report (limit is two), so the phrase is reachable by name, description and tags.
+  door("/token/security-check", "Token security check: is this token safe to buy",
+    "Token security check before an agent buys or approves a token: is this token safe to buy? A high, medium or low risk verdict with named red flags — honeypot (buys but no sells), rug-pull signs (owner tax, paused transfers, blacklist, live mint, upgradeable proxy), thin liquidity, young pair — plus live DEX price, volume, liquidity and FDV. Heuristic screening, not a guarantee. Use before swapping into or approving an unfamiliar Base token.",
+    ["token-security-check", "is-this-token-safe", "honeypot-check", "rug-pull-check", "scam-detection", "token-safety"], CORE_TOKEN_REPORT),
 ];
