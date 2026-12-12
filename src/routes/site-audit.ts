@@ -11,6 +11,7 @@ import { entry, need, type Entry } from "../family";
 import { withBrowserPage } from "../lib/browser";
 import { HttpError, type Env } from "../lib/env";
 import { auditHeaders } from "./checks";
+import { receipt } from "./answers";
 import { seoAudit } from "./web-checks";
 
 const VIEWPORT = { width: 1366, height: 900 };
@@ -152,13 +153,14 @@ export async function websiteAudit(env: Env, rawUrl: string) {
     performance,
     seo,
     security: sec ?? { grade: null, score: null, missing: [], checks: [], error: (security as { error: string }).error },
+    receipt: await receipt(env, "website-audit", rawUrl, { url: rawUrl, finalUrl: page.finalUrl, score: overall }),
     auditedAt: new Date().toISOString(),
   };
 }
 
 export const SITE_AUDIT: Entry[] = [
-  entry("/audit/website", "WCAG accessibility audit: axe-core WCAG 2.1 A/AA, SEO, security headers and page speed",
-    "WCAG 2.1 A/AA accessibility violations with axe-core (rule, impact, elements, fix link) on one URL from a single load in a real browser, plus page speed (first byte, FCP, LCP, layout shift) and page weight by type, on-page SEO on the rendered page, and HTTP security headers with a grade. One overall score and the top issues. Use for a site or client report, before a launch, or to compare competitors.",
+  entry("/audit/website", "WCAG accessibility audit with signed receipt",
+    "WCAG 2.1 A/AA accessibility violations with axe-core (rule, impact, elements, fix link) on one URL from a single load in a real browser, plus page speed (first byte, FCP, LCP, layout shift) and page weight by type, on-page SEO on the rendered page, and HTTP security headers with a grade. One overall score and the top issues. Returns a signed, tamper-evident receipt a buyer can verify offline. Use for a site or client report, before a launch, or to compare competitors.",
     ["website-audit", "accessibility", "wcag", "seo-audit", "page-speed", "security-headers", "web"],
     { url: { type: "string", description: "Absolute http(s) URL of the page to audit", required: true, example: "https://www.wikipedia.org/" } },
     {
@@ -168,6 +170,10 @@ export const SITE_AUDIT: Entry[] = [
       performance: { score: 100, timeToFirstByteMs: 95, firstContentfulPaintMs: 310, largestContentfulPaintMs: 420, domContentLoadedMs: 280, loadMs: 650, cumulativeLayoutShift: 0, requests: 14, thirdPartyRequests: 0, transferBytes: 151200, byType: { script: { requests: 3, bytes: 61000 }, img: { requests: 8, bytes: 52000 } }, domElements: 820, issues: [] },
       seo: { score: 73, issues: ["no canonical link"], title: "Wikipedia", titleLength: 9 },
       security: { grade: "B", score: 84, missing: ["permissions-policy"] },
+      receipt: {
+        payload: { v: 1, kind: "website-audit", subject: "https://www.wikipedia.org/", iss: "https://agent-data-tools.revmesh2074.workers.dev", iat: "2026-11-07T12:00:00.000Z", resultSha256: "…", terms: { currency: "USDC", network: "eip155:8453", unit: "per answer", payTo: "0x6293ded2684f1a76e26becef87c137d691fbf800" } },
+        signature: "…", alg: "EdDSA", kid: "…", keys: "https://agent-data-tools.revmesh2074.workers.dev/.well-known/payee-keys.json", note: "Signed Ed25519 receipt; verify offline against the published key.",
+      },
       auditedAt: "2026-11-07T12:00:00.000Z",
     },
     async (env, q) => {
