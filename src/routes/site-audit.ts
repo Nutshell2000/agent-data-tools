@@ -160,7 +160,7 @@ export async function websiteAudit(env: Env, rawUrl: string) {
 
 export const SITE_AUDIT: Entry[] = [
   entry("/audit/website", "WCAG accessibility audit with signed receipt",
-    "WCAG 2.1 A/AA accessibility violations with axe-core (rule, impact, elements, fix link) on one URL from a single load in a real browser, plus page speed (first byte, FCP, LCP, layout shift) and page weight by type, on-page SEO on the rendered page, and HTTP security headers with a grade. One overall score and the top issues. Returns a signed, tamper-evident receipt a buyer can verify offline. Use for a site or client report, before a launch, or to compare competitors.",
+    "WCAG 2.1 A/AA accessibility violations with axe-core (rule, impact, elements, fix link) on one URL from a single load in a real browser, plus page speed (first byte, FCP, LCP, layout shift) and page weight by type, on-page SEO on the rendered page, and HTTP security headers with a grade. One overall score and top issues. Returns a signed, tamper-evident receipt a buyer can verify offline. Use for a site or client report, before a launch.",
     ["website-audit", "accessibility", "wcag", "seo-audit", "page-speed", "security-headers", "web"],
     { url: { type: "string", description: "Absolute http(s) URL of the page to audit", required: true, example: "https://www.wikipedia.org/" } },
     {
