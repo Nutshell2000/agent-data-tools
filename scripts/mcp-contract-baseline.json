@@ -1,5 +1,5 @@
 {
-  "version": "1.388.0",
+  "version": "1.390.0",
   "tools": [
     {
       "name": "extract",
@@ -15416,6 +15416,34 @@
       "price": "$0.03"
     },
     {
+      "name": "pack_token_safety",
+      "description": "One call to vet an ERC-20 token before paying for it: name, symbol and supply, the USD price from the deepest Uniswap v3 pool, whether it is an upgradeable proxy, and on Base the honeypot and contract risk checks plus an OFAC screen of the token contract. Give a ticker or 0x address and the network. Use before buying or accepting an unknown token; for a plain-language verdict use token_verdict. Example: token=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913. Price $0.005/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Token: a ticker such as USDC or a 0x ERC-20 contract address"
+          },
+          "chain": {
+            "type": "string",
+            "description": "Network: base (default), eth, arb, op or polygon"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "price": "$0.005"
+    },
+    {
       "name": "token_verdict",
       "description": "Rug check with a plain-language AI verdict on an ERC-20 token: a rating (avoid, caution or no red flags) from fixed rules over checked facts (honeypot and contract risk flags, liquidity, upgradeable proxy, last hour's DEX buys and sells), the reasons, and a short AI summary of those facts. Base (default), Ethereum, Arbitrum, Optimism or Polygon; risk flags on Base only. Use before buying or accepting an unknown token. Not investment advice. Example: token=0x940181a94A35A4569E4529A3CDfB74e38FD98631. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
@@ -24445,6 +24473,34 @@
         }
       },
       "price": "$0.01"
+    },
+    {
+      "name": "pack_company_brief",
+      "description": "One call to vet a company before an agent contracts with or pays it: the Wikidata profile (website, founders, LEI, tickers), an OFAC/EU/UN/UK sanctions screen of the name, a company-register verification by name (FR, SE, NO, FI), and when you give a domain, its registration age and trust. Give the company name and optionally its domain. Use before invoicing or paying an unknown company, or to enrich a vendor lead in one call. Example: name=Spotify. Price $0.005/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Company name (or its website domain, e.g. stripe.com)"
+          },
+          "domain": {
+            "type": "string",
+            "description": "The company's domain for the age and trust check, e.g. spotify.com"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "price": "$0.005"
     },
     {
       "name": "law_search",

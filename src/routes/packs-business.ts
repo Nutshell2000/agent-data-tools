@@ -7,16 +7,17 @@
 //    the fields, but neither looks the VAT numbers up in VIES or checks the IBAN; /invoice/check does that for PDFs
 //    through a model ($0.05, capacity-limited). This is the deterministic XML one: no model, no new source.
 // Every section runs the single tool's own handler. Nothing here rates anyone's economic standing.
-import { entry, opt, pick, type Entry } from "../family";
+import { entry, need, opt, pick, type Entry } from "../family";
 import { HttpError, isAddress, type Env } from "../lib/env";
 import { parseTarget } from "../lib/fetch";
+import { COMPANY } from "./company";
 import { COUNTERPARTY, payeeDomain } from "./counterparty";
 import { domainReport } from "./domain-report";
 import { EINVOICE, SAMPLE_XRECHNUNG } from "./einvoice";
 import { invoiceChecks, type Check } from "./invoice-check";
 import { runSections } from "./packs";
 import { PAYEE } from "./payee";
-import { viesCheck } from "./registries";
+import { REGISTRIES, viesCheck } from "./registries";
 import { SANCTIONS } from "./sanctions";
 import { TRUST } from "./trust";
 import { X402_CHECK } from "./x402-check";
@@ -25,7 +26,7 @@ type Inputs = Record<string, string | undefined>;
 /** Runs one of our tools in-process; the tests pass a fake. */
 export type RunTool = (path: string, inputs: Inputs) => Promise<unknown>;
 
-const ENTRIES: Entry[] = [...COUNTERPARTY, ...SANCTIONS, ...TRUST, ...X402_CHECK, ...PAYEE, ...EINVOICE];
+const ENTRIES: Entry[] = [...COUNTERPARTY, ...SANCTIONS, ...TRUST, ...X402_CHECK, ...PAYEE, ...EINVOICE, ...COMPANY, ...REGISTRIES];
 /** Tools outside packs.ts's list, run in-process the same way (the module-local lookup packs-intel.ts uses). */
 const local = (env: Env): RunTool => (path, inputs) => {
   // /domain-report is a core tool (src/tools.ts), not a family entry.
@@ -244,6 +245,44 @@ export const PACKS_BUSINESS: Entry[] = [
       const parsed = await read("/einvoice/to-json");
       return einvoiceCheck(validation, parsed, (parts) => viesCheck(parts) as Promise<Record<string, unknown>>);
     }),
+
+  // 12 Dec 2026: agent 0x9d3d spends ~$22/day off-Mercator on company data (strale/kadec0), and the company/KYB vertical has
+  // 6,838 distinct payers on the Bazaar — one call at $0.005 bundles the four lookups an agent does by hand. Every section
+  // is public data (Wikidata CC0, the published sanctions lists, RDAP, the FR/SE/NO/FI registers), so the pack stays free-eligible.
+  entry("/pack/company-brief", "Company brief: KYB screening, sanctions, register and domain in one call",
+    "One call to vet a company before an agent contracts with or pays it: the Wikidata profile (website, founders, LEI, tickers), an OFAC/EU/UN/UK sanctions screen of the name, a company-register verification by name (FR, SE, NO, FI), and when you give a domain, its registration age and trust. Give the company name and optionally its domain. Use before invoicing or paying an unknown company, or to enrich a vendor lead in one call.",
+    ["company-brief", "kyb", "company-screening", "due-diligence", "sanctions", "pack"], {
+      name: { type: "string", description: "Company name (or its website domain, e.g. stripe.com)", required: true, example: "Spotify" },
+      domain: { type: "string", description: "The company's domain for the age and trust check, e.g. spotify.com", example: "spotify.com" },
+    },
+    {
+      pack: "company-brief", name: "Spotify", domain: "spotify.com",
+      company: { name: "Spotify Technology", website: "https://spotify.com", lei: "549300B4X0JHWV0DTD60", wikidataId: "Q60269744", source: "Wikidata (CC0 public domain)" },
+      sanctions: { verdict: "pass", listed: false, matches: [], lists: ["ofac", "eu", "un", "uk"] },
+      vat: { found: true, registers: ["SE"], matches: [{ register: "SE", number: "556703748501", name: "Spotify AB" }] },
+      domainCheck: { trust: "high", summary: "high trust", facts: { registeredAt: "2006-04-23T00:00:00.000Z", ageDays: 7600 } },
+      failed: {},
+    },
+    async (env, q) => {
+      const name = need(q, "name", 200).trim();
+      const domain = payeeDomain(opt(q, "domain", 300));
+      const run = local(env);
+      const { data, failed } = await runSections({
+        company: run("/company", { name }),
+        sanctions: run("/sanctions/check", { name, lists: "all" }),
+        vat: run("/vat/validate", { name }),
+        ...(domain ? { domainCheck: run("/domain-report", { name: domain }) } : {}),
+      });
+      const pickKeys = (o: unknown, keys: string[]) => (o && typeof o === "object" ? Object.fromEntries(keys.filter((k) => k in (o as object)).map((k) => [k, (o as Record<string, unknown>)[k]])) : null);
+      return {
+        pack: "company-brief", name, domain: domain ?? null,
+        company: pickKeys(data.company, ["name", "website", "founded", "country", "lei", "employees", "stockListings", "wikidataId", "source"]),
+        sanctions: pickKeys(data.sanctions, ["verdict", "listed", "matches", "lists"]),
+        vat: data.vat ?? null,
+        domainCheck: data.domainCheck ? pickKeys(data.domainCheck, ["trust", "summary", "facts"]) : null,
+        failed,
+      };
+    }, "$0.005"),
 ];
 
 export const __test = { sectionVerdict };
