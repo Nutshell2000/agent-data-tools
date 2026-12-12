@@ -506,7 +506,7 @@ ${params.length ? `<h2>Inputs</h2><div class="wrap"><table><tr><th>Name</th><th>
 <h2>What it does not do</h2>
 <ul>${p.limits.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
 
-${p.slug === "pdf-to-text-api" ? `<h2>Comparing tender documents?</h2><p><a href="https://bid.glyphtools.com/">Compare two PDFs for free with GlyphBid</a>. See changed lines with page references, or request daily email monitoring for public TED tender amendments.</p>` : ""}
+${p.slug === "pdf-to-text-api" ? `<h2>Comparing tender documents?</h2><p><a href="https://bid.glyphtools.com/">Compare two PDFs for free with GlyphBid</a> and see changed lines with page references. The <a href="https://bid.glyphtools.com/pilot">US$49/month Watchlist</a> emails you when public TED tenders change.</p>` : ""}
 
 ${also.length ? `<h2>Also on the same key</h2><ul>${also.map((o) => `<li><a href="/tools/${esc(toolSlug(o.path))}">${esc(o.summary)}</a> · ${esc(keyPriceOf(o))} a call</li>`).join("")}</ul>` : ""}
 
