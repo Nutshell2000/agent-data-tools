@@ -1,0 +1,16 @@
+A CI gate for the homepage's copy in all 14 languages
+
+The 30 Nov fixes were all *strings*, and every existing suite checks structure, so none of them would have
+failed while the site shipped an English Use-cases list in fourteen languages, a footer that named the
+author in English, "Podddialoger" in three Swedish places, and four locales that spelled the currency out.
+(Careful: the same amount in Chinese is correctly "3 美元", so this asserts the invariant that matters —
+the fact line agrees with PLAN_LADDER and the $1 pack — not a uniform spelling.)
+
+Five checks, run against every rendered locale: no literal entity, mojibake, raw tag or tripled letter
+reaches a reader; no visible string is left in English where the language has its own word (with the two
+things that are legitimately shared — French "Alternatives" is a French word, and the voice sampler names
+each language in its own language on both the English and the local page); the ten Use-cases links are each
+language's own; the footer's two lines are translated; the money figure agrees with the constants.
+
+Each of the four defect classes this lane fixed was injected into Swedish and the gate failed on all four,
+then reverted. The injector itself is not committed: its job is done.
