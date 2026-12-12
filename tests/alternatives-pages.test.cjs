@@ -16,11 +16,13 @@ async function load(entry) {
   return loaded.exports;
 }
 
-let pages, credits, console_;
+let pages, credits, console_, split, discovery;
 before(async () => {
   pages = await load(require.resolve('../src/lib/alternatives-page.ts'));
   credits = await load(require.resolve('../src/lib/credits.ts'));
   console_ = await load(require.resolve('../src/lib/voice-console.ts'));
+  split = await load(require.resolve('../src/lib/tool-page-split.ts'));
+  discovery = await load(require.resolve('../src/discovery.ts'));
 });
 
 const PRICES = { long: '$0.05', short: '$0.01', summary: '$0.05' };
@@ -58,4 +60,19 @@ test('our figures track the constants: voice count, language list and pack hours
   assert.match(html, /English \(US\), English \(UK\), Spanish, French, Italian, Portuguese \(Brazil\), Hindi, Japanese, Mandarin/, 'derived language list');
   const packHours = Math.floor(credits.VOICE_HOURS_PACK_CREDITS / 50);
   assert.ok(html.includes(`about ${packHours} hours`), 'pack hours come from the credit price');
+});
+
+test('every comparison page is a voice-site page in the sitemaps (12 Dec 2026 regression)', () => {
+  // VOICE_KEEP in lib/tool-page-split.ts is a hardcoded allowlist: a listed human page missing from it is
+  // classified as a tool page, which drops it from glyphcall.com's sitemap and redirects browsers to the tool
+  // host. The four pages added 11 Dec shipped missing from the live sitemap until this pin existed.
+  const paths = discovery.sitemapPaths();
+  const voice = split.sitemapFor('voice', paths);
+  const tools = split.sitemapFor('tools', paths);
+  for (const { path } of pages.ALTERNATIVE_PAGES) {
+    assert.ok(paths.includes(path), `${path} is listed`);
+    assert.ok(voice.includes(path), `${path} is in the voice (glyphcall.com) sitemap`);
+    assert.ok(!tools.includes(path), `${path} is not in the tool-host sitemap`);
+    assert.equal(split.isToolPagePath(path, new Set(paths)), false, `${path} is not a tool page (no browser redirect)`);
+  }
 });
