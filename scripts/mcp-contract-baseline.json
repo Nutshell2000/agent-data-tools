@@ -1,5 +1,5 @@
 {
-  "version": "1.386.0",
+  "version": "1.387.0",
   "tools": [
     {
       "name": "extract",
@@ -22945,7 +22945,7 @@
     },
     {
       "name": "honeypot_check",
-      "description": "Check whether a Base token is a honeypot before you swap: a risk tier and named red flags (paused transfers, blacklist, owner-set buy/sell/transfer tax, live mint selector, renounced ownership, thin liquidity, buys but no sells) plus live DEX price and liquidity. Heuristic screening, not a safety guarantee. Use before swapping into an unfamiliar token. Example: address=0x4200000000000000000000000000000000000006. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Check whether a Base token is a honeypot before you swap: a risk tier and named red flags (paused transfers, blacklist, owner-set buy/sell/transfer tax, live mint selector, renounced ownership, thin liquidity, buys but no sells) plus live DEX price and liquidity. Heuristic screening, not a safety guarantee. Use before swapping into an unfamiliar token. Example: address=0x4200000000000000000000000000000000000006. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -22965,7 +22965,7 @@
           "address"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "coin",
