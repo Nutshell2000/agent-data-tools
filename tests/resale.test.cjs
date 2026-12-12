@@ -56,10 +56,11 @@ test('the daily cap refuses before paying', async () => {
   assert.equal(called, false);
 });
 
-test('the resold tools are paused, never free, carry the data terms and cost more than the upstream', () => {
+test('the resold tools are listed, never free, carry the data terms and cost more than the upstream', () => {
   for (const { endpoint: e } of routes.RESALE) {
-    assert.ok(Object.hasOwn(endpoints.PAUSED_FAMILY_TOOLS, e.path), `${e.path} paused until funded`);
-    assert.ok(!endpoints.ENDPOINTS.some((x) => x.path === e.path), `${e.path} not advertised`);
+    // 11 Dec 2026: listed once the resale hot wallet is funded and RESALE_WALLET_KEY is set (ship only after both).
+    assert.ok(!Object.hasOwn(endpoints.PAUSED_FAMILY_TOOLS, e.path), `${e.path} no longer paused`);
+    assert.ok(endpoints.ENDPOINTS.some((x) => x.path === e.path), `${e.path} advertised`);
     assert.ok(capacity.CAPACITY_LIMITED.has(e.path), `${e.path} never a free call`);
     assert.ok(Number(e.price.slice(1)) > 0.008, e.path);
     assert.match(JSON.stringify(e.outputExample), /lawful basis/);

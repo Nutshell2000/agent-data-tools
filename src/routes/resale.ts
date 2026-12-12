@@ -47,7 +47,7 @@ export const RESALE: Entry[] = [
     ["linkedin-company", "linkedin", "company-posts", "social-media", "competitor-monitoring", "b2b"], {
       url: { type: "string", description: "LinkedIn company page URL or its slug (https://www.linkedin.com/company/microsoft or microsoft)", required: true, example: "https://www.linkedin.com/company/microsoft" },
       page: { type: "integer", description: "Page number, 1-50 (10 posts a page; default 1)", example: 1 },
-      sentiment: { type: "string", description: "true to add an emotion and polarity score to each post", enum: ["true", "false"], example: "false" },
+      sentiment: { type: "string", description: "true to add an emotion and polarity score to each post, false (default) for none", enum: ["true", "false"], example: "false" },
     },
     { url: "https://www.linkedin.com/company/microsoft", page: 1, provider: "API Direct (apidirect.io)", posts: { posts: [{ text: "…", reactions: 1200 }] }, terms: RESALE_TERMS },
     async (env, q) => {
