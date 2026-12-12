@@ -168,3 +168,15 @@ export const ROUTER_PRICE_MATCH_PATHS: ReadonlySet<string> = new Set([
   "/grok/pricing",
   "/minimax/pricing",
 ]);
+
+// Premium never-sold discount (12 Dec 2026; owner 10 Dec 2026 "we must fix the prices then" and 8 Dec 2026 "we can
+// reprice stuff no problem"). Never-sold tools priced above the $0.01 default keep a premium over the acquisition
+// tier instead of dropping to it. /dns/propagation sat at $0.03 from the ended 5-19 Nov 2026 price test: live
+// /revenue on 12 Dec shows zero external settlements in the 29-day window (4,942 quotes, 8 free calls, 0 payment
+// attempts) and its handler queries only five keyless public DoH resolvers (web-checks.ts), so the cut cannot lose
+// a cent and costs nothing upstream; no entry door points at it. $0.005, not $0.002: a premium read inside the
+// <=$0.005 band routers actually pay (the $0.02+ band converts 0.00%). Re-settle its Bazaar listing after the ship.
+export const PREMIUM_NEVER_SOLD_DISCOUNT_PRICE = "$0.005";
+export const PREMIUM_NEVER_SOLD_DISCOUNT_PATHS: ReadonlySet<string> = new Set([
+  "/dns/propagation",
+]);
