@@ -135,6 +135,10 @@ export const SEARCH_TAGS: Readonly<Record<string, readonly string[]>> = Object.f
   "/pack/web-research": ["web-research", "deep-research", "search-and-read", "research-agent"],
   // "email auth" (9 results) and "spf dkim dmarc" (20) on 6 Nov 2026: our pack was absent from both.
   "/pack/email-deliverability": ["email-auth", "spf-dkim-dmarc", "dmarc-check", "email-deliverability"],
+  // 12 Dec 2026: "honeypot check" is a $25.51/7d Bazaar job our /honeypot/check door never sold; the pack carries the phrase.
+  "/pack/token-safety": ["token-safety-check", "honeypot-check", "is-this-token-safe", "token-scam-check"],
+  // 12 Dec 2026: company/KYB is a 6,838-payer vertical; agent 0x9d3d spends ~$22/day on company data off-Mercator.
+  "/pack/company-brief": ["company-brief", "kyb-check", "company-due-diligence", "business-verification"],
   "/hyperliquid/account": ["hyperliquid-account", "hyperliquid-positions", "trader-positions"],
   "/lei/lookup": ["lei-lookup", "legal-entity-identifier", "gleif"],
   "/vat/validate": ["vat-validation", "vat-number", "vies"],
@@ -292,6 +296,8 @@ export const LISTING_NAME_OF: Readonly<Record<string, string>> = Object.freeze({
   "/token/verdict": "Token verdict, rug check",
   "/token-report": "Is this token safe, token risk",
   "/pack/token-analysis": "Token analysis, due diligence",
+  "/pack/token-safety": "Token safety check, honeypot",
+  "/pack/company-brief": "Company brief, KYB screening",
   // Fortune is a $84/day job; our /magic-8-ball is in Mercator's catalog and ranks #3 for "fortune" at 0.385 vs #1's 0.398.
   "/magic-8-ball": "Fortune teller, magic 8-ball",
   // 1.303.0, 19 Nov 2026: the remaining evidence-backed phrase gaps (local data-mining + router-substitution).
@@ -339,6 +345,8 @@ export const DESCRIPTION_HEAD_OF: Readonly<Record<string, string>> = Object.free
   "/token/verdict": LISTING_NAME_OF["/token/verdict"],
   "/token-report": LISTING_NAME_OF["/token-report"],
   "/pack/token-analysis": LISTING_NAME_OF["/pack/token-analysis"],
+  "/pack/token-safety": LISTING_NAME_OF["/pack/token-safety"],
+  "/pack/company-brief": LISTING_NAME_OF["/pack/company-brief"],
   "/magic-8-ball": LISTING_NAME_OF["/magic-8-ball"],
   "/company": LISTING_NAME_OF["/company"],
   "/news": LISTING_NAME_OF["/news"],

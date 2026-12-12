@@ -34,9 +34,9 @@ finance, crypto, blockchain, compliance, web-scraping, data, x402, payments, mcp
 - Buy credits by card: https://agent-data-tools.revmesh2074.workers.dev/credits
 - Privacy, terms, support: https://agent-data-tools.revmesh2074.workers.dev/privacy, /terms, /support
 - Smaller MCP servers, one per section:
-  - https://agent-data-tools.revmesh2074.workers.dev/mcp/prices (prices and DeFi, 75 tools)
+  - https://agent-data-tools.revmesh2074.workers.dev/mcp/prices (prices and DeFi, 76 tools)
   - https://agent-data-tools.revmesh2074.workers.dev/mcp/web (web, documents and search, 55 tools)
-  - https://agent-data-tools.revmesh2074.workers.dev/mcp/compliance (company, compliance and checks, 87 tools)
+  - https://agent-data-tools.revmesh2074.workers.dev/mcp/compliance (company, compliance and checks, 88 tools)
   - https://agent-data-tools.revmesh2074.workers.dev/mcp/chain (chain data, 370 tools)
   - https://agent-data-tools.revmesh2074.workers.dev/mcp/ai (AI text, 47 tools)
   - https://agent-data-tools.revmesh2074.workers.dev/mcp/everyday (everyday data, 36 tools)

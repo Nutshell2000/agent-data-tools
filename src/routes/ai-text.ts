@@ -464,7 +464,7 @@ export const AI_TEXT: Entry[] = [
       return { summary: head.replace(/^\s*SUMMARY:\s*/i, "").trim(), keyPoints: rest.join("\n").split("\n").map((l) => l.replace(/^\s*[-*•]\s*/, "").trim()).filter(Boolean), model: MODELS.text };
     }),
   ai("/ai/sentiment", "Sentiment analysis of text", "Positive or negative sentiment of English text with a confidence score, from a DistilBERT model fine-tuned on SST-2. Use to triage reviews, support messages, social posts and replies.",
-    ["sentiment", "nlp", "classification"], { text: { type: "string", description: "English text, up to 4,000 characters", required: true, example: "The checkout was fast and support answered within minutes." } },
+    ["sentiment", "nlp", "classification"], { text: { type: "string", description: "English text, up to 4,000 characters. With no input at all this analyzes the example sentence shown here and the answer says so.", required: true, example: "The checkout was fast and support answered within minutes." } },
     { label: "POSITIVE", score: 0.9987, scores: { POSITIVE: 0.9987, NEGATIVE: 0.0013 }, model: AI_MODELS.sentiment },
     async (env, q) => {
       const out = await runAi<Array<{ label: string; score: number }>>(env, AI_MODELS.sentiment, { text: q("text") ?? "The checkout was fast and support answered within minutes." });

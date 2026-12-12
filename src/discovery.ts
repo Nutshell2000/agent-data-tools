@@ -21,7 +21,7 @@ import { salesOrdered } from "./lib/discovery-index";
 export * from "./endpoints";
 
 /** Version of the MCP tool catalog (server.json and serverInfo); raised when tools are added or changed. */
-export const MCP_SERVER_VERSION = "1.387.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
+export const MCP_SERVER_VERSION = "1.390.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
 export const READER_VERSION = "1.7.7";
 
 // Always carries at least one parameter so "path?query" stays well-formed.
@@ -343,12 +343,14 @@ const CATEGORY_OF_PATH: Readonly<Record<string, string>> = Object.freeze({
   "/payee/check": "Company, compliance and checks", // payee records
   "/payee/plan": "Company, compliance and checks", // payee records, step A
   "/pack/counterparty-full": "Company, compliance and checks", "/pack/einvoice-check": "Company, compliance and checks", // business packs, 16 Nov 2026
+  "/pack/company-brief": "Company, compliance and checks", // 12 Dec 2026
   "/law/search": "Company, compliance and checks",
   "/cz/company": "Company, compliance and checks", "/ee/company": "Company, compliance and checks",
   "/x402/payout-check": "Company, compliance and checks", "/x402/seller-record": "Company, compliance and checks", "/x402/receipt": "Company, compliance and checks",
   "/audit/contract": "Company, compliance and checks", "/contract/audit": "Company, compliance and checks",
   "/perp/funding": "Prices and DeFi",
   "/pack/token-flows": "Prices and DeFi", "/token/flow": "Prices and DeFi", "/token/who-bought-sold": "Prices and DeFi", // 18 Nov 2026: token flows
+  "/pack/token-safety": "Prices and DeFi", // 12 Dec 2026
   "/phishing/check": "Company, compliance and checks", "/url/safety-check": "Company, compliance and checks", "/merchant/trust": "Company, compliance and checks", // 18 Nov 2026: phishing blocklists
   "/stablecoin/charts": "Prices and DeFi",
   "/document/text": "Web, documents and search", "/document/extract": "Web, documents and search", "/page/find": "Web, documents and search", "/site/crawl": "Web, documents and search",

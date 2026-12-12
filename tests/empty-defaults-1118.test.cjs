@@ -17,7 +17,7 @@ test('no input at all: front-door tools get past their input check only with the
   const realFetch = globalThis.fetch;
   globalThis.fetch = async () => { throw new Error('NET'); };
   const env = new Proxy({}, { get: () => undefined });
-  const paths = ['/dns/lookup', '/ai/chat', '/transcribe', '/page/markdown', '/document/extract'];
+  const paths = ['/dns/lookup', '/ai/chat', '/transcribe', '/page/markdown', '/document/extract', '/ai/sentiment'];
   try {
     for (const path of paths) {
       assert.ok(Object.hasOwn(T.EMPTY_CALL_DEFAULTS, path), `${path} has a documented empty-call default`);
@@ -30,7 +30,7 @@ test('no input at all: front-door tools get past their input check only with the
       // A caller that names the main input keeps it; no note is added. Other inputs stay absent.
       const d = T.EMPTY_CALL_DEFAULTS[path].input;
       const first = Object.keys(d)[0];
-      const sent = { '/dns/lookup': 'example.org', '/ai/chat': 'Say hello.', '/transcribe': 'https://example.com/a.mp3', '/page/markdown': 'https://example.com/page', '/document/extract': 'https://example.com/invoice.pdf' }[path];
+      const sent = { '/dns/lookup': 'example.org', '/ai/chat': 'Say hello.', '/transcribe': 'https://example.com/a.mp3', '/page/markdown': 'https://example.com/page', '/document/extract': 'https://example.com/invoice.pdf', '/ai/sentiment': 'This product is terrible and I want a refund.' }[path];
       await assert.rejects(T.TOOLS[path](env, (n) => (n === first ? sent : d[n])), (e) => e.status !== 400, `${path} keeps a named input`);
     }
   } finally { globalThis.fetch = realFetch; }

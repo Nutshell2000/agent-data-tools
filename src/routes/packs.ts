@@ -140,6 +140,39 @@ export const PACKS: Entry[] = [
     { pack: "token-analysis", chain: "base", token: "0x4200000000000000000000000000000000000006", info: { name: "Wrapped Ether", symbol: "WETH", decimals: 18, totalSupply: "180000.5" }, price: { priceUsd: 2241.23, quotedIn: "USDC", thinLiquidity: false, method: "Uniswap v3 spot price from the pool with the largest USDC or WETH reserve" }, proxy: { isProxy: false, kind: "none", implementation: null, admin: null, upgradeable: false }, risk: { risk: "low", summary: "low risk: 0 high and 0 medium flag(s). Heuristic screening, not a guarantee of safety.", flags: [] }, contract: { type: "token", riskLevel: "low", riskFlags: [], summary: "low risk: 0 flag(s). Bytecode 2041 bytes." }, failed: {} },
     async (env, q) => tokenAnalysis(env, q), "$0.03"), // price test 5 Nov-19 Nov 2026 (owner): leader charges $0.15; well below its five tools ($0.05)
 
+  // 12 Dec 2026: the honeypot-check job pays $25.51/7d on the Bazaar at market $0.15, and our /honeypot/check door has
+  // never sold; a one-call safety pack at $0.005 is the door for it. Every section is a zero-upstream-cost public source
+  // (RPC, DexScreener, Sourcify, OFAC list), so the pack stays free-eligible like the other packs.
+  entry("/pack/token-safety", "Token safety check: honeypot, contract risk, proxy and OFAC for a token",
+    "One call to vet an ERC-20 token before paying for it: name, symbol and supply, the USD price from the deepest Uniswap v3 pool, whether it is an upgradeable proxy, and on Base the honeypot and contract risk checks plus an OFAC screen of the token contract. Give a ticker or 0x address and the network. Use before buying or accepting an unknown token; for a plain-language verdict use token_verdict.",
+    ["token-safety", "honeypot-check", "token-risk", "sanctions", "erc20", "pack", "crypto"], {
+      token: { type: "string", description: "Token: a ticker such as USDC or a 0x ERC-20 contract address", required: true, example: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" },
+      chain: { type: "string", description: "Network: base (default), eth, arb, op or polygon", example: "base" },
+    },
+    { pack: "token-safety", chain: "base", token: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", info: { name: "USD Coin", symbol: "USDC", decimals: 6, totalSupply: "9000000000" }, price: { priceUsd: 1, quotedIn: "USDC", thinLiquidity: false }, proxy: { isProxy: false, kind: "none", implementation: null, admin: null, upgradeable: false }, risk: { risk: "low", summary: "low risk: 0 high and 0 medium flag(s). Heuristic screening, not a guarantee of safety.", flags: [] }, contract: { type: "token", riskLevel: "low", riskFlags: [], summary: "low risk: 0 flag(s)." }, sanctions: { verdict: "pass", listed: false, matches: [] }, failed: {} },
+    async (env, q) => {
+      const chain = pick(q, "chain", CHAINS, "base");
+      const token = need((n) => q(n) ?? (n === "token" ? q("address") ?? q("contract") ?? q("symbol") : undefined), "token", 64).trim();
+      const info = await call(env, `/${chain}/token-info`, { token: /^0x[0-9a-f]{40}$/i.test(token) ? token.toLowerCase() : token }) as { token: string };
+      const address = info.token.toLowerCase();
+      const { data, failed } = await runSections({
+        ...(PRICE_CHAIN[chain] ? { price: call(env, "/price/token", { address, chain: PRICE_CHAIN[chain] }) } : {}),
+        proxy: call(env, `/${chain}/proxy`, { address }),
+        sanctions: call(env, "/sanctions/check", { address }),
+        ...(chain === "base" ? { risk: tokenReport(env, address), contract: contractRisk(env, address) } : {}),
+      });
+      return {
+        pack: "token-safety", chain, token: address,
+        info: pick2(info, ["name", "symbol", "decimals", "totalSupply"]),
+        price: data.price ?? null,
+        proxy: data.proxy ? pick2(data.proxy, ["isProxy", "kind", "implementation", "admin", "upgradeable"]) : null,
+        risk: data.risk ?? null, contract: data.contract ?? null,
+        sanctions: data.sanctions ? pick2(data.sanctions, ["verdict", "listed", "matches", "listDate"]) : null,
+        ...(chain === "base" ? {} : { note: "honeypot and contract risk checks cover Base only" }),
+        failed,
+      };
+    }, "$0.005"),
+
   // AI verdict on a token (5 Nov 2026): AX1's q-verdict, "send a Base token, get an AI-written verdict", had 250 payers and
   // 58,906 calls a month at $0.02, the most-bought task we lacked. The rating comes from fixed rules over checked facts; the
   // model only writes the plain-language summary from the same facts, and a failed model call still answers.

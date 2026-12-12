@@ -43,7 +43,7 @@ const ZERO_COST_TIER = new Set(["/keccak", "/echo", "/ping", "/coin", "/dice", "
   "/barcode", "/date/business-days", "/date/zodiac", "/moon", "/sun", "/iss", "/merkle/tree", "/merkle/verify",
 // The door to /json/validate carries its canonical's price (entry-paths.ts).
 "/json/validator", "/qr"]);
-const PRICE_TEST = { "/pack/kyb-eu": "$0.02", "/dns/propagation": "$0.03", "/text/keyword-density": "$0.04", "/text-to-speech": "$0.08", "/transcribe/long": "$0.05", "/text-to-speech/lite": "$0.04", "/transcribe/summary": "$0.05", "/transcribe/speakers": "$0.10", "/subtitles/translate": "$0.02", "/dub": "$0.10", "/voice/agent": "$0.05", "/dialogue": "$0.10", "/text-to-speech/captions": "$0.08", "/pack/fun-toolbox": "$0.005", "/pack/daily-brief": "$0.005" };
+const PRICE_TEST = { "/pack/kyb-eu": "$0.02", "/dns/propagation": "$0.03", "/text/keyword-density": "$0.04", "/text-to-speech": "$0.08", "/transcribe/long": "$0.05", "/text-to-speech/lite": "$0.04", "/transcribe/summary": "$0.05", "/transcribe/speakers": "$0.10", "/subtitles/translate": "$0.02", "/dub": "$0.10", "/voice/agent": "$0.05", "/dialogue": "$0.10", "/text-to-speech/captions": "$0.08", "/pack/fun-toolbox": "$0.005", "/pack/daily-brief": "$0.005", "/pack/token-safety": "$0.005", "/pack/company-brief": "$0.005" };
 // 8 Dec 2026 (owner: "do it get all the gains", "we can reprice stuff no problem"): the "agent treats" doors from the
 // 7 Dec Bazaar walk (523 fun listings / 270,830 calls l30d) land at the bands the live market sells at, and /fortune
 // plus two zero-cost random tools join the $0.002 acquisition tier - the floor for every LOCAL_PATHS tool
@@ -119,7 +119,8 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
   // 1.368.0 (9 Dec 2026): /kalshi/markets, /defi/dex-volumes, /stock/earnings-calendar.
   // 1.379.0 (11 Dec 2026): /page/find and /site/crawl.
   // 1.382.0 (11 Dec 2026): /weather/alerts, /weather/history and /fx/history.
-  assert.equal(families.length, 783);});
+  // 1.390.0 (12 Dec 2026): /pack/token-safety and /pack/company-brief add two more.
+  assert.equal(families.length, 785);});
 
 test("every utility and fun endpoint runs on its own example input without network access", async () => {
   for (const f of [...utils.UTILS, ...fun.FUN]) {
@@ -148,7 +149,7 @@ test("paused family tools remain implemented but cannot be advertised or directl
   const {TOOLS}=await loadTypeScript(require.resolve('../src/tools.ts'));
   // 1.259.0: /econ/snapshot plus its /macro/data door take the catalog from 737 to 739 tools.
   // 19-20 Nov 2026: /market/is-open and the /rss/parse door.
-  assert.equal(ENDPOINTS.length,804); // 11 Dec 2026: /polymarket/price-history paused (endpoint 410), 805 -> 804
+  assert.equal(ENDPOINTS.length,806); // 12 Dec 2026: /pack/token-safety + /pack/company-brief, 804 -> 806 (11 Dec 2026: /polymarket/price-history paused, 805 -> 804)
   for(const path of Object.keys(PAUSED_FAMILY_TOOLS)){
     assert.ok(families.some(f=>f.endpoint.path===path));
     assert.ok(!ENDPOINTS.some(e=>e.path===path));
