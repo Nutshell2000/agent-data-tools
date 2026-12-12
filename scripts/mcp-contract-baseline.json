@@ -1,5 +1,5 @@
 {
-  "version": "1.387.0",
+  "version": "1.391.0",
   "tools": [
     {
       "name": "extract",
@@ -11832,7 +11832,7 @@
     },
     {
       "name": "arxiv_search",
-      "description": "Search arXiv, the open preprint server for physics, mathematics, computer science and AI: give search words (every word must match, quotes for a phrase) and optionally a category such as cs.AI, and get 1-20 papers by relevance or newest first, each with title, abstract, authors, dates, categories, DOI and PDF link. An arXiv ID or link returns that paper. Use to find research on a topic, cite a paper or read its abstract before the PDF. Example: q=retrieval augmented generation. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Search arXiv, the open preprint server for physics, mathematics, computer science and AI: give search words (every word must match, quotes for a phrase) and optionally a category such as cs.AI, and get 1-20 papers by relevance or newest first, each with title, abstract, authors, dates, categories, DOI and PDF link. An arXiv ID or link returns that paper. Use to find research on a topic, cite a paper or read its abstract before the PDF. Example: q=retrieval augmented generation. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -11871,7 +11871,7 @@
           "q"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "search",
@@ -13170,7 +13170,7 @@
     },
     {
       "name": "url_parse",
-      "description": "Split a URL into protocol, host, port, path, query parameters (as an object), hash and origin, and report whether the host is an IP address. Use to read query parameters or check a link's host. Example: url=https://example.com:8080/a/b?x=1&y=2#top. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Split a URL into protocol, host, port, path, query parameters (as an object), hash and origin, and report whether the host is an IP address. Use to read query parameters or check a link's host. Example: url=https://example.com:8080/a/b?x=1&y=2#top. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -13190,7 +13190,7 @@
           "url"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "hash",
@@ -14330,7 +14330,7 @@
     },
     {
       "name": "text_caesar",
-      "description": "Encode or decode text with a Caesar cipher: every letter A-Z shifted by 1-25 places (13, the default, is ROT13), case kept, digits and punctuation untouched. decode=true shifts back. Use for puzzles, spoiler hiding and teaching; it is not encryption. Example: text=Hello, World!. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Encode or decode text with a Caesar cipher: every letter A-Z shifted by 1-25 places (13, the default, is ROT13), case kept, digits and punctuation untouched. decode=true shifts back. Use for puzzles, spoiler hiding and teaching; it is not encryption. Example: text=Hello, World!. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -14364,7 +14364,7 @@
           "text"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "xml_to_json",
@@ -14965,7 +14965,7 @@
     },
     {
       "name": "dns_propagation",
-      "description": "Check whether a DNS change has propagated: the same record queried at five public resolvers (Cloudflare, Google, AdGuard, AliDNS and DNSPod), each resolver's answers and TTLs, whether they all agree, and the majority answer. Record types A, AAAA, CNAME, MX, NS, TXT, CAA. Use to see where an old value is still cached after changing a record, moving hosting or setting up email; for one lookup use dns_lookup. Example: name=example.com. Price $0.03/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Check whether a DNS change has propagated: the same record queried at five public resolvers (Cloudflare, Google, AdGuard, AliDNS and DNSPod), each resolver's answers and TTLs, whether they all agree, and the majority answer. Record types A, AAAA, CNAME, MX, NS, TXT, CAA. Use to see where an old value is still cached after changing a record, moving hosting or setting up email; for one lookup use dns_lookup. Example: name=example.com. Price $0.005/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -14989,7 +14989,7 @@
           "name"
         ]
       },
-      "price": "$0.03"
+      "price": "$0.005"
     },
     {
       "name": "seo_audit",
@@ -15521,7 +15521,7 @@
     },
     {
       "name": "pack_wallet_profile",
-      "description": "One call to profile an EVM wallet: native and USDC balances on Base, Ethereum, Arbitrum, Optimism and Polygon, transaction counts on Base and Ethereum, whether it is a contract or a plain wallet, its recent USDC transfers on Base, and an OFAC sanctions screen. Cheaper than the tools bought one by one. Use before paying, onboarding or trusting a counterparty wallet; for a single risk verdict use check_counterparty. Example: address=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "One call to profile an EVM wallet: native and USDC balances on Base, Ethereum, Arbitrum, Optimism and Polygon, transaction counts on Base and Ethereum, whether it is a contract or a plain wallet, its recent USDC transfers on Base, and an OFAC sanctions screen. Cheaper than the tools bought one by one. Use before paying, onboarding or trusting a counterparty wallet; for a single risk verdict use check_counterparty. Example: address=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -15541,7 +15541,7 @@
           "address"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "pack_hash_toolbox",
@@ -15661,7 +15661,7 @@
     },
     {
       "name": "pack_nft_analysis",
-      "description": "One call to analyse an NFT: its current owner, its metadata (name, description, image, traits from data:, https or ipfs), how many NFTs of the collection that owner holds, and the collection contract (name, symbol, whether it is an upgradeable proxy). ERC-721 on Base, Ethereum, Arbitrum, Optimism or Polygon. Cheaper than the tools bought one by one. Use before buying, listing or verifying an NFT. Example: contract=0xC36442b4a4522E871399CD717aBDD847Ab11FE88, tokenId=1. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "One call to analyse an NFT: its current owner, its metadata (name, description, image, traits from data:, https or ipfs), how many NFTs of the collection that owner holds, and the collection contract (name, symbol, whether it is an upgradeable proxy). ERC-721 on Base, Ethereum, Arbitrum, Optimism or Polygon. Cheaper than the tools bought one by one. Use before buying, listing or verifying an NFT. Example: contract=0xC36442b4a4522E871399CD717aBDD847Ab11FE88, tokenId=1. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -15694,7 +15694,7 @@
           "tokenId"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "pack_location_brief",
@@ -15722,7 +15722,7 @@
     },
     {
       "name": "pack_text_analysis",
-      "description": "One call to analyse a text: length, reading time and readability grade, the top keywords and repeated phrases with their density, the emails, links, phone numbers, hashtags and mentions it contains, and a prompt-injection scan for text an agent is about to act on. Up to 20,000 characters, local processing. Cheaper than the four tools bought one by one. Use to review drafts, triage inbound messages or vet scraped content. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "One call to analyse a text: length, reading time and readability grade, the top keywords and repeated phrases with their density, the emails, links, phone numbers, hashtags and mentions it contains, and a prompt-injection scan for text an agent is about to act on. Up to 20,000 characters, local processing. Cheaper than the four tools bought one by one. Use to review drafts, triage inbound messages or vet scraped content. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -15742,7 +15742,7 @@
           "text"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "pack_id_toolbox",
@@ -15905,7 +15905,7 @@
     },
     {
       "name": "pack_api_health",
-      "description": "One call to health-check an API endpoint: up or down with status and response time over three requests (min, median, max), the redirect chain, HTTP security headers, whether it is a paid x402 endpoint and what its payment terms are, and the API's OpenAPI document when one is found at the usual places. Cheaper than the tools bought one by one. Use for API monitoring, before integrating a third-party API, or to check your own after a deploy. Example: url=https://petstore3.swagger.io/api/v3/pet/findByStatus?status=available. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "One call to health-check an API endpoint: up or down with status and response time over three requests (min, median, max), the redirect chain, HTTP security headers, whether it is a paid x402 endpoint and what its payment terms are, and the API's OpenAPI document when one is found at the usual places. Cheaper than the tools bought one by one. Use for API monitoring, before integrating a third-party API, or to check your own after a deploy. Example: url=https://petstore3.swagger.io/api/v3/pet/findByStatus?status=available. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -15925,7 +15925,7 @@
           "url"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "image_metadata",
@@ -16081,7 +16081,7 @@
     },
     {
       "name": "pack_seo_toolkit",
-      "description": "One call for an on-page SEO analysis of a URL: the SEO audit (title and description lengths, canonical, headings, alt text, structured data, score, issues), the top keywords and two-word phrases with their density, the social preview (OpenGraph, Twitter card), the favicon, and robots.txt access with its sitemaps. Server HTML only. Cheaper than the tools one by one. Use before publishing, for an SEO report or to compare a competitor's page. Example: url=https://www.wikipedia.org/. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "One call for an on-page SEO analysis of a URL: the SEO audit (title and description lengths, canonical, headings, alt text, structured data, score, issues), the top keywords and two-word phrases with their density, the social preview (OpenGraph, Twitter card), the favicon, and robots.txt access with its sitemaps. Server HTML only. Cheaper than the tools one by one. Use before publishing, for an SEO report or to compare a competitor's page. Example: url=https://www.wikipedia.org/. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -16101,7 +16101,7 @@
           "url"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "pack_gas_tracker",
@@ -16285,7 +16285,7 @@
     },
     {
       "name": "pack_contact_verify",
-      "description": "Verify a lead's contact details in one call: the email (mail servers, disposable or role address, domain age), the phone number (valid, E.164 format, country, line type) and the website (redirects, destination domain age, risk signals). Give any of the three; each gets a status (ok, review or invalid) and so does the call. Offline checks and public DNS: nothing is dialled or sent. Use to qualify leads, clean a CRM or vet a prospect. Example: email=alex.morgan@stripe.com. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Verify a lead's contact details in one call: the email (mail servers, disposable or role address, domain age), the phone number (valid, E.164 format, country, line type) and the website (redirects, destination domain age, risk signals). Give any of the three; each gets a status (ok, review or invalid) and so does the call. Offline checks and public DNS: nothing is dialled or sent. Use to qualify leads, clean a CRM or vet a prospect. Example: email=alex.morgan@stripe.com. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -16314,11 +16314,11 @@
           }
         }
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "pack_vendor_check",
-      "description": "Screen a vendor before you buy from it: where its website really leads, the destination domain's age and trust flags, HTTPS and security headers, named risk signals and, with a company name, a sanctions screen (OFAC, EU, UN, UK). One verdict: pass, review or block. Heuristic signals from public facts, not legal advice. Use for supplier onboarding, marketplace seller checks or a payee's website before an invoice is paid. Example: domain=stripe.com. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Screen a vendor before you buy from it: where its website really leads, the destination domain's age and trust flags, HTTPS and security headers, named risk signals and, with a company name, a sanctions screen (OFAC, EU, UN, UK). One verdict: pass, review or block. Heuristic signals from public facts, not legal advice. Use for supplier onboarding, marketplace seller checks or a payee's website before an invoice is paid. Example: domain=stripe.com. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -16342,7 +16342,7 @@
           "domain"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "pack_web_research",
@@ -16998,7 +16998,7 @@
     },
     {
       "name": "recommend",
-      "description": "Describe a task in plain words and compare up to five paid APIs for it across the whole Coinbase Bazaar: each pick with the exact URL to call, method, price in USD, networks, 30-day payers and calls, last paid date and the evidence behind the order. Our own listings are marked, never boosted. No matching tool means no charge. Use when an agent must choose which API to call before paying one. Example: need=check whether a Base token is a honeypot. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Describe a task in plain words and compare up to five paid APIs for it across the whole Coinbase Bazaar: each pick with the exact URL to call, method, price in USD, networks, 30-day payers and calls, last paid date and the evidence behind the order. Our own listings are marked, never boosted. No matching tool means no charge. Use when an agent must choose which API to call before paying one. Example: need=check whether a Base token is a honeypot. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -17034,7 +17034,7 @@
           "need"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "sec_8k",
@@ -17873,7 +17873,7 @@
     },
     {
       "name": "pypi",
-      "description": "Latest version, summary, licence, required Python version, home page, release date and number of releases of a Python package on PyPI. Use to check a dependency before installing it. Example: package=requests. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Latest version, summary, licence, required Python version, home page, release date and number of releases of a Python package on PyPI. Use to check a dependency before installing it. Example: package=requests. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -17893,7 +17893,7 @@
           "package"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "hackernews_top",
@@ -24544,7 +24544,7 @@
     },
     {
       "name": "law_changes",
-      "description": "Which of the 185 indexed EU acts have a new consolidated version since a date, and which amendments apply from a future date: act, the date it applies from, the EUR-Lex link to that consolidated version, practice area. Filter by act or area. Use when a compliance team or an agent must know when to re-read an act; read the text with /law/search. Example: since=2026-10-01. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Which of the 185 indexed EU acts have a new consolidated version since a date, and which amendments apply from a future date: act, the date it applies from, the EUR-Lex link to that consolidated version, practice area. Filter by act or area. Use when a compliance team or an agent must know when to re-read an act; read the text with /law/search. Example: since=2026-10-01. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -24595,7 +24595,7 @@
           "since"
         ]
       },
-      "price": "$0.01"
+      "price": "$0.002"
     },
     {
       "name": "cz_company",

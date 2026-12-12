@@ -4,10 +4,20 @@
 // (checked by a static scan of the handler and the helpers it calls). A door is listed only when its canonical tool is
 // listed too, so no door undercuts a tool that sells. Measured 3-9 Dec: quote->attempt conversion is 0.43% at $0.002
 // against 0.018% at $0.01. Zero-loss: nothing here has sold in the window, so a cut cannot take a cent.
+// 12 Dec 2026 batch (owner, 10 Dec 2026: "we must fix the prices then"; 8 Dec 2026: "we can reprice stuff no problem"):
+// each path below was verified against live /revenue (window since 2026-11-13) on 12 Dec 2026 — zero settlements, only
+// :quote / :page_view / :free_call funnel rows — and its handler scan shows no AI model, hosted browser, paid search or
+// keyed upstream (/recommend reads the public keyless CDP Bazaar search API; /arxiv/search OpenAlex, free with or without
+// a key; /law/changes reads the bundled local index; the packs compose free public-RPC/HTTP/local tools). High quote
+// counts in the window: /url/parse ~1.4k, /pack/contact-verify ~1.3k, /recommend ~1.2k, /pack/api-health and
+// /pack/seo-toolkit ~1.1k each, /text/caesar /pack/text-analysis /pack/nft-analysis /pack/wallet-profile ~1k each,
+// /pypi ~0.9k, /pack/vendor-check ~0.8k, /arxiv/search ~360, /law/changes ~160. No door names any of these paths
+// (checked in src/routes/entry-paths.ts on 12 Dec 2026).
 export const NEVER_SOLD_DISCOUNT_PATHS: ReadonlySet<string> = new Set([
   "/air-quality",
   "/airport/lookup",
   "/airport/status",
+  "/arxiv/search",
   "/bic/validate",
   "/bridge/status",
   "/dockerfile/lint",
@@ -48,6 +58,7 @@ export const NEVER_SOLD_DISCOUNT_PATHS: ReadonlySet<string> = new Set([
   "/image/metadata",
   "/ip/info",
   "/language/detect",
+  "/law/changes",
   "/lei/lookup",
   "/macro/data",
   "/markdown/to-html",
@@ -58,15 +69,24 @@ export const NEVER_SOLD_DISCOUNT_PATHS: ReadonlySet<string> = new Set([
   "/network",
   "/openapi/summary",
   "/options/price",
+  "/pack/api-health",
+  "/pack/contact-verify",
   "/pack/email-deliverability",
   "/pack/encoding-toolbox",
   "/pack/evm-toolbox",
   "/pack/json-toolbox",
+  "/pack/nft-analysis",
+  "/pack/seo-toolkit",
   "/pack/string-toolbox",
+  "/pack/text-analysis",
   "/pack/token-flows",
   "/pack/tx-explain",
+  "/pack/vendor-check",
+  "/pack/wallet-profile",
   "/phone/validate",
   "/polymarket/orderbook",
+  "/pypi",
+  "/recommend",
   "/se/company",
   "/sec/8k",
   "/sec/insider",
@@ -75,6 +95,7 @@ export const NEVER_SOLD_DISCOUNT_PATHS: ReadonlySet<string> = new Set([
   "/solana/token",
   "/stablecoin/supply",
   "/stock/brief",
+  "/text/caesar",
   "/text/diff",
   "/text/extract",
   "/text/language",
@@ -94,6 +115,7 @@ export const NEVER_SOLD_DISCOUNT_PATHS: ReadonlySet<string> = new Set([
   "/unix",
   "/url/favicon",
   "/url/meta",
+  "/url/parse",
   "/url/uptime",
   "/useragent/parse",
   "/uv",
@@ -145,4 +167,16 @@ export const ROUTER_PRICE_MATCH_PATHS: ReadonlySet<string> = new Set([
   "/claude/pricing",
   "/grok/pricing",
   "/minimax/pricing",
+]);
+
+// Premium never-sold discount (12 Dec 2026; owner 10 Dec 2026 "we must fix the prices then" and 8 Dec 2026 "we can
+// reprice stuff no problem"). Never-sold tools priced above the $0.01 default keep a premium over the acquisition
+// tier instead of dropping to it. /dns/propagation sat at $0.03 from the ended 5-19 Nov 2026 price test: live
+// /revenue on 12 Dec shows zero external settlements in the 29-day window (4,942 quotes, 8 free calls, 0 payment
+// attempts) and its handler queries only five keyless public DoH resolvers (web-checks.ts), so the cut cannot lose
+// a cent and costs nothing upstream; no entry door points at it. $0.005, not $0.002: a premium read inside the
+// <=$0.005 band routers actually pay (the $0.02+ band converts 0.00%). Re-settle its Bazaar listing after the ship.
+export const PREMIUM_NEVER_SOLD_DISCOUNT_PRICE = "$0.005";
+export const PREMIUM_NEVER_SOLD_DISCOUNT_PATHS: ReadonlySet<string> = new Set([
+  "/dns/propagation",
 ]);
