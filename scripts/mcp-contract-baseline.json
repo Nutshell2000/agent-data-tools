@@ -1,5 +1,5 @@
 {
-  "version": "1.387.0",
+  "version": "1.391.0",
   "tools": [
     {
       "name": "extract",
@@ -1148,7 +1148,7 @@
     },
     {
       "name": "contract_risk",
-      "description": "Check a Base contract before you approve or call it: a low to critical risk tier with named flags (proxy, proxy with no implementation, tiny bytecode, zero token supply), plus bytecode size, the EIP-1967 implementation slot and ERC-20 owner, renounced and paused reads. Unreadable reads are null; EOAs return not-applicable. Limited heuristics, not a full security audit. Use before approving a spender or calling an unfamiliar Base contract. Example: address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Smart contract risk check before approving a Base contract: a low to critical risk tier with named flags (proxy, tiny bytecode, zero token supply), plus bytecode size, the EIP-1967 implementation slot and ERC-20 owner, renounced and paused reads. Unreadable reads are null; EOAs return not-applicable. Limited heuristics, not a full security audit. Use before an agent approves a spender or buys a token, or calls an unfamiliar Base contract. Example: address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -11193,7 +11193,7 @@
     },
     {
       "name": "wallet_portfolio",
-      "description": "USD value of a wallet on Base, Ethereum, Arbitrum or Optimism: native ETH plus major tokens (USDC and WETH everywhere, the common Base tokens on Base) and up to 20 tokens you add, each priced from its deepest Uniswap v3 pool, read live from the chain. Returns holdings, total and anything that could not be priced. Not a full token inventory. Use to check what a wallet is worth before trading, lending or paying. Example: address=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045. Price $0.005/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Wallet portfolio API (crypto portfolio / token holdings / portfolio value): USD value of a wallet on Base, Ethereum, Arbitrum or Optimism — native ETH plus major tokens and up to 20 tokens you add, each priced from its deepest Uniswap v3 pool, read live. Returns holdings, total and anything unpriced; not a full token inventory. Use to check what a wallet is worth before trading, lending or paying. Example: address=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045. Price $0.005/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -16025,7 +16025,7 @@
     },
     {
       "name": "tech_stack",
-      "description": "Detect the technologies behind a website from its home page HTML and response headers: CMS or site builder (WordPress, Shopify, Webflow…), JavaScript framework (Next.js, Nuxt, React…), analytics and ad pixels, support widgets, payments, captcha, CDN and hosting, web server and backend language, each with the evidence that matched. About 90 public fingerprints, server HTML only. Use for lead research, competitor analysis or sales prospecting. Example: url=https://vercel.com/. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Detect the technology stack of a public website from its home page HTML and response headers: CMS or site builder (WordPress, Shopify, Webflow…), JavaScript framework (Next.js, Nuxt, React…), analytics and ad pixels, support widgets, payments, captcha, CDN and hosting, web server and backend language, each with the evidence that matched. About 90 public fingerprints, server HTML only. Use for lead research, competitor analysis or prospecting. Example: url=https://vercel.com/. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -18748,7 +18748,7 @@
     },
     {
       "name": "swap_quote",
-      "description": "Best price to swap one token for another on 30+ chains (Base, Ethereum, Arbitrum, Solana, BSC…) across DEX aggregators, via LI.FI: amount out, minimum after slippage, USD values, gas and fees, total cost in percent, route and approval address; with fromAddress, the unsigned transaction for your wallet to sign. Tokens by symbol or address, amounts in token units. A quote only: nothing is signed or sent. Use before a trading agent swaps. Example: fromChain=base, fromToken=USDC, amount=1000, toToken=ETH. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Swap quote and price impact before trading: the best price to swap one token for another on 30+ chains via LI.FI across DEX aggregators — amount out, minimum after slippage, USD values, gas and fees, total cost in percent (price impact, gas and fees), route and approval address; with fromAddress, the unsigned transaction to sign. A quote only: nothing is signed or sent. Use when an agent needs a swap quote and price impact before trading. Example: fromChain=base, fromToken=USDC, amount=1000, toToken=ETH. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -20298,7 +20298,7 @@
     },
     {
       "name": "geocode_address",
-      "description": "Geocode a place name to latitude and longitude: a city, town, landmark or other place recorded in Wikidata becomes coordinates, with country, region, population and elevation where known, best match first (Wikidata, CC0). Street addresses and postcodes are not resolved. Use to turn a place name into coordinates for maps, distance, weather or routing. Example: name=Lisbon. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Geocode a place name to latitude and longitude (forward geocoding): a city, town, landmark or other place recorded in Wikidata becomes coordinates, with country, region, population and elevation where known, best match first (Wikidata, CC0). Street addresses and postcodes are not resolved. Use to turn a place name into coordinates for maps, distance, weather or routing. Example: name=Lisbon. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -22183,7 +22183,7 @@
     },
     {
       "name": "url_safety_check",
-      "description": "URL safety check: is this link safe to open or pay? Two phishing blocklists (Phishing.Database, MetaMask) on every host the link passes through, each redirect hop and the final URL, the destination domain's age and trust flags, HTTPS and security headers, and named risk signals (new domain, bare IP, punycode look-alike, user@host trick), with an overall risk of low, medium or high. Use to vet links in emails, chats or scraped pages. Example: url=http://github.com. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "URL safety check: is this link safe to open, click or pay? Two phishing blocklists (Phishing.Database, MetaMask) on every redirect hop and the final URL, the destination domain's age and trust flags, and named risk signals (new domain, bare IP, punycode, user@host), with an overall low, medium or high risk and a caution or block verdict on a blocklist hit. Use as the preflight URL safety check before your agent opens, pays or trusts a link. Example: url=http://github.com. Price $0.01/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -22946,6 +22946,30 @@
     {
       "name": "honeypot_check",
       "description": "Check whether a Base token is a honeypot before you swap: a risk tier and named red flags (paused transfers, blacklist, owner-set buy/sell/transfer tax, live mint selector, renounced ownership, thin liquidity, buys but no sells) plus live DEX price and liquidity. Heuristic screening, not a safety guarantee. Use before swapping into an unfamiliar token. Example: address=0x4200000000000000000000000000000000000006. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "Token contract address on Base (0x...)"
+          }
+        },
+        "required": [
+          "address"
+        ]
+      },
+      "price": "$0.002"
+    },
+    {
+      "name": "token_security_check",
+      "description": "Token security check before an agent buys or approves a token: is this token safe to buy? A high, medium or low risk verdict with named red flags — honeypot (buys but no sells), rug-pull signs (owner tax, paused transfers, blacklist, live mint, upgradeable proxy), thin liquidity, young pair — plus live DEX price, volume, liquidity and FDV. Heuristic screening, not a guarantee. Use before swapping into or approving an unfamiliar Base token. Example: address=0x4200000000000000000000000000000000000006. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -24053,7 +24077,7 @@
     },
     {
       "name": "ai_embed",
-      "description": "A 1,024-dimension embedding vector for up to 4,000 characters of text in 100+ languages, from BAAI's BGE-M3. This tool answers in its own shape (dimensions, embedding, model); the OpenAI embeddings shape is at /v1/embeddings. Use for semantic search, RAG retrieval, clustering and deduplication. Example: text=pay-per-call APIs for AI agents. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Text embeddings API: a 1,024-dimension embedding vector for up to 4,000 characters of text in 100+ languages, from BAAI's BGE-M3. This tool answers in its own shape (dimensions, embedding, model); the OpenAI-compatible embeddings shape is at /v1/embeddings. Use for semantic search, RAG retrieval, clustering, deduplication and similarity. Example: text=pay-per-call APIs for AI agents. Price $0.01/call via x402 USDC or a card key (/credits); failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,

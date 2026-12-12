@@ -150,7 +150,8 @@ export const SEARCH_TAGS: Readonly<Record<string, readonly string[]>> = Object.f
   "/pack/fun-toolbox": ["fun-tools", "agent-treats", "fun-toolbox-pack"],
   "/econ/snapshot": ["macro-economic-data", "economic-indicators", "world-bank-data"],
   "/macro/data": ["world-bank-data", "macro", "statistics"],
-  "/swap/quote": ["swap-quote", "dex-aggregator", "best-route"],
+  // 12 Dec 2026 (Mercator "swap quote" wording): price-impact phrases lead, the winner lists with "swap quote and price impact".
+  "/swap/quote": ["swap-quote", "dex-aggregator", "price-impact", "swap-price-impact", "best-route"],
   "/bridge/quote": ["bridge-quote", "cross-chain", "bridge"],
   "/bridge/status": ["bridge-status", "cross-chain", "bridge-tracker"],
   "/airport/lookup": ["airport-lookup", "airport-search", "iata-code"],
@@ -166,14 +167,23 @@ export const SEARCH_TAGS: Readonly<Record<string, readonly string[]>> = Object.f
   "/merkle/verify": ["merkle-proof", "merkle-verify"],
   "/search/similar": ["find-similar", "similar-websites", "similar-pages", "competitor-search"],
   "/econ/gdp": ["gdp", "world-bank"], "/econ/inflation": ["inflation-rate"], "/econ/population": ["population"],
-  "/econ/unemployment": ["unemployment-rate"], "/weather": ["weather-forecast"], "/price/token": ["token-price", "crypto-price", "dex-price"],
+  "/econ/unemployment": ["unemployment-rate"], "/weather": ["weather-forecast"],
+  // 12 Dec 2026 (Mercator "token price" / "crypto price" wordings): the API phrases lead.
+  "/price/token": ["token-price-api", "token-price", "crypto-price", "live-crypto-price", "dex-price"],
   "/sanctions/check": ["sanctions-check", "ofac-screening", "aml-check"], "/check/payee": ["payee-screening"],
   "/wallet/balances": ["wallet-balance", "usdc-balance", "multi-chain-wallet", "bulk-balance"], "/wallet-audit": ["wallet-risk"], "/extract/rendered": ["web-page-to-markdown"],
   "/extract": ["scrape-website", "web-scraping", "web-fetch", "read-webpage", "web-read"], "/email": ["email-validation", "email-verification", "verify-email", "email-checker"], "/company": ["company-data"],
   "/domain-report": ["domain-lookup", "trust-score", "domain-check"], "/domain": ["dns-lookup", "whois-lookup"], "/eth/gas": ["gas-price", "gas-fee-estimate"],
-  "/btc-fees": ["bitcoin-fees"], "/pdf/text": ["pdf-to-text"], "/geocode": ["geocoding", "forward-geocoding"], "/sec/filings": ["sec-filings", "sec-edgar-search"],
-  "/token-report": ["honeypot-token-check", "token-security"], "/contract-risk": ["smart-contract-risk"], "/check/x402-seller": ["x402-audit"], "/x402/check": ["x402-endpoint", "x402-check"],
-  "/ai/chat": ["chat-completions", "llm-chat-completion"], "/ai/embed": ["text-embeddings", "openai-compatible"],
+  "/btc-fees": ["bitcoin-fees"], "/pdf/text": ["pdf-to-text"],
+  // 12 Dec 2026 (Mercator "geocode" wording): place/address phrases lead the listing.
+  "/geocode": ["geocoding", "forward-geocoding", "geocode-address", "place-or-address", "place-to-coordinates"], "/sec/filings": ["sec-filings", "sec-edgar-search"],
+  "/token-report": ["honeypot-token-check", "token-security"],
+  // 12 Dec 2026 (Mercator "token security check" wording): the winner opens with the phrase; we ranked #17 via /contract-risk.
+  "/contract-risk": ["contract-risk-check", "smart-contract-risk", "token-security-check", "pre-approval-check", "base-contract-audit"],
+  "/check/x402-seller": ["x402-audit"], "/x402/check": ["x402-endpoint", "x402-check"],
+  "/ai/chat": ["chat-completions", "llm-chat-completion"],
+  // 12 Dec 2026 (Mercator "embeddings" wording): the API phrases lead; the /ai/embeddings door carries the same five.
+  "/ai/embed": ["embeddings-api", "text-embeddings", "vector-embeddings", "semantic-search", "rag-retrieval"],
   "/eth/balance": ["ethereum-balance"], "/hyperliquid/market": ["hyperliquid-funding"], "/airport/status": ["airport-delays"],
   "/fx": ["currency-converter", "currency-exchange-rate", "exchange-rates", "forex"], "/screenshot": ["website-screenshot"], "/ai/translate": ["translate-text"],
   "/ai/summarize-text": ["summarize-text"], "/image": ["image-generation"], "/transcribe": ["speech-to-text"],
@@ -182,7 +192,9 @@ export const SEARCH_TAGS: Readonly<Record<string, readonly string[]>> = Object.f
   "/text/prompt-injection": ["prompt-injection-detection"], "/json/repair": ["json-repair"],
   "/validate/iban": ["iban-validation"], "/base/token-transfers": ["token-transfers"], "/ens": ["ens-resolver", "reverse-ens", "ens-name"],
   "/liquidity-pool-audit": ["liquidity-pool"], "/check/counterparty": ["counterparty-risk", "aml-check", "due-diligence"], "/base-gas": ["base-gas", "gas-fee-estimate"],
-  "/btc-price": ["btc-price"], "/wallet/portfolio": ["portfolio-value", "portfolio-tracker", "erc20-balances", "token-holdings"], "/papers": ["research-papers"],
+  "/btc-price": ["btc-price"],
+  // 12 Dec 2026 (Mercator "wallet portfolio" wording): the API phrases lead.
+  "/wallet/portfolio": ["wallet-portfolio-api", "crypto-portfolio", "portfolio-value", "portfolio-tracker", "erc20-balances"], "/papers": ["research-papers"],
   "/dictionary": ["dictionary-definition"],
   // Second pass, 66 more searches measured on 22 Oct evening (absent or below #5 where the #1 has 1-4 payers).
   "/time": ["timezone", "time-converter", "time-zone", "current-time", "utc-timestamp"], "/hash": ["sha256", "hash"], "/uuid": ["uuid", "uuid-generator", "id-generator"], "/ping": ["ping", "x402-test", "payment-test", "test-payment", "health-check"],
@@ -194,7 +206,8 @@ export const SEARCH_TAGS: Readonly<Record<string, readonly string[]>> = Object.f
   "/hyperliquid/prices": ["crypto-prices"], "/http/security-headers": ["security-headers", "http-headers", "hsts-check", "csp-check"], "/url/meta": ["website-metadata", "link-preview"], "/cron/next": ["cron-expression"], "/case": ["case-converter"], "/image/metadata": ["exif"], "/text/language": ["language-detection"], "/useragent/parse": ["user-agent-parser"], "/pack/crypto-market": ["market-sentiment"], "/keccak": ["keccak256", "function-selector"], "/package-audit": ["dependency-audit", "package-audit", "npm-audit", "vulnerability-scan"], "/crypto/fear-greed": ["fear-greed-index", "fear-and-greed", "fear-greed"], "/ip/lookup": ["ip-lookup"], "/geo/distance": ["distance-between"], "/date/info": ["week-number"], "/hyperliquid/indicators": ["technical-indicators", "rsi", "macd"], "/news": ["news-headlines", "latest-news", "crypto-news"],
   // Fourth pass, 23 Nov 2026: the exact phrases the 28-row Mercator job-coverage audit found us absent or below #3 on.
   // The Bazaar matches the first five tags, so these lead the listing; each names a job the handler really does.
-  "/url/safety-check": ["link-safety-check", "is-this-link-safe", "pre-click-link-check"],
+  // 12 Dec 2026 (Mercator "url safety check" / "is this link safe" wordings): the door phrases lead.
+  "/url/safety-check": ["url-safety-check", "url-safety-preflight", "is-this-link-safe", "link-safety-check", "pre-payment-link-check"],
   "/phishing/check": ["phishing-link-check", "scam-link-check", "pre-payment-link-check", "phishing-report"],
   // 23 Nov 2026: three phrases Agent402 still cannot match, though the tools exist.
   "/page/markdown": ["webpage-to-markdown", "html-to-markdown", "page-text-extract"],
@@ -225,6 +238,12 @@ export const SEARCH_TAGS: Readonly<Record<string, readonly string[]>> = Object.f
     [`/${s}/storage`, ["storage-slot"]], [`/${s}/proxy`, ["proxy-implementation"]], [`/${s}/call`, ["eth-call", "contract-call"]],
     [`/${s}/estimate-gas`, ["estimate-gas", "gas-estimate"]], [`/${s}/gas-history`, ["gas-history", "gas-price-history"]], ...(s === "base" ? [] : [[`/${s}/allowance`, ["token-allowance"]]]),
   ])),
+  // 12 Dec 2026 (Mercator wording gaps measured 12 Dec, ranks-1212.txt): task phrases for listings that had none.
+  "/crypto/price": ["crypto-price-api", "coin-price-api", "live-crypto-price", "crypto-price", "coin-price"],
+  "/tech/stack": ["tech-stack-detector", "website-technology-lookup", "tech-stack", "technology-detection", "website-tech-stack"],
+  "/geocode/address": ["geocode-address", "place-or-address", "forward-geocoding", "place-to-coordinates", "geocode-place"],
+  "/ai/embeddings": ["text-embeddings", "embeddings-api", "vector-embeddings", "semantic-search", "rag-retrieval"],
+  "/token/security-check": ["token-security-check", "is-this-token-safe", "honeypot-check", "rug-pull-check", "scam-detection"],
 });
 
 /**
@@ -300,7 +319,8 @@ export const LISTING_NAME_OF: Readonly<Record<string, string>> = Object.freeze({
   "/news": "News, latest headlines",
   // 21 Nov 2026: the tool reads Base only, so the name says Base ("live EVM gas fees" claimed every EVM network).
   "/base-gas": "Gas price on Base, live gas fees",
-  "/ai/embed": "Embeddings, text embeddings",
+  // 12 Dec 2026: the searched phrase is "text embeddings API"; the description now opens with it too.
+  "/ai/embed": "Text embeddings API",
   "/check/payee": "Address and wallet screening",
   "/sanctions/check": "Sanctions screening, OFAC",
   "/sitemap": "Sitemap, list site URLs",

@@ -168,7 +168,7 @@ export function detectTech(html: string, headers: Headers) {
 
 const TECH: Entry[] = [
   entry("/tech/stack", "Tech stack detection: CMS, frameworks, analytics and hosting",
-    "Detect the technologies behind a website from its home page HTML and response headers: CMS or site builder (WordPress, Shopify, Webflow…), JavaScript framework (Next.js, Nuxt, React…), analytics and ad pixels, support widgets, payments, captcha, CDN and hosting, web server and backend language, each with the evidence that matched. About 90 public fingerprints, server HTML only. Use for lead research, competitor analysis or sales prospecting.",
+    "Detect the technology stack of a public website from its home page HTML and response headers: CMS or site builder (WordPress, Shopify, Webflow…), JavaScript framework (Next.js, Nuxt, React…), analytics and ad pixels, support widgets, payments, captcha, CDN and hosting, web server and backend language, each with the evidence that matched. About 90 public fingerprints, server HTML only. Use for lead research, competitor analysis or prospecting.",
     ["tech-stack", "technology-detection", "website-technology", "competitor-analysis", "web", "utility"],
     { url: { type: "string", description: "Website or page URL", required: true, example: "https://vercel.com/" } },
     { url: "https://vercel.com/", technologies: [{ name: "Next.js", category: "JavaScript frameworks", evidence: "page /_next/static/" }, { name: "Vercel", category: "CDN and hosting", evidence: "header x-vercel-id" }], byCategory: { "JavaScript frameworks": ["Next.js"], "CDN and hosting": ["Vercel"] }, generator: null, server: "Vercel", poweredBy: null, count: 2 },

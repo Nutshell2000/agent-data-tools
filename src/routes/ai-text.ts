@@ -542,8 +542,8 @@ export const AI_TEXT: Entry[] = [
       }));
       return { translatedText: translated.join("").trim(), from: from ?? "auto", to, chars: source.length, chunks: chunks.length, model: useChat ? TRANSLATE_MODEL : AI_MODELS.translate };
     }),
-  ai("/ai/embed", "OpenAI compatible embeddings: BGE-M3, 1,024 dimensions","A 1,024-dimension embedding vector for up to 4,000 characters of text in 100+ languages, from BAAI's BGE-M3. This tool answers in its own shape (dimensions, embedding, model); the OpenAI embeddings shape is at /v1/embeddings. Use for semantic search, RAG retrieval, clustering and deduplication.",
-    ["embeddings", "vector", "rag", "search"], { text: { type: "string", description: "Text to embed, up to 4,000 characters", required: true, example: "pay-per-call APIs for AI agents" } },
+  ai("/ai/embed", "OpenAI compatible embeddings API: BGE-M3, 1,024 dimensions, text embeddings","Text embeddings API: a 1,024-dimension embedding vector for up to 4,000 characters of text in 100+ languages, from BAAI's BGE-M3. This tool answers in its own shape (dimensions, embedding, model); the OpenAI-compatible embeddings shape is at /v1/embeddings. Use for semantic search, RAG retrieval, clustering, deduplication and similarity.",
+    ["embeddings", "vector", "rag", "embeddings-api", "semantic-search"], { text: { type: "string", description: "Text to embed, up to 4,000 characters", required: true, example: "pay-per-call APIs for AI agents" } },
     { dimensions: 1024, embedding: [0.0123, -0.0456, 0.0789], model: AI_MODELS.embed },
     async (env, q) => {
       const out = await runAi<{ data?: number[][] }>(env, AI_MODELS.embed, { text: [text(q, 4000)] });

@@ -219,8 +219,8 @@ const PRICE_TOOLS: Entry[] = [
       };
     }, "$0.005"),
 
-  entry("/wallet/portfolio", "Wallet portfolio value: holdings valued in USD",
-    "USD value of a wallet on Base, Ethereum, Arbitrum or Optimism: native ETH plus major tokens (USDC and WETH everywhere, the common Base tokens on Base) and up to 20 tokens you add, each priced from its deepest Uniswap v3 pool, read live from the chain. Returns holdings, total and anything that could not be priced. Not a full token inventory. Use to check what a wallet is worth before trading, lending or paying.",
+  entry("/wallet/portfolio", "Wallet portfolio API: crypto portfolio, token holdings and portfolio value in USD",
+    "Wallet portfolio API (crypto portfolio / token holdings / portfolio value): USD value of a wallet on Base, Ethereum, Arbitrum or Optimism — native ETH plus major tokens and up to 20 tokens you add, each priced from its deepest Uniswap v3 pool, read live. Returns holdings, total and anything unpriced; not a full token inventory. Use to check what a wallet is worth before trading, lending or paying.",
     ["wallet", "portfolio", "balance", "price", "crypto", "defi"], {
       address: { type: "string", description: "0x wallet address", required: true, example: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" },
       chain: { type: "string", description: "Network: base (default), eth, arb, op or polygon", enum: SLUGS, example: "base" },
