@@ -23,7 +23,7 @@ export const NL: HomeBody = {
     { h3: "Tekst naar spraak", p: "Blader door de stembibliotheek, probeer favorieten, vorm je vertelling en exporteer audio." },
     { h3: "Luisterboeken", p: "Vorm de vertelling hoofdstuk voor hoofdstuk, pas uitspraken aan en exporteer je luisterboek." },
     { h3: "Podcastgesprek", p: "Schrijf de regels van elke spreker, geef elk een stem en vorm de aflevering." },
-    { h3: "Transcripten en ondertitels", p: "Transcribeer opnames, bewerk ondertitels en exporteer tekst of ondertitels. Pro voegt samenvattingen van lange opnames en takenlijsten toe." },
+    { h3: "Transcripten en ondertitels", p: "Transcribeer opnames, bewerk ondertitels en exporteer tekst of ondertitels. Een betaald abonnement voegt samenvattingen van lange opnames en takenlijsten toe." },
     { h3: "Audio reinigen", p: "Verminder achtergrondgeluid, vergelijk het resultaat en exporteer een schonere opname." },
     { h3: "Projecten en bestanden", p: "Open een luisterboek- of podcastproject opnieuw, en bewaar opgeslagen werk op je apparaat." },
   ],

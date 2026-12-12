@@ -176,7 +176,7 @@ export const GOV_MORE: Entry[] = [
     "Search the US Federal Register: final rules, proposed rules, notices and presidential documents, newest first, with title, type, agencies, abstract, publication date, comment deadline, effective date and links. Filter by type and agency; sort=relevance puts the documents that are most about the words first. From the Federal Register API (US government work). Use to track new regulations or open comment periods on a topic.",
     ["federal-register", "regulations", "rulemaking", "government", "compliance"], {
       q: { type: "string", description: "Search words, e.g. artificial intelligence", required: true, example: "artificial intelligence" },
-      type: { type: "string", description: "rule, proposed_rule, notice or presidential (default all)", example: "rule" },
+      type: { type: "string", description: "rule, proposed_rule, notice, presidential or presidential_document (default all)", example: "rule" },
       agency: { type: "string", description: "Agency slug, e.g. securities-and-exchange-commission (optional)", example: "securities-and-exchange-commission" },
       limit: { type: "string", description: "Documents to return, 1-20 (default 10)", example: "10" },
       sort: { type: "string", description: "newest (default) or relevance", example: "relevance" },
@@ -184,9 +184,12 @@ export const GOV_MORE: Entry[] = [
     { query: "artificial intelligence", total: 1605, count: 1, documents: [{ title: "Outbound Investment Security Program Regulations", type: "Rule", agencies: ["Treasury Department"], abstract: "…", published: "2026-10-24", commentsClose: null, effective: "2026-11-24", documentNumber: "2026-21001", url: "https://www.federalregister.gov/documents/2026/10/24/2026-21001/…", pdf: "https://www.govinfo.gov/…" }], source: "Federal Register API (federalregister.gov)" },
     async (_e, q) => {
       const term = need(q, "q", 200);
-      const TYPES: Record<string, string> = { rule: "RULE", proposed_rule: "PRORULE", proposed: "PRORULE", notice: "NOTICE", presidential: "PRESDOCU" };
-      const typeIn = opt(q, "type", 20)?.toLowerCase();
-      if (typeIn && !Object.hasOwn(TYPES, typeIn)) throw new HttpError(400, "type must be rule, proposed_rule, notice or presidential");
+      const TYPES: Record<string, string> = { rule: "RULE", proposed_rule: "PRORULE", proposed: "PRORULE", notice: "NOTICE", presidential: "PRESDOCU", presidential_document: "PRESDOCU" };
+      // 11 Dec 2026: the valid spelling "presidential_document" (21 chars) hit the old 20-char opt cap before the type
+      // check and refused a paid call ("type is longer than N characters" on the 11 Dec /status); the cap is raised and
+      // the long spelling is an alias.
+      const typeIn = opt(q, "type", 40)?.toLowerCase();
+      if (typeIn && !Object.hasOwn(TYPES, typeIn)) throw new HttpError(400, "type must be rule, proposed_rule, notice, presidential or presidential_document");
       const agency = opt(q, "agency", 80);
       if (agency && !/^[a-z0-9-]{2,80}$/.test(agency)) throw new HttpError(400, "agency must be a Federal Register agency slug such as environmental-protection-agency");
       const limit = num(q, "limit", { min: 1, max: 20, fallback: 10, integer: true });

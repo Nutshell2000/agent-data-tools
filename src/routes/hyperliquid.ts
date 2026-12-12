@@ -54,7 +54,10 @@ export function coinKey(raw: string): string {
 }
 /** A perp coin symbol (BTC, ETH, kPEPE…); Hyperliquid's own names are case-sensitive, so the listed spelling is used. */
 async function coinInput(raw: string | undefined, fallback = "BTC") {
-  const want = coinKey(raw?.trim() || fallback);
+  // 11 Dec 2026: trailing punctuation from a formatted message ("ETH!", "BTC.") failed the symbol check and refused a
+  // paid call (4 paid /hyperliquid/funding-history failures on the 11 Dec /status); trailing non-alphanumerics are
+  // stripped first. Interior separators stay refused ("b-t-c" is not a coin).
+  const want = coinKey(raw?.trim() || fallback).replace(/[^A-Z0-9]+$/, "");
   if (!/^[A-Z0-9]{1,20}$/.test(want)) throw new HttpError(400, "coin must be a symbol such as BTC or ETH");
   const { universe } = await markets();
   // Hyperliquid lists some coins per thousand (kPEPE, kSHIB, kBONK): "PEPE" means that market.

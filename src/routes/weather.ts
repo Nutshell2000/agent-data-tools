@@ -101,14 +101,20 @@ export async function weather(latInput?: string, lonInput?: string, hoursInput?:
   const pair = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(cityInput ?? "");
   if (pair && !(latInput ?? "").trim() && !(lonInput ?? "").trim()) { latInput = pair[1]; lonInput = pair[2]; cityInput = undefined; }
   const city = cityInput?.trim();
-  const place = city && (latInput ?? "").trim() === "" && (lonInput ?? "").trim() === ""
-    ? await cityCoordinates(city.slice(0, 100)).then((p) => p ?? Promise.reject(new HttpError(404, `no place with coordinates found for "${city.slice(0, 100)}"; pass lat and lon`)))
-    : null;
+  // 11 Dec 2026: a place we cannot locate no longer refuses a paid call (paid failures "no place with coordinates
+  // found for …" on the 11 Dec /status): the answer falls back to the default city and says so in `note`. A lookup
+  // source that is itself down still throws from cityCoordinates (502), only "not found" falls back.
+  let unresolved: string | null = null;
+  let place: Awaited<ReturnType<typeof cityCoordinates>> = null;
+  if (city && (latInput ?? "").trim() === "" && (lonInput ?? "").trim() === "") {
+    place = await cityCoordinates(city.slice(0, 100));
+    if (!place) unresolved = city.slice(0, 100);
+  }
   // A call with no place at all answers for the documented default instead of refusing a buyer who already paid: routers
   // that plan from the schema call this tool empty (Mercator: 5 of 5 failed; on 10 Nov 2026 /status showed a paid call
   // refused with "[sent nothing]"). The answer says so in `note`, and the inputs' descriptions name the default.
   const nothingSent = !place && !city && !(latInput ?? "").trim() && !(lonInput ?? "").trim();
-  const fallback = nothingSent ? CITIES[DEFAULT_CITY] : undefined;
+  const fallback = (nothingSent || unresolved) ? CITIES[DEFAULT_CITY] : undefined;
   const lat = place ? place.lat : fallback ? fallback[1] : coordinate(latInput, "lat", 90);
   const lon = place ? place.lon : fallback ? fallback[2] : coordinate(lonInput, "lon", 180);
   const hours = Math.min(Math.max(Math.trunc(Number(hoursInput)) || 12, 1), 48);
@@ -134,7 +140,7 @@ export async function weather(latInput?: string, lonInput?: string, hoursInput?:
   if (!steps?.length) throw new HttpError(502, "the weather data source returned no forecast");
 
   return {
-    ...(place ? { place: place.name, ...("placeNote" in place && place.placeNote ? { note: place.placeNote } : {}) } : fallback ? { place: fallback[0], note: `No place was sent, so this is the weather for ${fallback[0]}, the default. Send city (for example city=Tokyo) or lat and lon for another place.` } : {}),
+    ...(place ? { place: place.name, ...("placeNote" in place && place.placeNote ? { note: place.placeNote } : {}) } : fallback ? { place: fallback[0], note: unresolved ? `No place called "${unresolved}" was found, so this is the weather for ${fallback[0]}, the default. Send lat and lon for the exact place.` : `No place was sent, so this is the weather for ${fallback[0]}, the default. Send city (for example city=Tokyo) or lat and lon for another place.` } : {}),
     latitude: lat,
     longitude: lon,
     elevationM: body.geometry.coordinates[2] ?? null,

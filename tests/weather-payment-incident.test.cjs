@@ -192,7 +192,7 @@ test("vAPI-shaped weather payment returns the settled result, never the SDK's po
   assert.equal(revenue.grossAtomic, "2000");
 });
 
-test("a verified weather payment is not settled when the handler fails", async () => {
+test("an unresolvable place falls back to the default city and the payment settles", async () => {
   const url = "https://api.test/weather/current?city=NotAPlace";
   const challenge = await mf.dispatchFetch(url);
   const quote = decode(challenge.headers.get("PAYMENT-REQUIRED"));
@@ -201,8 +201,8 @@ test("a verified weather payment is not settled when the handler fails", async (
   const failed = await mf.dispatchFetch(url, {
     headers: { accept: "application/json", ...vapiPayment(quote, "b".repeat(64)) },
   });
-  assert.equal(failed.status, 422);
-  assert.equal(failed.headers.has("PAYMENT-RESPONSE"), false);
-  assert.equal(settlements, beforeSettlements);
+  assert.equal(failed.status, 200);
+  assert.equal(failed.headers.has("PAYMENT-RESPONSE"), true);
+  assert.ok(settlements > beforeSettlements, "the fallback answer is a successful paid call and settles");
   assert.ok(verifies >= 2);
 });

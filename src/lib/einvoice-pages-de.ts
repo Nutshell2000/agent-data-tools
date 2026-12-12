@@ -126,6 +126,7 @@ export function einvoiceIndexPageDe(origin: string, tryIt: boolean, brand: strin
 <tr><th><a href="/tools/${esc(toolSlug(validate.path))}">Prüfen</a></th><td>Jede verletzte Geschäftsregel mit ihrer Nummer (BR-DE-15, BR-CO-15), den Zahlen aus Ihrer Datei und der Lösung. <a href="${EINVOICE_RULES_DE}">${RULES.length} Regeln</a>.</td></tr>
 <tr><th><a href="/tools/${esc(toolSlug(toJson.path))}">In JSON umwandeln</a></th><td>Eine eingehende E-Rechnung (XML oder das PDF mit eingebetteter XML) als JSON: Parteien, Positionen, Umsatzsteuer, Summen, Bankverbindung. Exakte Werte, ohne KI.</td></tr>
 </table></div>
+<p><a class="btn primary" href="${EINVOICE_BASE_DE}/erstellen">E-Rechnung online erstellen</a> <a class="btn" href="${EINVOICE_BASE_DE}/viewer">E-Rechnung im kostenlosen Viewer öffnen</a> <a class="btn" href="${EINVOICE_BASE_DE}/rechnung-pruefen">Rechnung vor dem Bezahlen prüfen</a> XRechnung oder ZUGFeRD als normale Rechnung lesen und drucken, im Browser, ohne Upload.</p>
 ${tryIt ? validatorForm("E-Rechnung jetzt prüfen") : ""}
 <h2>Eine XRechnung aus JSON erstellen</h2>
 <pre><code>curl -X POST "${esc(origin)}/einvoice/create" \\

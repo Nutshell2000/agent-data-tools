@@ -513,6 +513,34 @@ test('top-up: a checkout naming an existing key adds credits to it, once; an unk
   } finally { globalThis.fetch = realFetch; }
 });
 
+test('a first claim without a webhook sends the recovery e-mail once; without mail configured the claim still issues', async () => {
+  const s = storage(), emails = [];
+  const realFetch = globalThis.fetch;
+  const session = { ...paid, customer_details: { email: 'claim-buyer@example.com' } };
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify(session));
+    const withMail = app({
+      METRICS: metricsFor(s), STRIPE_READ_KEY: 'rk_test_key',
+      EMAIL: { send: async (m) => { emails.push(m); return { messageId: String(emails.length) }; } },
+      FREE_KEY_FROM: 'credits@example.test',
+    });
+    const first = await withMail.fetch('/credits/claim?session_id=cs_live_ClaimMail0001', { accept: 'application/json' });
+    assert.equal(first.status, 200, await first.clone().text());
+    assert.match((await first.json()).apiKey, /^adt_/);
+    assert.equal(emails.length, 1, 'the first claim sends the recovery link even though no webhook fired');
+    assert.equal(emails[0].to, 'claim-buyer@example.com');
+    assert.match(emails[0].text, /session_id=cs_live_ClaimMail0001/);
+    await withMail.fetch('/credits/claim?session_id=cs_live_ClaimMail0001', { accept: 'application/json' });
+    assert.equal(emails.length, 1, 'a repeat claim sends no second recovery link');
+
+    const s2 = storage();
+    const noMail = app({ METRICS: metricsFor(s2), STRIPE_READ_KEY: 'rk_test_key' });
+    const res = await noMail.fetch('/credits/claim?session_id=cs_live_ClaimMail0002', { accept: 'application/json' });
+    assert.equal(res.status, 200, await res.clone().text());
+    assert.match((await res.json()).apiKey, /^adt_/, 'missing mail config never blocks issuing the key');
+  } finally { globalThis.fetch = realFetch; }
+});
+
 test('new-key claim page offers top-up links for that same key', async () => {
   const s = storage();
   const realFetch = globalThis.fetch;

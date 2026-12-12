@@ -974,6 +974,10 @@ export const PAUSED_FAMILY_TOOLS: Readonly<Record<string, string>> = Object.free
   // url-safety checks). Re-open only at per-link price parity or with the owner's explicit go-ahead.
   "/batch/url-safety": "Batch URL safety is paused; check each link with /pack/url-safety (one call per link).",
   "/batch/phishing-check": "Batch phishing check is paused; check each link or domain with /phishing/check.",
+  // 11 Dec 2026: the CLOB /prices-history endpoint answers 410 Gone (the Data API copy too; /candlesticks 404s),
+  // so every paid call to this tool failed (11 Dec /status). Zero settlements all-time (checked /revenue 11 Dec),
+  // so pausing loses nothing. /polymarket/markets carries each outcome's price, day change, bid/ask and last trade.
+  "/polymarket/price-history": "Polymarket price history is paused: the exchange retired its price-history endpoint (HTTP 410). Use /polymarket/markets, which includes each outcome's price, day change, best bid and ask, and last trade.",
   // Duplicates of richer core tools; one name per job keeps agents from choosing between twins.
   "/base/gas": "Use /base-gas (MCP tool base_gas): the same Base gas data plus EIP-1559 fee suggestions.",
   "/base/tx": "Use /base-tx (MCP tool base_tx): the same Base transaction lookup plus confirmations and method id.",

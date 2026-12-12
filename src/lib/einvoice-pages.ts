@@ -13,6 +13,10 @@ import { TRY_FORM_CSS } from "./try-form";
 import { RULES, ruleDoc, ruleSlug, type RuleDoc } from "./einvoice/validate";
 import { EXAMPLE_INVOICE_JSON, SAMPLE_XRECHNUNG } from "../routes/einvoice";
 import { metaDescription, seoTitle } from "./seo-text";
+import { otherLanguageInvoicePagePaths } from "./einvoice-i18n/paths";
+import { INVOICE_DICTS } from "./einvoice-i18n/index";
+/** A localized invoice page is listed only once its language has words (lib/einvoice-i18n). */
+const languageExists = (path: string) => Object.hasOwn(INVOICE_DICTS, path.split("/")[1]);
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const jsonLd = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
@@ -22,10 +26,12 @@ export const EINVOICE_RULES = `${EINVOICE_BASE}/rules`;
 /** The German pages (lib/einvoice-pages-de.ts): the same three page kinds under /de/e-rechnung. */
 export const EINVOICE_BASE_DE = "/de/e-rechnung";
 export const EINVOICE_RULES_DE = `${EINVOICE_BASE_DE}/regeln`;
-const enPaths = () => [EINVOICE_BASE, EINVOICE_RULES, ...RULES.map((r) => `${EINVOICE_RULES}/${ruleSlug(r.id)}`)];
+// The viewer (lib/einvoice-viewer.ts) is listed here so its two pages join the sitemap with the others.
+const enPaths = () => [EINVOICE_BASE, `${EINVOICE_BASE}/viewer`, `${EINVOICE_BASE}/creator`, `${EINVOICE_BASE}/check-invoice`, EINVOICE_RULES, ...RULES.map((r) => `${EINVOICE_RULES}/${ruleSlug(r.id)}`)];
 /** The German path of an English e-invoice page path. */
-export const toGermanPath = (path: string) => (path.startsWith(EINVOICE_RULES) ? EINVOICE_RULES_DE + path.slice(EINVOICE_RULES.length) : EINVOICE_BASE_DE + path.slice(EINVOICE_BASE.length));
-export const einvoicePagePaths = () => [...enPaths(), ...enPaths().map(toGermanPath)];
+export const toGermanPath = (path: string) => path === `${EINVOICE_BASE}/creator` ? `${EINVOICE_BASE_DE}/erstellen` : path === `${EINVOICE_BASE}/check-invoice` ? `${EINVOICE_BASE_DE}/rechnung-pruefen` : (path.startsWith(EINVOICE_RULES) ? EINVOICE_RULES_DE + path.slice(EINVOICE_RULES.length) : EINVOICE_BASE_DE + path.slice(EINVOICE_BASE.length));
+// The invoice pages for people in the other site languages (lib/einvoice-i18n/paths.ts) join them.
+export const einvoicePagePaths = () => [...enPaths(), ...enPaths().map(toGermanPath), ...otherLanguageInvoicePagePaths().filter(languageExists)];
 /** hreflang links of a page pair, the same on both language versions. */
 export const languageLinks = (origin: string, enPath: string) =>
   `\n<link rel="alternate" hreflang="en" href="${esc(origin + enPath)}"><link rel="alternate" hreflang="de" href="${esc(origin + toGermanPath(enPath))}"><link rel="alternate" hreflang="x-default" href="${esc(origin + enPath)}">`;
@@ -201,6 +207,7 @@ export function einvoiceIndexPage(origin: string, tryIt: boolean, brand: string 
 <tr><th><a href="/tools/${esc(toolSlug(validate.path))}">Validate</a></th><td>Every broken business rule with its number (BR-DE-15, BR-CO-15), the figures from your file and the fix. <a href="${EINVOICE_RULES}">${RULES.length} rules</a>.</td></tr>
 <tr><th><a href="/tools/${esc(toolSlug(toJson.path))}">Convert to JSON</a></th><td>An incoming e-invoice (XML, or the PDF with the XML inside) as JSON: parties, lines, VAT, totals, bank account. Exact values, no AI.</td></tr>
 </table></div>
+<p><a class="btn primary" href="${EINVOICE_BASE}/creator">Create an e-invoice online</a> <a class="btn" href="${EINVOICE_BASE}/viewer">Open an e-invoice in the free viewer</a> <a class="btn" href="${EINVOICE_BASE}/check-invoice">Check an invoice before paying</a> Read an XRechnung or ZUGFeRD file as an ordinary invoice and print it, in your browser, nothing uploaded.</p>
 ${tryIt ? validatorForm("Validate an e-invoice now") : ""}
 <h2>Create an XRechnung from JSON</h2>
 <pre><code>curl -X POST "${esc(origin)}/einvoice/create" \\
