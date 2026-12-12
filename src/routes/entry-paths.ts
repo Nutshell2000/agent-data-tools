@@ -209,7 +209,7 @@ const CORE_TRANSCRIBE = core("/transcribe", "$0.01", {
 }, { url: "https://commons.wikimedia.org/wiki/Special:FilePath/En-us-hello.ogg", text: "Hello!", language: "en", durationSeconds: 0.487625, wordCount: 1, model: "@cf/openai/whisper-large-v3-turbo" },
 (env, q) => transcribe(env, q("url"), q(FILE_REF_INPUT), q("subtitles"), q("timestamps"), q("language")));
 /** /token-report is hand-written in endpoints.ts; the door below repeats its inputs and example (see `core`). */
-const CORE_TOKEN_REPORT = core("/token-report", "$0.01", {
+const CORE_TOKEN_REPORT = core("/token-report", "$0.002", {
   address: { type: "string", description: "Token contract address on Base (0x...)", required: true, example: "0x4200000000000000000000000000000000000006" },
 }, {
   chain: "base", address: "0x4200000000000000000000000000000000000006", marketDataSource: "DexScreener",

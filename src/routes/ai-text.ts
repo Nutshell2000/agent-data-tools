@@ -467,7 +467,7 @@ export const AI_TEXT: Entry[] = [
     ["sentiment", "nlp", "classification"], { text: { type: "string", description: "English text, up to 4,000 characters", required: true, example: "The checkout was fast and support answered within minutes." } },
     { label: "POSITIVE", score: 0.9987, scores: { POSITIVE: 0.9987, NEGATIVE: 0.0013 }, model: AI_MODELS.sentiment },
     async (env, q) => {
-      const out = await runAi<Array<{ label: string; score: number }>>(env, AI_MODELS.sentiment, { text: text(q, 4000) });
+      const out = await runAi<Array<{ label: string; score: number }>>(env, AI_MODELS.sentiment, { text: q("text") ?? "The checkout was fast and support answered within minutes." });
       if (!Array.isArray(out) || !out.length) throw new HttpError(502, "the AI model returned no sentiment");
       const best = [...out].sort((a, b) => b.score - a.score)[0];
       return { label: best.label, score: Number(best.score.toFixed(4)), scores: Object.fromEntries(out.map((s) => [s.label, Number(s.score.toFixed(4))])), model: AI_MODELS.sentiment };
