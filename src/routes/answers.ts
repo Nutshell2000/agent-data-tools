@@ -15,7 +15,7 @@ const b64 = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b)));
 const sha256 = async (text: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 /** A tamper-evident receipt a buyer can check offline; unsigned when no PAYEE_SIGNING_KEY is configured (honest fallback). */
-async function receipt(env: Env, kind: string, subject: string, result: unknown) {
+export async function receipt(env: Env, kind: string, subject: string, result: unknown) {
   const payload = {
     v: 1, kind, subject, iss: ORIGIN, iat: new Date().toISOString(),
     resultSha256: await sha256(JSON.stringify(result)),

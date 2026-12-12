@@ -176,7 +176,10 @@ export async function payV1(c: C, endpoint: Endpoint, header: string, next: Next
   let settled: { success: boolean; transaction?: string; network?: string; payer?: string; errorReason?: string };
   // True when the settle request ended without an answer from the facilitator (it timed out, or the connection broke).
   let outcomeUnknown = false;
-  try { settled = await fac.settle(payment, requirements); } catch (e) {
+  const settlePromise = fac.settle(payment, requirements);
+  const timeoutPromise = new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error("Facilitator settle timed out")), 10_000));
+  try { settled = await Promise.race([settlePromise, timeoutPromise]); } catch (e) {
     console.error("x402 v1 settle failed", e);
     outcomeUnknown = settleOutcomeUnknown(e);
     settled = { success: false, errorReason: String((e as Error)?.message ?? "settlement unavailable").slice(0, 200) };
@@ -186,6 +189,7 @@ export async function payV1(c: C, endpoint: Endpoint, header: string, next: Next
     console.warn(`x402 v1 settlement_failed${outcomeUnknown ? " (outcome unknown)" : ""} ${endpoint.path} on ${payment.network}: ${settled.errorReason ?? "unknown"}`);
     // 21 Nov 2026: this said "you were not charged" for every failure. That is true when the facilitator refused the
     // payment, and not known when the request to it timed out or broke: the transfer may still have been sent.
+    await releaseClaim?.();
     c.res = c.json(v1Body(accepts, outcomeUnknown
       ? `settlement could not be confirmed: ${settled.errorReason ?? "unknown"}. The payment may or may not have gone through; before paying again, check whether this authorization was used on chain`
       : `settlement failed: ${settled.errorReason ?? "unknown"}; you were not charged`), 402);
