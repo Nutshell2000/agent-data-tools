@@ -23,7 +23,7 @@ export const ES: HomeBody = {
     { h3: "Texto a voz", p: "Explora la biblioteca de voces, prueba tus favoritas, da forma a tu narración y exporta el audio." },
     { h3: "Audiolibros", p: "Da forma a la narración capítulo por capítulo, ajusta las pronunciaciones y exporta tu audiolibro." },
     { h3: "Diálogo de pódcast", p: "Escribe las frases de cada interlocutor, asígnale una voz y da forma al episodio." },
-    { h3: "Transcripciones y subtítulos", p: "Transcribe grabaciones, edita los subtítulos y exporta texto o subtítulos. Pro añade resúmenes de grabaciones largas y listas de tareas." },
+    { h3: "Transcripciones y subtítulos", p: "Transcribe grabaciones, edita los subtítulos y exporta texto o subtítulos. Un plan de pago añade resúmenes de grabaciones largas y listas de tareas." },
     { h3: "Limpiar audio", p: "Reduce el ruido de fondo, compara el resultado y exporta una grabación más limpia." },
     { h3: "Proyectos y archivos", p: "Reabre un proyecto de audiolibro o pódcast y guarda tu trabajo en tu dispositivo." },
   ],

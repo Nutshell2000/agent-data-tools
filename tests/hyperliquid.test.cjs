@@ -46,6 +46,17 @@ test('order book: levels, mid, spread in bps and depth per side; the coin keeps 
   await assert.rejects(run('/hyperliquid/orderbook', { coin: 'b-t-c' }), (e) => e.status === 400);
 });
 
+test('coin input: trailing punctuation from a formatted message is stripped, interior separators stay refused (11 Dec 2026)', async () => {
+  // Paid /hyperliquid/funding-history calls failed 400 "coin must be a symbol such as BTC or ETH" on the 11 Dec /status
+  // when the agent sent "ETH!" or "BTC." (trailing punctuation from a formatted message).
+  const ob = await run('/hyperliquid/orderbook', { coin: 'ETH!' });
+  assert.equal(ob.mid, 100.25);
+  assert.equal(seen.at(-1).coin, 'ETH');
+  await run('/hyperliquid/orderbook', { coin: 'btc.' });
+  assert.equal(seen.at(-1).coin, 'BTC');
+  await assert.rejects(run('/hyperliquid/orderbook', { coin: 'b-t-c' }), (e) => e.status === 400);
+});
+
 test('candles: newest last, capped to the bars asked, interval checked', async () => {
   const c = await run('/hyperliquid/candles', { coin: 'BTC', interval: '1h', bars: '5' });
   assert.equal(c.count, 5);

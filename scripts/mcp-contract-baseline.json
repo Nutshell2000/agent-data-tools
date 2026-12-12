@@ -1,5 +1,5 @@
 {
-  "version": "1.383.0",
+  "version": "1.385.0",
   "tools": [
     {
       "name": "extract",
@@ -11374,51 +11374,6 @@
       "price": "$0.002"
     },
     {
-      "name": "polymarket_price_history",
-      "description": "Polymarket price history of one market outcome from the CLOB: time and price points over the last hour, 6 hours, day, week, month or all time, with first, last, change, high and low. Give the market slug and outcome, or a CLOB token id. Use to chart how the odds moved, spot a swing after news, or backtest a signal. Example: slug=will-jd-vance-win-the-2028-republican-presidential-nomination. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
-      "annotations": {
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": false,
-        "openWorldHint": true
-      },
-      "inputSchema": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "description": "The market's Polymarket slug (from polymarket_markets) or its polymarket.com URL"
-          },
-          "outcome": {
-            "type": "string",
-            "description": "Outcome name, e.g. Yes or No (default the first outcome)"
-          },
-          "token_id": {
-            "description": "Instead of slug: the CLOB token id of one outcome",
-            "type": [
-              "string",
-              "number",
-              "boolean"
-            ]
-          },
-          "interval": {
-            "type": "string",
-            "enum": [
-              "1h",
-              "6h",
-              "1d",
-              "1w",
-              "1m",
-              "max"
-            ],
-            "description": "1h, 6h, 1d, 1w (default), 1m or max"
-          }
-        }
-      },
-      "price": "$0.002"
-    },
-    {
       "name": "kalshi_markets",
       "description": "Kalshi events, trending or by search or category, each with up to 8 markets: yes bid, ask, last price (implied probability), volume, close time. Use to read the odds on a Fed decision, election or crypto event. Example: q=fed. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
@@ -11530,7 +11485,7 @@
     },
     {
       "name": "stock_quote",
-      "description": "Stock price and quote for any ticker or company name: last price, change and percent, previous close, day high and low, volume, 52-week high and low, currency, exchange and market time. Works for US and world stocks, ETFs, indices (^GSPC), currencies (EURUSD=X) and crypto pairs (BTC-USD). Up to 10 comma-separated tickers in one call return a quotes list. Use to price a stock in an agent, check a move, or value a portfolio line. Example: symbol=AAPL. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
+      "description": "Stock price and quote for any ticker or company name: last price, change and percent, previous close, day range, volume, 52-week range, currency, exchange and market time. Works for US and world stocks, ETFs, indices (^GSPC), currencies (EURUSD=X) and crypto (BTC-USD). Comma-separated tickers in one call return a quotes list; over 10 answers the first 10 (truncated: true). Use to price a stock, check a move, or value a portfolio line. Example: symbol=AAPL. Price $0.002/call via x402 USDC or a card key (/credits), first 10 free; failed calls free. Reads or computes only and changes nothing; each call is charged, so repeats are not free.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -11543,7 +11498,7 @@
         "properties": {
           "symbol": {
             "type": "string",
-            "description": "Ticker (AAPL, VOLV-B.ST, ^GSPC, BTC-USD) or a company name; up to 10 tickers separated by commas (AAPL,MSFT,^GSPC) return { count, quotes, failed }"
+            "description": "Ticker (AAPL, VOLV-B.ST, ^GSPC, BTC-USD) or a company name; comma-separated tickers (AAPL,MSFT,^GSPC) return { count, quotes, failed }, the first 10 when more are sent (truncated: true)"
           }
         },
         "required": [
@@ -17211,7 +17166,7 @@
           },
           "type": {
             "type": "string",
-            "description": "rule, proposed_rule, notice or presidential (default all)"
+            "description": "rule, proposed_rule, notice, presidential or presidential_document (default all)"
           },
           "agency": {
             "type": "string",
@@ -19243,7 +19198,7 @@
         "properties": {
           "city": {
             "type": "string",
-            "description": "City or place name, e.g. London or Tokyo (used when lat and lon are not given; with no place at all the answer is for London)"
+            "description": "City or place name, e.g. London or Tokyo (used when lat and lon are not given; with no place at all, or a place that cannot be located, the answer is for London and the answer's note says so)"
           },
           "lat": {
             "type": "number",
@@ -19831,7 +19786,7 @@
         "properties": {
           "city": {
             "type": "string",
-            "description": "City or place name, e.g. London or Tokyo (used when lat and lon are not given; with no place at all the answer is for London)"
+            "description": "City or place name, e.g. London or Tokyo (used when lat and lon are not given; with no place at all, or a place that cannot be located, the answer is for London and the answer's note says so)"
           },
           "lat": {
             "type": "number",
@@ -19866,7 +19821,7 @@
         "properties": {
           "city": {
             "type": "string",
-            "description": "City or place name, e.g. London or Tokyo (used when lat and lon are not given; with no place at all the answer is for London)"
+            "description": "City or place name, e.g. London or Tokyo (used when lat and lon are not given; with no place at all, or a place that cannot be located, the answer is for London and the answer's note says so)"
           },
           "lat": {
             "type": "number",
@@ -19901,7 +19856,7 @@
         "properties": {
           "city": {
             "type": "string",
-            "description": "City or place name, e.g. London or Tokyo (used when lat and lon are not given; with no place at all the answer is for London)"
+            "description": "City or place name, e.g. London or Tokyo (used when lat and lon are not given; with no place at all, or a place that cannot be located, the answer is for London and the answer's note says so)"
           },
           "lat": {
             "type": "number",
@@ -21137,7 +21092,7 @@
         "properties": {
           "city": {
             "type": "string",
-            "description": "City or place name, e.g. London or Tokyo (used when lat and lon are not given; with no place at all the answer is for London)"
+            "description": "City or place name, e.g. London or Tokyo (used when lat and lon are not given; with no place at all, or a place that cannot be located, the answer is for London and the answer's note says so)"
           },
           "lat": {
             "type": "number",

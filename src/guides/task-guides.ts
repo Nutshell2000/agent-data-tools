@@ -172,7 +172,7 @@ export const TASK_GUIDES: readonly TaskGuide[] = [
   { slug: "forex-pairs-api", phrase: "Forex pairs API, all FX cross rates", tools: ["/fx/all", "/fx/symbols"] },
   { slug: "stock-price-api", phrase: "Stock price API, quotes and history", tools: ["/stock/quote", "/stock/history", "/stock/search"] },
   { slug: "keyword-research-api", phrase: "Keyword research API, keyword ideas", tools: ["/keywords/ideas", "/seo/audit", "/text/keyword-density"] },
-  { slug: "polymarket-api", phrase: "Polymarket API, prediction market odds", tools: ["/polymarket/markets", "/polymarket/events", "/polymarket/orderbook", "/polymarket/price-history"] },
+  { slug: "polymarket-api", phrase: "Polymarket API, prediction market odds", tools: ["/polymarket/markets", "/polymarket/events", "/polymarket/orderbook"] }, // price-history paused 11 Dec 2026 (endpoint 410)
 ];
 
 const BY_SLUG = new Map(TASK_GUIDES.map((g) => [g.slug, g]));

@@ -46,6 +46,22 @@ test('13F: rows summed by CUSIP and put/call, largest first, with weights; names
   assert.equal(ITEMS_8K['1.05'], 'Material cybersecurity incident');
 });
 
+test('federal register: the 21-char spelling type=presidential_document maps to PRESDOCU instead of a 400 (11 Dec 2026)', async () => {
+  // Paid /gov/federal-register calls failed "type is longer than N characters" on the 11 Dec /status: the valid
+  // spelling was cut by the old 20-char input cap before the type check.
+  const { GOV_MORE } = await load();
+  const fr = GOV_MORE.find((e) => e.endpoint.path === '/gov/federal-register');
+  const real = globalThis.fetch;
+  const urls = [];
+  globalThis.fetch = async (u) => { urls.push(String(u)); return new Response(JSON.stringify({ count: 0, results: [] }), { status: 200, headers: { 'content-type': 'application/json' } }); };
+  try {
+    const out = await fr.run({}, (n) => ({ q: 'executive order', type: 'presidential_document' })[n]);
+    assert.equal(out.count, 0);
+    assert.ok(urls.some((u) => u.includes('PRESDOCU')), urls[0]);
+    await assert.rejects(fr.run({}, (n) => ({ q: 'x', type: 'not-a-type' })[n]), (e) => e.status === 400);
+  } finally { globalThis.fetch = real; }
+});
+
 test('government data tools: names within 32 characters, descriptions within 450, "Use" guidance', async () => {
   const { GOV_MORE } = await load();
   assert.deepEqual(GOV_MORE.map((e) => e.endpoint.path), ['/sec/8k', '/sec/insider', '/sec/13f', '/gov/federal-register', '/gov/clinical-trials']);

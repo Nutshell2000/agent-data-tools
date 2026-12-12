@@ -23,7 +23,7 @@ export const LT: HomeBody = {
     { h3: "Tekstas į garsą", p: "Naršykite balsų biblioteką, išbandykite mėgstamiausius, formuokite savo įgarsinimą ir eksportuokite garsą." },
     { h3: "Garso knygos", p: "Formuokite įgarsinimą skyrius po skyriaus, taisykite tarimą ir eksportuokite savo garso knygą." },
     { h3: "Tinklalaidžių dialogas", p: "Rašykite kiekvieno kalbėtojo frazes, duokite kiekvienam nuosavą balsą ir formuokite epizodą." },
-    { h3: "Transkriptai ir subtitrai", p: "Transkribuokite įrašus, taisykite subtitrus ir eksportuokite tekstą ar subtitrus. Pro prideda ilgų įrašų santraukas ir užduočių sąrašus." },
+    { h3: "Transkriptai ir subtitrai", p: "Transkribuokite įrašus, taisykite subtitrus ir eksportuokite tekstą ar subtitrus. Mokamas planas prideda ilgų įrašų santraukas ir užduočių sąrašus." },
     { h3: "Garso valymas", p: "Sumažinkite foninį triukšmą, palyginkite rezultatą ir eksportuokite švaresnį įrašą." },
     { h3: "Projektai ir failai", p: "Vėl atidarykite garso knygos ar tinklalaidės projektą ir laikykite išsaugotą darbą savo įrenginyje." },
   ],

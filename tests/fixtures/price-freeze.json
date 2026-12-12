@@ -378,7 +378,6 @@
     "/polymarket/markets": "$0.002",
     "/polymarket/events": "$0.002",
     "/polymarket/orderbook": "$0.002",
-    "/polymarket/price-history": "$0.002",
     "/kalshi/markets": "$0.002",
     "/defi/dex-volumes": "$0.002",
     "/stock/earnings-calendar": "$0.002",

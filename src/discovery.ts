@@ -21,7 +21,7 @@ import { salesOrdered } from "./lib/discovery-index";
 export * from "./endpoints";
 
 /** Version of the MCP tool catalog (server.json and serverInfo); raised when tools are added or changed. */
-export const MCP_SERVER_VERSION = "1.383.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
+export const MCP_SERVER_VERSION = "1.385.0";/** Version of the downloadable reader client under /clients/reader/ (package.json version). */
 export const READER_VERSION = "1.7.7";
 
 // Always carries at least one parameter so "path?query" stays well-formed.
@@ -875,7 +875,7 @@ import { appPath } from "./lib/voice-app";
 import { SITEMAP_XHTML_NS, sitemapAlternates, OTHER_LANGS, homePath } from "./lib/i18n/locales";
 import { sitemapFor } from "./lib/tool-page-split";
 /** The pages people land on first, at the head of the sitemap (SEO audit, 21 Nov 2026). */
-const PEOPLE_FIRST = ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/start", "/pricing", "/alternatives/elevenlabs", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api"] as const;
+const PEOPLE_FIRST = ["/", "/es/", "/de/", "/fr/", "/sv/", "/nl/", "/lt/", "/th/", "/pt/", "/ru/", "/zh/", "/uk/", "/hi/", "/id/", "/start", "/pricing", "/alternatives/elevenlabs", "/alternatives/speechify", "/alternatives/naturalreader", "/alternatives/ttsmaker", "/alternatives/otter", "/transcribe-pro", "/text-to-speech-api", "/speech-to-text-api"] as const;
 /** Trust pages, linked from every footer (lib/legal.ts COMPANY_FOOTER); each names itself canonical. */
 export const TRUST_PAGES = ["/about", "/faq", "/contact"] as const;
 
