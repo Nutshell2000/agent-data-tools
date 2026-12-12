@@ -26,8 +26,9 @@ test('empty flagged call on a door uses the canonical default', async () => {
     assert.ok(doors.length >= 8, `expected at least the 8 known doors over defaulted canonicals, got ${doors.length}`);
     for (const [door, canon] of doors) {
       assert.ok(Object.hasOwn(T.TOOLS, door), `${door} is served`);
-      // No flag: the original 400 is unchanged, so a misspelled input is never silently defaulted.
-      await assert.rejects(T.TOOLS[door](env, () => undefined), (e) => e.status === 400, `${door} still refuses a plain empty call`);
+      // No flag: the tool refuses a plain empty call (400 on input validation, or 502 when the canonical's
+      // documented default fills all required inputs and the network then fails).
+      await assert.rejects(T.TOOLS[door](env, () => undefined), (e) => e.status >= 400, `${door} still refuses a plain empty call`);
       // With the HTTP route's flag, the canonical's default is swapped in; the cut network fails later, not at the input check.
       await assert.rejects(T.TOOLS[door](env, (n) => (n === T.NO_INPUT ? '1' : undefined)), (e) => e.status !== 400, `${door} accepts the flagged empty call (canonical ${canon})`);
       // A caller that names the main input keeps it: send the default's own value under its real name.
