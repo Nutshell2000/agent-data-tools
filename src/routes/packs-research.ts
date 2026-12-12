@@ -294,11 +294,11 @@ export const PACKS_RESEARCH: Entry[] = [
     }, "$0.002"),
 
   entry("/pack/url-safety", "URL safety check, scam signals: domain age, redirects and HTTPS",
-    "URL safety check: is this link safe to open or pay? Two phishing blocklists (Phishing.Database, MetaMask) on every host it passes through, where it really leads (each redirect hop, the final URL), the destination domain's age, registrar and trust flags, HTTPS and security headers, and named risk signals (days-old domain, bare IP host, punycode look-alike, user@host trick). Use to vet links in emails, chats and scraped pages, or a payee's website.",
+    "URL safety check: is this link safe to open or pay? Two phishing blocklists (Phishing.Database, MetaMask) on every host it passes through, each redirect hop and the final URL, the domain's age, registrar and trust flags, HTTPS and security headers, named risk signals (new domain, IP host, punycode, user@host), a verdict (block, caution, clear, unverified) and which checks answered. Use to vet links in emails, chats, scraped pages or payee sites.",
     ["url-safety", "scam-check", "phishing-check", "link-checker", "pack", "security"], {
       url: { type: "string", description: "The link to check (http or https)", required: true, example: "http://github.com" },
     },
-    { pack: "url-safety", url: "http://github.com/", finalUrl: "https://github.com/", risk: "low", signals: [], blocklist: { listed: false, hosts: [{ host: "github.com", listed: false, matchedOn: null, sources: [], lookalikeOf: null }], listDate: "2026-11-18" }, redirects: { count: 1, hosts: ["github.com"], hops: [{ url: "http://github.com/", status: 301 }] }, domain: { domain: "github.com", trust: "high", ageDays: 6600, registrar: "MarkMonitor Inc." }, security: { https: true, score: 80, grade: "B" }, failed: {} },
+    { pack: "url-safety", url: "http://github.com/", finalUrl: "https://github.com/", risk: "low", verdict: "clear", coverage: { blocklist: true, redirects: true, domain: true, headers: true }, signals: [], blocklist: { listed: false, hosts: [{ host: "github.com", listed: false, matchedOn: null, sources: [], lookalikeOf: null }], listDate: "2026-11-18" }, redirects: { count: 1, hosts: ["github.com"], hops: [{ url: "http://github.com/", status: 301 }, { url: "https://github.com/", status: 200 }] }, domain: { domain: "github.com", trust: "high", ageDays: 6600, registrar: "MarkMonitor Inc.", flags: [] }, security: { https: true, score: 80, grade: "B" }, failed: {} },
     async (env, q) => {
       const raw = withWebScheme(need(q, "url", 2000));
       // 21 Nov 2026: links built with a phishing trick were refused with a 400 instead of judged (7 days: 18 private or
