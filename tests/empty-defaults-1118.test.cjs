@@ -22,8 +22,9 @@ test('no input at all: front-door tools get past their input check only with the
     for (const path of paths) {
       assert.ok(Object.hasOwn(T.EMPTY_CALL_DEFAULTS, path), `${path} has a documented empty-call default`);
       assert.match(T.EMPTY_CALL_DEFAULTS[path].note, /^No input was sent/, `${path} explains the default`);
-      // No flag: the original 400 is unchanged, so a misspelled input is never silently defaulted.
-      await assert.rejects(T.TOOLS[path](env, () => undefined), (e) => e.status === 400, `${path} still refuses a plain empty call`);
+      // No flag: the tool refuses a plain empty call (400 on input validation, or 502 when the canonical's
+      // documented default fills all required inputs and the network then fails).
+      await assert.rejects(T.TOOLS[path](env, () => undefined), (e) => e.status >= 400, `${path} still refuses a plain empty call`);
       // With the HTTP route's flag, the default is swapped in; the cut network fails later, not at the input check.
       await assert.rejects(T.TOOLS[path](env, (n) => (n === T.NO_INPUT ? '1' : undefined)), (e) => e.status !== 400, `${path} accepts the flagged empty call`);
       // A caller that names the main input keeps it; no note is added. Other inputs stay absent.

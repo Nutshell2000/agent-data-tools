@@ -87,6 +87,8 @@ test("family catalog: unique paths, floor price, bounded metadata and examples f
     else if (e.path === "/page/find") assert.equal(e.price, "$0.002", e.path);
     // 11 Dec 2026: one read of a free public source each.
     else if (["/weather/alerts", "/weather/history", "/fx/history"].includes(e.path)) assert.equal(e.price, "$0.002", e.path);
+    // 12 Dec 2026: zero-loss reprice — never sold in 29 days, zero upstream cost ($0.01 -> $0.002).
+    else if (["/token-report", "/btc-address", "/ln-invoice", "/papers", "/fx", "/ens", "/honeypot/check"].includes(e.path)) assert.equal(e.price, "$0.002", e.path);
     // Entry paths (src/routes/entry-paths.ts, 7 Nov 2026) carry their canonical tool's price: /sanctions/screen, /wallet/balance.
     else if (Object.hasOwn(FUN_8DEC, e.path)) assert.equal(e.price, FUN_8DEC[e.path], e.path);
     else if (ZERO_COST_TIER.has(e.path)) assert.equal(e.price, "$0.002", e.path);

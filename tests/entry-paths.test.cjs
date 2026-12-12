@@ -177,7 +177,7 @@ test("honeypot door (23 Nov 2026): the $25.51/7d router job has an honest task-n
   const d = doors.ENTRY_PATHS.find((x) => x.endpoint.path === "/honeypot/check");
   assert.ok(d, "the door exists");
   assert.equal(doors.ENTRY_OF["/honeypot/check"], "/token-report", "it runs the existing tool, not a new one");
-  assert.equal(d.endpoint.price, "$0.01", "the price is the canonical tool's price");
+  assert.equal(d.endpoint.price, "$0.002", "the price is the canonical tool's price (/token-report was repriced to $0.002 on 12 Dec)");
   assert.ok(d.endpoint.summary.length <= 32, "the listing name fits the 32-character x402 limit");
   assert.ok(d.endpoint.tags.length >= 5, "five tags for the Bazaar");
   assert.match(d.endpoint.description, /Use before/, "the description carries the buyer's job");
